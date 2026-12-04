@@ -1,6 +1,6 @@
 {
   "name": "spotify",
   "version": "1.0.0",
-  "description": "Spotify: aktueller Titel mit Cover und Fortschritt (Anmeldung nötig) + Szenen-Vorlage",
+  "description": "Spotify: current track with cover and progress (login required) + scene template",
   "min_pyxel": "0.1.0"
 }

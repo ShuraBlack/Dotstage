@@ -4,7 +4,7 @@ Setup:
 1. https://developer.spotify.com/dashboard -> create app, Web API,
    redirect URI exactly: http://127.0.0.1:8888/callback
 2. Pyxel UI -> Services -> new "spotify" service with id "spotify", enter the client ID.
-3. "Verbinden" -> log in -> the browser lands on a page that does not load (that is expected),
+3. "Connect" -> log in -> the browser lands on a page that does not load (that is expected),
    copy its full URL from the address bar into Pyxel.
 4. Scenes -> new scene from template "spotify/now-playing".
 """

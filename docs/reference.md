@@ -299,6 +299,7 @@ Video from Assets -> Videos (mp4, webm, mkv, mov). Needs ffmpeg on the system.
 | `h` | int | `0` |  |
 | `fps` | float | `25` |  |
 | `loop` | bool | `True` |  |
+| `lang` | `en` \| `de` | `en` | language of the hint shown when the video is missing |
 
 ### `weather_icon`
 

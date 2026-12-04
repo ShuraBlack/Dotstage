@@ -159,7 +159,7 @@ def test_builtin_and_example_mods_load(tmp_path):
     for name in ("spotify", "google_calendar", "hello"):
         assert app.mods.mods[name].loaded, app.mods.mods[name].error
     assert {"google_calendar/agenda", "hello/bounce"} <= set(app.templates)
-    scene = from_dict(app.templates["hello/bounce"])
+    scene = from_dict(app.templates_for((64, 32))["hello/bounce"])
     ctx = Context(data={"dice.value": 4})
     positions = set()
     for f in range(20):

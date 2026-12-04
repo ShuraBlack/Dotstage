@@ -2,6 +2,9 @@
   "type": "scene",
   "name": "Hello Mod",
   "children": [
-    {"type": "bouncing_text", "text": "Wurf: {dice.value}", "color": "#ff66cc"}
-  ]
+    {"type": "bouncing_text", "text": "Roll: {dice.value}", "color": "#ff66cc"}
+  ],
+  "i18n": {"de": {
+    "Roll: {dice.value}": "Wurf: {dice.value}"
+  }}
 }

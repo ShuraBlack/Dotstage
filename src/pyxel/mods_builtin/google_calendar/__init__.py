@@ -6,7 +6,7 @@ Setup:
    (In "Testing" mode Google expires the login after 7 days; publish the app to avoid that.)
 3. Credentials -> OAuth client ID -> type "Desktop app". Copy client ID and client secret.
 4. Pyxel -> Services -> new "google_calendar" service with id "calendar", enter both values.
-5. "Verbinden", log in, copy the URL of the page that does not load (127.0.0.1) into Pyxel.
+5. "Connect", log in, copy the URL of the page that does not load (127.0.0.1) into Pyxel.
 
 Data: calendar.next_title, calendar.next_when, calendar.count, calendar._events
 (list of {title, when, start}) for the data_list widget.

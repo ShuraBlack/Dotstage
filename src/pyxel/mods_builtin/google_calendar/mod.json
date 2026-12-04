@@ -1,6 +1,6 @@
 {
   "name": "google_calendar",
   "version": "1.0.0",
-  "description": "Google Kalender: nächste Termine (OAuth) + Szenen-Vorlage",
+  "description": "Google Calendar: upcoming events (OAuth) + scene template",
   "min_pyxel": "0.1.0"
 }

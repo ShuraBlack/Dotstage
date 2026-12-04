@@ -75,10 +75,19 @@ class SceneManager:
 
     @staticmethod
     def parse(text: str) -> Scene:
-        scene = from_dict(json.loads(text))
+        return SceneManager.parse_dict(json.loads(text))
+
+    @staticmethod
+    def parse_dict(data: dict) -> Scene:
+        scene = from_dict(data)
         if not isinstance(scene, Scene):
-            raise ValueError("root node must have type 'scene'")  # noqa: TRY004 - bad input, not a bug
+            raise ValueError("root node must have type 'scene'")  # noqa: TRY004 - bad input
         return scene
+
+    def current_id(self) -> str | None:
+        if self.pinned in self.scenes:
+            return self.pinned
+        return self._current_id
 
     # --- editing (web thread) --------------------------------------------------
     def save(self, scene_id: str, scene: Scene) -> None:

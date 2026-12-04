@@ -1,20 +1,21 @@
 #!/usr/bin/env bash
 # Pyxel installer for Raspberry Pi OS Lite 64-bit (Bookworm/Trixie), Pi 3 / Zero 2 W / 4 / 5.
 #
-#   curl -sSL https://raw.githubusercontent.com/OWNER/pyxel/main/scripts/install.sh | sudo bash
+#   curl -sSL https://raw.githubusercontent.com/ShuraBlack/Pyxel/main/scripts/install.sh | sudo bash
 #   sudo ./scripts/install.sh --local        # from a git checkout on the Pi
 #   sudo ./scripts/install.sh --uninstall
 #
 # Safe to run again: it updates Pyxel and re-applies OS settings without duplicating them.
 set -euo pipefail
 
-PYXEL_REPO="${PYXEL_REPO:-OWNER/pyxel}"  # set to the real GitHub repo after the first push
+PYXEL_REPO="${PYXEL_REPO:-ShuraBlack/Pyxel}"
 RGBMATRIX_REPO="https://github.com/hzeller/rpi-rgb-led-matrix.git"
 RGBMATRIX_COMMIT="a8dd6854580b7e2b18d0f697cec94415dd8824cd"  # pinned: upstream is barely maintained
 PREFIX=/opt/pyxel
 DATA=/var/lib/pyxel
 SVC_USER=pyxel
 STATE="$PREFIX/install.state"
+TOKEN_FILE=/etc/pyxel/github-token
 MARK_BEGIN="# >>> pyxel >>>"
 MARK_END="# <<< pyxel <<<"
 DISABLED="#pyxel-disabled# "
@@ -35,6 +36,7 @@ Usage: install.sh [options]
   --local           install from the checkout containing this script
   --branch NAME     install from a branch snapshot (no prebuilt web UI)
   --repo OWNER/NAME GitHub repository (default: $PYXEL_REPO)
+                    private repo: export GITHUB_TOKEN=... (or you will be asked)
   --yes             unattended, accept all defaults
   --skip-os         do not change OS settings
   --reconfigure     ask for matrix settings even if settings.json exists
@@ -169,7 +171,22 @@ build_rgbmatrix() {
   chown -R "$SVC_USER:$SVC_USER" "$DATA/assets"
 }
 
-json_field() { python3 -c "import json,sys; print(json.load(sys.stdin).get('$1') or '')" 2>/dev/null; }
+# GitHub API with optional token (needed while the repo is private)
+gh_curl() {
+  local auth=()
+  [[ -n ${GITHUB_TOKEN:-} ]] && auth=(-H "Authorization: Bearer $GITHUB_TOKEN")
+  curl -fsSL "${auth[@]}" -H "Accept: ${2:-application/vnd.github+json}" "$1"
+}
+
+# prints "<tag> <tarball api url> <sha256 api url>" of the latest release
+latest_release() {
+  gh_curl "https://api.github.com/repos/$PYXEL_REPO/releases/latest" 2>/dev/null | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+v = d["tag_name"].removeprefix("v")
+a = {x["name"]: x["url"] for x in d.get("assets", [])}
+print(d["tag_name"], a[f"pyxel-{v}.tar.gz"], a[f"pyxel-{v}.tar.gz.sha256"])' 2>/dev/null
+}
 
 fetch_pyxel() {
   WORK="$(mktemp -d)"
@@ -179,18 +196,25 @@ fetch_pyxel() {
     VERSION="local-$(git -C "$SRC_DIR" rev-parse --short HEAD 2>/dev/null || date +%Y%m%d%H%M)"
     return
   fi
-  [[ $PYXEL_REPO != OWNER/* ]] || die "GitHub repo not set. Use --repo OWNER/NAME or PYXEL_REPO=..."
+  GITHUB_TOKEN="${GITHUB_TOKEN:-$(cat "$TOKEN_FILE" 2>/dev/null || true)}"
+  if ! gh_curl "https://api.github.com/repos/$PYXEL_REPO" >/dev/null 2>&1; then
+    interactive || die "Cannot access $PYXEL_REPO. Private repo? Set GITHUB_TOKEN=..."
+    GITHUB_TOKEN="$(ask_password "Cannot access $PYXEL_REPO. If it is private, enter a GitHub token with read access (contents):")"
+    gh_curl "https://api.github.com/repos/$PYXEL_REPO" >/dev/null || die "Still no access to $PYXEL_REPO"
+  fi
+  if [[ -n ${GITHUB_TOKEN:-} ]]; then  # the root updater needs it later, too
+    install -d -m 700 "$(dirname "$TOKEN_FILE")"
+    (umask 077; printf '%s
+' "$GITHUB_TOKEN" >"$TOKEN_FILE")
+  fi
   if [[ $SOURCE == release ]]; then
-    local tag
-    tag="$(curl -fsSL "https://api.github.com/repos/$PYXEL_REPO/releases/latest" 2>/dev/null | json_field tag_name || true)"
-    if [[ -n $tag ]]; then
+    local tag tar_url sha_url
+    if read -r tag tar_url sha_url < <(latest_release); then
       VERSION="${tag#v}"
-      local base="https://github.com/$PYXEL_REPO/releases/download/$tag/pyxel-$VERSION.tar.gz"
       log "Downloading Pyxel $VERSION"
-      curl -fsSL -o "$WORK/pyxel.tar.gz" "$base"
-      curl -fsSL -o "$WORK/pyxel.tar.gz.sha256" "$base.sha256"
-      (cd "$WORK" && echo "$(cut -d' ' -f1 pyxel.tar.gz.sha256)  pyxel.tar.gz" | sha256sum -c --quiet) \
-        || die "Checksum mismatch for the release download"
+      gh_curl "$tar_url" application/octet-stream >"$WORK/pyxel.tar.gz"
+      gh_curl "$sha_url" application/octet-stream >"$WORK/pyxel.tar.gz.sha256"
+      (cd "$WORK" && echo "$(cut -d' ' -f1 pyxel.tar.gz.sha256)  pyxel.tar.gz" | sha256sum -c --quiet)         || die "Checksum mismatch for the release download"
       mkdir "$WORK/src" && tar -xzf "$WORK/pyxel.tar.gz" -C "$WORK/src" --strip-components=1
       SRC_DIR="$WORK/src"
       return
@@ -198,7 +222,7 @@ fetch_pyxel() {
     warn "No release found for $PYXEL_REPO, installing branch '$BRANCH' instead (web UI not prebuilt)"
   fi
   VERSION="$BRANCH-$(date +%Y%m%d%H%M)"
-  curl -fsSL "https://codeload.github.com/$PYXEL_REPO/tar.gz/refs/heads/$BRANCH" -o "$WORK/src.tar.gz"
+  gh_curl "https://api.github.com/repos/$PYXEL_REPO/tarball/$BRANCH" >"$WORK/src.tar.gz"
   mkdir "$WORK/src" && tar -xzf "$WORK/src.tar.gz" -C "$WORK/src" --strip-components=1
   SRC_DIR="$WORK/src"
 }
@@ -212,6 +236,10 @@ install_release() {
   python3 -m venv "$rel/venv"
   "$rel/venv/bin/pip" install -q --upgrade pip
   "$rel/venv/bin/pip" install -q "$PREFIX"/wheels/rgbmatrix-*.whl "$rel/src"
+  if [[ ! -f $rel/src/src/pyxel/web/dist/index.html ]]; then
+    warn "Web UI is not built in this source. Build it on your PC (cd web && npm ci && npm run build)"
+    warn "and copy src/pyxel/web/dist to the Pi before running --local, or install a release."
+  fi
   local prev; prev="$(readlink "$PREFIX/current" 2>/dev/null || true)"
   [[ -n $prev && $prev != "$rel" ]] && state_set previous "$prev"
   ln -sfn "$rel" "$PREFIX/current.new" && mv -T "$PREFIX/current.new" "$PREFIX/current"
@@ -237,7 +265,7 @@ configure() {
     slowdown="$(ask_input "GPIO slowdown (Pi 3: 2, Pi 4: 4, Pi 5: null)" "$SLOWDOWN")"
     pyxel_cli config matrix.rows="$rows" matrix.cols="$cols" matrix.chain_length="$chain" \
       matrix.parallel="$parallel" matrix.hardware_mapping="$mapping" matrix.gpio_slowdown="$slowdown" \
-      github_repo="$PYXEL_REPO" >/dev/null
+      >/dev/null
   fi
   if ! grep -q '"password_hash": "scrypt' "$DATA/settings.json" 2>/dev/null; then
     local pw=""
@@ -320,10 +348,20 @@ EOF
 }
 
 install_service() {
+  state_set repo "$PYXEL_REPO"  # read by the root updater; deliberately not in settings.json
   if ask_yesno "Start Pyxel automatically at boot (systemd service)?" yes; then
     install -m 644 "$PREFIX/current/src/packaging/pyxel.service" /etc/systemd/system/pyxel.service
+    for u in pyxel-update.service pyxel-update.path pyxel-update.timer; do
+      install -m 644 "$PREFIX/current/src/packaging/$u" "/etc/systemd/system/$u"
+    done
+    local mode
+    mode="$(ask_input "Automatic updates from GitHub releases: off, check (notify in UI), install" check)"
+    case "$mode" in off|check|install) ;; *) mode=check ;; esac
+    pyxel_cli config auto_update="$mode" >/dev/null
+    chown "$SVC_USER:$SVC_USER" "$DATA/settings.json"
     systemctl daemon-reload
-    systemctl enable pyxel.service
+    systemctl enable pyxel.service pyxel-update.path pyxel-update.timer
+    systemctl start pyxel-update.path pyxel-update.timer
     if [[ ${REBOOT:-0} -eq 0 ]]; then systemctl restart pyxel.service; fi
   fi
 }
@@ -332,10 +370,11 @@ uninstall() {
   [[ $EUID -eq 0 ]] || die "Please run with sudo."
   detect_system
   ask_yesno "Remove Pyxel and revert its OS changes?" yes || exit 0
-  for u in pyxel pyxel-cpu-performance; do
-    systemctl disable --now "$u.service" &>/dev/null || true
-    rm -f "/etc/systemd/system/$u.service"
+  for u in pyxel.service pyxel-cpu-performance.service pyxel-update.path pyxel-update.timer pyxel-update.service; do
+    systemctl disable --now "$u" &>/dev/null || true
+    rm -f "/etc/systemd/system/$u"
   done
+  rm -rf "$(dirname "$TOKEN_FILE")"
   systemctl daemon-reload
   sed -i "/^$MARK_BEGIN\$/,/^$MARK_END\$/d" "$CONFIG_TXT"
   sed -i "s|^$DISABLED||" "$CONFIG_TXT"

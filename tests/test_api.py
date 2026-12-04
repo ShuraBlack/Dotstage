@@ -1,0 +1,109 @@
+import io
+import struct
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from pyxel.app import App
+from pyxel.web.api import create_api
+
+
+@pytest.fixture
+def app(tmp_path):
+    return App(tmp_path, backend="preview")
+
+
+@pytest.fixture
+def client(app):
+    c = TestClient(create_api(app))
+    assert c.post("/api/setup", json={"password": "secret123"}).status_code == 200
+    return c
+
+
+def test_setup_and_auth(app):
+    c = TestClient(create_api(app))
+    assert c.get("/api/status").json()["setup_needed"] is True
+    assert c.get("/api/scenes").status_code == 401
+    assert c.post("/api/setup", json={"password": "123"}).status_code == 400
+    assert c.post("/api/setup", json={"password": "secret123"}).status_code == 200
+    assert c.get("/api/scenes").status_code == 200
+    assert c.post("/api/setup", json={"password": "other123"}).status_code == 409
+    fresh = TestClient(create_api(app))
+    assert fresh.get("/api/scenes").status_code == 401
+    assert fresh.post("/api/login", json={"password": "wrong"}).status_code == 401
+    assert fresh.post("/api/login", json={"password": "secret123"}).status_code == 200
+    assert fresh.get("/api/status").json()["logged_in"] is True
+
+
+def test_password_change_logs_out_others(app, client):
+    other = TestClient(create_api(app))
+    other.post("/api/login", json={"password": "secret123"})
+    r = client.post("/api/password", json={"old": "secret123", "new": "newsecret"})
+    assert r.status_code == 200
+    assert client.get("/api/scenes").status_code == 200
+    # other client still holds a token signed with the old key; a new API instance reloads it
+    assert TestClient(create_api(app), cookies=other.cookies).get("/api/scenes").status_code == 401
+
+
+def test_scene_crud(client, app):
+    scene = {"type": "scene", "children": [{"type": "text", "text": "hi"}]}
+    assert client.put("/api/scenes/demo", json=scene).status_code == 200
+    assert client.get("/api/scenes/demo").json()["children"][0]["text"] == "hi"
+    assert client.put("/api/scenes/demo", json={"type": "rect"}).status_code == 400
+    assert client.put("/api/scenes/demo", json={"type": "scene", "x": "a"}).status_code == 422
+    assert client.put("/api/scenes/bad.id", json=scene).status_code == 400
+    assert client.post("/api/scenes/demo/pin").status_code == 200
+    assert client.get("/api/status").json()["pinned"] == "demo"
+    assert client.delete("/api/scenes/demo").status_code == 200
+    assert "demo" not in client.get("/api/scenes").json()
+
+
+def test_types_have_schemas(client):
+    types = client.get("/api/types").json()
+    assert "text" in types["nodes"] and "weather" in types["services"]
+    assert "update_hz" in types["nodes"]["clock"]["properties"]
+
+
+def test_assets(client):
+    buf = io.BytesIO()
+    Image.new("RGB", (2, 2)).save(buf, "PNG")
+    r = client.post("/api/assets/images", files={"file": ("dot.png", buf.getvalue())})
+    assert r.status_code == 200
+    assert client.get("/api/assets/images").json() == ["dot.png"]
+    assert client.get("/api/assets/images/dot.png").status_code == 200
+    bad = client.post("/api/assets/images", files={"file": ("x.png", b"nope")})
+    assert bad.status_code == 400
+    assert client.get("/api/assets/secrets").status_code == 404
+
+
+def test_settings_restart_flag(client, app):
+    s = client.get("/api/settings").json()
+    assert "password_hash" not in s["settings"]
+    s["settings"]["matrix"]["brightness"] = 50
+    assert client.put("/api/settings", json=s["settings"]).json()["restart_required"] is False
+    assert app.display.brightness == 50
+    s["settings"]["matrix"]["rows"] = 16
+    assert client.put("/api/settings", json=s["settings"]).json()["restart_required"] is True
+    assert app.settings.password_hash  # not wiped by the PUT
+
+
+def test_services(client):
+    assert client.put("/api/services/sys", json={"type": "system"}).status_code == 200
+    assert client.post("/api/services/sys/refresh").status_code == 200
+    assert "sys.hostname" in client.get("/api/data").json()
+    assert client.put("/api/services/x", json={"type": "nope"}).status_code == 400
+
+
+def test_preview_websocket(client, app):
+    with client.websocket_connect("/api/preview") as ws:
+        msg = ws.receive_bytes()
+    w, h = struct.unpack("<HH", msg[:4])
+    assert (w, h) == (app.display.width, app.display.height)
+    assert len(msg) == 4 + w * h * 3
+
+
+def test_update_endpoints_without_updater(client):
+    status = client.get("/api/update").json()
+    assert status["installed"] is False and status["running_version"]
+    assert client.post("/api/update/apply").status_code == 409

@@ -1,0 +1,151 @@
+import asyncio
+import io
+import time
+import zipfile
+from pathlib import Path
+from typing import ClassVar
+from urllib.parse import parse_qs, urlparse
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+from pydantic import SecretStr
+
+from pyxel import auth_oauth
+from pyxel.app import App
+from pyxel.auth_oauth import OAuth2PKCE
+from pyxel.nodes import Context, Scene, from_dict
+from pyxel.secrets_store import SecretStore
+from pyxel.services import SERVICE_TYPES, Service, register_service, service_from_dict
+from pyxel.web.api import create_api
+
+EXAMPLES = Path(__file__).parent.parent / "examples" / "mods"
+
+if "oauth_test" not in SERVICE_TYPES:
+
+    @register_service("oauth_test")
+    class OAuthTest(Service):
+        oauth: ClassVar = OAuth2PKCE(auth_url="https://auth.example/authorize",
+                                     token_url="https://auth.example/token", scopes=("a", "b"))
+        client_id: str = "cid"
+        api_key: SecretStr = SecretStr("")
+
+
+def make_zip(files: dict[str, str]) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        for name, content in files.items():
+            zf.writestr(name, content)
+    return buf.getvalue()
+
+
+MOD_INIT = "def setup(api):\n    api.add_template('hi', {'type': 'scene'})\n"
+
+
+def test_spotify_example_loads_and_renders(tmp_path):
+    app = App(tmp_path, backend="preview", mod_paths=[EXAMPLES / "spotify"])
+    mod = app.mods.mods["spotify"]
+    assert mod.loaded, mod.error
+    assert "spotify/now-playing" in app.templates
+    app.assets.put_memory("spotify_cover", Image.new("RGB", (64, 64), (255, 0, 0)))
+    ctx = Context(data={"spotify.title": "Song", "spotify.artist": "Band", "spotify.track_id": "1",
+                        "spotify.progress_ms": 500, "spotify.duration_ms": 1000}, assets=app.assets)
+    scene = Scene(children=[from_dict({"type": "now_playing"})])
+    for t in (0, 0.5, 1):
+        scene.tick(t, ctx, (64, 32))
+    img = scene._layer.convert("RGB")
+    assert img.getpixel((5, 5)) == (255, 0, 0)  # cover
+    assert img.getpixel((34 + 14, 31)) == (0x1D, 0xB9, 0x54)  # progress bar half filled
+    assert img.getpixel((63, 31)) == (0, 0, 0)
+
+
+def test_zip_install_enable_remove(tmp_path):
+    app = App(tmp_path, backend="preview")
+    name = app.mods.install_zip(make_zip({
+        "hello/mod.json": '{"name": "hello", "version": "1.0"}', "hello/__init__.py": MOD_INIT}))
+    assert name == "hello" and (tmp_path / "mods" / "hello" / "__init__.py").exists()
+    app.mods.set_enabled("hello", False)
+    app2 = App(tmp_path, backend="preview")
+    assert not app2.mods.mods["hello"].loaded
+    app2.mods.set_enabled("hello", True)
+    app3 = App(tmp_path, backend="preview")
+    assert app3.mods.mods["hello"].loaded and "hello/hi" in app3.templates
+    app3.mods.remove("hello")
+    assert not (tmp_path / "mods" / "hello").exists()
+
+
+@pytest.mark.parametrize("files", [
+    {"mod.json": '{"name": "x"}', "../evil.py": "x"},
+    {"a/mod.json": '{"name": "x"}', "b/mod.json": '{"name": "y"}'},
+    {"mod.json": '{"name": "../x"}'},
+    {"readme.txt": "no manifest"},
+])
+def test_bad_zips_rejected(tmp_path, files):
+    app = App(tmp_path, backend="preview")
+    with pytest.raises(ValueError):
+        app.mods.install_zip(make_zip(files))
+    assert not (tmp_path / "evil.py").exists()
+
+
+def test_broken_mod_is_reported_not_fatal(tmp_path):
+    mod = tmp_path / "mods" / "broken"
+    mod.mkdir(parents=True)
+    (mod / "mod.json").write_text('{"name": "broken"}')
+    (mod / "__init__.py").write_text("def setup(api):\n    raise RuntimeError('nope')\n")
+    app = App(tmp_path, backend="preview")
+    assert "nope" in app.mods.mods["broken"].error
+
+
+def test_overlay_via_mod_api(tmp_path):
+    from pyxel.mods import Mod, ModAPI, ModInfo
+
+    app = App(tmp_path, backend="preview")
+    api = ModAPI(app, Mod(ModInfo(name="t"), tmp_path))
+    api.show_overlay({"type": "scene", "name": "ring"}, 5)
+    assert app.scenes.current(time.monotonic()).name == "ring"
+
+
+def test_oauth_flow(tmp_path, monkeypatch):
+    store = SecretStore(tmp_path / "secrets.json")
+    svc = service_from_dict({"type": "oauth_test", "id": "o"})
+    svc._secrets = store
+    calls = []
+
+    async def fake_post(url, data, headers=None, timeout=10):
+        calls.append(data)
+        return {"access_token": f"tok{len(calls)}", "refresh_token": "ref", "expires_in": 3600}
+
+    monkeypatch.setattr(auth_oauth, "post_form", fake_post)
+    url = auth_oauth.start(svc)
+    q = parse_qs(urlparse(url).query)
+    assert q["code_challenge_method"] == ["S256"] and q["scope"] == ["a b"]
+    with pytest.raises(ValueError):
+        asyncio.run(auth_oauth.finish(svc, store, "http://127.0.0.1:8888/callback?code=x&state=wrong"))
+    redirect = f"http://127.0.0.1:8888/callback?code=abc&state={q['state'][0]}"
+    asyncio.run(auth_oauth.finish(svc, store, redirect))
+    assert calls[0]["code_verifier"] and calls[0]["code"] == "abc"
+    assert asyncio.run(auth_oauth.access_token(svc)) == "tok1"
+    tokens = store.get("oauth:o")
+    store.set("oauth:o", {**tokens, "expires_at": 0})  # expired -> refresh
+    assert asyncio.run(auth_oauth.access_token(svc)) == "tok2"
+    assert calls[1]["grant_type"] == "refresh_token"
+    assert (tmp_path / "secrets.json").exists()
+
+
+def test_api_masks_and_keeps_secrets(tmp_path):
+    app = App(tmp_path, backend="preview")
+    c = TestClient(create_api(app))
+    c.post("/api/setup", json={"password": "secret123"})
+    assert c.put("/api/services/o", json={"type": "oauth_test", "api_key": "s3cr3t"}).status_code == 200
+    listed = c.get("/api/services").json()[0]
+    assert listed["api_key"] == "**********" and listed["_oauth"]["connected"] is False
+    assert c.put("/api/services/o", json=listed).status_code == 200  # masked value sent back
+    assert app.services.services["o"].api_key.get_secret_value() == "s3cr3t"
+    assert "s3cr3t" in (tmp_path / "services.json").read_text()
+    r = c.post("/api/services/o/oauth/start")
+    assert r.json()["url"].startswith("https://auth.example/authorize?")
+    assert c.post("/api/mods", files={"file": ("m.zip", make_zip({"mod.json": '{"name": "m"}',
+                                                                  "__init__.py": MOD_INIT}))}).status_code == 200
+    assert {m["name"] for m in c.get("/api/mods").json()} == {"m"}
+    assert c.get("/api/settings").json()["restart_required"] is True
+    assert "pyxel/clock-date" in c.get("/api/templates").json()

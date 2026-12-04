@@ -1,0 +1,40 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check version matches tag
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          grep -q "__version__ = \"$V\"" src/pyxel/__init__.py \
+            || { echo "src/pyxel/__init__.py __version__ != $V"; exit 1; }
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build web UI
+        working-directory: web
+        run: npm ci && npm run build
+      - name: Package
+        run: |
+          mkdir -p "stage/pyxel-$VERSION"
+          git archive HEAD | tar -x -C "stage/pyxel-$VERSION"
+          cp -r src/pyxel/web/dist "stage/pyxel-$VERSION/src/pyxel/web/dist"
+          tar -czf "pyxel-$VERSION.tar.gz" -C stage "pyxel-$VERSION"
+          sha256sum "pyxel-$VERSION.tar.gz" > "pyxel-$VERSION.tar.gz.sha256"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "pyxel-$VERSION.tar.gz" "pyxel-$VERSION.tar.gz.sha256" \
+            --title "Pyxel $VERSION" --generate-notes

@@ -1,0 +1,9 @@
+{
+  "type": "scene",
+  "name": "Wetter",
+  "duration": 15,
+  "children": [
+    {"type": "label", "text": "{weather.temp:.0f}°C", "h": 16, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "scrolling_text", "text": "{weather.text}  min {weather.today_min:.0f}° max {weather.today_max:.0f}°", "y": 16, "h": 16, "color": "#66ccff"}
+  ]
+}

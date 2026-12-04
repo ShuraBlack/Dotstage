@@ -8,7 +8,7 @@ built on [hzeller/rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-mat
 Raspberry Pi OS Lite **64-bit** (Bookworm or Trixie):
 
 ```sh
-git clone https://github.com/OWNER/pyxel.git && cd pyxel
+git clone https://github.com/ShuraBlack/Pyxel.git && cd Pyxel
 sudo ./scripts/install.sh --local      # or, once releases exist: curl ... | sudo bash
 ```
 
@@ -20,9 +20,20 @@ the `pyxel` systemd service. `sudo ./scripts/install.sh --uninstall` reverts eve
 
 ```sh
 python -m venv .venv && .venv/Scripts/pip install -e .[dev]   # bin/ instead of Scripts/ on Linux
-python -m pyxel --data data run --backend preview
+python -m pyxel --data data config web_port=8765 web_host=127.0.0.1
+python -m pyxel --data data run --backend preview [--mods examples/mods/spotify]
 pytest
+
+cd web && npm ci && npm run dev     # UI with hot reload on :5173, proxies /api to :8765
+npm run build                       # writes src/pyxel/web/dist (served by Pyxel)
 ```
+
+## Releases & updates
+
+Bump `__version__` in `src/pyxel/__init__.py`, push a tag `vX.Y.Z`: CI builds the UI and publishes
+`pyxel-X.Y.Z.tar.gz` + `.sha256`. On the Pi, `pyxel-update.service` (root) installs releases when
+the web UI asks for it or daily per `auto_update`. While the repo is private the installer asks for
+a GitHub token (read access to contents) and stores it in `/etc/pyxel/github-token`.
 
 ## Concepts
 

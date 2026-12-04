@@ -1,0 +1,457 @@
+"""REST API, live preview websocket and the static Svelte UI."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import struct
+import time
+from importlib.resources import files
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, UploadFile, WebSocket
+from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, SecretStr, ValidationError
+
+from .. import __version__, config, updater
+from .. import auth_oauth as oauth
+from ..assets import KINDS, check_name
+from ..nodes import REGISTRY
+from ..scenes import Playlist, check_id
+from ..services import SERVICE_TYPES, dump_with_secrets, service_from_dict
+from .auth import COOKIE, Sessions, hash_password, verify_password
+
+if TYPE_CHECKING:
+    from ..app import App
+
+log = logging.getLogger(__name__)
+
+MAX_UPLOAD = 10 * 1024 * 1024
+PREVIEW_FPS = 15
+UPDATE_UNIT = Path("/etc/systemd/system/pyxel-update.path")
+MASK = "**********"  # how pydantic serializes SecretStr
+RESTART_KEYS = {"backend", "fps", "matrix", "web_host", "web_port"}
+
+
+class Password(BaseModel):
+    password: str
+
+
+class PasswordChange(BaseModel):
+    old: str
+    new: str
+
+
+class RedirectUrl(BaseModel):
+    url: str
+
+
+class Brightness(BaseModel):
+    value: int
+
+
+def bad_request(exc: Exception) -> HTTPException:
+    if isinstance(exc, ValidationError):
+        return HTTPException(422, exc.errors(include_url=False, include_context=False))
+    return HTTPException(400, str(exc))
+
+
+def create_api(app: App) -> FastAPI:
+    api = FastAPI(
+        title="Pyxel", version=__version__, docs_url="/api/docs", openapi_url="/api/openapi.json",
+        # no OpenTelemetry on a Pi; also avoids fastapi 0.165 crashing with opentelemetry-api 1.46
+        telemetry={"tracing": False, "metrics": False, "logs": False},
+    )
+    sessions = Sessions(app.data_dir / "session.key")
+
+    def logged_in(token: str | None) -> bool:
+        return sessions.valid(token, time.time())
+
+    def require_auth(request: Request) -> None:
+        if not logged_in(request.cookies.get(COOKIE)):
+            raise HTTPException(401, "login required")
+
+    def set_cookie(response: Response) -> None:
+        # SameSite=Strict blocks cross-site requests (CSRF); HttpOnly keeps it from scripts
+        response.set_cookie(COOKIE, sessions.issue(time.time()), max_age=30 * 24 * 3600,
+                            httponly=True, samesite="strict")
+
+    auth = [Depends(require_auth)]
+
+    # --- auth ------------------------------------------------------------------
+    @api.get("/api/status")
+    async def status(request: Request) -> dict[str, Any]:
+        scenes = app.scenes
+        return {
+            "version": __version__,
+            "setup_needed": not app.settings.password_hash,
+            "logged_in": logged_in(request.cookies.get(COOKIE)),
+            "display": {"backend": app.display.name, "width": app.display.width,
+                        "height": app.display.height, "brightness": app.display.brightness},
+            "current": scenes.current_id(),
+            "pinned": scenes.pinned,
+        }
+
+    @api.post("/api/setup")
+    async def setup(body: Password, response: Response) -> dict[str, bool]:
+        if app.settings.password_hash:
+            raise HTTPException(409, "password already set")
+        await _set_password(body.password)
+        set_cookie(response)
+        return {"ok": True}
+
+    @api.post("/api/login")
+    async def login(body: Password, response: Response) -> dict[str, bool]:
+        ok = bool(app.settings.password_hash) and await asyncio.to_thread(
+            verify_password, body.password, app.settings.password_hash)
+        if not ok:
+            await asyncio.sleep(1)  # slows down password guessing
+            raise HTTPException(401, "wrong password")
+        set_cookie(response)
+        return {"ok": True}
+
+    @api.post("/api/logout")
+    async def logout(response: Response) -> dict[str, bool]:
+        response.delete_cookie(COOKIE)
+        return {"ok": True}
+
+    @api.post("/api/password", dependencies=auth)
+    async def change_password(body: PasswordChange, response: Response) -> dict[str, bool]:
+        if not await asyncio.to_thread(verify_password, body.old, app.settings.password_hash):
+            raise HTTPException(401, "wrong password")
+        await _set_password(body.new)
+        sessions.rotate()  # logs out all other browsers
+        set_cookie(response)
+        return {"ok": True}
+
+    async def _set_password(password: str) -> None:
+        if len(password) < 6:
+            raise HTTPException(400, "password must have at least 6 characters")
+        app.settings.password_hash = await asyncio.to_thread(hash_password, password)
+        config.save(app.data_dir, app.settings)
+
+    # --- types (for schema-generated editors) ---------------------------------------
+    @api.get("/api/types", dependencies=auth)
+    async def types() -> dict[str, Any]:
+        return {
+            "nodes": {name: cls.model_json_schema() for name, cls in sorted(REGISTRY.items())},
+            "services": {name: cls.model_json_schema() for name, cls in sorted(SERVICE_TYPES.items())},
+        }
+
+    # --- scenes ----------------------------------------------------------------------
+    @api.get("/api/scenes", dependencies=auth)
+    async def list_scenes() -> dict[str, Any]:
+        return {sid: s.model_dump(mode="json") for sid, s in app.scenes.scenes.items()}
+
+    @api.get("/api/scenes/{scene_id}", dependencies=auth)
+    async def get_scene(scene_id: str) -> dict[str, Any]:
+        if scene_id not in app.scenes.scenes:
+            raise HTTPException(404, "no such scene")
+        return app.scenes.scenes[scene_id].model_dump(mode="json")
+
+    @api.put("/api/scenes/{scene_id}", dependencies=auth)
+    async def put_scene(scene_id: str, body: dict[str, Any]) -> dict[str, bool]:
+        try:
+            check_id(scene_id)
+            scene = app.scenes.parse_dict(body)
+        except (ValueError, ValidationError) as exc:
+            raise bad_request(exc) from exc
+        app.scenes.save(scene_id, scene)
+        return {"ok": True}
+
+    @api.delete("/api/scenes/{scene_id}", dependencies=auth)
+    async def delete_scene(scene_id: str) -> dict[str, bool]:
+        try:
+            app.scenes.delete(scene_id)
+        except ValueError as exc:
+            raise bad_request(exc) from exc
+        return {"ok": True}
+
+    @api.post("/api/scenes/{scene_id}/pin", dependencies=auth)
+    async def pin_scene(scene_id: str) -> dict[str, bool]:
+        try:
+            app.scenes.pin(scene_id)
+        except KeyError as exc:
+            raise HTTPException(404, "no such scene") from exc
+        return {"ok": True}
+
+    @api.post("/api/unpin", dependencies=auth)
+    async def unpin() -> dict[str, bool]:
+        app.scenes.pin(None)
+        return {"ok": True}
+
+    @api.get("/api/playlist", dependencies=auth)
+    async def get_playlist() -> Playlist:
+        return app.scenes.playlist
+
+    @api.put("/api/playlist", dependencies=auth)
+    async def put_playlist(body: Playlist) -> dict[str, bool]:
+        app.scenes.save_playlist(body)
+        return {"ok": True}
+
+    # --- services & data ---------------------------------------------------------------
+    def _service(service_id: str):
+        if service_id not in app.services.services:
+            raise HTTPException(404, "no such service")
+        return app.services.services[service_id]
+
+    def _service_json(svc) -> dict[str, Any]:
+        out = svc.model_dump(mode="json")  # SecretStr fields come out masked
+        if svc.oauth:
+            out["_oauth"] = {"connected": oauth.connected(svc, app.secrets),
+                             "redirect_uri": svc.oauth.redirect_uri}
+        return out
+
+    @api.get("/api/services", dependencies=auth)
+    async def list_services() -> list[dict[str, Any]]:
+        return [_service_json(s) for s in app.services.services.values()]
+
+    @api.put("/api/services/{service_id}", dependencies=auth)
+    async def put_service(service_id: str, body: dict[str, Any]) -> dict[str, bool]:
+        body = {k: v for k, v in body.items() if not k.startswith("_")}
+        old = app.services.services.get(service_id)
+        if old is not None:  # the UI only sees masked secrets; keep the stored ones
+            stored = dump_with_secrets(old)
+            for key, value in body.items():
+                if value == MASK and isinstance(getattr(old, key, None), SecretStr):
+                    body[key] = stored[key]
+        try:
+            svc = service_from_dict({**body, "id": service_id})
+        except (ValueError, ValidationError) as exc:
+            raise bad_request(exc) from exc
+        app.services.put(svc)
+        return {"ok": True}
+
+    @api.delete("/api/services/{service_id}", dependencies=auth)
+    async def delete_service(service_id: str) -> dict[str, bool]:
+        app.services.delete(service_id)
+        return {"ok": True}
+
+    @api.post("/api/services/{service_id}/refresh", dependencies=auth)
+    async def refresh_service(service_id: str) -> dict[str, bool]:
+        _service(service_id)
+        await app.services.refresh(service_id)
+        return {"ok": True}
+
+    @api.post("/api/services/{service_id}/oauth/start", dependencies=auth)
+    async def oauth_start(service_id: str) -> dict[str, str]:
+        svc = _service(service_id)
+        if not svc.oauth:
+            raise HTTPException(400, "service does not use OAuth")
+        try:
+            return {"url": oauth.start(svc)}
+        except ValueError as exc:
+            raise bad_request(exc) from exc
+
+    @api.post("/api/services/{service_id}/oauth/finish", dependencies=auth)
+    async def oauth_finish(service_id: str, body: RedirectUrl) -> dict[str, bool]:
+        svc = _service(service_id)
+        try:
+            await oauth.finish(svc, app.secrets, body.url)
+        except (ValueError, KeyError, OSError) as exc:
+            raise bad_request(exc) from exc
+        await app.services.refresh(service_id)
+        return {"ok": True}
+
+    @api.post("/api/services/{service_id}/oauth/disconnect", dependencies=auth)
+    async def oauth_disconnect(service_id: str) -> dict[str, bool]:
+        oauth.disconnect(_service(service_id), app.secrets)
+        return {"ok": True}
+
+    @api.get("/api/data", dependencies=auth)
+    async def data() -> dict[str, Any]:
+        return dict(app.ctx.data)
+
+    # --- templates & mods ----------------------------------------------------------------
+    @api.get("/api/templates", dependencies=auth)
+    async def templates() -> dict[str, Any]:
+        return app.templates
+
+    @api.get("/api/mods", dependencies=auth)
+    async def list_mods() -> list[dict[str, Any]]:
+        return [
+            {**m.info.model_dump(), "enabled": m.info.name not in app.mods.disabled,
+             "loaded": m.loaded, "error": m.error, "removable": m.removable}
+            for m in app.mods.mods.values()
+        ]
+
+    @api.post("/api/mods", dependencies=auth)
+    async def upload_mod(file: UploadFile) -> dict[str, str]:
+        content = await file.read(MAX_UPLOAD + 1)
+        if len(content) > MAX_UPLOAD:
+            raise HTTPException(413, "file too large")
+        try:
+            name = app.mods.install_zip(content)
+        except Exception as exc:
+            raise bad_request(exc) from exc
+        app.restart_required = True
+        return {"name": name}
+
+    @api.post("/api/mods/{name}/{action}", dependencies=auth)
+    async def toggle_mod(name: str, action: str) -> dict[str, bool]:
+        if action not in ("enable", "disable"):
+            raise HTTPException(404, "unknown action")
+        try:
+            app.mods.set_enabled(name, action == "enable")
+        except KeyError as exc:
+            raise HTTPException(404, "no such mod") from exc
+        app.restart_required = True
+        return {"ok": True}
+
+    @api.delete("/api/mods/{name}", dependencies=auth)
+    async def delete_mod(name: str) -> dict[str, bool]:
+        try:
+            app.mods.remove(name)
+        except KeyError as exc:
+            raise HTTPException(404, "no such mod or not removable") from exc
+        app.restart_required = True
+        return {"ok": True}
+
+    # --- assets ------------------------------------------------------------------------
+    def _kind(kind: str) -> str:
+        if kind not in KINDS:
+            raise HTTPException(404, "unknown asset kind")
+        return kind
+
+    @api.get("/api/assets/{kind}", dependencies=auth)
+    async def list_assets(kind: str) -> list[str]:
+        return app.assets.files(_kind(kind))
+
+    @api.post("/api/assets/{kind}", dependencies=auth)
+    async def upload_asset(kind: str, file: UploadFile) -> dict[str, str]:
+        content = await file.read(MAX_UPLOAD + 1)
+        if len(content) > MAX_UPLOAD:
+            raise HTTPException(413, "file too large")
+        try:
+            app.assets.save(_kind(kind), file.filename or "", content)
+        except Exception as exc:
+            raise bad_request(exc) from exc
+        return {"name": file.filename or ""}
+
+    @api.get("/api/assets/{kind}/{name}", dependencies=auth)
+    async def get_asset(kind: str, name: str) -> FileResponse:
+        try:
+            path = app.assets.root / _kind(kind) / check_name(kind, name)
+        except ValueError as exc:
+            raise bad_request(exc) from exc
+        if not path.is_file():
+            raise HTTPException(404, "not found")
+        return FileResponse(path)
+
+    @api.delete("/api/assets/{kind}/{name}", dependencies=auth)
+    async def delete_asset(kind: str, name: str) -> dict[str, bool]:
+        try:
+            app.assets.delete(_kind(kind), name)
+        except ValueError as exc:
+            raise bad_request(exc) from exc
+        return {"ok": True}
+
+    # --- settings & system ----------------------------------------------------------------
+    @api.get("/api/settings", dependencies=auth)
+    async def get_settings() -> dict[str, Any]:
+        return {
+            "settings": app.settings.model_dump(mode="json", exclude={"password_hash"}),
+            "schema": config.Settings.model_json_schema(),
+            "restart_required": app.restart_required,
+        }
+
+    @api.put("/api/settings", dependencies=auth)
+    async def put_settings(body: dict[str, Any]) -> dict[str, bool]:
+        try:
+            new = config.Settings.model_validate(
+                {**body, "password_hash": app.settings.password_hash})
+        except ValidationError as exc:
+            raise bad_request(exc) from exc
+        old = app.settings.model_dump()
+        config.save(app.data_dir, new)
+        app.settings = new
+        if new.matrix.brightness != old["matrix"]["brightness"]:
+            app.display.set_brightness(new.matrix.brightness)
+        changed = {k for k, v in new.model_dump().items() if old[k] != v}
+        if changed & RESTART_KEYS and not (
+            changed == {"matrix"} and _only_brightness(old["matrix"], new.matrix.model_dump())
+        ):
+            app.restart_required = True
+        return {"ok": True, "restart_required": app.restart_required}
+
+    @api.post("/api/brightness", dependencies=auth)
+    async def brightness(body: Brightness) -> dict[str, bool]:
+        value = max(0, min(100, body.value))
+        app.display.set_brightness(value)
+        app.settings.matrix.brightness = value
+        config.save(app.data_dir, app.settings)
+        return {"ok": True}
+
+    @api.post("/api/restart", dependencies=auth)
+    async def restart() -> dict[str, bool]:
+        app.request_restart()
+        return {"ok": True}
+
+    # --- updates (performed by the root updater service, see pyxel.updater) -------------------
+    @api.get("/api/update", dependencies=auth)
+    async def update_status() -> dict[str, Any]:
+        state = updater.read_state(updater.PREFIX)
+        return {
+            **updater.read_status(app.data_dir),
+            "installed": UPDATE_UNIT.exists(),
+            "running_version": __version__,
+            "repo": state.get("repo", ""),
+            "previous": Path(state["previous"]).name if state.get("previous") else "",
+            "pending": (app.data_dir / updater.REQUEST).exists(),
+        }
+
+    @api.post("/api/update/{action}", dependencies=auth)
+    async def update_action(action: str) -> dict[str, bool]:
+        if not UPDATE_UNIT.exists():
+            raise HTTPException(409, "updater not installed (install.sh sets it up)")
+        try:
+            updater.request(app.data_dir, action)
+        except ValueError as exc:
+            raise HTTPException(404, "unknown action") from exc
+        return {"ok": True}
+
+    # --- live preview -----------------------------------------------------------------------
+    @api.websocket("/api/preview")
+    async def preview(ws: WebSocket) -> None:
+        if not logged_in(ws.cookies.get(COOKIE)):
+            await ws.close(code=4401)
+            return
+        await ws.accept()
+        last = -1
+        try:
+            while True:
+                engine = app.engine
+                if engine.frame_id != last:
+                    last = engine.frame_id
+                    frame = engine.frame
+                    # 4-byte header (width, height as uint16 LE) + raw RGB bytes
+                    await ws.send_bytes(struct.pack("<HH", *frame.size) + frame.tobytes())
+                await asyncio.sleep(1 / PREVIEW_FPS)
+        except Exception:  # noqa: BLE001 - client went away
+            return
+
+    # --- static UI ------------------------------------------------------------------------------
+    dist = Path(str(files("pyxel") / "web" / "dist"))
+    if (dist / "index.html").exists():
+        api.mount("/assets", StaticFiles(directory=dist / "assets"), name="ui-assets")
+
+        @api.get("/{path:path}", include_in_schema=False)
+        async def spa(path: str) -> FileResponse:
+            target = (dist / path).resolve()
+            if path and target.is_file() and target.is_relative_to(dist.resolve()):
+                return FileResponse(target)
+            return FileResponse(dist / "index.html")  # client-side routing
+    else:
+
+        @api.get("/", include_in_schema=False)
+        async def no_ui() -> HTMLResponse:
+            return HTMLResponse("<h1>Pyxel</h1><p>Web UI not built. API docs: "
+                                "<a href='/api/docs'>/api/docs</a></p>")
+
+    return api
+
+
+def _only_brightness(old: dict[str, Any], new: dict[str, Any]) -> bool:
+    return {k for k in new if old.get(k) != new[k]} <= {"brightness"}

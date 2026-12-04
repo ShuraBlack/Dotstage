@@ -2,35 +2,70 @@
 
 from __future__ import annotations
 
-import asyncio
+import json
 import logging
 import os
+from importlib.resources import files
 from pathlib import Path
 
 from . import config, display
+from .assets import AssetManager
 from .engine import Engine
+from .mods import ModManager
 from .nodes import Context
 from .scenes import SceneManager
+from .secrets_store import SecretStore
+from .services import ServiceManager
 
 log = logging.getLogger(__name__)
 
 
 class App:
-    def __init__(self, data_dir: Path, backend: str | None = None):
+    def __init__(self, data_dir: Path, backend: str | None = None, mod_paths: list[Path] | None = None):
         self.data_dir = data_dir
         self.settings = config.load(data_dir)
         # matrix first: it needs root and drops privileges right after init
         self.display = display.create(backend or self.settings.backend, self.settings.matrix)
         if hasattr(os, "geteuid") and os.geteuid() == 0:
             log.warning("still running as root (preview backend or drop_priv_user unset)")
+        self.assets = AssetManager(data_dir / "assets")
+        self.ctx = Context(data={}, assets=self.assets)
+        self.templates: dict[str, dict] = {
+            f"pyxel/{p.name.removesuffix('.json')}": json.loads(p.read_text("utf-8"))
+            for p in (files("pyxel") / "templates").iterdir() if p.name.endswith(".json")
+        }
+        # mods before scenes and services: those may use node/service types from mods
+        self.mods = ModManager(self, data_dir, mod_paths)
+        self.mods.load_all()
         self.scenes = SceneManager(data_dir)
-        self.ctx = Context()
+        self.secrets = SecretStore(data_dir / "secrets.json")
+        self.services = ServiceManager(data_dir, self.ctx.data, self.secrets)
         self.engine = Engine(self.display, self.scenes, self.ctx, self.settings.fps)
+        self.restart_required = False
+        self._server = None
+
+    def request_restart(self) -> None:
+        """Exit cleanly; systemd (Restart=always) starts the new process."""
+        log.info("restart requested")
+        if self._server:
+            self._server.should_exit = True
 
     async def run(self) -> None:
         log.info("display %s %dx%d", self.display.name, self.display.width, self.display.height)
+        import uvicorn
+
+        from .web.api import create_api
+
         self.engine.start()
+        self.services.start()
+        server_config = uvicorn.Config(
+            create_api(self), host=self.settings.web_host, port=self.settings.web_port,
+            log_level="warning", access_log=False,
+        )
+        self._server = uvicorn.Server(server_config)
+        log.info("web UI on http://%s:%d", self.settings.web_host, self.settings.web_port)
         try:
-            await asyncio.Event().wait()  # shortcut: placeholder until the web server runs here
+            await self._server.serve()
         finally:
+            await self.services.stop()
             self.engine.stop()

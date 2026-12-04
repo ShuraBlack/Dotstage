@@ -1,0 +1,6 @@
+{
+  "name": "spotify",
+  "version": "1.0.0",
+  "description": "Spotify Now Playing: service (OAuth) + widget + scene template",
+  "min_pyxel": "0.1.0"
+}

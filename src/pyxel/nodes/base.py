@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
@@ -26,7 +25,8 @@ def register(type_name: str):
     """Class decorator: makes a node type loadable from JSON by its "type" field."""
 
     def deco(cls: type[Node]) -> type[Node]:
-        if type_name in REGISTRY:
+        old = REGISTRY.get(type_name)
+        if old is not None and old.__module__ != cls.__module__:  # same module = mod reloaded
             raise ValueError(f"node type {type_name!r} already registered")
         cls.type_name = type_name
         REGISTRY[type_name] = cls
@@ -43,17 +43,21 @@ def from_dict(data: dict[str, Any]) -> Node:
     return cls.model_validate(data)
 
 
-def default_font(_name: str) -> ImageFont.ImageFont | ImageFont.FreeTypeFont:
-    return ImageFont.load_default()
-
-
 @dataclass
 class Context:
     """What nodes may read while updating/drawing. Only the engine thread touches nodes."""
 
     data: dict[str, Any] = field(default_factory=dict)
-    font: Callable[[str], Any] = default_font
-    image: Callable[[str], Image.Image | None] = lambda _name: None
+    assets: Any = None  # AssetManager; None in tests
+
+    def font(self, name: str) -> Any:
+        return self.assets.font(name) if self.assets else ImageFont.load_default()
+
+    def image(self, name: str) -> Image.Image | None:
+        return self.assets.image(name) if self.assets else None
+
+    def frames(self, name: str) -> list[tuple[Image.Image, float]]:
+        return self.assets.frames(name) if self.assets else []
 
 
 _PLACEHOLDER = re.compile(r"\{([\w.\-]+)(?::([^{}]*))?\}")

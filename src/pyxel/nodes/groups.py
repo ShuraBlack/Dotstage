@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from typing import Literal
 
 from pydantic import Field, PrivateAttr
 
@@ -25,7 +26,7 @@ class Label(Widget):
     border: str | None = None
     border_width: int = Field(1, ge=0)
     radius: int = Field(0, ge=0)
-    align: str = "center"
+    align: Literal["left", "center", "right"] = "center"
     padding: int = Field(1, ge=0)
 
     def build(self, ctx, size):
@@ -79,7 +80,7 @@ class Clock(Widget):
     format: str = "%H:%M"
     font: str = ""
     color: str = "#ffffff"
-    align: str = "center"
+    align: Literal["left", "center", "right"] = "center"
     update_hz: float = Field(1, ge=0)
 
     def build(self, ctx, size):

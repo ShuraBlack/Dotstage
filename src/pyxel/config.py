@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class MatrixConfig(BaseModel):
@@ -16,15 +16,17 @@ class MatrixConfig(BaseModel):
     Hardware options can only be applied at process start (the library drops root after init).
     """
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")  # old settings files with removed keys still load
 
-    rows: int = 32
-    cols: int = 64
-    chain_length: int = 1
-    parallel: int = 1
-    hardware_mapping: str = "regular"
-    gpio_slowdown: int | None = None
-    brightness: int = 80
+    rows: int = Field(32, ge=1, description="rows of one panel")
+    cols: int = Field(64, ge=1, description="columns of one panel")
+    chain_length: int = Field(1, ge=1, description="panels daisy-chained per output")
+    parallel: int = Field(1, ge=1, le=6, description="parallel chains (1-3, compute module up to 6)")
+    hardware_mapping: str = Field(
+        "regular", description="regular, adafruit-hat, adafruit-hat-pwm, compute-module, regular-pi1"
+    )
+    gpio_slowdown: int | None = Field(None, ge=0, description="Pi 3: 1-2, Pi 4: 2-4")
+    brightness: int = Field(80, ge=0, le=100)
     pwm_bits: int | None = None
     pwm_lsb_nanoseconds: int | None = None
     pwm_dither_bits: int | None = None
@@ -43,16 +45,16 @@ class MatrixConfig(BaseModel):
 
 
 class Settings(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")  # old settings files with removed keys still load
 
     backend: Literal["auto", "rgbmatrix", "preview"] = "auto"
-    fps: int = 60
+    fps: int = Field(60, ge=1, le=240)
     matrix: MatrixConfig = MatrixConfig()
     web_host: str = "0.0.0.0"
     web_port: int = 80
     password_hash: str = ""
-    github_repo: str = "OWNER/pyxel"
-    auto_update: Literal["off", "check", "install"] = "check"
+    auto_update: Literal["off", "check", "install"] = Field(
+        "check", description="daily: off, only check, or check and install new releases")
 
 
 def default_data_dir() -> Path:

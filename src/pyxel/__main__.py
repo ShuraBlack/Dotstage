@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import getpass
+import json
 import logging
 import sys
 from pathlib import Path
@@ -19,9 +20,14 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="cmd")
     run = sub.add_parser("run", help="start Pyxel (default)")
     run.add_argument("--backend", choices=["auto", "rgbmatrix", "preview"])
+    run.add_argument("--mods", type=Path, action="append", default=[],
+                     help="extra mod folder for development (repeatable)")
     cfg = sub.add_parser("config", help="show or change settings")
     cfg.add_argument("assignments", nargs="*", metavar="KEY=VALUE", help="e.g. matrix.rows=32")
     sub.add_parser("set-password", help="set the web UI admin password (reads stdin if piped)")
+    upd = sub.add_parser("update", help="self-update (root; normally run by pyxel-update.service)")
+    upd.add_argument("action", nargs="?", default="run", choices=["run", "check", "apply", "rollback"],
+                     help="run = handle a pending request from the web UI, else follow auto_update")
     args = parser.parse_args(argv)
     data_dir = args.data or config.default_data_dir()
 
@@ -52,10 +58,22 @@ def main(argv: list[str] | None = None) -> int:
         config.save(data_dir, settings)
         return 0
 
+    if args.cmd == "update":
+        from .updater import Updater
+
+        updater = Updater(data_dir)
+        getattr(updater, args.action)()
+        if args.action == "check":
+            from .updater import read_status
+
+            print(json.dumps(read_status(data_dir), indent=2))
+        return 0
+
     from .app import App
 
     try:
-        asyncio.run(App(data_dir, getattr(args, "backend", None)).run())
+        app = App(data_dir, getattr(args, "backend", None), getattr(args, "mods", None))
+        asyncio.run(app.run())
     except KeyboardInterrupt:
         pass
     return 0

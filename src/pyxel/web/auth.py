@@ -25,3 +25,42 @@ def verify_password(password: str, stored: str) -> bool:
         return False
     digest = hashlib.scrypt(password.encode(), salt=base64.b64decode(salt_b64), n=_N, r=_R, p=_P)
     return hmac.compare_digest(digest, base64.b64decode(digest_b64))
+
+
+SESSION_TTL = 30 * 24 * 3600
+COOKIE = "pyxel_session"
+
+
+class Sessions:
+    """Stateless signed session tokens. Rotating the key logs everyone out."""
+
+    def __init__(self, key_path):
+        self.key_path = key_path
+        if key_path.exists():
+            self.key = key_path.read_bytes()
+        else:
+            self.rotate()
+
+    def rotate(self) -> None:
+        self.key = os.urandom(32)
+        tmp = self.key_path.with_suffix(".tmp")
+        tmp.write_bytes(self.key)
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, self.key_path)
+
+    def _sign(self, payload: str) -> str:
+        return hmac.new(self.key, payload.encode(), hashlib.sha256).hexdigest()
+
+    def issue(self, now: float) -> str:
+        exp = str(int(now) + SESSION_TTL)
+        return f"{exp}.{self._sign(exp)}"
+
+    def valid(self, token: str | None, now: float) -> bool:
+        if not token or "." not in token:
+            return False
+        exp, sig = token.split(".", 1)
+        return (
+            exp.isdigit()
+            and hmac.compare_digest(sig, self._sign(exp))
+            and int(exp) > now
+        )

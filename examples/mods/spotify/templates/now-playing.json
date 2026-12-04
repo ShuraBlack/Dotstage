@@ -1,0 +1,8 @@
+{
+  "type": "scene",
+  "name": "Spotify",
+  "duration": 20,
+  "children": [
+    {"type": "now_playing", "service": "spotify"}
+  ]
+}

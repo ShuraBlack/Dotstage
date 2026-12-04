@@ -1,0 +1,94 @@
+import hashlib
+import io
+import json
+import os
+import tarfile
+
+import pytest
+
+from pyxel import updater
+from pyxel.updater import Updater, parse_version, safe_extract
+
+
+def tarball(entries: dict[str, bytes], symlink: str | None = None) -> bytes:
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+        for name, data in entries.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+        if symlink:
+            info = tarfile.TarInfo(symlink)
+            info.type = tarfile.SYMTYPE
+            info.linkname = "/etc/passwd"
+            tar.addfile(info)
+    return buf.getvalue()
+
+
+def test_parse_version():
+    assert parse_version("v1.10.0") > parse_version("1.9.9")
+    assert parse_version("main-202612041200") == (0,)
+    assert parse_version("0.1.0") > parse_version("local-abc")
+
+
+def test_safe_extract(tmp_path):
+    good = tmp_path / "good.tar.gz"
+    good.write_bytes(tarball({"pyxel-1.0/pyproject.toml": b"x", "pyxel-1.0/src/a.py": b"y"}))
+    safe_extract(good, tmp_path / "out")
+    assert (tmp_path / "out" / "src" / "a.py").read_bytes() == b"y"
+    for i, bad in enumerate([tarball({"pyxel-1.0/../../evil": b"x"}),
+                             tarball({}, symlink="pyxel-1.0/link")]):
+        path = tmp_path / f"bad{i}.tar.gz"
+        path.write_bytes(bad)
+        with pytest.raises(ValueError):
+            safe_extract(path, tmp_path / f"bad_out{i}")
+    assert not (tmp_path / "evil").exists()
+
+
+def can_symlink(tmp_path):
+    try:
+        os.symlink(tmp_path, tmp_path / "probe")
+        return True
+    except OSError:
+        return False
+
+
+def test_apply_and_rollback(tmp_path, monkeypatch):
+    if not can_symlink(tmp_path):
+        pytest.skip("symlinks need developer mode on Windows")
+    prefix, data = tmp_path / "opt", tmp_path / "data"
+    (prefix / "releases" / "0.1.0").mkdir(parents=True)
+    data.mkdir()
+    os.symlink(prefix / "releases" / "0.1.0", prefix / "current")
+    updater.write_state(prefix, repo="me/pyxel")
+    archive = tarball({"pyxel-0.2.0/pyproject.toml": b"x"})
+    files = {"T": archive, "S": f"{hashlib.sha256(archive).hexdigest()}  f\n".encode()}
+    monkeypatch.setattr(updater, "latest_release", lambda repo, token: {
+        "version": "0.2.0", "notes": "n", "url": "T", "sha_url": "S"})
+    monkeypatch.setattr(updater, "_get", lambda url, token, accept="": files[url])
+    monkeypatch.setattr(Updater, "install_venv", lambda self, target: None)
+    monkeypatch.setattr(Updater, "restart", staticmethod(lambda: None))
+
+    updater.request(data, "apply")
+    Updater(data, prefix).run()
+    assert os.readlink(prefix / "current").endswith("0.2.0")
+    assert not (data / updater.REQUEST).exists()
+    assert updater.read_status(data)["state"] == "done"
+
+    updater.request(data, "rollback")
+    Updater(data, prefix).run()
+    assert os.readlink(prefix / "current").endswith("0.1.0")
+
+    files["S"] = b"0" * 64  # tampered download
+    updater.request(data, "apply")
+    with pytest.raises(ValueError):
+        Updater(data, prefix).run()
+    assert updater.read_status(data)["state"] == "error"
+    assert os.readlink(prefix / "current").endswith("0.1.0")
+
+
+def test_request_validation(tmp_path):
+    with pytest.raises(ValueError):
+        updater.request(tmp_path, "rm -rf")
+    updater.request(tmp_path, "check")
+    assert json.loads((tmp_path / updater.REQUEST).read_text()) == {"action": "check"}

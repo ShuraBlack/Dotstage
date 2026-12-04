@@ -74,7 +74,7 @@
 
       <div class="switcher">
         <button class="scene" class:on={!st?.pinned} onclick={() => pin(null)}>
-          <div class="pl"><ListOrdered size={22} /></div>
+          <div class="pl" style:aspect-ratio="{st?.display.width ?? 64} / {st?.display.height ?? 32}"><ListOrdered size={22} /></div>
           <span>Playlist</span>
         </button>
         {#each Object.keys(scenes) as id (id)}
@@ -157,7 +157,7 @@
   .scene:hover { border-color: var(--line-2); color: var(--text); }
   .scene.live { border-color: rgba(62, 229, 142, 0.45); }
   .scene.on { border-color: var(--amber); color: var(--amber); box-shadow: var(--glow); }
-  .pl { aspect-ratio: 2 / 1; display: grid; place-items: center; background: #000; border-radius: 4px; color: var(--muted); }
+  .pl { width: 100%; display: grid; place-items: center; background: #000; border-radius: 4px; color: var(--muted); }
   .scene.on .pl { color: var(--amber); }
   .compose { display: grid; gap: 0.5rem; }
   .row { display: flex; gap: 0.5rem; align-items: center; justify-content: space-between; flex-wrap: wrap; }

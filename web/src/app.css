@@ -150,11 +150,13 @@ textarea.input { height: auto; padding: 0.55rem 0.7rem; resize: vertical; line-h
 .pixelated { image-rendering: pixelated; }
 
 /* page header + staggered entrance */
-.page { animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+/* "backwards", not "both": a transform left over after the animation would turn every page into the
+   containing block of fixed popovers/modals and its own compositing layer */
+.page { animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
 .page-head { display: flex; align-items: flex-end; gap: 1rem; margin-bottom: 1.4rem; flex-wrap: wrap; }
 .page-head .grow { flex: 1; min-width: 12rem; }
 .page-head p { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.9rem; }
-.stagger > * { animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.stagger > * { animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
 .stagger > *:nth-child(2) { animation-delay: 0.05s; }
 .stagger > *:nth-child(3) { animation-delay: 0.1s; }
 .stagger > *:nth-child(4) { animation-delay: 0.15s; }

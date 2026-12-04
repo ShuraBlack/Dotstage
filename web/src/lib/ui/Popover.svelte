@@ -3,6 +3,12 @@
   // (inspector, modals) never clip it; flips upwards near the bottom of the window.
   import { fly } from 'svelte/transition'
 
+  // the menu lives in <body>: no ancestor transform, overflow or stacking context can move or hide it
+  function portal(node) {
+    document.body.appendChild(node)
+    return { destroy: () => node.remove() }
+  }
+
   let { open = $bindable(false), width = null, align = 'left', trigger, children } = $props()
   let root = $state()
   let menu = $state()
@@ -48,6 +54,7 @@
   {#if open}
     <div
       bind:this={menu}
+      use:portal
       class="pop-menu"
       class:up={pos.up}
       class:right={align === 'right'}
@@ -65,7 +72,7 @@
 <style>
   .pop { position: relative; min-width: 0; }
   .pop-menu {
-    position: fixed; z-index: 60; max-height: 340px; overflow: auto;
+    position: fixed; z-index: 60; max-height: 340px; overflow: auto; overscroll-behavior: contain;
     background: var(--panel-2); border: 1px solid var(--line-2); border-radius: var(--radius-sm);
     box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(0, 0, 0, 0.4);
     padding: 0.3rem;

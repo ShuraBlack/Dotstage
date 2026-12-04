@@ -1,6 +1,7 @@
 <script>
   // The "screen": live frames over a websocket ([u16 w][u16 h][RGB...]), drawn 1:1 into a
   // canvas and scaled by CSS with an LED mask on top. source: "live" (matrix) or "editor".
+  // maxHeight limits the width instead of the height, so the aspect ratio always holds.
   import { t } from '../i18n.js'
   let { source = 'live', led = true, size = $bindable({ w: 64, h: 32 }), children, maxHeight = null } = $props()
 
@@ -57,7 +58,8 @@
 <div class="bezel">
   <div
     class="screen" class:led-mask={led} style:--cols={size.w} style:--rows={size.h}
-    style:aspect-ratio="{size.w} / {size.h}" style:max-height={maxHeight}
+    style:aspect-ratio="{size.w} / {size.h}"
+    style:max-width={maxHeight ? `calc(${maxHeight} * ${size.w} / ${size.h})` : null}
   >
     <canvas bind:this={canvas} class="pixelated"></canvas>
     {#if !connected}<div class="offline label">{t('Connecting…')}</div>{/if}
@@ -75,7 +77,7 @@
   .screen {
     position: relative; width: 100%; margin: auto; background: #000; border-radius: 4px; overflow: hidden;
     box-shadow: 0 0 0 1px #000, inset 0 0 30px rgba(0, 0, 0, 0.8);
-    animation: power 0.9s ease-out both;
+    animation: power 0.9s ease-out backwards;
   }
   canvas { display: block; width: 100%; height: 100%; }
   .offline { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }

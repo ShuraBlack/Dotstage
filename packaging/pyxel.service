@@ -1,0 +1,17 @@
+[Unit]
+Description=Pyxel LED matrix
+After=network-online.target time-sync.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Starts as root for GPIO timing; rgbmatrix drops to the user "pyxel" right after init.
+ExecStart=/opt/pyxel/current/venv/bin/python -m pyxel --data /var/lib/pyxel run --backend rgbmatrix
+WorkingDirectory=/var/lib/pyxel
+Restart=always
+RestartSec=3
+# The updater and "apply settings" exit the process on purpose; systemd brings it back.
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

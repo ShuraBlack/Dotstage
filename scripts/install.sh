@@ -1,0 +1,374 @@
+#!/usr/bin/env bash
+# Pyxel installer for Raspberry Pi OS Lite 64-bit (Bookworm/Trixie), Pi 3 / Zero 2 W / 4 / 5.
+#
+#   curl -sSL https://raw.githubusercontent.com/OWNER/pyxel/main/scripts/install.sh | sudo bash
+#   sudo ./scripts/install.sh --local        # from a git checkout on the Pi
+#   sudo ./scripts/install.sh --uninstall
+#
+# Safe to run again: it updates Pyxel and re-applies OS settings without duplicating them.
+set -euo pipefail
+
+PYXEL_REPO="${PYXEL_REPO:-OWNER/pyxel}"  # set to the real GitHub repo after the first push
+RGBMATRIX_REPO="https://github.com/hzeller/rpi-rgb-led-matrix.git"
+RGBMATRIX_COMMIT="a8dd6854580b7e2b18d0f697cec94415dd8824cd"  # pinned: upstream is barely maintained
+PREFIX=/opt/pyxel
+DATA=/var/lib/pyxel
+SVC_USER=pyxel
+STATE="$PREFIX/install.state"
+MARK_BEGIN="# >>> pyxel >>>"
+MARK_END="# <<< pyxel <<<"
+DISABLED="#pyxel-disabled# "
+ISOL="isolcpus=domain,managed_irq,3 nohz_full=3 rcu_nocbs=3 irqaffinity=0,1,2"
+OPTIONAL_SERVICES="bluetooth hciuart triggerhappy ModemManager cups cups-browsed"
+
+SOURCE=release
+BRANCH=main
+UNATTENDED=0
+ACTION=install
+SKIP_OS=0
+RECONFIGURE=0
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || echo .)"
+
+usage() {
+  cat <<EOF
+Usage: install.sh [options]
+  --local           install from the checkout containing this script
+  --branch NAME     install from a branch snapshot (no prebuilt web UI)
+  --repo OWNER/NAME GitHub repository (default: $PYXEL_REPO)
+  --yes             unattended, accept all defaults
+  --skip-os         do not change OS settings
+  --reconfigure     ask for matrix settings even if settings.json exists
+  --uninstall       remove Pyxel and revert OS changes
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --local) SOURCE=local ;;
+    --branch) SOURCE=branch; BRANCH="$2"; shift ;;
+    --repo) PYXEL_REPO="$2"; shift ;;
+    --yes|-y) UNATTENDED=1 ;;
+    --skip-os) SKIP_OS=1 ;;
+    --reconfigure) RECONFIGURE=1 ;;
+    --uninstall) ACTION=uninstall ;;
+    -h|--help) usage; exit 0 ;;
+    *) usage; exit 1 ;;
+  esac
+  shift
+done
+
+log() { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33m!!\033[0m %s\n' "$*" >&2; }
+die() { printf '\033[1;31mxx\033[0m %s\n' "$*" >&2; exit 1; }
+
+interactive() { [[ $UNATTENDED -eq 0 ]] && { true </dev/tty; } 2>/dev/null; }
+has_whiptail() { command -v whiptail >/dev/null; }
+
+# ask_yesno "question" yes|no
+ask_yesno() {
+  if ! interactive; then [[ $2 == yes ]]; return; fi
+  if has_whiptail; then
+    local def=(); [[ $2 == no ]] && def=(--defaultno)
+    whiptail --title Pyxel "${def[@]}" --yesno "$1" 14 74 </dev/tty >/dev/tty
+  else
+    local a; read -r -p "$1 [$2] " a </dev/tty; a="${a:-$2}"; [[ $a =~ ^[YyJj] ]]
+  fi
+}
+
+# ask_input "question" default -> stdout
+ask_input() {
+  if ! interactive; then echo "$2"; return; fi
+  if has_whiptail; then
+    whiptail --title Pyxel --inputbox "$1" 10 74 "$2" 3>&1 1>/dev/tty 2>&3 </dev/tty
+  else
+    local a; read -r -p "$1 [$2] " a </dev/tty; echo "${a:-$2}"
+  fi
+}
+
+ask_password() {
+  if has_whiptail; then
+    whiptail --title Pyxel --passwordbox "$1" 10 74 3>&1 1>/dev/tty 2>&3 </dev/tty
+  else
+    local a; read -r -s -p "$1 " a </dev/tty; echo >/dev/tty; echo "$a"
+  fi
+}
+
+# ask_checklist "text" tag "label" on|off ... -> selected tags on stdout
+ask_checklist() {
+  local text="$1"; shift
+  if ! interactive || ! has_whiptail; then
+    local out=()
+    while [[ $# -gt 0 ]]; do
+      if interactive; then ask_yesno "$2?" "$([[ $3 == on ]] && echo yes || echo no)" && out+=("$1")
+      elif [[ $3 == on ]]; then out+=("$1"); fi
+      shift 3
+    done
+    echo "${out[*]}"; return
+  fi
+  whiptail --title Pyxel --separate-output --checklist "$text" 20 78 10 "$@" \
+    3>&1 1>/dev/tty 2>&3 </dev/tty | tr '\n' ' '
+}
+
+state_set() { mkdir -p "$PREFIX"; touch "$STATE"; sed -i "/^$1=/d" "$STATE"; echo "$1=$2" >>"$STATE"; }
+state_get() { [[ -f $STATE ]] && sed -n "s/^$1=//p" "$STATE" | tail -1 || true; }
+
+detect_system() {
+  [[ $EUID -eq 0 ]] || die "Please run with sudo."
+  MODEL="$(tr -d '\0' </proc/device-tree/model 2>/dev/null || echo unknown)"
+  [[ $MODEL == Raspberry\ Pi* ]] || warn "Not a Raspberry Pi ($MODEL). Matrix output will not work."
+  [[ $(uname -m) == aarch64 ]] || die "64-bit Raspberry Pi OS (aarch64) is required."
+  # shellcheck disable=SC1091
+  . /etc/os-release
+  case "${VERSION_CODENAME:-}" in
+    bookworm|trixie) ;;
+    *) warn "Untested OS release '${VERSION_CODENAME:-?}'. Bookworm or Trixie is recommended." ;;
+  esac
+  BOOT=/boot/firmware; [[ -f $BOOT/config.txt ]] || BOOT=/boot
+  CONFIG_TXT="$BOOT/config.txt"; CMDLINE_TXT="$BOOT/cmdline.txt"
+  case "$MODEL" in
+    *"Pi 5"*) SLOWDOWN=null ;;
+    *"Pi 4"*|*"Compute Module 4"*) SLOWDOWN=4 ;;
+    *) SLOWDOWN=2 ;;
+  esac
+  log "Detected: $MODEL, $(nproc) cores, boot dir $BOOT"
+}
+
+install_packages() {
+  log "Installing system packages"
+  apt-get update -q
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -q \
+    git curl ca-certificates python3-venv python3-dev build-essential cmake whiptail
+}
+
+create_user_and_dirs() {
+  id "$SVC_USER" &>/dev/null || useradd --system --home-dir "$DATA" --shell /usr/sbin/nologin "$SVC_USER"
+  mkdir -p "$PREFIX/releases" "$PREFIX/wheels" "$PREFIX/vendor" "$DATA/assets/fonts"
+  # code stays root-owned (the service starts as root); only data is writable by the pyxel user
+  chown -R "$SVC_USER:$SVC_USER" "$DATA"
+}
+
+build_rgbmatrix() {
+  local vendor="$PREFIX/vendor/rpi-rgb-led-matrix"
+  if [[ $(cat "$PREFIX/wheels/.commit" 2>/dev/null) == "$RGBMATRIX_COMMIT" ]] && ls "$PREFIX"/wheels/rgbmatrix-*.whl &>/dev/null; then
+    log "rgbmatrix wheel is up to date"
+  else
+    log "Building rpi-rgb-led-matrix ($RGBMATRIX_COMMIT), this takes a few minutes on a Pi 3"
+    [[ -d $vendor/.git ]] || git clone -q "$RGBMATRIX_REPO" "$vendor"
+    git -C "$vendor" fetch -q origin
+    git -C "$vendor" checkout -q "$RGBMATRIX_COMMIT"
+    local tmp; tmp="$(mktemp -d)"
+    python3 -m venv "$tmp/venv"
+    "$tmp/venv/bin/pip" install -q --upgrade pip
+    rm -f "$PREFIX"/wheels/rgbmatrix-*.whl
+    "$tmp/venv/bin/pip" wheel -q --no-deps -w "$PREFIX/wheels" "$vendor"
+    rm -rf "$tmp"
+    echo "$RGBMATRIX_COMMIT" >"$PREFIX/wheels/.commit"
+  fi
+  # the vendor checkout stays on disk: it is the GPL source for the compiled library
+  cp -n "$vendor"/fonts/*.bdf "$DATA/assets/fonts/" 2>/dev/null || true
+  chown -R "$SVC_USER:$SVC_USER" "$DATA/assets"
+}
+
+json_field() { python3 -c "import json,sys; print(json.load(sys.stdin).get('$1') or '')" 2>/dev/null; }
+
+fetch_pyxel() {
+  WORK="$(mktemp -d)"
+  if [[ $SOURCE == local ]]; then
+    SRC_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+    [[ -f $SRC_DIR/pyproject.toml ]] || die "--local: $SRC_DIR is not a Pyxel checkout"
+    VERSION="local-$(git -C "$SRC_DIR" rev-parse --short HEAD 2>/dev/null || date +%Y%m%d%H%M)"
+    return
+  fi
+  [[ $PYXEL_REPO != OWNER/* ]] || die "GitHub repo not set. Use --repo OWNER/NAME or PYXEL_REPO=..."
+  if [[ $SOURCE == release ]]; then
+    local tag
+    tag="$(curl -fsSL "https://api.github.com/repos/$PYXEL_REPO/releases/latest" 2>/dev/null | json_field tag_name || true)"
+    if [[ -n $tag ]]; then
+      VERSION="${tag#v}"
+      local base="https://github.com/$PYXEL_REPO/releases/download/$tag/pyxel-$VERSION.tar.gz"
+      log "Downloading Pyxel $VERSION"
+      curl -fsSL -o "$WORK/pyxel.tar.gz" "$base"
+      curl -fsSL -o "$WORK/pyxel.tar.gz.sha256" "$base.sha256"
+      (cd "$WORK" && echo "$(cut -d' ' -f1 pyxel.tar.gz.sha256)  pyxel.tar.gz" | sha256sum -c --quiet) \
+        || die "Checksum mismatch for the release download"
+      mkdir "$WORK/src" && tar -xzf "$WORK/pyxel.tar.gz" -C "$WORK/src" --strip-components=1
+      SRC_DIR="$WORK/src"
+      return
+    fi
+    warn "No release found for $PYXEL_REPO, installing branch '$BRANCH' instead (web UI not prebuilt)"
+  fi
+  VERSION="$BRANCH-$(date +%Y%m%d%H%M)"
+  curl -fsSL "https://codeload.github.com/$PYXEL_REPO/tar.gz/refs/heads/$BRANCH" -o "$WORK/src.tar.gz"
+  mkdir "$WORK/src" && tar -xzf "$WORK/src.tar.gz" -C "$WORK/src" --strip-components=1
+  SRC_DIR="$WORK/src"
+}
+
+install_release() {
+  local rel="$PREFIX/releases/$VERSION"
+  log "Installing Pyxel $VERSION to $rel"
+  rm -rf "$rel"; mkdir -p "$rel/src"
+  tar -C "$SRC_DIR" --exclude=.git --exclude=.venv --exclude=node_modules --exclude=data -cf - . \
+    | tar -C "$rel/src" -xf -
+  python3 -m venv "$rel/venv"
+  "$rel/venv/bin/pip" install -q --upgrade pip
+  "$rel/venv/bin/pip" install -q "$PREFIX"/wheels/rgbmatrix-*.whl "$rel/src"
+  local prev; prev="$(readlink "$PREFIX/current" 2>/dev/null || true)"
+  [[ -n $prev && $prev != "$rel" ]] && state_set previous "$prev"
+  ln -sfn "$rel" "$PREFIX/current.new" && mv -T "$PREFIX/current.new" "$PREFIX/current"
+  rm -rf "$WORK"
+  # keep the current and the previous release (for rollback), drop older ones
+  local keep_prev; keep_prev="$(state_get previous)"
+  for d in "$PREFIX"/releases/*; do
+    [[ $d == "$rel" || $d == "$keep_prev" ]] || rm -rf "$d"
+  done
+}
+
+pyxel_cli() { "$PREFIX/current/venv/bin/python" -m pyxel --data "$DATA" "$@"; }
+
+configure() {
+  if [[ ! -f $DATA/settings.json || $RECONFIGURE -eq 1 ]]; then
+    log "Matrix setup (can be changed later in the web UI)"
+    local rows cols chain parallel mapping slowdown
+    rows="$(ask_input "Rows per panel" 32)"
+    cols="$(ask_input "Columns per panel" 64)"
+    chain="$(ask_input "Panels per chain (--led-chain)" 1)"
+    parallel="$(ask_input "Parallel chains 1-3 (--led-parallel)" 1)"
+    mapping="$(ask_input "GPIO mapping: regular, adafruit-hat, adafruit-hat-pwm, compute-module" regular)"
+    slowdown="$(ask_input "GPIO slowdown (Pi 3: 2, Pi 4: 4, Pi 5: null)" "$SLOWDOWN")"
+    pyxel_cli config matrix.rows="$rows" matrix.cols="$cols" matrix.chain_length="$chain" \
+      matrix.parallel="$parallel" matrix.hardware_mapping="$mapping" matrix.gpio_slowdown="$slowdown" \
+      github_repo="$PYXEL_REPO" >/dev/null
+  fi
+  if ! grep -q '"password_hash": "scrypt' "$DATA/settings.json" 2>/dev/null; then
+    local pw=""
+    if interactive; then
+      while [[ ${#pw} -lt 6 ]]; do pw="$(ask_password "Web UI admin password (min. 6 characters)")"; done
+    else
+      pw="$(head -c 12 /dev/urandom | base64 | tr -d '/+=' | head -c 12)"
+      log "Generated web UI password: $pw"
+    fi
+    printf '%s\n' "$pw" | pyxel_cli set-password
+  fi
+  chown -R "$SVC_USER:$SVC_USER" "$DATA"
+}
+
+# --- OS tuning ----------------------------------------------------------------------
+comment_out() { sed -i -E "s|^([[:space:]]*$1)|$DISABLED\1|" "$2"; }
+
+tune_os() {
+  local opts=""
+  local isol_default=off; [[ $(nproc) -ge 4 ]] && isol_default=on
+  opts="$(ask_checklist "OS optimizations (on-board sound is always disabled, the matrix library requires it):" \
+    onewire "Disable 1-Wire (uses a matrix GPIO pin)" on \
+    isolcpus "Reserve CPU core 3 for the matrix refresh (4-core Pis)" "$isol_default" \
+    governor "CPU governor 'performance' (steadier refresh)" on \
+    bluetooth "Disable Bluetooth" on \
+    services "Disable unneeded services ($OPTIONAL_SERVICES)" on \
+    port80 "Allow the web UI on port 80 without root" on \
+    ntp "Disable NTP time sync (less flicker, but clocks drift!)" off)"
+  log "Applying OS settings: sound ${opts}"
+  [[ -f $CONFIG_TXT.pyxel-orig ]] || cp "$CONFIG_TXT" "$CONFIG_TXT.pyxel-orig"
+  [[ -f $CMDLINE_TXT.pyxel-orig ]] || cp "$CMDLINE_TXT" "$CMDLINE_TXT.pyxel-orig"
+  local before; before="$(cat "$CONFIG_TXT" "$CMDLINE_TXT")"
+
+  sed -i "/^$MARK_BEGIN\$/,/^$MARK_END\$/d" "$CONFIG_TXT"
+  comment_out "dtparam=audio=on" "$CONFIG_TXT"
+  local block="[all]"$'\n'"dtparam=audio=off"
+  if [[ " $opts " == *" onewire "* ]]; then comment_out "dtoverlay=w1-gpio" "$CONFIG_TXT"; fi
+  if [[ " $opts " == *" bluetooth "* ]]; then block+=$'\n'"dtoverlay=disable-bt"; fi
+  printf '%s\n%s\n%s\n' "$MARK_BEGIN" "$block" "$MARK_END" >>"$CONFIG_TXT"
+  echo "blacklist snd_bcm2835" >/etc/modprobe.d/pyxel-blacklist.conf
+
+  sed -i "s| $ISOL||" "$CMDLINE_TXT"
+  if [[ " $opts " == *" isolcpus "* ]]; then sed -i "1 s|\$| $ISOL|" "$CMDLINE_TXT"; fi
+
+  if [[ " $opts " == *" governor "* ]]; then
+    cat >/etc/systemd/system/pyxel-cpu-performance.service <<'EOF'
+[Unit]
+Description=Pyxel: CPU governor performance
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do echo performance > "$g"; done'
+[Install]
+WantedBy=multi-user.target
+EOF
+    systemctl daemon-reload; systemctl enable --now pyxel-cpu-performance.service
+  fi
+
+  if [[ " $opts " == *" services "* || " $opts " == *" bluetooth "* ]]; then
+    local disabled=""
+    for s in $OPTIONAL_SERVICES; do
+      [[ " $opts " == *" services "* ]] || [[ $s == bluetooth || $s == hciuart ]] || continue
+      if systemctl is-enabled "$s" &>/dev/null; then systemctl disable --now "$s" &>/dev/null || true; disabled+="$s "; fi
+    done
+    state_set disabled_services "$(state_get disabled_services) $disabled"
+  fi
+
+  if [[ " $opts " == *" port80 "* ]]; then
+    echo "net.ipv4.ip_unprivileged_port_start=80" >/etc/sysctl.d/99-pyxel.conf
+    sysctl -q -p /etc/sysctl.d/99-pyxel.conf
+    pyxel_cli config web_port=80 >/dev/null
+  else
+    rm -f /etc/sysctl.d/99-pyxel.conf
+    pyxel_cli config web_port=8080 >/dev/null
+  fi
+
+  if [[ " $opts " == *" ntp "* ]]; then timedatectl set-ntp false; state_set ntp_disabled 1; fi
+
+  [[ "$(cat "$CONFIG_TXT" "$CMDLINE_TXT")" == "$before" ]] || REBOOT=1
+  if lsmod | grep -q '^snd_bcm2835'; then REBOOT=1; fi
+}
+
+install_service() {
+  if ask_yesno "Start Pyxel automatically at boot (systemd service)?" yes; then
+    install -m 644 "$PREFIX/current/src/packaging/pyxel.service" /etc/systemd/system/pyxel.service
+    systemctl daemon-reload
+    systemctl enable pyxel.service
+    if [[ ${REBOOT:-0} -eq 0 ]]; then systemctl restart pyxel.service; fi
+  fi
+}
+
+uninstall() {
+  [[ $EUID -eq 0 ]] || die "Please run with sudo."
+  detect_system
+  ask_yesno "Remove Pyxel and revert its OS changes?" yes || exit 0
+  for u in pyxel pyxel-cpu-performance; do
+    systemctl disable --now "$u.service" &>/dev/null || true
+    rm -f "/etc/systemd/system/$u.service"
+  done
+  systemctl daemon-reload
+  sed -i "/^$MARK_BEGIN\$/,/^$MARK_END\$/d" "$CONFIG_TXT"
+  sed -i "s|^$DISABLED||" "$CONFIG_TXT"
+  sed -i "s| $ISOL||" "$CMDLINE_TXT"
+  rm -f /etc/modprobe.d/pyxel-blacklist.conf /etc/sysctl.d/99-pyxel.conf
+  for s in $(state_get disabled_services); do systemctl enable "$s" &>/dev/null || true; done
+  [[ $(state_get ntp_disabled) == 1 ]] && timedatectl set-ntp true
+  rm -rf "$PREFIX"
+  if ask_yesno "Also delete scenes, assets and settings in $DATA?" no; then
+    rm -rf "$DATA"; userdel "$SVC_USER" &>/dev/null || true
+  fi
+  log "Pyxel removed. Reboot to apply the boot config changes."
+}
+
+main() {
+  if [[ $ACTION == uninstall ]]; then uninstall; exit 0; fi
+  detect_system
+  REBOOT=0
+  install_packages
+  create_user_and_dirs
+  build_rgbmatrix
+  fetch_pyxel
+  install_release
+  configure
+  if [[ $SKIP_OS -eq 0 ]]; then tune_os; fi
+  chown -R "$SVC_USER:$SVC_USER" "$DATA"  # the CLI above ran as root
+  install_service
+  local port; port="$(pyxel_cli config | python3 -c 'import json,sys; print(json.load(sys.stdin)["web_port"])')"
+  log "Done. Web UI: http://$(hostname).local:$port"
+  if [[ $REBOOT -eq 1 ]]; then
+    warn "A reboot is required for the OS changes."
+    if ask_yesno "Reboot now?" no; then reboot; fi
+  fi
+}
+
+main

@@ -1,0 +1,84 @@
+import json
+
+from pyxel.nodes import REGISTRY, Context, Group, Node, Scene, bind, from_dict, register
+from pyxel.nodes.groups import Clock
+
+SCENE = {
+    "type": "scene",
+    "name": "demo",
+    "background": "#000000",
+    "children": [
+        {"type": "rect", "x": 1, "y": 1, "w": 2, "h": 2, "fill": "#ff0000", "outline": None},
+        {"type": "group", "x": -2, "y": 4, "w": 4, "h": 2, "children": [
+            {"type": "rect", "w": 4, "h": 2, "fill": "#00ff00", "outline": None},
+        ]},
+        {"type": "label", "text": "{weather.temp:.0f}C", "y": 20, "w": 20, "h": 8, "border": "#fff"},
+        {"type": "scrolling_text", "text": "hi", "y": 30, "h": 8},
+        {"type": "clock"},
+    ],
+}
+
+
+def render(scene, now=0.0, ctx=None, size=(16, 16)):
+    scene.tick(now, ctx or Context(), size)
+    return scene._layer.convert("RGB")
+
+
+def test_roundtrip_is_lossless():
+    scene = from_dict(SCENE)
+    dumped = json.loads(scene.model_dump_json())
+    assert from_dict(dumped).model_dump() == scene.model_dump()
+    assert dumped["children"][1]["children"][0]["fill"] == "#00ff00"  # subclass fields kept
+
+
+def test_render_pixels_and_negative_offsets():
+    img = render(from_dict(SCENE))
+    assert img.getpixel((1, 1)) == (255, 0, 0)
+    assert img.getpixel((0, 0)) == (0, 0, 0)
+    assert img.getpixel((0, 4)) == (0, 255, 0)  # group at x=-2 is clipped, not shifted
+
+
+def test_update_frequency():
+    calls = []
+
+    if "counter" not in REGISTRY:
+        @register("counter")
+        class Counter(Node):
+            def update(self, now, ctx):
+                calls.append(now)
+
+    scene = Scene(children=[from_dict({"type": "counter", "update_hz": 1})])
+    for frame in range(180):  # 3 s at 60 fps
+        scene.tick(frame / 60, Context(), (8, 8))
+    assert len(calls) == 3
+
+
+def test_static_scene_renders_once_and_redraws_on_change():
+    scene = from_dict({"type": "scene", "children": [{"type": "rect"}]})
+    ctx = Context()
+    assert scene.tick(0, ctx, (8, 8))
+    assert not scene.tick(0.1, ctx, (8, 8))
+    scene.children[0].fill = "#ff0000"
+    assert scene.tick(0.2, ctx, (8, 8))
+
+
+def test_render_hz_throttles_redraws():
+    group = Group(render_hz=2, children=[from_dict({"type": "scrolling_text", "speed": 100})])
+    ctx = Context()
+    renders = sum(group.tick(f / 60, ctx, (32, 8)) for f in range(60))
+    assert 2 <= renders <= 3
+
+
+def test_bind():
+    data = {"weather.temp": 21.46, "name": "x"}
+    assert bind("{weather.temp:.1f}°C {name} {missing}", data) == "21.5°C x --"
+    assert bind("{name:.2f}", data) == "x"  # bad format spec falls back to str()
+
+
+def test_clock_shows_time():
+    clock = Clock(format="%Y", color="#ff0000")
+    scene = Scene(children=[clock])
+    render(scene, size=(32, 16))
+    img = render(scene, now=0.1, size=(32, 16))  # text set by update lands one frame later
+    assert clock._parts[0].text.isdigit()
+    assert (255, 0, 0) in {c for _, c in img.getcolors()}

@@ -1,0 +1,240 @@
+"""Node tree: primitives (leaves), widgets (built from primitives) and groups/scenes.
+
+Scheduling per node:
+- update_hz: how often update() runs (0 = once, when the node starts).
+- render_hz: upper limit for how often a change gets re-rasterized (0 = every frame it changed).
+Containers cache their RGBA layer and only redraw when a descendant reported a change.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any, ClassVar
+
+from PIL import Image, ImageDraw, ImageFont
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, SerializeAsAny, field_validator
+
+log = logging.getLogger(__name__)
+
+REGISTRY: dict[str, type[Node]] = {}
+
+
+def register(type_name: str):
+    """Class decorator: makes a node type loadable from JSON by its "type" field."""
+
+    def deco(cls: type[Node]) -> type[Node]:
+        if type_name in REGISTRY:
+            raise ValueError(f"node type {type_name!r} already registered")
+        cls.type_name = type_name
+        REGISTRY[type_name] = cls
+        return cls
+
+    return deco
+
+
+def from_dict(data: dict[str, Any]) -> Node:
+    try:
+        cls = REGISTRY[data["type"]]
+    except KeyError:
+        raise ValueError(f"unknown node type {data.get('type')!r}") from None
+    return cls.model_validate(data)
+
+
+def default_font(_name: str) -> ImageFont.ImageFont | ImageFont.FreeTypeFont:
+    return ImageFont.load_default()
+
+
+@dataclass
+class Context:
+    """What nodes may read while updating/drawing. Only the engine thread touches nodes."""
+
+    data: dict[str, Any] = field(default_factory=dict)
+    font: Callable[[str], Any] = default_font
+    image: Callable[[str], Image.Image | None] = lambda _name: None
+
+
+_PLACEHOLDER = re.compile(r"\{([\w.\-]+)(?::([^{}]*))?\}")
+
+
+def bind(text: str, data: dict[str, Any]) -> str:
+    """Replace {key} / {key:fmt} with values from the data store; unknown keys show '--'."""
+
+    def sub(m: re.Match) -> str:
+        if m.group(1) not in data:
+            return "--"
+        try:
+            return format(data[m.group(1)], m.group(2) or "")
+        except (ValueError, TypeError):
+            return str(data[m.group(1)])
+
+    return _PLACEHOLDER.sub(sub, text)
+
+
+class Node(BaseModel):
+    model_config = ConfigDict(extra="forbid", validate_assignment=True)
+
+    type_name: ClassVar[str] = ""
+    type: str = ""
+    name: str = ""
+    x: int = 0
+    y: int = 0
+    visible: bool = True
+    update_hz: float = Field(0, ge=0)
+    render_hz: float = Field(0, ge=0)
+
+    _started: bool = PrivateAttr(False)
+    _dirty: bool = PrivateAttr(True)
+    _next_update: float = PrivateAttr(0.0)
+    _next_render: float = PrivateAttr(0.0)
+
+    def model_post_init(self, _ctx: Any) -> None:
+        if not self.type:
+            self.type = self.type_name
+        elif self.type != self.type_name:
+            raise ValueError(f"type {self.type!r} does not match class {type(self).__name__}")
+
+    def __setattr__(self, key: str, value: Any) -> None:
+        super().__setattr__(key, value)
+        if not key.startswith("_"):
+            self._dirty = True  # any config change (e.g. from the web editor) forces a redraw
+
+    # --- override in subclasses -------------------------------------------------
+    def update(self, now: float, ctx: Context) -> None:
+        """Change state; call self.mark_dirty() when the look changed."""
+
+    def draw(self, img: Image.Image, draw: ImageDraw.ImageDraw, ctx: Context) -> None:
+        """Paint onto the parent layer at (self.x, self.y)."""
+
+    # --- engine -------------------------------------------------------------------
+    def mark_dirty(self) -> None:
+        self._dirty = True
+
+    def reset(self) -> None:
+        self._started = False
+        self._dirty = True
+        self._next_update = self._next_render = 0.0
+
+    def tick(self, now: float, ctx: Context, size: tuple[int, int]) -> bool:
+        """Run due updates. True if the node changed and may be re-rendered now."""
+        if not self._started:
+            self._started = True
+            self._run_update(now, ctx)
+            self._dirty = True
+        elif self.update_hz and now >= self._next_update:
+            self._run_update(now, ctx)
+        if self.update_hz and now >= self._next_update:
+            self._next_update = now + 1 / self.update_hz
+        if self._dirty and (not self.render_hz or now >= self._next_render):
+            self._dirty = False
+            if self.render_hz:
+                self._next_render = now + 1 / self.render_hz
+            return True
+        return False
+
+    def _run_update(self, now: float, ctx: Context) -> None:
+        try:
+            self.update(now, ctx)
+        except Exception:
+            # a broken node (e.g. from a mod) must not stop the render loop
+            log.exception("update failed in %s %r", self.type, self.name)
+
+
+class Container(Node):
+    """Node with its own cached layer. w/h of 0 = size of the parent."""
+
+    w: int = Field(0, ge=0)
+    h: int = Field(0, ge=0)
+
+    _layer: Image.Image | None = PrivateAttr(None)
+
+    def parts(self) -> list[Node]:
+        return []
+
+    def layer_size(self, parent: tuple[int, int]) -> tuple[int, int]:
+        return (self.w or parent[0], self.h or parent[1])
+
+    def reset(self) -> None:
+        super().reset()
+        for p in self.parts():
+            p.reset()
+
+    def tick(self, now: float, ctx: Context, size: tuple[int, int]) -> bool:
+        size = self.layer_size(size)
+        changed = False
+        for p in self.parts():
+            changed |= p.tick(now, ctx, size)  # no short-circuit: every child must tick
+        if changed:
+            self._dirty = True
+        if super().tick(now, ctx, size) or self._layer is None:
+            self._render(ctx, size)
+            return True
+        return False
+
+    def _render(self, ctx: Context, size: tuple[int, int]) -> None:
+        if self._layer is None or self._layer.size != size:
+            self._layer = Image.new("RGBA", size)
+        else:
+            self._layer.paste((0, 0, 0, 0), (0, 0, *size))
+        draw = ImageDraw.Draw(self._layer)
+        draw.fontmode = "1"  # no anti-aliasing: blurry edges look bad on LEDs
+        self.draw_background(self._layer, draw, ctx)
+        for p in self.parts():
+            if not p.visible:
+                continue
+            try:
+                p.draw(self._layer, draw, ctx)
+            except Exception:
+                log.exception("draw failed in %s %r", p.type, p.name)
+
+    def draw_background(self, img: Image.Image, draw: ImageDraw.ImageDraw, ctx: Context) -> None:
+        pass
+
+    def draw(self, img: Image.Image, draw: ImageDraw.ImageDraw, ctx: Context) -> None:
+        if self._layer is not None:
+            img.alpha_composite(self._layer, (self.x, self.y))
+
+
+class Widget(Container):
+    """Reusable block built from primitives. Only the widget's own fields are serialized;
+    build() recreates the parts whenever a field changes."""
+
+    _parts: list[Node] = PrivateAttr(default_factory=list)
+    _built: bool = PrivateAttr(False)
+
+    def __setattr__(self, key: str, value: Any) -> None:
+        super().__setattr__(key, value)
+        if not key.startswith("_"):
+            self._built = False
+
+    def build(self, ctx: Context, size: tuple[int, int]) -> list[Node]:
+        return []
+
+    def parts(self) -> list[Node]:
+        return self._parts
+
+    def reset(self) -> None:
+        self._built = False
+        super().reset()
+
+    def tick(self, now: float, ctx: Context, size: tuple[int, int]) -> bool:
+        if not self._built:
+            self._parts = self.build(ctx, self.layer_size(size))
+            self._built = True
+            self._dirty = True
+        return super().tick(now, ctx, size)
+
+
+@register("group")
+class Group(Container):
+    children: list[SerializeAsAny[Node]] = []
+
+    @field_validator("children", mode="before")
+    @classmethod
+    def _load_children(cls, value: Any) -> Any:
+        return [from_dict(c) if isinstance(c, dict) else c for c in value]
+
+    def parts(self) -> list[Node]:
+        return self.children

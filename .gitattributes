@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# Shell scripts and unit files run on Linux; CRLF would break them
+*.sh text eol=lf
+*.service text eol=lf

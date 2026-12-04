@@ -5,17 +5,20 @@ from __future__ import annotations
 import logging
 import threading
 import time
+from collections.abc import Callable
 
 from PIL import Image
 
 from .nodes import Context, Scene
 from .scenes import SceneManager
+from .transitions import TRANSITIONS, ease
 
 log = logging.getLogger(__name__)
 
 
 class Engine:
-    def __init__(self, display, scenes: SceneManager, ctx: Context, fps: int = 60):
+    def __init__(self, display, scenes: SceneManager, ctx: Context, fps: int = 60,
+                 transition: Callable[[], tuple[str, float]] = lambda: ("none", 0.0)):
         self.display = display
         self.scenes = scenes
         self.ctx = ctx
@@ -24,6 +27,8 @@ class Engine:
         self.frame = Image.new("RGB", self.size)  # last frame shown, read by the web preview
         self.frame_id = 0
         self._scene: Scene | None = None
+        self.transition = transition  # () -> (default name, seconds), read live from the settings
+        self._trans: tuple | None = None  # (function, frozen old frame, start, seconds)
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, name="pyxel-engine", daemon=True)
 
@@ -41,14 +46,38 @@ class Engine:
             return False
         if scene is not self._scene:
             scene.reset()  # fresh timers and a full redraw for the incoming scene
+            if self._scene is not None:
+                self._start_transition(scene, now)
             self._scene = scene
-        if not scene.tick(now, self.ctx, self.size):
+        changed = scene.tick(now, self.ctx, self.size)
+        if self._trans:
+            fn, old, start, seconds = self._trans
+            t = (now - start) / seconds
+            if t < 1:
+                try:
+                    self._show(fn(old, scene._layer.convert("RGB"), ease(t)))
+                    return True
+                except Exception:
+                    log.exception("transition failed")
+            self._trans = None
+            changed = True  # end on the clean frame of the new scene
+        if not changed:
             return False
-        frame = scene._layer.convert("RGB")
+        self._show(scene._layer.convert("RGB"))
+        return True
+
+    def _start_transition(self, scene: Scene, now: float) -> None:
+        default, seconds = self.transition()
+        name = scene.transition or default
+        if scene.transition_time is not None:
+            seconds = scene.transition_time
+        fn = TRANSITIONS.get(name)
+        self._trans = (fn, self.frame.copy(), now, seconds) if fn and seconds > 0 else None
+
+    def _show(self, frame: Image.Image) -> None:
         self.display.show(frame)
         self.frame = frame
         self.frame_id += 1
-        return True
 
     def _run(self) -> None:
         while not self._stop.is_set():

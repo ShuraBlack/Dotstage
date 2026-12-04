@@ -42,3 +42,51 @@ def test_engine_only_pushes_changed_frames(tmp_path):
     assert engine.step(0)
     assert not engine.step(0.1)
     assert engine.frame.size == (8, 8)
+
+
+def test_transitions_start_and_end_on_the_scenes():
+    from PIL import Image
+
+    from pyxel.transitions import TRANSITIONS
+
+    a, b = Image.new("RGB", (8, 4), (255, 0, 0)), Image.new("RGB", (8, 4), (0, 0, 255))
+    for name, fn in TRANSITIONS.items():
+        assert fn(a, b, 0).tobytes() == a.tobytes(), name
+        assert fn(a, b, 1).tobytes() == b.tobytes(), name
+        assert fn(a, b, 0.5).size == (8, 4), name
+
+
+def test_engine_blends_into_the_next_scene(tmp_path):
+    mgr = SceneManager(tmp_path)
+    mgr.save("red", Scene(background="#ff0000", children=[]))
+    mgr.save("blue", Scene(background="#0000ff", children=[], transition="fade", transition_time=1))
+    mgr.pin("red")
+    engine = Engine(PreviewDisplay(MatrixConfig(rows=8, cols=8)), mgr, Context(),
+                    transition=lambda: ("none", 0))
+    engine.step(0)
+    mgr.pin("blue")
+    assert engine.step(10.5)  # transition starts at 10.5
+    assert engine.step(11.0)
+    r, _, b = engine.frame.getpixel((0, 0))
+    assert 0 < r < 255 and 0 < b < 255  # halfway: a mix of both
+    assert engine.step(11.6)
+    assert engine.frame.getpixel((0, 0)) == (0, 0, 255)  # done: clean new scene
+    assert not engine.step(11.7)  # and quiet again
+
+
+def test_boot_screen_plays_builtin_animation(tmp_path):
+    from pyxel.boot import BootScreen
+
+    shown = []
+
+    class Display:
+        width, height = 64, 64
+
+        def show(self, frame):
+            shown.append(frame)
+
+    boot = BootScreen.start(Display(), "pyxel", tmp_path)
+    boot.finish(max_wait=0.2)
+    assert shown and shown[0].size == (64, 64)
+    assert BootScreen.start(Display(), "", tmp_path) is None
+    assert BootScreen.start(Display(), "missing", tmp_path) is None

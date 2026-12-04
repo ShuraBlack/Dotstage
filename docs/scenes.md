@@ -127,6 +127,30 @@ and remembers the choice in the browser.
   When the scene is not visible, ffmpeg is stopped.
 - Text on images: `shadow` (e.g. `#000000`) adds a 1 px shadow.
 
+## Transitions
+
+When the scene changes (playlist, pinning, notifications), the last frame of the old scene is frozen
+and blended into the new one, which keeps running during the transition.
+
+| Name | Effect |
+|---|---|
+| `none` | hard cut |
+| `fade` | cross-fade (default) |
+| `slide-left`, `slide-right`, `slide-up`, `slide-down` | the new scene pushes the old one out |
+| `wipe` | a soft edge reveals the new scene from left to right |
+| `dissolve` | pixels flip one by one in random order |
+
+The default is set under **System → Display** (`transition`, `transition_time`, 0.6 s). A scene can
+choose its own with `transition` and `transition_time`; this applies whenever that scene appears.
+Mods can add more (see [Writing mods](mods.md)).
+
+## Boot animation
+
+While Pyxel starts (loading mods, scenes and services takes a few seconds on a Pi 3), the matrix
+plays the Pyxel logo. `boot_animation` in the settings: `pyxel` (built-in), the name of any uploaded
+image or GIF, or empty for off. The built-in animation is also available as the image asset
+`pyxel-boot`, e.g. for a `gif` element.
+
 ## Playlist, pinning, overlays
 
 - **Playlist** (its own page): scenes in order, each with its own or an overridden duration.

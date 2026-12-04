@@ -17,12 +17,19 @@ pyxel (one process, starts as root, then runs as user "pyxel")
 - **Services** run as asyncio tasks and write into the data store (a dict). The engine thread only reads.
 - Network access and anything blocking belongs in services, never in `update()`/`draw()`.
 
+## Startup
+
+The matrix is initialized first (as root, then privileges are dropped). Right after that a boot thread
+plays the boot animation (`boot.py`) while mods, scenes and services load; when the engine starts,
+the boot animation finishes its current loop and hands the display over.
+
 ## Render loop
 
 Per tick (60 fps by default, `fps`):
 
 1. `SceneManager.current(now)`: overlay before pinned scene before playlist rotation.
-   New scene → `reset()` (timers back to zero, redraw everything).
+   New scene → `reset()` (timers back to zero, redraw everything) and a transition starts
+   (`transitions.py`): the old frame is frozen and blended with the running new scene.
 2. `scene.tick(now, ctx, size)` recursively:
    - `update()` only when `update_hz` is due (once at the start).
    - Changes set `dirty`. Every field assignment does that automatically.

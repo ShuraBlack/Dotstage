@@ -230,6 +230,8 @@ class Scene(Group):
 
     background: str = "#000000"
     duration: float = Field(10, gt=0)
+    transition: str | None = Field(None, description="transition into this scene; empty = default from the settings")
+    transition_time: float | None = Field(None, ge=0, le=5, description="seconds; empty = default from the settings")
 
     def draw_background(self, img, draw, ctx):
         draw.rectangle((0, 0, img.width, img.height), fill=self.background)

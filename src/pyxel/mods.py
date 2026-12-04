@@ -29,7 +29,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, Field
 
-from . import __version__, nodes, services
+from . import __version__, nodes, services, transitions
 from .scenes import SCENE_ID
 
 if TYPE_CHECKING:
@@ -68,6 +68,7 @@ class ModAPI:
     # building blocks
     register_node = staticmethod(nodes.register)
     register_service = staticmethod(services.register_service)
+    register_transition = staticmethod(transitions.register_transition)
     Node, Widget, Group, Context = nodes.Node, nodes.Widget, nodes.Group, nodes.Context
     bind = staticmethod(nodes.bind)  # "{key:fmt}" placeholders -> text
     Service = services.Service

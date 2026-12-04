@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -11,6 +12,7 @@ from pathlib import Path
 
 from . import config, display
 from .assets import AssetManager
+from .boot import BootScreen
 from .editor import EditorPreview
 from .engine import Engine
 from .i18n import localize_template
@@ -32,6 +34,9 @@ class App:
         self.display = display.create(backend or self.settings.backend, self.settings.matrix)
         if hasattr(os, "geteuid") and os.geteuid() == 0:
             log.warning("still running as root (preview backend or drop_priv_user unset)")
+        # boot animation on the matrix while everything else loads (no hardware -> nothing to show)
+        self.boot = None if self.display.name == "preview" else BootScreen.start(
+            self.display, self.settings.boot_animation, data_dir / "assets")
         self.assets = AssetManager(data_dir / "assets")
         self.ctx = Context(data={}, assets=self.assets)
         self.templates: dict[str, dict] = {
@@ -48,7 +53,8 @@ class App:
             config.save(data_dir, self.settings)
         self.secrets = SecretStore(data_dir / "secrets.json")
         self.services = ServiceManager(data_dir, self.ctx.data, self.secrets)
-        self.engine = Engine(self.display, self.scenes, self.ctx, self.settings.fps)
+        self.engine = Engine(self.display, self.scenes, self.ctx, self.settings.fps,
+                             transition=lambda: (self.settings.transition, self.settings.transition_time))
         self.editor = EditorPreview(self.ctx, (self.display.width, self.display.height))
         self.restart_required = False
         self._server = None
@@ -75,6 +81,9 @@ class App:
 
         from .web.api import create_api
 
+        if self.boot:
+            await asyncio.to_thread(self.boot.finish)
+            self.boot = None
         self.engine.start()
         self.services.start()
         server_config = uvicorn.Config(

@@ -232,6 +232,8 @@ Root of what is on screen. duration is the default time in the playlist.
 | `h` | int | `0` |  |
 | `background` | str | `#000000` |  |
 | `duration` | float | `10` |  |
+| `transition` | str \| None | `None` | transition into this scene; empty = default from the settings |
+| `transition_time` | float \| None | `None` | seconds; empty = default from the settings |
 
 ### `scrolling_text`
 

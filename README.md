@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/brand/pyxel-wordmark.gif" alt="Pyxel" width="520"></p>
+
 # Pyxel
 
 Modular scene framework for HUB75 RGB LED matrices on the Raspberry Pi (3, Zero 2 W, 4, 5),

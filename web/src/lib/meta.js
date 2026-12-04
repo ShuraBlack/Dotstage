@@ -100,6 +100,8 @@ export const FIELDS = {
   interval: F('Interval', 'Motion', 'Seconds per image or between fetches'),
   fade: F('Crossfade', 'Motion', 'Seconds'), fps: F('Frames/s', 'Motion'),
   loop: F('Loop', 'Motion'), duration: F('Duration', 'General', 'Seconds in the playlist'),
+  transition: F('Transition', 'General', 'How this scene appears; empty = default from the settings'),
+  transition_time: F('Transition time', 'General', 'Seconds; empty = default from the settings'),
   update_hz: F('Update rate', 'Timing', 'How often per second data/motion is updated (0 = once)'),
   render_hz: F('Max. redraw', 'Timing', 'Redraw at most this often per second (0 = unlimited)'),
   // services
@@ -115,6 +117,9 @@ export const COLLAPSED_GROUPS = [t('Timing')]
 
 // matrix/settings fields
 export const SETTINGS_FIELDS = {
+  transition: F('Scene transition', 'Display', 'Default when scenes change; a scene can choose its own'),
+  transition_time: F('Transition time', 'Display', 'Seconds'),
+  boot_animation: F('Boot animation', 'Display', 'Shown on the matrix while Pyxel starts; any uploaded image or GIF works too'),
   rows: F('Rows per panel', 'Panel'), cols: F('Columns per panel', 'Panel'),
   chain_length: F('Panels in chain', 'Panel'), parallel: F('Parallel chains', 'Panel'),
   hardware_mapping: F('GPIO mapping', 'Panel', 'regular, adafruit-hat, adafruit-hat-pwm, compute-module'),

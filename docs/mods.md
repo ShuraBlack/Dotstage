@@ -50,6 +50,7 @@ def setup(api):
 |---|---|
 | `register_node(name)` | Decorator: register an element type (name = `"type"` in the JSON) |
 | `register_service(name)` | Decorator: register a service type |
+| `register_transition(name)` | Decorator: register a scene transition (see below) |
 | `Node`, `Widget`, `Group`, `Service`, `Context` | Base classes |
 | `get_json(url, headers)`, `get_bytes(...)`, `post_form(url, data)` | async HTTP helpers (timeout, size limit) |
 | `bind(text, data)` | Resolve `{key:fmt}` placeholders |
@@ -256,9 +257,28 @@ Mods can also be disabled and deleted there (built-in ones can only be disabled)
 > **Security:** mods are Python code and run with the privileges of the user `pyxel`.
 > Only install mods from sources you trust.
 
+## Transitions
+
+A transition is a function `(old, new, t) -> image`: two RGB images of the matrix size and the
+progress `t` from 0 to 1 (already eased). It must return `old` at 0 and `new` at 1. It then shows up
+in the transition lists of the settings and the scene editor.
+
+```python
+from PIL import Image
+
+def setup(api):
+    @api.register_transition("venetian")
+    def venetian(old, new, t):
+        mask = Image.new("L", old.size)
+        for y in range(old.height):
+            if y % 4 < round(t * 4):
+                mask.paste(255, (0, y, old.width, y + 1))
+        return Image.composite(new, old, mask)
+```
+
 ## What else works as a mod
 
-Transitions between scenes are not an extension point yet. Good candidates for mods:
+Good candidates for mods:
 effect generators (plasma, fire, Game of Life), MQTT/Home Assistant integration, GPIO buttons to
 switch scenes (as a service, e.g. with `gpiozero`, installed into the venv),
 stock/crypto tickers, public transport departures.

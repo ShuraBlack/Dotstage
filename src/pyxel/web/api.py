@@ -25,6 +25,7 @@ from ..nodes import REGISTRY
 from ..notifications import Notification
 from ..scenes import Playlist, check_id
 from ..services import SERVICE_TYPES, dump_with_secrets, service_from_dict
+from ..transitions import TRANSITIONS
 from .auth import COOKIE, Sessions, hash_password, verify_password
 
 if TYPE_CHECKING:
@@ -146,6 +147,7 @@ def create_api(app: App) -> FastAPI:
             "nodes": {name: cls.model_json_schema() for name, cls in sorted(REGISTRY.items())},
             "services": {name: {**cls.model_json_schema(), "x-help": cls.help}
                          for name, cls in sorted(SERVICE_TYPES.items())},
+            "transitions": ["none", *sorted(TRANSITIONS)],
         }
 
     # --- scenes ----------------------------------------------------------------------

@@ -144,7 +144,8 @@ def create_api(app: App) -> FastAPI:
     async def types() -> dict[str, Any]:
         return {
             "nodes": {name: cls.model_json_schema() for name, cls in sorted(REGISTRY.items())},
-            "services": {name: cls.model_json_schema() for name, cls in sorted(SERVICE_TYPES.items())},
+            "services": {name: {**cls.model_json_schema(), "x-help": cls.help}
+                         for name, cls in sorted(SERVICE_TYPES.items())},
         }
 
     # --- scenes ----------------------------------------------------------------------

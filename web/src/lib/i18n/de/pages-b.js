@@ -140,4 +140,5 @@ export default {
   'Repeat': 'Wiederholen',
   'Change': 'Ändern',
   'Signs out all other browsers.': 'Meldet alle anderen Browser ab.',
+  'How to set it up': 'So richtest du es ein',
 }

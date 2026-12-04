@@ -45,6 +45,35 @@ def setup(api) -> None:
     class GoogleCalendar(api.Service):
         """Upcoming events of one calendar."""
 
+        help: ClassVar = {
+            "en": 'Shows your next events. You need your own (free) Google Cloud project:\n\n- In the '
+              '[Google Cloud console](https://console.cloud.google.com) create a project and enable '
+              'the [Google Calendar '
+              'API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com).\n- '
+              '**OAuth consent screen:** type *External*, add yourself as a test user. In *Testing* '
+              'status the login expires after 7 days; publish the app to avoid that.\n- '
+              '[Credentials](https://console.cloud.google.com/apis/credentials) → **OAuth client ID**'
+              ' → *Desktop app*. Enter client ID and client secret below and save.\n- Click '
+              '**Connect** on the service card, log in and paste the address of the page that does '
+              "not load.\n\nOther calendars: open the calendar's settings in Google Calendar → "
+              '*Integrate calendar* → **Calendar ID**. Then create a scene from the template '
+              '**Events**.',
+            "de": 'Zeigt deine nächsten Termine. Dafür brauchst du ein eigenes (kostenloses) '
+              'Google-Cloud-Projekt:\n\n- In der [Google Cloud '
+              'Console](https://console.cloud.google.com) ein Projekt anlegen und die [Google '
+              'Calendar '
+              'API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com) '
+              'aktivieren.\n- **OAuth-Zustimmungsbildschirm:** Typ *Extern*, dich selbst als '
+              'Testnutzer eintragen. Im Status *Testing* läuft die Anmeldung nach 7 Tagen ab; App '
+              'veröffentlichen, um das zu vermeiden.\n- '
+              '[Anmeldedaten](https://console.cloud.google.com/apis/credentials) → '
+              '**OAuth-Client-ID** → *Desktop-App*. Client-ID und Client-Secret unten eintragen und '
+              'speichern.\n- Auf der Service-Karte **Verbinden** klicken, anmelden und die Adresse der'
+              ' Seite einfügen, die nicht lädt.\n\nAndere Kalender: in Google Kalender die '
+              'Einstellungen des Kalenders → *Kalender integrieren* → **Kalender-ID**. Danach eine '
+              'Szene aus der Vorlage **Termine** anlegen.',
+        }
+
         oauth: ClassVar = OAuth2PKCE(
             auth_url="https://accounts.google.com/o/oauth2/v2/auth",
             token_url="https://oauth2.googleapis.com/token",

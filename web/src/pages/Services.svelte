@@ -1,8 +1,9 @@
 <script>
-  import { Braces, ExternalLink, Link, LinkOff, Pencil, Plus, RefreshCw, Trash } from '@lucide/svelte'
+  import { Braces, CircleHelp, ExternalLink, Link, LinkOff, Pencil, Plus, RefreshCw, Trash } from '@lucide/svelte'
   import SchemaForm from '../lib/SchemaForm.svelte'
   import { api } from '../lib/api.js'
-  import { t } from '../lib/i18n.js'
+  import { lang, t } from '../lib/i18n.js'
+  import { markdown } from '../lib/markdown.js'
   import { serviceMeta } from '../lib/meta.js'
   import { defaultsFor } from '../lib/schema.js'
   import { attempt, catalog, confirmDialog, notify } from '../lib/state.svelte.js'
@@ -27,6 +28,11 @@
   })
 
   const schemaOf = (type) => catalog.types.services[type]
+  // help text of a service type: a string or { en, de } (from the service class's `help`)
+  const helpOf = (type) => {
+    const h = schemaOf(type)?.['x-help']
+    return typeof h === 'string' ? h : (h?.[lang] ?? h?.en ?? '')
+  }
   const valuesOf = (id) =>
     Object.entries(data).filter(([k]) => k.startsWith(id + '.') && !k.slice(id.length + 1).startsWith('_'))
   const fmt = (v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : typeof v === 'string' ? v : JSON.stringify(v))
@@ -170,6 +176,12 @@
 
 <Modal open={!!editing} title={editing ? t(isNew ? 'Create {name}' : 'Edit {name}', { name: serviceMeta(editing.type).label }) : ''} width="36rem" onclose={() => (editing = null)}>
   {#if editing}
+    {#if helpOf(editing.type)}
+      <details class="help" open={isNew}>
+        <summary><CircleHelp size={15} /> {t('How to set it up')}</summary>
+        <div class="md">{@html markdown(helpOf(editing.type))}</div>
+      </details>
+    {/if}
     <label class="idfield">
       <span class="label">ID</span>
       <input class="input mono" bind:value={editing.id} disabled={!isNew} />
@@ -230,5 +242,24 @@
   .type strong { display: block; font: 600 0.92rem var(--font-display); letter-spacing: 0.03em; }
   .type small { color: var(--muted); font-size: 0.78rem; }
   .idfield { display: grid; gap: 0.3rem; margin-bottom: 1rem; }
+  .help {
+    margin-bottom: 1rem; border: 1px solid rgba(255, 178, 36, 0.3); border-radius: var(--radius-sm);
+    background: linear-gradient(180deg, rgba(255, 178, 36, 0.07), rgba(255, 178, 36, 0.02));
+  }
+  .help summary {
+    display: flex; align-items: center; gap: 0.45rem; padding: 0.55rem 0.8rem; cursor: pointer; list-style: none;
+    font: 600 0.78rem var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--amber);
+  }
+  .help summary::-webkit-details-marker { display: none; }
+  .md { padding: 0 0.9rem 0.8rem; color: var(--text-2); font-size: 0.88rem; line-height: 1.55; }
+  .md :global(p) { margin: 0 0 0.6rem; }
+  .md :global(ul) { margin: 0 0 0.6rem; padding-left: 1.1rem; display: grid; gap: 0.3rem; }
+  .md :global(:last-child) { margin-bottom: 0; }
+  .md :global(a) { color: var(--amber); text-decoration: underline; text-underline-offset: 2px; }
+  .md :global(strong) { color: var(--text); }
+  .md :global(code) {
+    font-family: var(--font-mono); font-size: 0.78em; padding: 0.05rem 0.3rem; border-radius: 4px;
+    background: var(--inset); border: 1px solid var(--line); color: var(--amber-2); word-break: break-all;
+  }
   .steps { margin: 0 0 1rem; padding-left: 1.2rem; display: grid; gap: 0.4rem; color: var(--text-2); }
 </style>

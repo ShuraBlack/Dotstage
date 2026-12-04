@@ -8,6 +8,7 @@ then add a "dice" service with id "dice" and create a scene from template "hello
 from __future__ import annotations
 
 import random
+from typing import ClassVar
 
 from pydantic import Field, PrivateAttr
 
@@ -20,6 +21,15 @@ def setup(api) -> None:
     @api.register_service("dice")
     class Dice(api.Service):
         """Rolls a die."""
+
+        help: ClassVar = {
+            "en": 'Example service from the [hello '
+              'mod](https://github.com/ShuraBlack/Pyxel/tree/main/examples/mods/hello): rolls a die '
+              'every `interval` seconds, shown with `{dice.value}`.',
+            "de": 'Beispiel-Service aus dem '
+              '[hello-Mod](https://github.com/ShuraBlack/Pyxel/tree/main/examples/mods/hello): '
+              'würfelt alle `interval` Sekunden, anzeigen mit `{dice.value}`.',
+        }
 
         sides: int = Field(6, ge=2, le=100)
         interval: float = Field(5, ge=1)

@@ -32,6 +32,28 @@ def setup(api) -> None:
         """Current track: title, artist, album, is_playing, progress_ms, duration_ms, track_id.
         The cover is available as image asset "<id>_cover"."""
 
+        help: ClassVar = {
+            "en": 'Shows what is playing on your Spotify account. You need your own (free) Spotify '
+              'app:\n\n- Open the [Spotify developer '
+              'dashboard](https://developer.spotify.com/dashboard) and click **Create app**.\n- '
+              'Redirect URI, exactly: `http://127.0.0.1:8888/callback`. API: **Web API**.\n- Copy the '
+              "app's **Client ID** into the field below and save.\n- Click **Connect** on the service "
+              'card and log in. The browser then lands on a page that does not load. That is '
+              'intended: copy its full address into Pyxel.\n\nThen create a scene from the template '
+              '**Spotify**. Values: `{spotify.title}`, `{spotify.artist}`, `{spotify.album}`; the '
+              'cover is the image `spotify_cover`.',
+            "de": 'Zeigt, was auf deinem Spotify-Konto läuft. Dafür brauchst du eine eigene (kostenlose) '
+              'Spotify-App:\n\n- Im '
+              '[Spotify-Developer-Dashboard](https://developer.spotify.com/dashboard) auf **Create '
+              'app** klicken.\n- Redirect URI exakt: `http://127.0.0.1:8888/callback`. API: **Web '
+              'API**.\n- Die **Client ID** der App unten eintragen und speichern.\n- Auf der '
+              'Service-Karte **Verbinden** klicken und anmelden. Der Browser landet danach auf einer '
+              'Seite, die nicht lädt. Das ist so gewollt: ihre komplette Adresse in Pyxel '
+              'einfügen.\n\nDanach eine Szene aus der Vorlage **Spotify** anlegen. Werte: '
+              '`{spotify.title}`, `{spotify.artist}`, `{spotify.album}`; das Cover ist das Bild '
+              '`spotify_cover`.',
+        }
+
         oauth: ClassVar = OAuth2PKCE(
             auth_url="https://accounts.spotify.com/authorize",
             token_url="https://accounts.spotify.com/api/token",

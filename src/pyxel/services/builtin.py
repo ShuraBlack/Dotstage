@@ -7,7 +7,7 @@ import os
 import socket
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 from pydantic import Field
 
@@ -27,6 +27,15 @@ def _local_ip() -> str:
 @register_service("system")
 class SystemService(Service):
     """cpu_temp (°C), load, ip, hostname, uptime_h."""
+
+    help: ClassVar = {
+        "en": 'Values of the Pi itself, no setup needed: `cpu_temp` (°C), `load` (1-minute load '
+          'average), `ip`, `hostname`, `uptime_h`, `time`.\n\nUse them like '
+          '`{system.cpu_temp:.0f}°C`.',
+        "de": 'Werte des Pi selbst, ohne Einrichtung: `cpu_temp` (°C), `load` (Last der letzten '
+          'Minute), `ip`, `hostname`, `uptime_h`, `time`.\n\nVerwendung z. B. '
+          '`{system.cpu_temp:.0f}°C`.',
+    }
 
     interval: float = Field(10, ge=1)
 
@@ -48,6 +57,22 @@ class SystemService(Service):
 @register_service("http_json")
 class HttpJsonService(Service):
     """Fetch JSON and expose selected fields, e.g. fields={"price": "data.0.price"}."""
+
+    help: ClassVar = {
+        "en": 'Reads any JSON API. Under **Fields**, give each value a name and its path in the JSON:'
+          ' keys separated by dots, list positions as numbers.\n\n- `data.amount` reads `{"data": '
+          '{"amount": "42"}}`\n- `items.0.name` reads the first entry of the list '
+          '`items`\n\nExample: URL `https://api.coinbase.com/v2/prices/BTC-EUR/spot` and field '
+          '`price` = `data.amount` give the placeholder `{btc.price}` (with the ID `btc`). APIs '
+          'that need a key usually take it as a **Header** such as `Authorization`.',
+        "de": 'Liest eine beliebige JSON-API. Unter **Felder** bekommt jeder Wert einen Namen und '
+          'seinen Pfad im JSON: Schlüssel mit Punkten getrennt, Listenpositionen als Zahl.\n\n- '
+          '`data.amount` liest `{"data": {"amount": "42"}}`\n- `items.0.name` liest den ersten '
+          'Eintrag der Liste `items`\n\nBeispiel: URL '
+          '`https://api.coinbase.com/v2/prices/BTC-EUR/spot` und Feld `price` = `data.amount` '
+          'ergeben den Platzhalter `{btc.price}` (bei der ID `btc`). APIs mit Schlüssel erwarten '
+          'ihn meist als **Header**, z. B. `Authorization`.',
+    }
 
     url: str = Field("https://", pattern=r"^https?://")
     headers: dict[str, str] = {}
@@ -77,6 +102,25 @@ WMO = {
 class WeatherService(Service):
     """Current weather from open-meteo.com (no API key): temp, feels_like, humidity, wind,
     code, text, is_day, today_min, today_max, sunrise, sunset (HH:MM), sunrise_h, sunset_h."""
+
+    help: ClassVar = {
+        "en": 'Current weather from [open-meteo.com](https://open-meteo.com), free and without an API'
+          ' key.\n\n**Finding your coordinates:** right-click your place in [Google '
+          'Maps](https://www.google.com/maps); the first menu entry shows latitude and longitude '
+          'and copies them with one click. Or search on [latlong.net](https://www.latlong.net). '
+          'Dot or comma both work as decimal separator, e.g. `52.52` and `13.41` for '
+          'Berlin.\n\nopen-meteo updates about every 15 minutes, so a shorter interval brings no '
+          'new data. The elements `sky` and `weather_icon` use this service automatically when '
+          'its ID is `weather`.',
+        "de": 'Aktuelles Wetter von [open-meteo.com](https://open-meteo.com), kostenlos und ohne '
+          'API-Key.\n\n**Koordinaten finden:** In [Google Maps](https://www.google.com/maps) mit '
+          'der rechten Maustaste auf deinen Ort klicken; der erste Eintrag zeigt Breiten- und '
+          'Längengrad und kopiert sie mit einem Klick. Oder auf '
+          '[latlong.net](https://www.latlong.net) suchen. Punkt und Komma gehen beide als '
+          'Dezimaltrenner, z. B. `52.52` und `13.41` für Berlin.\n\nopen-meteo aktualisiert etwa '
+          'alle 15 Minuten, ein kürzeres Intervall bringt keine neuen Daten. Die Elemente `sky` '
+          'und `weather_icon` nutzen diesen Service automatisch, wenn seine ID `weather` ist.',
+    }
 
     latitude: float = Field(52.52, ge=-90, le=90)
     longitude: float = Field(13.41, ge=-180, le=180)

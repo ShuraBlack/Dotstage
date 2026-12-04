@@ -44,6 +44,9 @@ class Service(BaseModel):
 
     type_name: ClassVar[str] = ""
     oauth: ClassVar[Any] = None  # OAuth2PKCE config, see pyxel.auth_oauth
+    # Shown in the web UI when creating/editing the service: a string or {"en": ..., "de": ...}.
+    # Small Markdown subset: paragraphs, "- " lists, **bold**, `code`, [links](https://...).
+    help: ClassVar[str | dict[str, str]] = ""
     type: str = ""
     id: str = Field(pattern=SCENE_ID.pattern, description="prefix of the data keys")
     enabled: bool = True

@@ -103,7 +103,8 @@ export const FIELDS = {
   update_hz: F('Update rate', 'Timing', 'How often per second data/motion is updated (0 = once)'),
   render_hz: F('Max. redraw', 'Timing', 'Redraw at most this often per second (0 = unlimited)'),
   // services
-  enabled: F('Active', 'General'), latitude: F('Latitude', 'Location'), longitude: F('Longitude', 'Location'),
+  enabled: F('Active', 'General'), latitude: F('Latitude', 'Location', 'e.g. 52.52 for Berlin (north is positive)'),
+  longitude: F('Longitude', 'Location', 'e.g. 13.41 for Berlin (east is positive)'),
   url: F('URL', 'Fetching'), headers: F('Headers', 'Fetching'), fields: F('Fields', 'Fetching', 'Name → path in the JSON, e.g. data.0.price'),
   client_id: F('Client ID', 'Sign-in'), client_secret: F('Client secret', 'Sign-in'),
   calendar_id: F('Calendar ID', 'Fetching'), days: F('Days ahead', 'Fetching'), max_events: F('Max. events', 'Fetching'),

@@ -164,6 +164,18 @@ def setup(api):
             }
 ```
 
+- A `help` class attribute is shown in the web UI when the service is created or edited: a string,
+  or `{"en": ..., "de": ...}`. It supports a small Markdown subset (paragraphs, `- ` lists,
+  `**bold**`, `*italic*`, `` `code` ``, `[links](https://...)`); everything else is shown as plain text.
+
+  ```python
+  from typing import ClassVar
+
+      class Trains(api.Service):
+          help: ClassVar = {"en": "Find your station ID on [db.transport.rest](https://v6.db.transport.rest).",
+                            "de": "Die Stations-ID findest du auf [db.transport.rest](https://v6.db.transport.rest)."}
+  ```
+
 - Returned keys become `<id>.<key>`, i.e. `{trains.next}`. Keys starting with `_` are meant for
   lists and internals (hidden in the UI, e.g. for `data_list`).
 - `fetch()` runs in the web server's asyncio loop: **never block**. Use the `api` helpers for HTTP;

@@ -139,3 +139,9 @@ def test_editor_endpoints(client, app):
     with client.websocket_connect("/api/preview?source=editor") as ws:
         msg = ws.receive_bytes()
     assert len(msg) == 4 + app.display.width * app.display.height * 3
+
+
+def test_service_types_carry_help(client):
+    services = client.get("/api/types").json()["services"]
+    assert "open-meteo.com" in services["weather"]["x-help"]["en"]
+    assert services["weather"]["x-help"]["de"]

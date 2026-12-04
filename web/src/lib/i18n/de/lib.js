@@ -253,4 +253,6 @@ export default {
   'Search…': 'Suchen…',
   'No matches': 'Keine Treffer',
   'Error {status}': 'Fehler {status}',
+  'e.g. 52.52 for Berlin (north is positive)': 'z. B. 52.52 für Berlin (Norden ist positiv)',
+  'e.g. 13.41 for Berlin (east is positive)': 'z. B. 13.41 für Berlin (Osten ist positiv)',
 }

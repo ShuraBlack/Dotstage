@@ -1,95 +1,98 @@
-# Mods schreiben
+# Writing mods
 
-Ein Mod erweitert Pyxel um **Elemente** (für Szenen), **Services** (Datenquellen, auch mit
-OAuth-Anmeldung), **Szenen-Vorlagen** und **Assets**. Die eingebauten Typen nutzen dieselbe API.
-Spotify und Google Kalender sind selbst Mods (`src/pyxel/mods_builtin/`).
+A mod extends Pyxel with **elements** (for scenes), **services** (data sources, including ones
+with an OAuth login), **scene templates** and **assets**. The built-in types use the same API.
+Spotify and Google Calendar are mods themselves (`src/pyxel/mods_builtin/`).
 
-Der schnellste Einstieg ist eine Kopie von [`examples/mods/hello`](../examples/mods/hello):
-ein hüpfender Text und ein Würfel-Service.
+The quickest start is a copy of [`examples/mods/hello`](../examples/mods/hello):
+a bouncing text and a dice service.
 
-## Aufbau
+## Layout
 
 ```
-mein_mod/
-├── mod.json            # Pflicht
-├── __init__.py         # Pflicht: def setup(api)
-├── templates/*.json    # optional: Szenen-Vorlagen ("mein_mod/<datei>")
+my_mod/
+├── mod.json            # required
+├── __init__.py         # required: def setup(api)
+├── templates/*.json    # optional: scene templates ("my_mod/<file>")
 └── assets/
-    ├── fonts/*.bdf     # optional: Fonts, im Editor per Name nutzbar
-    └── images/*.png    # optional: Bilder
+    ├── fonts/*.bdf     # optional: fonts, usable by name in the editor
+    └── images/*.png    # optional: images
 ```
 
 ```json
-{"name": "mein_mod", "version": "1.0.0", "description": "Was er tut", "min_pyxel": "0.1.0"}
+{"name": "my_mod", "version": "1.0.0", "description": "What it does", "min_pyxel": "0.1.0"}
 ```
 
-`name`: Buchstaben, Ziffern, `-`, `_`. `min_pyxel`: ältere Pyxel-Versionen laden den Mod nicht.
+`name`: letters, digits, `-`, `_`. `min_pyxel`: older Pyxel versions don't load the mod.
 
-## Entwickeln ohne Hardware
+## Developing without hardware
 
 ```sh
-python -m pyxel --data data run --backend preview --mods pfad/zu/mein_mod
+python -m pyxel --data data run --backend preview --mods path/to/my_mod
 ```
 
-Die Live-Vorschau im Browser zeigt das Ergebnis. Mods werden beim Start geladen: nach Änderungen
-neu starten. Ein Fehler in `setup()` stoppt Pyxel nicht, er steht unter **Mods**. Auch Fehler in
-`update()`/`draw()` landen nur im Log, die Anzeige läuft weiter.
+The live preview in the browser shows the result. Mods are loaded at startup: restart after
+changes. An error in `setup()` does not stop Pyxel; it is shown under **Mods**. Errors in
+`update()`/`draw()` only end up in the log too, and the display keeps running.
 
 ## `setup(api)`
 
 ```python
 def setup(api):
-    @api.register_node("mein_element")
-    class MeinElement(api.Widget): ...
+    @api.register_node("my_element")
+    class MyElement(api.Widget): ...
 
-    @api.register_service("meine_quelle")
-    class MeineQuelle(api.Service): ...
+    @api.register_service("my_source")
+    class MySource(api.Service): ...
 ```
 
-| `api.` | Zweck |
+| `api.` | Purpose |
 |---|---|
-| `register_node(name)` | Decorator: Element-Typ registrieren (Name = `"type"` im JSON) |
-| `register_service(name)` | Decorator: Service-Typ registrieren |
-| `Node`, `Widget`, `Group`, `Service`, `Context` | Basisklassen |
-| `get_json(url, headers)`, `get_bytes(...)`, `post_form(url, data)` | async HTTP-Helfer (Timeout, Größenlimit) |
-| `bind(text, data)` | Platzhalter `{key:fmt}` auflösen |
-| `data` | Datenspeicher (dict, Schlüssel `"weather.temp"`) |
+| `register_node(name)` | Decorator: register an element type (name = `"type"` in the JSON) |
+| `register_service(name)` | Decorator: register a service type |
+| `Node`, `Widget`, `Group`, `Service`, `Context` | Base classes |
+| `get_json(url, headers)`, `get_bytes(...)`, `post_form(url, data)` | async HTTP helpers (timeout, size limit) |
+| `bind(text, data)` | Resolve `{key:fmt}` placeholders |
+| `data` | Data store (dict, keys like `"weather.temp"`) |
 | `assets` | `assets.image(name)`, `assets.font(name)`, `assets.put_memory(name, PIL.Image)` |
-| `scenes` | Szenenverwaltung: `scenes.pin("id")`, `scenes.pin(None)`, `scenes.scenes` |
-| `show_overlay(scene_dict_oder_id, sekunden)` | Szene mit Vorrang anzeigen |
-| `notify(titel, text, color, duration)` | Benachrichtigung (Liste + Overlay) |
-| `add_template(name, scene_dict)` | Vorlage aus Code (zusätzlich zu `templates/`) |
-| `log`, `mod_dir`, `name` | Logger, Ordner und Name des Mods |
+| `scenes` | Scene manager: `scenes.pin("id")`, `scenes.pin(None)`, `scenes.scenes` |
+| `show_overlay(scene_dict_or_id, seconds)` | Show a scene with priority |
+| `notify(title, text, color, duration)` | Notification (list + overlay) |
+| `add_template(name, scene_dict)` | Template from code (in addition to `templates/`) |
+| `log`, `mod_dir`, `name` | Logger, folder and name of the mod |
 
-Den `api`-Parameter in einer Variable behalten, wenn er später gebraucht wird (z. B. in `fetch()`):
-die Klassen in `setup()` sehen ihn ohnehin über die Closure.
+Keep the `api` parameter in a variable if you need it later (e.g. in `fetch()`); classes defined
+in `setup()` see it through the closure anyway.
 
-## Elemente
+## Elements
 
-Felder sind **pydantic-Felder**. Daraus entstehen automatisch Speicherung und das Formular im Editor:
+Fields are **pydantic fields**. Saving and the editor form are derived from them automatically:
 
 | Annotation | Editor |
 |---|---|
-| `str`, `int`, `float`, `bool` | Text-, Zahlen-, Checkbox-Feld |
-| `Literal["a", "b"]` | Auswahlliste |
-| `X \| None` | optional („Standard“) |
-| Name endet auf `color`, `fill`, `outline`, `background`, `border` | Farbwähler |
-| Name `font` / `asset` | Vorschläge aus Fonts / Bildern |
-| `SecretStr` | Passwortfeld, wird nie an die UI zurückgegeben |
-| `Field(10, ge=0, description="…")` | Grenzen werden geprüft, Beschreibung als Tooltip |
+| `str`, `int`, `float`, `bool` | Text, number, toggle |
+| `Literal["a", "b"]` | Selection |
+| `X \| None` | Optional ("default") |
+| Name ends in `color`, `fill`, `outline`, `background`, `border`, `shadow`, `track`, `marker` (optionally followed by `2`) | Color picker |
+| Name ends in `font` / is `asset` | Picker for fonts / images |
+| `colors: list[str]` | List of color pickers |
+| `SecretStr` | Password field, never sent back to the UI |
+| `Field(10, ge=0, description="…")` | Limits are validated; bounded numbers get a slider, the description becomes a tooltip |
 
-Interner Zustand gehört in `PrivateAttr` (wird nicht gespeichert).
+Internal state belongs in `PrivateAttr` (not saved).
 
-### Widget (aus Primitives zusammengesetzt) – empfohlen
+### Widget (built from primitives) – recommended
+
+Pyxel already has a `progress` element; this example shows how a widget works.
 
 ```python
 from pydantic import Field, PrivateAttr
 from pyxel.nodes.primitives import Rect, Text
 
 def setup(api):
-    @api.register_node("progress_bar")
-    class ProgressBar(api.Widget):
-        """Balken für einen Wert 0..100 aus dem Datenspeicher."""
+    @api.register_node("load_bar")
+    class LoadBar(api.Widget):
+        """Bar for a value 0..100 from the data store."""
 
         key: str = "system.load"
         color: str = "#33dd66"
@@ -97,23 +100,23 @@ def setup(api):
 
         _width: int = PrivateAttr(0)
 
-        def build(self, ctx, size):          # bei jeder Feldänderung neu
+        def build(self, ctx, size):          # again after every field change
             self._width = size[0]
             return [Rect(w=size[0], h=size[1], outline="#444444", fill=None),
                     Rect(w=1, h=size[1], fill=self.color, outline=None, width=0)]
 
-        def update(self, now, ctx):          # update_hz-mal pro Sekunde
+        def update(self, now, ctx):          # update_hz times per second
             value = float(ctx.data.get(self.key) or 0)
             width = max(1, int(self._width * min(value, 100) / 100))
             bar = self._parts[1]
             if bar.w != width:
-                bar.w = width                # Änderung markiert automatisch "neu zeichnen"
+                bar.w = width                # assigning marks it for redrawing
 ```
 
-`build(ctx, size)` bekommt die Größe des Widgets (`w`/`h` bzw. Elternelement). Teile in
-`self._parts` lassen sich in `update()` verändern; jede Zuweisung an ein Feld löst das Neuzeichnen aus.
+`build(ctx, size)` receives the widget's size (`w`/`h`, or the parent's). Parts in
+`self._parts` can be changed in `update()`; every assignment to a field triggers a redraw.
 
-### Eigenes Primitive (direkt zeichnen)
+### Custom primitive (draw directly)
 
 ```python
     @api.register_node("dot_grid")
@@ -121,19 +124,23 @@ def setup(api):
         step: int = 4
         color: str = "#222222"
 
-        def draw(self, img, draw, ctx):      # img: RGBA-Ebene des Elternelements, draw: ImageDraw
+        def draw(self, img, draw, ctx):      # img: the parent's RGBA layer, draw: ImageDraw
             for x in range(self.x, img.width, self.step):
                 for y in range(self.y, img.height, self.step):
                     draw.point((x, y), fill=self.color)
 ```
 
-Für Animationen in `update()` einen Zustand ändern und `self.mark_dirty()` aufrufen; `draw()`
-wird dann beim nächsten erlaubten Render-Zeitpunkt aufgerufen.
+For animations, change some state in `update()` and call `self.mark_dirty()`; `draw()` is then
+called at the next allowed render time.
 
-**Regeln für Elemente** (sie laufen im Render-Thread):
-- In `update()`/`draw()` nichts Blockierendes: kein Netzwerk, keine großen Dateien. Dafür gibt es Services.
-- Nur lesen aus `ctx.data`; schreiben tun Services.
-- `ctx.font(name)`, `ctx.image(name)`, `ctx.frames(name)` sind gecacht und günstig.
+Useful helpers in `pyxel.nodes.decor`: `gradient(size, colors, direction)` returns an RGBA
+gradient image, `paint(img, mask, x, y, color, color2)` fills a mask with a color or gradient,
+`scale_mask(mask, k)` enlarges a 1-bit mask with EPX smoothing, and `ICONS` holds the pixel icons.
+
+**Rules for elements** (they run in the render thread):
+- Nothing blocking in `update()`/`draw()`: no network, no large files. That is what services are for.
+- Only read from `ctx.data`; services write.
+- `ctx.font(name)`, `ctx.image(name)`, `ctx.frames(name)` are cached and cheap.
 
 ## Services
 
@@ -141,9 +148,9 @@ wird dann beim nächsten erlaubten Render-Zeitpunkt aufgerufen.
 from pydantic import Field
 
 def setup(api):
-    @api.register_service("bahn")
-    class Bahn(api.Service):
-        """Nächste Abfahrten."""
+    @api.register_service("trains")
+    class Trains(api.Service):
+        """Next departures."""
 
         station: str = "8000105"
         interval: float = Field(60, ge=30)
@@ -157,77 +164,77 @@ def setup(api):
             }
 ```
 
-- Rückgabe-Schlüssel werden zu `<id>.<schlüssel>`, also `{bahn.next}`. Schlüssel mit `_` sind
-  für Listen und Interna gedacht (in der UI ausgeblendet, z. B. für `data_list`).
-- `fetch()` läuft in der asyncio-Schleife des Webservers: **nie blockieren**. HTTP über die
-  `api`-Helfer; Rechenarbeit oder blockierende Bibliotheken über `await asyncio.to_thread(...)`.
-- Eine Exception wird als Fehler am Service angezeigt; der nächste Versuch kommt nach `interval`.
-- Services haben über `api` vollen Zugriff, z. B. als **Eingabe-Mods**:
+- Returned keys become `<id>.<key>`, i.e. `{trains.next}`. Keys starting with `_` are meant for
+  lists and internals (hidden in the UI, e.g. for `data_list`).
+- `fetch()` runs in the web server's asyncio loop: **never block**. Use the `api` helpers for HTTP;
+  run computation or blocking libraries via `await asyncio.to_thread(...)`.
+- An exception is shown as an error on the service; the next attempt follows after `interval`.
+- Services have full access through `api`, e.g. as **input mods**:
 
 ```python
-    @api.register_service("nachtmodus")
-    class Nachtmodus(api.Service):
-        """Zeigt nachts die Szene 'nacht'."""
+    @api.register_service("night_mode")
+    class NightMode(api.Service):
+        """Shows the scene 'night' at night."""
         interval: float = 60
 
         async def fetch(self):
             import time
             night = not 6 <= time.localtime().tm_hour < 22
-            api.scenes.pin("nacht" if night and "nacht" in api.scenes.scenes else None)
+            api.scenes.pin("night" if night and "night" in api.scenes.scenes else None)
             return {"active": night}
 ```
 
-### Mit Anmeldung (OAuth2 + PKCE)
+### With login (OAuth2 + PKCE)
 
 ```python
 from typing import ClassVar
 from pydantic import SecretStr
 from pyxel.auth_oauth import OAuth2PKCE, access_token
 
-    @api.register_service("mein_dienst")
-    class MeinDienst(api.Service):
+    @api.register_service("my_service")
+    class MyService(api.Service):
         oauth: ClassVar = OAuth2PKCE(
             auth_url="https://example.com/oauth/authorize",
             token_url="https://example.com/oauth/token",
             scopes=("read",),
-            redirect_uri="http://127.0.0.1:8888/callback",        # beim Anbieter eintragen
-            extra_params=(("access_type", "offline"),),            # falls der Anbieter das braucht
+            redirect_uri="http://127.0.0.1:8888/callback",        # register this with the provider
+            extra_params=(("access_type", "offline"),),            # if the provider needs it
         )
         client_id: str = ""
-        client_secret: SecretStr = SecretStr("")                   # nur wenn der Anbieter eins verlangt
+        client_secret: SecretStr = SecretStr("")                   # only if the provider requires one
 
         async def fetch(self):
-            token = await access_token(self)                      # erneuert abgelaufene Tokens selbst
+            token = await access_token(self)                      # refreshes expired tokens itself
             return await api.get_json("https://example.com/api/me", {"Authorization": f"Bearer {token}"})
 ```
 
-Die UI zeigt dann **Verbinden** und den Ablauf mit dem Einfügen der Adresse (siehe [Services](services.md#dienste-mit-anmeldung-oauth)).
-Vollständige Beispiele: `src/pyxel/mods_builtin/spotify` und `google_calendar`.
+The UI then shows **Connect** and the paste-the-address flow (see [Services](services.md#services-with-login-oauth)).
+Complete examples: `src/pyxel/mods_builtin/spotify` and `google_calendar`.
 
-## Vorlagen und Assets
+## Templates and assets
 
-- `templates/*.json`: normale Szenen-JSONs. Sie erscheinen als `mein_mod/<dateiname>` unter „Neue Szene“.
-  Eine Datei `<name>@64x64.json` ist die Variante derselben Vorlage für eine 64×64-Matrix; die UI
-  wählt automatisch die Variante, die zur Matrixgröße passt, sonst die Datei ohne Größe.
-- `assets/fonts`, `assets/images`: per Name nutzbar, als ob sie hochgeladen wären (nur lesend).
-- Bilder zur Laufzeit (z. B. Cover) ohne Schreibzugriffe auf die SD-Karte:
-  `api.assets.put_memory("mein_bild", pil_image)` → im Editor als Asset `mein_bild`.
+- `templates/*.json`: regular scene JSONs. They appear as `my_mod/<file name>` under "New scene".
+  A file `<name>@64x64.json` is the variant of the same template for a 64×64 matrix; the UI
+  automatically picks the variant matching the matrix size, otherwise the file without a size.
+- `assets/fonts`, `assets/images`: usable by name as if they had been uploaded (read-only).
+- Images at runtime (e.g. covers) without writing to the SD card:
+  `api.assets.put_memory("my_image", pil_image)` → available in the editor as asset `my_image`.
 
-## Packen und installieren
+## Packaging and installing
 
 ```sh
-cd examples/mods && zip -r hello.zip hello        # mod.json im Wurzelverzeichnis oder in genau einem Ordner
+cd examples/mods && zip -r hello.zip hello        # mod.json at the root or in exactly one folder
 ```
 
-**Mods → Mod installieren** lädt das ZIP hoch, danach **Einstellungen → Neu starten**.
-Mods lassen sich dort auch deaktivieren und löschen (eingebaute nur deaktivieren).
+**Mods → install mod** uploads the ZIP, then **System → restart**.
+Mods can also be disabled and deleted there (built-in ones can only be disabled).
 
-> **Sicherheit:** Mods sind Python-Code und laufen mit den Rechten des Users `pyxel`.
-> Nur Mods aus vertrauenswürdigen Quellen installieren.
+> **Security:** mods are Python code and run with the privileges of the user `pyxel`.
+> Only install mods from sources you trust.
 
-## Was sonst als Mod geht
+## What else works as a mod
 
-Übergänge zwischen Szenen sind noch nicht als Erweiterungspunkt vorhanden. Gut als Mod umsetzbar:
-Effekt-Generatoren (Plasma, Feuer, Game of Life), MQTT/Home-Assistant-Anbindung, GPIO-Taster zum
-Szenenwechsel (als Service, z. B. mit `gpiozero`, dann in den venv installieren),
-Börsen-/Krypto-Ticker, ÖPNV-Abfahrten.
+Transitions between scenes are not an extension point yet. Good candidates for mods:
+effect generators (plasma, fire, Game of Life), MQTT/Home Assistant integration, GPIO buttons to
+switch scenes (as a service, e.g. with `gpiozero`, installed into the venv),
+stock/crypto tickers, public transport departures.

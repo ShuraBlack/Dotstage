@@ -1,56 +1,56 @@
 # Pyxel
 
-Modulares Szenen-Framework für HUB75-RGB-LED-Matrizen am Raspberry Pi (3, Zero 2 W, 4, 5),
-aufgebaut auf [hzeller/rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix).
+Modular scene framework for HUB75 RGB LED matrices on the Raspberry Pi (3, Zero 2 W, 4, 5),
+built on [hzeller/rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix).
 
-Szenen aus Texten, Formen, Bildern, GIFs, Videos und Live-Daten (Wetter, Spotify, Kalender,
-Benachrichtigungen …) werden im Browser zusammengeklickt und laufen als Playlist auf der Matrix.
-Neue Elemente und Datenquellen kommen als **Mods** dazu: ein Ordner mit etwas Python.
-
-| | | | |
-|---|---|---|---|
-| ![Uhr](docs/img/pyxel_clock-date.png) | ![Wetter](docs/img/pyxel_weather.png) | ![Dashboard](docs/img/pyxel_dashboard.png) | ![Spotify](docs/img/spotify_now-playing.png) |
-| Uhr & Datum | Wetter (animiert, Tageszeit) | Dashboard mit Benachrichtigungen | Spotify Now Playing |
-| ![Bild mit Uhr](docs/img/pyxel_image-clock.png) | ![Kalender](docs/img/google_calendar_agenda.png) | ![Diashow](docs/img/pyxel_slideshow.png) | ![Mod](docs/img/hello_bounce.png) |
-| Bild/GIF mit Uhr | Google Kalender | Diashow | Beispiel-Mod |
-
-Für 64×64-Matrizen gibt es eigene Varianten:
+Scenes made of text, shapes, images, GIFs, videos and live data (weather, Spotify, calendar,
+notifications …) are put together in the browser and run as a playlist on the matrix.
+New elements and data sources are added as **mods**: a folder with a bit of Python.
 
 | | | | |
 |---|---|---|---|
-| ![Uhr 64×64](docs/img/pyxel_clock-date_64x64.png) | ![Wetter 64×64](docs/img/pyxel_weather_64x64.png) | ![Dashboard 64×64](docs/img/pyxel_dashboard_64x64.png) | ![Kalender 64×64](docs/img/google_calendar_agenda_64x64.png) |
+| ![Clock](docs/img/pyxel_clock-date.png) | ![Weather](docs/img/pyxel_weather.png) | ![Dashboard](docs/img/pyxel_dashboard.png) | ![Spotify](docs/img/spotify_now-playing.png) |
+| Clock & date | Weather (animated, time of day) | Dashboard with notifications | Spotify now playing |
+| ![Image with clock](docs/img/pyxel_image-clock.png) | ![Calendar](docs/img/google_calendar_agenda.png) | ![Slideshow](docs/img/pyxel_slideshow.png) | ![Mod](docs/img/hello_bounce.png) |
+| Image/GIF with clock | Google Calendar | Slideshow | Example mod |
 
-## Funktionen
+64×64 matrices get their own variants:
 
-- **Web-Oberfläche** (läuft auf dem Pi): Live-Vorschau, Szenen-Editor, Playlist, Services,
-  Assets, Mods, Einstellungen, Updates. Login mit Admin-Passwort.
-- **Szenen-Baum:** Primitives (Text, Linie, Rechteck, Kreis, Polygon, Bild) → Widgets
-  (Label, Lauftext, Uhr, Datum, Wetter-Icon, Diashow, Video, Listen …) → Gruppen → Szene.
-  Jedes Element hat eigene **Update- und Render-Frequenzen**; gezeichnet wird nur, was sich ändert.
-- **Live-Daten** über Platzhalter: `{weather.temp:.0f}°C`, `{spotify.title}`, `{calendar.next_when}` …
-- **Services:** System, beliebige JSON-APIs, Wetter (open-meteo, ohne Key), Spotify und Google
-  Kalender (OAuth), Benachrichtigungen per Webhook (z. B. aus Home Assistant).
-- **Mods:** eigene Elemente, Services, Szenen-Vorlagen und Assets; Installation als ZIP über die UI.
-- **Installer** mit OS-Optimierung, systemd-Service, **Auto-Updater** mit Rollback und ein Skript
-  für ein **fertiges SD-Karten-Image**.
-- Entwicklung ohne Hardware: die Vorschau im Browser ist der Emulator (auch unter Windows).
+| | | | |
+|---|---|---|---|
+| ![Clock 64×64](docs/img/pyxel_clock-date_64x64.png) | ![Weather 64×64](docs/img/pyxel_weather_64x64.png) | ![Dashboard 64×64](docs/img/pyxel_dashboard_64x64.png) | ![Calendar 64×64](docs/img/google_calendar_agenda_64x64.png) |
 
-## Schnellstart
+## Features
 
-**Variante A – fertiges Image** (am einfachsten): Image bauen bzw. herunterladen, mit dem
-Raspberry Pi Imager flashen, `pyxel.conf` auf der SD-Karte anpassen, booten.
+- **Web interface** (runs on the Pi): live preview, scene editor, playlist, services,
+  assets, mods, settings, updates. Login with an admin password.
+- **Scene tree:** primitives (text, line, rectangle, circle, polygon, image) → widgets
+  (label, scrolling text, clock, date, weather icon, slideshow, video, lists …) → groups → scene.
+  Every element has its own **update and render rates**; only what changes is redrawn.
+- **Live data** via placeholders: `{weather.temp:.0f}°C`, `{spotify.title}`, `{calendar.next_when}` …
+- **Services:** system, any JSON API, weather (open-meteo, no key), Spotify and Google
+  Calendar (OAuth), notifications via webhook (e.g. from Home Assistant).
+- **Mods:** your own elements, services, scene templates and assets; install as a ZIP from the UI.
+- **Installer** with OS tuning, systemd service, **auto-updater** with rollback, and a script
+  that builds a **ready-to-flash SD card image**.
+- Development without hardware: the browser preview is the emulator (Windows works too).
+
+## Quick start
+
+**Option A – ready-made image** (easiest): build or download the image, flash it with
+Raspberry Pi Imager, edit `pyxel.conf` on the SD card, boot.
 → [docs/image.md](docs/image.md)
 
-**Variante B – auf ein vorhandenes Raspberry Pi OS Lite (64-Bit):**
+**Option B – on an existing Raspberry Pi OS Lite (64-bit):**
 
 ```sh
 curl -sSL https://raw.githubusercontent.com/ShuraBlack/Pyxel/main/scripts/install.sh | sudo bash
-# oder aus einem Checkout:  git clone https://github.com/ShuraBlack/Pyxel.git && sudo Pyxel/scripts/install.sh --local
+# or from a checkout:  git clone https://github.com/ShuraBlack/Pyxel.git && sudo Pyxel/scripts/install.sh --local
 ```
 
-Danach im Browser `http://<hostname>.local` öffnen. → [docs/installation.md](docs/installation.md)
+Then open `http://<hostname>.local` in a browser. → [docs/installation.md](docs/installation.md)
 
-**Variante C – am PC ausprobieren (ohne Matrix):**
+**Option C – try it on your PC (no matrix):**
 
 ```sh
 python -m venv .venv && .venv/Scripts/pip install -e .[dev]     # Linux/macOS: .venv/bin/pip
@@ -59,23 +59,23 @@ cd web && npm ci && npm run build && cd ..
 python -m pyxel --data data run --backend preview
 ```
 
-`http://127.0.0.1:8765` öffnen, beim ersten Aufruf ein Passwort festlegen. → [docs/development.md](docs/development.md)
+Open `http://127.0.0.1:8765` and set a password on the first visit. → [docs/development.md](docs/development.md)
 
-## Dokumentation
+## Documentation
 
-| Thema | Inhalt |
+| Topic | Contents |
 |---|---|
-| [Installation](docs/installation.md) | Hardware, Installer, OS-Optimierungen, Service, Updates, Fehlersuche |
-| [Fertiges Pi-Image](docs/image.md) | SD-Image bauen, `pyxel.conf`, erster Start |
-| [Szenen](docs/scenes.md) | Elemente, Frequenzen, Platzhalter, Fonts, Bilder, Playlist, Overlays |
-| [Services & Daten](docs/services.md) | Eingebaute Services, Webhook, Spotify/Google einrichten |
-| [Mods schreiben](docs/mods.md) | Eigene Elemente, Services, OAuth, Vorlagen, Packen & Installieren |
-| [Referenz](docs/reference.md) | Alle Elemente und Services mit Feldern (automatisch erzeugt) |
-| [Architektur](docs/architecture.md) | Threads, Render-Loop, Rechte, Datenablage, Updater, API |
-| [Entwicklung](docs/development.md) | Setup, Tests, UI-Entwicklung, Releases |
+| [Installation](docs/installation.md) | Hardware, installer, OS tuning, service, updates, troubleshooting |
+| [Ready-made Pi image](docs/image.md) | Building the SD image, `pyxel.conf`, first boot |
+| [Scenes](docs/scenes.md) | Elements, rates, placeholders, fonts, design tools, images, playlist, overlays |
+| [Services & data](docs/services.md) | Built-in services, webhook, setting up Spotify/Google |
+| [Writing mods](docs/mods.md) | Your own elements, services, OAuth, templates, packaging & installing |
+| [Reference](docs/reference.md) | All elements and services with their fields (generated) |
+| [Architecture](docs/architecture.md) | Threads, render loop, privileges, data layout, updater, API |
+| [Development](docs/development.md) | Setup, tests, UI development, releases |
 
-## Lizenz
+## License
 
-MIT (siehe [LICENSE](LICENSE)). Die Matrix-Bibliothek steht unter GPL-2.0 und wird nicht
-mitgeliefert: Der Installer lädt sie und legt ihren Quellcode unter `/opt/pyxel/vendor/` ab.
-Die mitgelieferten BDF-Fonts (`src/pyxel/assets_builtin/fonts`) sind gemeinfrei.
+MIT (see [LICENSE](LICENSE)). The matrix library is GPL-2.0 and is not bundled: the installer
+downloads it and keeps its source code in `/opt/pyxel/vendor/`.
+The bundled BDF fonts (`src/pyxel/assets_builtin/fonts`) are public domain.

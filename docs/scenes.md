@@ -1,138 +1,136 @@
-# Szenen
+# Scenes
 
-Eine **Szene** ist ein Baum aus Elementen und wird als JSON in `<data>/scenes/<id>.json`
-gespeichert. Alle Elementtypen mit ihren Feldern stehen in der [Referenz](reference.md).
+A **scene** is a tree of elements, stored as JSON in `<data>/scenes/<id>.json`.
+All element types and their fields are listed in the [reference](reference.md).
 
-Der **Editor** in der Web-UI hat drei Bereiche: links die Ebenen, in der Mitte die
-Arbeitsfläche, rechts die Eigenschaften des gewählten Elements. Die Arbeitsfläche rendert die
-Szene live, auch ohne Speichern und auch wenn auf der Matrix gerade etwas anderes läuft.
-Elemente lassen sich dort anklicken und **per Drag & Drop verschieben**. Tastenkürzel:
-Pfeiltasten (1 px, mit Shift 5 px), Entf, Strg+Z/Y (Rückgängig/Wiederholen), Strg+D
-(Duplizieren), Strg+S (Speichern). Der JSON-Modus zeigt die Szene als Text.
+The **editor** in the web UI has three areas: layers on the left, the canvas in the middle,
+and the properties of the selected element on the right. The canvas renders the scene live,
+even without saving and even while something else is running on the matrix. Click elements
+to select them and **drag them to move them**. Shortcuts: arrow keys (1 px, with Shift 5 px),
+Del, Ctrl+Z/Y (undo/redo), Ctrl+D (duplicate), Ctrl+S (save). JSON mode shows the scene as text.
 
 ```json
 {
   "type": "scene",
-  "name": "Wetter",
+  "name": "Weather",
   "duration": 15,
   "background": "#000000",
   "children": [
     {"type": "sky"},
-    {"type": "weather_icon"},
-    {"type": "label", "text": "{weather.temp:.0f}°", "x": 32, "w": 32, "h": 14, "font": "7x13", "shadow": "#000"},
-    {"type": "scrolling_text", "text": "{weather.text}", "x": 32, "y": 17, "w": 32, "h": 13, "font": "5x7"}
+    {"type": "weather_icon", "size": 32},
+    {"type": "label", "text": "{weather.temp:.0f}°", "x": 32, "w": 32, "h": 15, "font": "5x7", "scale": 2, "shadow": "#000"},
+    {"type": "scrolling_text", "text": "{weather.text}", "x": 32, "y": 26, "w": 32, "h": 6, "font": "4x6"}
   ]
 }
 ```
 
-## Die drei Ebenen
+## The three levels
 
-| Ebene | Beispiele | Verhalten |
+| Level | Examples | Behavior |
 |---|---|---|
-| **Primitives** | `text`, `pixel`, `line`, `rect`, `circle`, `polygon`, `gradient`, `icon`, `progress`, `image`, `gif`, `slideshow`, `video`, `sky`, `weather_icon` | zeichnen direkt auf die Fläche ihres Elternelements |
-| **Widgets** | `label`, `scrolling_text`, `clock`, `date`, `data_list`, `notification_list`, `now_playing` | bestehen intern aus Primitives (`build()`), gespeichert werden nur ihre eigenen Felder |
-| **Gruppen** | `group`, `scene` | halten beliebige Kinder (auch Gruppen) und haben eine eigene, zwischengespeicherte Ebene |
+| **Primitives** | `text`, `pixel`, `line`, `rect`, `circle`, `polygon`, `gradient`, `icon`, `progress`, `image`, `gif`, `slideshow`, `video`, `sky`, `weather_icon` | draw directly onto their parent's surface |
+| **Widgets** | `label`, `scrolling_text`, `clock`, `date`, `data_list`, `notification_list`, `now_playing` | are built from primitives internally (`build()`); only their own fields are saved |
+| **Groups** | `group`, `scene` | hold any children (including groups) and have their own cached layer |
 
-Die Reihenfolge der Kinder ist die Zeichenreihenfolge: spätere liegen oben (im Editor ▲/▼).
+The order of the children is the drawing order: later ones are on top (▲/▼ in the editor).
 
-## Koordinaten und Größen
+## Coordinates and sizes
 
-- `x`, `y` sind relativ zum Elternelement; (0, 0) ist oben links. Negative Werte und Überstand
-  werden abgeschnitten.
-- Gruppen und Widgets haben `w`/`h`; **0 bedeutet „so groß wie das Elternelement“**. Alles außerhalb
-  ihrer Fläche wird abgeschnitten, ein Lauftext bleibt also in seinem Kasten.
-- `circle` nutzt (x, y) als Mittelpunkt, wie `DrawCircle` der Bibliothek.
-- Die Szene ist so groß wie die gesamte Matrix (Panelgröße × Kette × parallel bzw. nach Pixel-Mapper).
+- `x`, `y` are relative to the parent; (0, 0) is the top left. Negative values and overhang
+  are clipped.
+- Groups and widgets have `w`/`h`; **0 means "as large as the parent"**. Everything outside
+  their area is clipped, so a scrolling text stays inside its box.
+- `circle` uses (x, y) as its center, like the library's `DrawCircle`.
+- The scene is as large as the whole matrix (panel size × chain × parallel, or as set by the pixel mapper).
 
-## Update- und Render-Frequenz
+## Update and render rates
 
-Jedes Element hat zwei Frequenzen:
+Every element has two rates:
 
-| Feld | Bedeutung |
+| Field | Meaning |
 |---|---|
-| `update_hz` | Wie oft `update()` läuft, also Daten lesen, Positionen bewegen, Uhrzeit holen. **0** = nur einmal beim Start der Szene. |
-| `render_hz` | Höchstens so oft wird eine Änderung neu gezeichnet. **0** = jedes Mal, wenn sich etwas geändert hat. |
+| `update_hz` | How often `update()` runs: read data, move positions, get the time. **0** = only once when the scene starts. |
+| `render_hz` | A change is redrawn at most this often. **0** = every time something changed. |
 
-Gezeichnet wird nur, was sich geändert hat: Jede Gruppe speichert ihr fertiges Bild und zeichnet
-nur neu, wenn ein Kind eine Änderung meldet. An die Matrix geht nur ein neues Bild, wenn sich etwas
-geändert hat. Beispiele:
+Only what changed is drawn: every group keeps its finished image and only redraws when a child
+reports a change. A new frame is only sent to the matrix when something changed. Examples:
 
-- Uhr mit `%H:%M`: `update_hz` 1, ändert sich aber nur einmal pro Minute → ein Neuzeichnen pro Minute.
-- Lauftext: `update_hz` 30 für flüssige Bewegung.
-- Ein Logo: `update_hz` 0 → wird genau einmal gezeichnet.
-- Eine Gruppe mit vielen bewegten Teilen auf `render_hz` 10 begrenzen, um CPU zu sparen.
+- Clock with `%H:%M`: `update_hz` 1, but it only changes once a minute → one redraw per minute.
+- Scrolling text: `update_hz` 30 for smooth movement.
+- A logo: `update_hz` 0 → drawn exactly once.
+- Cap a group with many moving parts at `render_hz` 10 to save CPU.
 
-Die Gesamt-Bildrate der Engine ist `fps` in den Einstellungen (Standard 60).
+The engine's overall frame rate is `fps` in the settings (default 60).
 
-## Platzhalter
+## Placeholders
 
-Texte (und Farben) können Werte aus dem Datenspeicher enthalten:
+Texts (and colors) can contain values from the data store:
 
-| Schreibweise | Ergebnis |
+| Syntax | Result |
 |---|---|
 | `{weather.temp}` | `21.36` |
-| `{weather.temp:.0f}°C` | `21°C` (Python-Formatangabe nach dem Doppelpunkt) |
+| `{weather.temp:.0f}°C` | `21°C` (Python format spec after the colon) |
 | `{system.load:.1f}` | `0.4` |
-| `{unbekannt}` | `--` |
+| `{unknown}` | `--` |
 
-Die verfügbaren Werte zeigt die Seite **Services** (Klick auf einen Wert kopiert den Platzhalter).
-Wichtig: Ein Text wertet Platzhalter nur bei `update()` neu aus. Damit sich der Text bei neuen Daten
-ändert, muss `update_hz` größer als 0 sein (z. B. 1).
+The **Services** page shows the available values (clicking a value copies its placeholder).
+Important: a text only evaluates placeholders in `update()`. For the text to change when new
+data arrives, `update_hz` must be greater than 0 (e.g. 1).
 
-Farben mit Platzhaltern (`"outline": "{notify.last_color}"`) funktionieren genauso; ungültige
-Farben werden magenta angezeigt.
+Colors with placeholders (`"outline": "{notify.last_color}"`) work the same way; invalid colors
+are shown in magenta.
 
 ## Fonts
 
-| Name | Bedeutung |
+| Name | Meaning |
 |---|---|
-| *(leer)* | Standard: `6x10` |
-| `4x6`, `5x7`, `6x10`, `7x13`, `9x18` | mitgelieferte BDF-Bitmapfonts (gemeinfrei) |
-| `name` | eigene BDF-Datei aus *Assets → Fonts* (auf dem Pi zusätzlich alle Fonts der Bibliothek) |
-| `name:12` | TrueType/OpenType-Datei in 12 px |
+| *(empty)* | Default: `6x10` |
+| `4x6`, `5x7`, `6x10`, `7x13`, `9x18` | bundled BDF bitmap fonts (public domain) |
+| `name` | your own BDF file from *Assets → Fonts* (on the Pi also all fonts of the library) |
+| `name:12` | TrueType/OpenType file at 12 px |
 
-BDF-Fonts sehen auf LEDs am besten aus. TrueType wird ohne Kantenglättung gezeichnet.
-Bitmapfonts unterstützen Latin-1 (ä, ö, ü, ß, ° …).
+BDF fonts look best on LEDs. TrueType is drawn without anti-aliasing.
+Bitmap fonts support Latin-1 (ä, ö, ü, ß, ° …).
 
-## Gestaltung
+## Design tools
 
-| Mittel | So geht's |
+| Tool | How |
 |---|---|
-| **Große Schrift** | `scale` 2–4 bei `text`, `label`, `clock`, `date`, `scrolling_text`. Vergrößert wird mit EPX/Scale2x, Diagonalen bleiben rund statt treppig. `5x7` × 2 ergibt eine kräftige Uhr für 64×32, `6x10` × 2 eine für 64×64. |
-| **Farbverlauf im Text** | `color2`: Verlauf von `color` oben nach `color2` unten. |
-| **Verlauf** | `gradient` mit 1–6 `colors`, `vertical`/`horizontal`/`diagonal`. Farben mit Alpha (`#000000b0` → `#00000000`) dunkeln Fotos hinter Text ab. |
-| **Icons** | `icon`: kleine Pixel-Icons (`bell`, `music`, `calendar`, `clock`, `home`, `mail`, `heart`, `thermo`, `drop`, `wind`, `sun`, `moon`, `cloud`, `up`, `down`, `play`, `pause`, `dot`), einfarbig oder mit `color2`. |
-| **Balken** | `progress`: `value` ist ein Platzhalter (`{system.load}`) oder ein Zeitformat (`%S` = Sekunden), dazu `min`/`max`. |
-| **Uhr** | `blink` lässt den Doppelpunkt blinken (dann `update_hz` 2). `%a %A %b %B` sind mit `lang: "de"` deutsch, unabhängig von der Systemsprache. |
-| **Lauftext** | bleibt zentriert stehen, wenn er in den Kasten passt (`always` erzwingt Laufen). |
-| **Listen** | `data_list` und `notification_list` zeichnen eine farbige Markierung, den Vorspann (Zeit) in eigener Farbe und Schrift; `stacked` setzt ihn über den Text. |
+| **Large text** | `scale` 2–4 on `text`, `label`, `clock`, `date`, `scrolling_text`. Enlarged with EPX/Scale2x, so diagonals stay round instead of jagged. `5x7` × 2 makes a bold clock for 64×32, `6x10` × 2 one for 64×64. |
+| **Gradient text** | `color2`: gradient from `color` at the top to `color2` at the bottom. |
+| **Gradient** | `gradient` with 1–6 `colors`, `vertical`/`horizontal`/`diagonal`. Colors with alpha (`#000000b0` → `#00000000`) darken photos behind text. |
+| **Icons** | `icon`: small pixel icons (`bell`, `music`, `calendar`, `clock`, `home`, `mail`, `heart`, `thermo`, `drop`, `wind`, `sun`, `moon`, `cloud`, `up`, `down`, `play`, `pause`, `dot`), single color or with `color2`. |
+| **Bars** | `progress`: `value` is a placeholder (`{system.load}`) or a time format (`%S` = seconds), plus `min`/`max`. |
+| **Clock** | `blink` makes the colon blink (use `update_hz` 2). With `lang: "de"`, `%a %A %b %B` are German regardless of the system locale; `"en"` uses the locale. |
+| **Scrolling text** | stays centered when it fits its box (`always` forces scrolling). |
+| **Lists** | `data_list` and `notification_list` draw a colored marker and the prefix (time) in its own color and font; `stacked` puts it above the text. |
 
-## Bilder, GIFs, Diashow, Video
+## Images, GIFs, slideshow, video
 
-- Hochladen unter **Assets**. Im Editor wird das Asset per Dateiname ohne Endung gewählt.
-- `fit`: `none` (Originalgröße), `stretch`, `cover` (füllt, schneidet ab), `contain` (passt ein, Ränder transparent).
-  Verkleinerte Fotos werden geglättet, vergrößerte Pixel-Art bleibt scharf.
-- `gif` spielt animierte GIF/WebP mit dem Timing aus der Datei.
-- `slideshow` blendet Bilder über (`interval`, `fade`); leere Liste = alle Bilder.
-- `video` braucht ffmpeg und dekodiert direkt in Matrixgröße. Auf dem Pi 3 kleine Videos (≤ 480p) nutzen.
-  Ist die Szene nicht sichtbar, wird ffmpeg beendet.
-- Text auf Bildern: `shadow` (z. B. `#000000`) setzt einen 1-px-Schatten.
+- Upload under **Assets**. In the editor an asset is chosen by its file name without extension.
+- `fit`: `none` (original size), `stretch`, `cover` (fills, crops), `contain` (fits inside, transparent borders).
+  Shrunk photos are smoothed, enlarged pixel art stays crisp.
+- `gif` plays animated GIF/WebP with the timing from the file.
+- `slideshow` cross-fades images (`interval`, `fade`); empty list = all images.
+- `video` needs ffmpeg and decodes directly at matrix size. On a Pi 3 use small videos (≤ 480p).
+  When the scene is not visible, ffmpeg is stopped.
+- Text on images: `shadow` (e.g. `#000000`) adds a 1 px shadow.
 
-## Playlist, Festhalten, Overlays
+## Playlist, pinning, overlays
 
-- **Playlist** (eigene Seite): Szenen der Reihe nach, jeweils mit eigener oder überschriebener Dauer.
-  Leere Playlist = alle Szenen alphabetisch.
-- **Festhalten:** In der Übersicht oder mit „Speichern & anzeigen“ läuft eine Szene dauerhaft, bis
-  wieder „Playlist“ gewählt wird.
-- **Overlays** haben Vorrang für eine bestimmte Zeit, z. B. Benachrichtigungen. Danach geht es mit
-  der Playlist weiter. Das Aussehen der Benachrichtigung ist eine normale Szene mit der ID
-  `notification` (siehe [Services](services.md#benachrichtigungen)).
+- **Playlist** (its own page): scenes in order, each with its own or an overridden duration.
+  Empty playlist = all scenes alphabetically.
+- **Pinning:** from the overview page or with the editor's "show on matrix" button a scene runs
+  permanently until "Playlist" is selected again.
+- **Overlays** take priority for a certain time, e.g. notifications. Afterwards the playlist
+  continues. The look of a notification is a regular scene with the id `notification`
+  (see [Services](services.md#notifications)).
 
-## Vorlagen
+## Templates
 
-„Neue Szene“ bietet Vorlagen an: eingebaute (`pyxel/…`) und welche aus Mods (`spotify/…`,
-`google_calendar/…`). Eine Vorlage ist eine Kopie, die danach frei bearbeitet werden kann.
-Die meisten Vorlagen gibt es für 64×32 und 64×64 (`name@64x64.json`); angeboten wird die Variante,
-die zur Matrix passt. Bild-, GIF-, Video- und Spotify-Szenen passen sich selbst an.
+"New scene" offers templates: built-in ones (`pyxel/…`) and ones from mods (`spotify/…`,
+`google_calendar/…`). A template is a copy that can be edited freely afterwards.
+Most templates exist for 64×32 and 64×64 (`name@64x64.json`); the UI offers the variant that
+matches the matrix. Image, GIF, video and Spotify scenes adapt by themselves.
 
-![Vorlagen](img/pyxel_weather.png)
+![Templates](img/pyxel_weather.png)

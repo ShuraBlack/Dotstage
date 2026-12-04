@@ -1,88 +1,91 @@
-# Entwicklung
+# Development
 
 ## Setup
 
-Voraussetzungen: Python ≥ 3.11, Node ≥ 20, optional ffmpeg (Video-Tests).
+Requirements: Python ≥ 3.11, Node ≥ 20, optionally ffmpeg (video tests).
 
 ```sh
 python -m venv .venv
 .venv/Scripts/pip install -e .[dev]          # Linux/macOS: .venv/bin/pip
-cd web && npm ci && npm run build && cd ..   # baut die UI nach src/pyxel/web/dist
+cd web && npm ci && npm run build && cd ..   # builds the UI into src/pyxel/web/dist
 ```
 
-## Starten ohne Matrix
+## Running without a matrix
 
 ```sh
 python -m pyxel --data data config web_port=8765 web_host=127.0.0.1
 python -m pyxel --data data run --backend preview
-python -m pyxel --data data run --backend preview --mods examples/mods/hello   # mit Mod-Ordner
+python -m pyxel --data data run --backend preview --mods examples/mods/hello   # with a mod folder
 ```
 
-`http://127.0.0.1:8765`, beim ersten Aufruf Passwort festlegen. `data/` ist in `.gitignore`.
+Open `http://127.0.0.1:8765` and set a password on the first visit. `data/` is in `.gitignore`.
 
-**UI mit Hot-Reload:** Backend wie oben laufen lassen, dazu `cd web && npm run dev` →
-`http://localhost:5173` (leitet `/api` inkl. WebSocket an Port 8765 weiter).
+**UI with hot reload:** run the backend as above, plus `cd web && npm run dev` →
+`http://localhost:5173` (proxies `/api` including the WebSocket to port 8765).
 
 ## CLI
 
-| Befehl | Zweck |
+| Command | Purpose |
 |---|---|
-| `pyxel run [--backend auto\|rgbmatrix\|preview] [--mods DIR]` | starten (Standard) |
-| `pyxel config [key=value …]` | Einstellungen zeigen/ändern, z. B. `matrix.rows=16` |
-| `pyxel set-password` | Admin-Passwort setzen (liest stdin, wenn gepipt) |
-| `pyxel update [run\|check\|apply\|rollback]` | Updater (root, normalerweise per systemd) |
+| `pyxel run [--backend auto\|rgbmatrix\|preview] [--mods DIR]` | start (default) |
+| `pyxel config [key=value …]` | show/change settings, e.g. `matrix.rows=16` |
+| `pyxel set-password` | set the admin password (reads stdin when piped) |
+| `pyxel update [run\|check\|apply\|rollback]` | updater (root, normally via systemd) |
 
-Immer mit `python -m pyxel --data <ordner> …`; ohne `--data` gilt `/var/lib/pyxel`, falls vorhanden, sonst `./data`.
+Always run as `python -m pyxel --data <folder> …`; without `--data`, `/var/lib/pyxel` is used if it
+exists, otherwise `./data`.
 
-## Tests & Qualität
+## Tests & quality
 
 ```sh
-pytest                    # ~60 Tests: Rendering, Scheduler, API, Mods, OAuth, Updater, Video
+pytest                    # ~60 tests: rendering, scheduler, API, mods, OAuth, updater, video
 ruff check src tests examples
-python scripts/gen_docs.py   # docs/reference.md + docs/img/*.png neu erzeugen
+python scripts/gen_docs.py   # regenerates docs/reference.md + docs/img/*.png
 ```
 
-Der Updater-Test braucht Symlinks und wird unter Windows ohne Entwicklermodus übersprungen;
-die Video-Tests brauchen ffmpeg. Die CI (`.github/workflows/ci.yml`) testet Python 3.11 und 3.13,
-prüft das Installer-Skript mit shellcheck und baut die UI.
+The updater test needs symlinks and is skipped on Windows without developer mode;
+the video tests need ffmpeg. CI (`.github/workflows/ci.yml`) tests Python 3.11 and 3.13,
+checks the installer script with shellcheck and builds the UI.
 
-## Projektstruktur
+## Project structure
 
 ```
 src/pyxel/
 ├── __main__.py        CLI
-├── app.py             verdrahtet alles
-├── config.py          Settings (pydantic) ↔ settings.json
-├── display.py         Hardware- und Vorschau-Backend
-├── engine.py          Render-Thread
-├── scenes.py          Szenen-Dateien, Playlist, Pin, Overlays
-├── nodes/             base (Node, Container, Widget, Group, Registry, Platzhalter),
-│                      primitives, groups (Widgets, Scene), media, video, weather
-├── services/          base (Service, ServiceManager, HTTP-Helfer), builtin
-├── assets.py          Fonts/Bilder/Videos, Caches, In-Memory-Bilder
-├── mods.py            Mod-Loader und Mod-API
-├── auth_oauth.py      OAuth2 + PKCE für Services
-├── notifications.py   Benachrichtigungen
+├── app.py             wires everything together
+├── config.py          settings (pydantic) ↔ settings.json
+├── display.py         hardware and preview backend
+├── engine.py          render thread
+├── editor.py          live canvas and thumbnails for the web editor
+├── scenes.py          scene files, playlist, pinning, overlays
+├── nodes/             base (Node, Container, Widget, Group, registry, placeholders),
+│                      primitives, decor (gradient, icon, progress, EPX scaling),
+│                      groups (widgets, Scene), media, video, weather
+├── services/          base (Service, ServiceManager, HTTP helpers), builtin
+├── assets.py          fonts/images/videos, caches, in-memory images
+├── mods.py            mod loader and mod API
+├── auth_oauth.py      OAuth2 + PKCE for services
+├── notifications.py   notifications and the built-in overlay
 ├── secrets_store.py   secrets.json
-├── updater.py         Self-Update (root)
-├── web/               api.py (FastAPI), auth.py (Passwort, Sessions), dist/ (gebaute UI)
-├── templates/         eingebaute Szenen-Vorlagen
-├── mods_builtin/      Spotify, Google Kalender
-└── assets_builtin/    mitgelieferte BDF-Fonts
-web/                   Svelte-5-UI (Vite)
+├── updater.py         self-update (root)
+├── web/               api.py (FastAPI), auth.py (password, sessions), dist/ (built UI)
+├── templates/         built-in scene templates (name.json, name@64x64.json)
+├── mods_builtin/      Spotify, Google Calendar
+└── assets_builtin/    bundled BDF fonts
+web/                   Svelte 5 UI (Vite)
 scripts/               install.sh, build-image.sh, gen_docs.py
-packaging/             systemd-Units, pyxel.conf.example
-examples/mods/hello    Beispiel-Mod
+packaging/             systemd units, pyxel.conf.example
+examples/mods/hello    example mod
 ```
 
 ## Release
 
-1. `__version__` in `src/pyxel/__init__.py` erhöhen (z. B. `0.2.0`), committen.
+1. Bump `__version__` in `src/pyxel/__init__.py` (e.g. `0.2.0`) and commit.
 2. `git tag v0.2.0 && git push --tags`
-3. GitHub Actions baut die UI und veröffentlicht `pyxel-0.2.0.tar.gz` + `.sha256`.
-   Installierte Pis sehen das Update unter **Einstellungen → Updates** bzw. installieren es
-   je nach `auto_update`.
+3. GitHub Actions builds the UI and publishes `pyxel-0.2.0.tar.gz` + `.sha256`.
+   Installed Pis see the update under **System → Updates**, or install it automatically
+   depending on `auto_update`.
 
-Die Matrix-Bibliothek ist im Installer auf einen Commit festgelegt (`RGBMATRIX_COMMIT`).
-Zum Aktualisieren den Commit ändern und auf echter Hardware testen. Beim nächsten Installer-Lauf
-wird das Wheel neu gebaut.
+The matrix library is pinned to a commit in the installer (`RGBMATRIX_COMMIT`).
+To update it, change the commit and test on real hardware. The wheel is rebuilt on the next
+installer run.

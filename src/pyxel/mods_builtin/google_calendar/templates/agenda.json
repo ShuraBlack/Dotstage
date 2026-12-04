@@ -3,34 +3,10 @@
   "name": "Termine",
   "duration": 15,
   "children": [
-    {
-      "type": "label",
-      "text": "{calendar.next_when}",
-      "h": 8,
-      "align": "left",
-      "color": "#4da6ff",
-      "update_hz": 1,
-      "font": "5x7",
-      "y": 0
-    },
-    {
-      "type": "scrolling_text",
-      "text": "{calendar.next_title}",
-      "y": 8,
-      "h": 8,
-      "color": "#ffffff",
-      "speed": 15,
-      "font": "5x7"
-    },
-    {
-      "type": "data_list",
-      "key": "calendar._events",
-      "format": "{when} {title}",
-      "y": 16,
-      "h": 16,
-      "lines": 2,
-      "color": "#888888",
-      "font": "5x7"
-    }
+    {"type": "gradient", "colors": ["#0d1f4a", "#000000", "#000000"], "direction": "diagonal"},
+    {"type": "icon", "icon": "calendar", "x": 55, "y": 1, "color": "#5b9bff"},
+    {"type": "data_list", "key": "calendar._events", "prefix": "{when}", "prefix_font": "4x6", "prefix_color": "#7fb0ff",
+     "format": "{title}", "font": "5x7", "marker": "#5b9bff", "stacked": true, "lines": 2,
+     "x": 1, "y": 1, "w": 53, "h": 31, "empty_text": "Keine Termine"}
   ]
 }

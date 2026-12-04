@@ -48,7 +48,7 @@ def test_notification_overlay_and_list_render(tmp_path):
     overlay = app.scenes.current(_t.monotonic())
     overlay.tick(0, app.ctx, (64, 32))
     img = overlay._layer.convert("RGB")
-    assert img.getpixel((0, 0)) == (255, 0, 0)  # border color bound from notify.last_color
+    assert img.getpixel((32, 0)) == (255, 0, 0)  # frame color bound from notify.last_color
     scene = Scene(children=[from_dict({"type": "notification_list"})])
     scene.tick(0, app.ctx, (64, 32))
     scene.tick(0.1, app.ctx, (64, 32))

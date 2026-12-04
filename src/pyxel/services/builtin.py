@@ -59,12 +59,12 @@ class HttpJsonService(Service):
 
 # WMO weather codes (open-meteo) -> short text that fits a small matrix
 WMO = {
-    0: "clear", 1: "mostly clear", 2: "partly cloudy", 3: "cloudy", 45: "fog", 48: "fog",
-    51: "drizzle", 53: "drizzle", 55: "drizzle", 56: "ice drizzle", 57: "ice drizzle",
-    61: "rain", 63: "rain", 65: "heavy rain", 66: "ice rain", 67: "ice rain",
-    71: "snow", 73: "snow", 75: "heavy snow", 77: "snow", 80: "showers", 81: "showers",
-    82: "heavy showers", 85: "snow showers", 86: "snow showers", 95: "storm", 96: "storm",
-    99: "storm",
+    0: "klar", 1: "heiter", 2: "wolkig", 3: "bedeckt", 45: "Nebel", 48: "Nebel",
+    51: "Niesel", 53: "Niesel", 55: "Niesel", 56: "Eisniesel", 57: "Eisniesel",
+    61: "Regen", 63: "Regen", 65: "Starkregen", 66: "Eisregen", 67: "Eisregen",
+    71: "Schnee", 73: "Schnee", 75: "Starker Schnee", 77: "Schnee", 80: "Schauer", 81: "Schauer",
+    82: "Starke Schauer", 85: "Schneeschauer", 86: "Schneeschauer", 95: "Gewitter", 96: "Gewitter",
+    99: "Gewitter",
 }
 
 

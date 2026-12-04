@@ -20,17 +20,35 @@ if TYPE_CHECKING:
 
 MAX_KEPT = 20
 
-DEFAULT_OVERLAY = {
-    "type": "scene",
-    "name": "Benachrichtigung",
-    "background": "#000000",
-    "children": [
-        {"type": "rect", "w": 0, "h": 0, "outline": "{notify.last_color}", "fill": None},
-        {"type": "label", "text": "{notify.last_title}", "h": 14, "color": "#ffffff", "padding": 2},
-        {"type": "scrolling_text", "text": "{notify.last_text}", "x": 1, "y": 15, "h": 15, "speed": 25,
-         "color": "#ffdd66"},
-    ],
-}
+def overlay_template(size: tuple[int, int]) -> dict:
+    """Built-in look of a notification; a scene with id "notification" replaces it."""
+    w, h = size
+    tall = h >= w * 0.75
+    frame = [
+        {"type": "gradient", "colors": ["{notify.last_color}", "#000000", "#000000"], "direction": "diagonal"},
+        {"type": "gradient", "colors": ["#000000a0", "#000000a0"]},
+        {"type": "rect", "outline": "{notify.last_color}", "w": 0, "h": 0, "radius": 2},
+    ]
+    if tall:
+        body = [
+            {"type": "icon", "icon": "bell", "scale": 2, "x": w // 2 - 8, "y": 6, "color": "{notify.last_color}"},
+            {"type": "scrolling_text", "text": "{notify.last_title}", "font": "6x10", "x": 3, "y": 26, "w": w - 6,
+             "h": 10, "speed": 22},
+            {"type": "scrolling_text", "text": "{notify.last_text}", "font": "5x7", "x": 3, "y": 39, "w": w - 6,
+             "h": 7, "speed": 22, "color": "#c8ccd4"},
+            {"type": "label", "text": "{notify.last_time}", "font": "4x6", "y": h - 10, "h": 6, "color": "#7a7f88"},
+        ]
+    else:
+        body = [
+            {"type": "icon", "icon": "bell", "x": 3, "y": 3, "color": "{notify.last_color}"},
+            {"type": "scrolling_text", "text": "{notify.last_title}", "font": "5x7", "x": 13, "y": 3, "w": w - 16,
+             "h": 8, "speed": 22},
+            {"type": "scrolling_text", "text": "{notify.last_text}", "font": "5x7", "x": 3, "y": 14, "w": w - 6,
+             "h": 8, "speed": 22, "color": "#c8ccd4"},
+            {"type": "text", "text": "{notify.last_time}", "font": "4x6", "x": w - 3, "y": h - 8, "align": "right",
+             "color": "#7a7f88"},
+        ]
+    return {"type": "scene", "name": "Benachrichtigung", "children": frame + body}
 
 
 class Notification(BaseModel):
@@ -56,7 +74,8 @@ class NotificationCenter:
             scenes = self.app.scenes
             custom = scenes.scenes.get("notification")
             # always a fresh object: the engine then restarts it even if an overlay is showing
-            overlay = from_dict(custom.model_dump() if custom else DEFAULT_OVERLAY)
+            size = (self.app.display.width, self.app.display.height)
+            overlay = from_dict(custom.model_dump() if custom else overlay_template(size))
             scenes.show_overlay(overlay, note.duration, time.monotonic())
 
     def clear(self) -> None:

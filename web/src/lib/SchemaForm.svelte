@@ -21,11 +21,11 @@
     collapsed = COLLAPSED_GROUPS, assetKind = 'images', onchange,
   } = $props()
 
-  const COLOR = /(color|fill|outline|background|border|shadow)$/
-  const FORMAT_PRESETS = ['%H:%M', '%H:%M:%S', '%d.%m.%Y', '%a %d.%m.', '%d. %B']
+  const COLOR = /(color|fill|outline|background|border|shadow|track|marker)2?$/
+  const FORMAT_PRESETS = ['%H:%M', '%H:%M:%S', '%d.%m.%Y', '%a %d.%m.', '%A', '%d. %B']
   const ENUM_LABELS = {
     left: 'Links', center: 'Mitte', right: 'Rechts', none: 'Original', stretch: 'Strecken', cover: 'Füllen',
-    contain: 'Einpassen', off: 'Aus', check: 'Nur prüfen', install: 'Installieren', auto: 'Auto',
+    contain: 'Einpassen', vertical: 'Vertikal', horizontal: 'Horizontal', diagonal: 'Diagonal', de: 'Deutsch', en: 'Englisch', off: 'Aus', check: 'Nur prüfen', install: 'Installieren', auto: 'Auto',
     rgbmatrix: 'Matrix', preview: 'Nur Vorschau',
   }
 
@@ -46,12 +46,13 @@
     else if (s.type === 'string') {
       if (s.format === 'password' || s.writeOnly) kind = 'secret'
       else if (COLOR.test(key)) kind = 'color'
-      else if (key === 'font') kind = 'font'
+      else if (/font$/.test(key)) kind = 'font'
       else if (key === 'asset') kind = 'asset'
       else if (key === 'format') kind = 'format'
       else if (key === 'text') kind = 'text'
       else kind = 'string'
     } else if (s.type === 'array' && key === 'assets') kind = 'assets'
+    else if (s.type === 'array' && key === 'colors') kind = 'colors'
     else if (s.type === 'object' && s.properties) kind = 'object'
     else if (s.type === 'object' && s.additionalProperties?.type === 'string') kind = 'kv'
     const meta = fields[key] ?? {}
@@ -129,6 +130,21 @@
     />
   {:else if f.kind === 'color'}
     <ColorInput value={value[f.key]} nullable={f.optional} onchange={(v) => set(f.key, v)} />
+  {:else if f.kind === 'colors'}
+    <div class="chips">
+      {#each value[f.key] ?? [] as c, i}
+        <span class="color-stop">
+          <ColorInput value={c} onchange={(v) => set(f.key, value[f.key].map((x, j) => (j === i ? v : x)))} />
+          {#if value[f.key].length > 1}
+            <button type="button" class="btn icon sm ghost" aria-label="Farbe entfernen"
+              onclick={() => set(f.key, value[f.key].filter((_, j) => j !== i))}><X size={13} /></button>
+          {/if}
+        </span>
+      {/each}
+      {#if (value[f.key] ?? []).length < 6}
+        <button type="button" class="btn sm ghost" onclick={() => set(f.key, [...(value[f.key] ?? []), '#000000'])}>+ Farbe</button>
+      {/if}
+    </div>
   {:else if f.kind === 'font'}
     <FontInput value={value[f.key]} onchange={(v) => set(f.key, v)} />
   {:else if f.kind === 'asset'}
@@ -195,7 +211,7 @@
         {#if isOpen(group)}
           <div class="fields" class:pos={group === 'Position'}>
             {#each list as f (f.key)}
-              <div class="field" class:wide={['text', 'format', 'kv', 'json', 'assets'].includes(f.kind)}>
+              <div class="field" class:wide={['text', 'format', 'kv', 'json', 'assets', 'colors'].includes(f.kind)}>
                 <span class="flabel">
                   {f.label}
                   {#if f.help}<span class="help" title={f.help}><CircleHelp size={12} /></span>{/if}
@@ -225,6 +241,7 @@
   .field { display: grid; grid-template-columns: 7.5rem 1fr; align-items: center; gap: 0.6rem; min-width: 0; }
   .pos .field { grid-template-columns: 1fr; gap: 0.25rem; }
   .field.wide { grid-template-columns: 1fr; gap: 0.3rem; }
+  .color-stop { display: inline-flex; align-items: center; gap: 0.15rem; }
   .flabel { display: flex; align-items: center; gap: 0.3rem; font-size: 0.82rem; color: var(--text-2); }
   .help { display: inline-flex; color: var(--muted); cursor: help; }
   .fctl { min-width: 0; display: flex; }

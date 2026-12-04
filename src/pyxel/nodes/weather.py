@@ -37,8 +37,8 @@ def condition(code: Any) -> str:
     return "rain"
 
 
-def _cloud(d: ImageDraw.ImageDraw, cx: float, cy: float, s: float, color: str) -> None:
-    """Cloud of three bumps and a flat bottom, centered at (cx, cy), width ~ s."""
+def _cloud(d: ImageDraw.ImageDraw, cx: float, cy: float, s: float, color) -> None:
+    """Soft background cloud of three bumps and a flat bottom, centered at (cx, cy), width ~ s."""
     r = s * 0.22
     for dx, dy, rr in ((-0.22, 0.05, r), (0.0, -0.1, r * 1.3), (0.24, 0.05, r * 0.95)):
         x, y = cx + dx * s, cy + dy * s
@@ -46,58 +46,144 @@ def _cloud(d: ImageDraw.ImageDraw, cx: float, cy: float, s: float, color: str) -
     d.rectangle((cx - s * 0.42, cy + 0.02 * s, cx + s * 0.44, cy + r + 0.05 * s), fill=color)
 
 
-def draw_icon(kind: str, day: bool, s: int, phase: int) -> Image.Image:
-    """Icon of size s x s for animation phase 0..7."""
-    img = Image.new("RGBA", (s, s))
-    d = ImageDraw.Draw(img)
-    c = s / 2
+# ---- 16x16 pixel-art icons: shapes as 1-bit masks, shaded by their edges ----------------------
+_SUN = [
+    "................",
+    ".......##.......",
+    "..#....##....#..",
+    "...#........#...",
+    "......####......",
+    ".....######.....",
+    "....########....",
+    ".##.########.##.",
+    ".##.########.##.",
+    "....########....",
+    ".....######.....",
+    "......####......",
+    "...#........#...",
+    "..#....##....#..",
+    ".......##.......",
+    "................",
+]
+_CLOUD = [
+    ".......####.....",
+    "......######....",
+    "..###.#######...",
+    ".#############..",
+    ".##############.",
+    "################",
+    "################",
+    ".##############.",
+]
+_BOLT = ["...###", "..###.", ".####.", "#####.", "..##..", ".##...", ".#...."]
 
-    def sun(cx, cy, r):
-        ray = r * (1.45 + 0.15 * math.sin(phase * math.pi / 4))
-        for i in range(8):
-            a = i * math.pi / 4 + phase * 0.05
-            d.line((cx + math.cos(a) * r * 1.15, cy + math.sin(a) * r * 1.15,
-                    cx + math.cos(a) * ray, cy + math.sin(a) * ray), fill="#ffcc00", width=max(1, s // 16))
-        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill="#ffd21f")
 
-    def moon(cx, cy, r):
-        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill="#e8e8f0")
-        o = r * 0.55
-        d.ellipse((cx - r + o, cy - r - o * 0.3, cx + r + o, cy + r - o * 0.3), fill=(0, 0, 0, 0))
+def _mask(rows: list[str]) -> set[tuple[int, int]]:
+    return {(x, y) for y, r in enumerate(rows) for x, ch in enumerate(r) if ch == "#"}
 
-    body = sun if day else moon
+
+def _blit(px, shape: set, ox: int, oy: int, body, light=None, dark=None) -> None:
+    """Draw shape at (ox, oy): top edge light, bottom edge dark, rest body."""
+    for x, y in shape:
+        c = body
+        if light and (x, y - 1) not in shape:
+            c = light
+        elif dark and (x, y + 1) not in shape:
+            c = dark
+        if 0 <= ox + x < 16 and 0 <= oy + y < 16:
+            px[ox + x, oy + y] = c
+
+
+def _disc(cx: float, cy: float, r: float) -> set[tuple[int, int]]:
+    return {(x, y) for x in range(16) for y in range(16) if (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r}
+
+
+def _sprite(kind: str, day: bool, phase: int) -> Image.Image:
+    img = Image.new("RGBA", (16, 16))
+    px = img.load()
+    sun_body, sun_light, sun_dark, ray = (255, 196, 30, 255), (255, 240, 150, 255), (255, 140, 20, 255), (255, 170, 20, 255)
+    moon_body, moon_light, moon_dark = (225, 228, 240, 255), (255, 255, 255, 255), (150, 160, 190, 255)
+    cloud = ((236, 240, 246, 255), (255, 255, 255, 255), (160, 172, 190, 255))
+    grey = ((150, 158, 172, 255), (190, 196, 206, 255), (96, 104, 120, 255))
+    storm = ((96, 102, 118, 255), (130, 136, 150, 255), (60, 64, 78, 255))
+
+    def sun(ox: int, oy: int, small: bool) -> None:
+        shape = _mask(_SUN)
+        core = {(x, y) for x, y in shape if 4 <= x <= 11 and 4 <= y <= 11}
+        rays = shape - core
+        if phase % 2:  # twinkle: drop the outer ray tips
+            rays = {(x, y) for x, y in rays if 2 <= x <= 13 and 2 <= y <= 13}
+        if small:
+            core = {(x // 2 + 2, y // 2 + 2) for x, y in core}
+            rays = {(x // 2 + 2, y // 2 + 2) for x, y in rays if (x // 2 + 2, y // 2 + 2) not in core}
+        _blit(px, rays, ox, oy, ray)
+        _blit(px, core, ox, oy, sun_body, sun_light, sun_dark)
+
+    def moon(ox: int, oy: int, r: float) -> None:
+        shape = _disc(8, 8, r) - _disc(8 + r * 0.55, 8 - r * 0.45, r * 0.85)
+        _blit(px, shape, ox, oy, moon_body, moon_light, moon_dark)
+
+    def cloud_at(ox: int, oy: int, colors=cloud) -> None:
+        _blit(px, _mask(_CLOUD), ox, oy, *colors)
+
     if kind == "clear":
-        body(c, c, s * 0.24)
+        if day:
+            sun(0, 0, False)
+        else:
+            moon(0, 0, 6.5)
+            for i, (sx, sy) in enumerate(((13, 3), (11, 12), (3, 14))):
+                if (phase + i) % 4:
+                    px[sx, sy] = (255, 255, 255, 255) if (phase + i) % 4 == 1 else (150, 160, 200, 255)
         return img
     if kind == "partly":
-        body(s * 0.36, s * 0.36, s * 0.18)
-        _cloud(d, s * 0.56, s * 0.62, s * 0.62, "#f0f0f0")
+        if day:
+            sun(-3, -3, False)
+        else:
+            moon(-3, -3, 5)
+        cloud_at(0, 6)
         return img
     if kind == "fog":
-        for i in range(4):
-            shift = (phase + i * 2) % 8 / 8 * s * 0.2
-            y = s * (0.3 + i * 0.14)
-            d.line((s * 0.12 + shift, y, s * 0.78 + shift, y), fill="#b8bec8", width=max(1, s // 12))
+        for i, (y, length) in enumerate(((3, 11), (6, 13), (9, 10), (12, 12))):
+            shift = (phase + i * 3) % 8 // 2 - 1
+            start = 1 + (i % 2) * 2 + shift
+            for x in range(start, min(16, start + length)):
+                px[x, y] = (200, 206, 216, 255) if (x + i) % 5 else (150, 156, 170, 255)
         return img
-    dark = kind == "storm"
-    _cloud(d, c, s * 0.4, s * 0.8, "#6b7280" if dark else "#d9dde3")
-    low = s * 0.62
-    if kind == "rain":
-        for i in range(4):
-            x = s * (0.25 + i * 0.17)
-            y = low + ((phase * 2 + i * 3) % 8) / 8 * s * 0.3
-            d.line((x, y, x - s * 0.04, y + s * 0.1), fill="#4da6ff", width=max(1, s // 16))
-    elif kind == "snow":
-        for i in range(4):
-            x = s * (0.24 + i * 0.17) + (1 if (phase + i) % 4 < 2 else -1)
-            y = low + ((phase + i * 2) % 8) / 8 * s * 0.3
-            r = max(0.6, s / 28)
-            d.ellipse((x - r, y - r, x + r, y + r), fill="#ffffff")
-    elif kind == "storm" and phase in (0, 1, 5):
-        pts = [(c + s * 0.05, low - s * 0.04), (c - s * 0.1, low + s * 0.16), (c + s * 0.02, low + s * 0.16),
-               (c - s * 0.08, low + s * 0.34)]
-        d.line(pts, fill="#ffe14d", width=max(1, s // 12))
+    if kind == "cloudy":
+        cloud_at(4, 0, grey)
+        cloud_at(0, 6)
+        return img
+    cloud_at(0, 0, storm if kind == "storm" else grey)
+    if kind == "rain" or kind == "storm":
+        for i, x in enumerate((3, 7, 11, 5, 9, 13)[: 6 if kind == "rain" else 3]):
+            y = 10 + (phase + i * 3) % 6
+            for dy in (0, 1):
+                if y + dy < 16:
+                    px[x - (y + dy - 10) // 3, y + dy] = (80, 160, 255, 255)
+    if kind == "snow":
+        for i, x in enumerate((3, 8, 13, 5, 11)):
+            y = 10 + (phase // 2 + i * 2) % 5
+            x += 1 if (phase // 2 + i) % 4 < 2 else 0
+            flake = ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)) if i < 3 else ((0, 0),)
+            for dx, dy in flake:
+                if 0 <= x + dx < 16 and 9 <= y + dy < 16:
+                    px[x + dx, y + dy] = (255, 255, 255, 255) if (dx, dy) == (0, 0) else (170, 200, 255, 255)
+    if kind == "storm" and phase % 4 != 3:
+        _blit(px, _mask(_BOLT), 6, 9, (255, 220, 60, 255), (255, 250, 190, 255))
     return img
+
+
+def draw_icon(kind: str, day: bool, s: int, phase: int) -> Image.Image:
+    """Icon of size s x s for animation phase 0..7. Drawn as 16x16 pixel art and enlarged in whole
+    pixels (crisp), centered; sizes below 16 are scaled down."""
+    sprite = _sprite(kind, day, phase)
+    out = Image.new("RGBA", (s, s))
+    if s < 16:
+        return sprite.resize((s, s), Image.Resampling.NEAREST)
+    k = s // 16
+    big = sprite.resize((16 * k, 16 * k), Image.Resampling.NEAREST)
+    out.alpha_composite(big, ((s - big.width) // 2, (s - big.height) // 2))
+    return out
 
 
 @register("weather_icon")
@@ -222,10 +308,14 @@ class Sky(Node):
                 level = int(120 + 120 * (0.5 + 0.5 * math.sin(t * 2 + p * 6.28)))
                 draw.point((x, y), fill=(level, level, level))
         if kind in ("partly", "cloudy", "rain", "snow", "storm"):
-            shade = "#5b6170" if kind in ("rain", "storm") else ("#9aa3b0" if night else "#e6edf5")
+            # drifting haze clouds, semi-transparent so text on top stays readable
+            haze = Image.new("RGBA", (w, h))
+            hd = ImageDraw.Draw(haze)
+            shade = (90, 97, 112, 110) if kind in ("rain", "storm") else ((150, 160, 175, 70) if night else (255, 255, 255, 80))
             for i in range(3 if kind != "partly" else 2):
-                cx = (rnd.random() * w + t * (2 + i)) % (w + 24) - 12
-                _cloud(draw, cx, h * (0.15 + 0.1 * i), w * 0.35, shade)
+                cx = (rnd.random() * w + t * (1.5 + i)) % (w + 30) - 15
+                _cloud(hd, cx, h * (0.12 + 0.12 * i), w * 0.3, shade)
+            img.alpha_composite(haze)
         if kind in ("rain", "storm"):
             for _ in range(self.particles):
                 x0, speed = rnd.randrange(w), 20 + rnd.random() * 15

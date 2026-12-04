@@ -1,0 +1,246 @@
+"""Decoration: gradients, pixel icons, progress bars, and EPX upscaling for crisp big text."""
+
+from __future__ import annotations
+
+import time
+from typing import Literal
+
+from PIL import Image, ImageColor
+from pydantic import Field, PrivateAttr
+
+from .base import Context, Node, bind, register
+
+
+# ---- color helpers ---------------------------------------------------------------------------
+def rgba(value: str) -> tuple[int, int, int, int]:
+    try:
+        return ImageColor.getcolor(value, "RGBA")
+    except ValueError:
+        return (255, 0, 255, 255)
+
+
+def gradient(size: tuple[int, int], colors: list[str], direction: str = "vertical") -> Image.Image:
+    """RGBA gradient through all colors (alpha allowed, e.g. "#00000000" -> "#000000c0")."""
+    w, h = max(1, size[0]), max(1, size[1])
+    stops = [rgba(c) for c in colors] or [(0, 0, 0, 0)]
+    n = {"horizontal": w, "diagonal": w + h - 1}.get(direction, h)
+
+    def at(i: int) -> tuple[int, ...]:
+        if len(stops) == 1 or n == 1:
+            return stops[0]
+        t = i / (n - 1) * (len(stops) - 1)
+        k = min(int(t), len(stops) - 2)
+        a, b, f = stops[k], stops[k + 1], t - k
+        return tuple(round(x + (y - x) * f) for x, y in zip(a, b, strict=True))
+
+    strip = [at(i) for i in range(n)]
+    if direction == "horizontal":
+        line = Image.new("RGBA", (w, 1))
+        line.putdata(strip)
+        return line.resize((w, h), Image.Resampling.NEAREST)
+    if direction == "diagonal":
+        img = Image.new("RGBA", (w, h))
+        img.putdata([strip[x + y] for y in range(h) for x in range(w)])
+        return img
+    col = Image.new("RGBA", (1, h))
+    col.putdata(strip)
+    return col.resize((w, h), Image.Resampling.NEAREST)
+
+
+# ---- EPX / Scale2x / Scale3x: enlarge 1-bit masks with smooth diagonals -----------------------
+def _scale2x(m: Image.Image) -> Image.Image:
+    w, h = m.size
+    p = m.load()
+    out = Image.new("L", (w * 2, h * 2))
+    o = out.load()
+
+    def g(x: int, y: int) -> int:
+        return p[x, y] if 0 <= x < w and 0 <= y < h else 0
+
+    for y in range(h):
+        for x in range(w):
+            e, a, b, c, d = p[x, y], g(x, y - 1), g(x + 1, y), g(x - 1, y), g(x, y + 1)
+            o[2 * x, 2 * y] = a if c == a and c != d and a != b else e
+            o[2 * x + 1, 2 * y] = b if a == b and a != c and b != d else e
+            o[2 * x, 2 * y + 1] = c if d == c and d != b and c != a else e
+            o[2 * x + 1, 2 * y + 1] = d if b == d and b != a and d != c else e
+    return out
+
+
+def _scale3x(m: Image.Image) -> Image.Image:
+    w, h = m.size
+    p = m.load()
+    out = Image.new("L", (w * 3, h * 3))
+    o = out.load()
+
+    def g(x: int, y: int) -> int:
+        return p[x, y] if 0 <= x < w and 0 <= y < h else 0
+
+    for y in range(h):
+        for x in range(w):
+            a, b, c = g(x - 1, y - 1), g(x, y - 1), g(x + 1, y - 1)
+            d, e, f = g(x - 1, y), p[x, y], g(x + 1, y)
+            gg, hh, i = g(x - 1, y + 1), g(x, y + 1), g(x + 1, y + 1)
+            px = [e] * 9
+            if b != hh and d != f:
+                px[0] = d if d == b else e
+                px[1] = b if (d == b and e != c) or (b == f and e != a) else e
+                px[2] = f if b == f else e
+                px[3] = d if (d == b and e != gg) or (d == hh and e != a) else e
+                px[5] = f if (b == f and e != i) or (hh == f and e != c) else e
+                px[6] = d if d == hh else e
+                px[7] = hh if (d == hh and e != i) or (hh == f and e != gg) else e
+                px[8] = f if hh == f else e
+            for k, v in enumerate(px):
+                o[3 * x + k % 3, 3 * y + k // 3] = v
+    return out
+
+
+def scale_mask(mask: Image.Image, k: int, smooth: bool = True) -> Image.Image:
+    """Enlarge a text/icon mask by k (1-4). smooth: EPX keeps diagonals round instead of stairs."""
+    if k <= 1:
+        return mask
+    if not smooth:
+        return mask.resize((mask.width * k, mask.height * k), Image.Resampling.NEAREST)
+    mask = mask.point(lambda v: 255 if v >= 128 else 0)
+    if k == 3:
+        return _scale3x(mask)
+    out = _scale2x(mask)
+    return _scale2x(out) if k >= 4 else out
+
+
+def paint(img: Image.Image, mask: Image.Image, x: int, y: int, fill: str,
+          fill2: str | None = None) -> None:
+    """Fill the mask's shape at (x, y) with a color or a top-to-bottom gradient."""
+    src = gradient(mask.size, [fill, fill2]) if fill2 else Image.new("RGBA", mask.size, rgba(fill))
+    layer = Image.new("RGBA", mask.size)
+    layer.paste(src, (0, 0), mask)
+    img.alpha_composite(layer, (x, y))
+
+
+# ---- nodes -----------------------------------------------------------------------------------
+@register("gradient")
+class Gradient(Node):
+    """Color gradient over w x h (0 = to the parent's edge). Colors may be transparent, e.g.
+    ["#00000000", "#000000d0"] darkens the bottom of a photo so text stays readable."""
+
+    w: int = Field(0, ge=0)
+    h: int = Field(0, ge=0)
+    colors: list[str] = Field(default_factory=lambda: ["#1d2b64", "#000000"], min_length=1, max_length=6)
+    direction: Literal["vertical", "horizontal", "diagonal"] = "vertical"
+
+    _cache: tuple = PrivateAttr(())
+
+    def bounds(self, ctx, parent):
+        return (self.x, self.y, self.w or parent[0] - self.x, self.h or parent[1] - self.y)
+
+    def draw(self, img, draw, ctx):
+        from .primitives import color  # placeholders, e.g. "{notify.last_color}"
+
+        size = (self.w or img.width - self.x, self.h or img.height - self.y)
+        key = (size, tuple(color(c, ctx) for c in self.colors), self.direction)
+        if not self._cache or self._cache[0] != key:
+            self._cache = (key, gradient(size, list(key[1]), self.direction))
+        img.alpha_composite(self._cache[1], (self.x, self.y))
+
+
+# 1-bit pixel icons; "#" = set. Keep them small: they sit next to 5-7 px text.
+ICONS: dict[str, list[str]] = {
+    "bell": ["...##...", "..####..", ".######.", ".######.", ".######.", "########", "........", "...##..."],
+    "music": ["..######", "..######", "..#....#", "..#....#", "..#..###", ".##.####", "###..##.", "##......"],
+    "calendar": [".#....#.", "########", "########", "#......#", "#.##.#.#", "#......#", "#.#.##.#",
+                 "########"],
+    "clock": ["..####..", ".#....#.", "#...#..#", "#...#..#", "#...###.", "#......#", ".#....#.",
+              "..####.."],
+    "home": ["...##...", "..####..", ".######.", "########", ".#....#.", ".#.##.#.", ".#.##.#.", ".######."],
+    "mail": ["########", "##....##", "#.#..#.#", "#..##..#", "#......#", "########"],
+    "heart": [".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."],
+    "thermo": ["..#..", ".#.#.", ".#.#.", ".###.", ".###.", "#####", "#####", ".###."],
+    "drop": ["..#..", "..#..", ".###.", "#####", "#####", "#####", ".###."],
+    "wind": ["....###.", ".......#", "#######.", "........", "#####...", ".....#..", "...##..."],
+    "sun": ["...#...", ".#...#.", "..###..", "#.###.#", "..###..", ".#...#.", "...#..."],
+    "moon": ["..##...", ".##....", "##.....", "##.....", "##....#", ".##..##", "..####."],
+    "cloud": ["....##...", ".##.####.", "#########", "#########", ".#######."],
+    "up": ["..#..", ".###.", "#####", "..#..", "..#.."],
+    "down": ["..#..", "..#..", "#####", ".###.", "..#.."],
+    "play": ["#....", "###..", "#####", "###..", "#...."],
+    "pause": ["##.##", "##.##", "##.##", "##.##", "##.##"],
+    "dot": [".##.", "####", "####", ".##."],
+}
+IconName = Literal[tuple(ICONS)]  # type: ignore[valid-type]
+
+
+def icon_mask(name: str) -> Image.Image:
+    rows = ICONS.get(name) or ICONS["dot"]
+    mask = Image.new("L", (max(len(r) for r in rows), len(rows)))
+    mask.putdata([255 if ch == "#" else 0 for r in rows for ch in r.ljust(mask.width, ".")])
+    return mask
+
+
+@register("icon")
+class Icon(Node):
+    """Small built-in pixel icon in one color (optionally a gradient). scale enlarges it."""
+
+    icon: IconName = "bell"
+    color: str = "#ffb224"
+    color2: str | None = Field(None, description="second color: gradient from top to bottom")
+    scale: int = Field(1, ge=1, le=4)
+
+    def _mask(self) -> Image.Image:
+        return scale_mask(icon_mask(self.icon), self.scale, smooth=False)
+
+    def bounds(self, ctx, parent):
+        m = self._mask()
+        return (self.x, self.y, m.width, m.height)
+
+    def draw(self, img, draw, ctx):
+        from .primitives import color  # placeholders in colors, e.g. "{notify.last_color}"
+
+        paint(img, self._mask(), self.x, self.y, color(self.color, ctx), color(self.color2, ctx))
+
+
+@register("progress")
+class Progress(Node):
+    """Bar for a value between min and max: a placeholder like "{system.load}" or a time format
+    like "%S" (seconds of the minute). w of 0 = to the parent's edge."""
+
+    value: str = "%S"
+    min: float = 0
+    max: float = 59
+    w: int = Field(0, ge=0)
+    h: int = Field(1, ge=1)
+    color: str = "#ffb224"
+    color2: str | None = Field(None, description="end color: gradient along the bar")
+    track: str | None = "#1c1c1c"
+    update_hz: float = Field(2, ge=0)
+
+    _ratio: float = PrivateAttr(-1.0)
+
+    def bounds(self, ctx, parent):
+        return (self.x, self.y, self.w or parent[0] - self.x, self.h)
+
+    def ratio(self, ctx: Context) -> float:
+        timefmt = "%" in self.value and "{" not in self.value
+        raw = time.strftime(self.value) if timefmt else bind(self.value, ctx.data)
+        try:
+            v = float(raw)
+        except ValueError:
+            return 0.0
+        span = self.max - self.min
+        return min(1.0, max(0.0, (v - self.min) / span)) if span else 0.0
+
+    def update(self, now: float, ctx: Context) -> None:
+        r = self.ratio(ctx)
+        if r != self._ratio:
+            self._ratio = r
+            self.mark_dirty()
+
+    def draw(self, img, draw, ctx):
+        w = self.w or img.width - self.x
+        if self.track:
+            draw.rectangle((self.x, self.y, self.x + w - 1, self.y + self.h - 1), fill=self.track)
+        filled = round(w * max(0.0, self._ratio))
+        if filled <= 0:
+            return
+        bar = gradient((w, self.h), [self.color, self.color2 or self.color], "horizontal")
+        img.alpha_composite(bar.crop((0, 0, filled, self.h)), (self.x, self.y))

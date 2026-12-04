@@ -207,6 +207,8 @@ Vollständige Beispiele: `src/pyxel/mods_builtin/spotify` und `google_calendar`.
 ## Vorlagen und Assets
 
 - `templates/*.json`: normale Szenen-JSONs. Sie erscheinen als `mein_mod/<dateiname>` unter „Neue Szene“.
+  Eine Datei `<name>@64x64.json` ist die Variante derselben Vorlage für eine 64×64-Matrix; die UI
+  wählt automatisch die Variante, die zur Matrixgröße passt, sonst die Datei ohne Größe.
 - `assets/fonts`, `assets/images`: per Name nutzbar, als ob sie hochgeladen wären (nur lesend).
 - Bilder zur Laufzeit (z. B. Cover) ohne Schreibzugriffe auf die SD-Karte:
   `api.assets.put_memory("mein_bild", pil_image)` → im Editor als Asset `mein_bild`.

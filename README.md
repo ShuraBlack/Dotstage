@@ -14,6 +14,12 @@ Neue Elemente und Datenquellen kommen als **Mods** dazu: ein Ordner mit etwas Py
 | ![Bild mit Uhr](docs/img/pyxel_image-clock.png) | ![Kalender](docs/img/google_calendar_agenda.png) | ![Diashow](docs/img/pyxel_slideshow.png) | ![Mod](docs/img/hello_bounce.png) |
 | Bild/GIF mit Uhr | Google Kalender | Diashow | Beispiel-Mod |
 
+Für 64×64-Matrizen gibt es eigene Varianten:
+
+| | | | |
+|---|---|---|---|
+| ![Uhr 64×64](docs/img/pyxel_clock-date_64x64.png) | ![Wetter 64×64](docs/img/pyxel_weather_64x64.png) | ![Dashboard 64×64](docs/img/pyxel_dashboard_64x64.png) | ![Kalender 64×64](docs/img/google_calendar_agenda_64x64.png) |
+
 ## Funktionen
 
 - **Web-Oberfläche** (läuft auf dem Pi): Live-Vorschau, Szenen-Editor, Playlist, Services,

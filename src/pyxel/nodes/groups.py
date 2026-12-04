@@ -11,8 +11,22 @@ from .base import Context, Group, Widget, bind, register
 from .primitives import Rect, Text
 
 
-def _text_height(ctx: Context, font: str) -> int:
-    return ctx.font(font).getbbox("Ag")[3]
+def _text_height(ctx: Context, font: str, scale: int = 1) -> int:
+    return ctx.font(font).getbbox("Ag")[3] * scale
+
+
+DAYS_DE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
+MONTHS_DE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September",
+             "Oktober", "November", "Dezember"]
+
+
+def strftime(fmt: str, lang: str = "de", t: time.struct_time | None = None) -> str:
+    """time.strftime with German day/month names for %a %A %b %B (independent of the OS locale)."""
+    t = t or time.localtime()
+    if lang == "de":
+        day, month = DAYS_DE[t.tm_wday], MONTHS_DE[t.tm_mon - 1]
+        fmt = fmt.replace("%A", day).replace("%a", day[:2]).replace("%B", month).replace("%b", month[:3])
+    return time.strftime(fmt, t)
 
 
 @register("label")
@@ -22,6 +36,8 @@ class Label(Widget):
     text: str = "Label"
     font: str = ""
     color: str = "#ffffff"
+    color2: str | None = Field(None, description="second color: gradient from top to bottom")
+    scale: int = Field(1, ge=1, le=4, description="enlarge the font; smoothed (EPX)")
     background: str | None = None
     border: str | None = None
     border_width: int = Field(1, ge=0)
@@ -33,24 +49,28 @@ class Label(Widget):
     def build(self, ctx, size):
         w, h = size
         tx = {"left": self.padding, "right": w - self.padding}.get(self.align, w // 2)
-        ty = max(0, (h - _text_height(ctx, self.font)) // 2)
+        ty = max(0, (h - _text_height(ctx, self.font, self.scale)) // 2)
         return [
             Rect(w=w, h=h, fill=self.background, outline=self.border,
                  width=self.border_width if self.border else 0, radius=self.radius),
-            Text(x=tx, y=ty, text=self.text, font=self.font, color=self.color,
-                 align=self.align, update_hz=self.update_hz, shadow=self.shadow),
+            Text(x=tx, y=ty, text=self.text, font=self.font, color=self.color, color2=self.color2,
+                 scale=self.scale, align=self.align, update_hz=self.update_hz, shadow=self.shadow),
         ]
 
 
 @register("scrolling_text")
 class ScrollingText(Widget):
-    """Marquee. The text is drawn twice so the loop has no hole."""
+    """Marquee. The text is drawn twice so the loop has no hole. Text that fits stays centered
+    unless always is set."""
 
     text: str = "Hello from Pyxel"
     font: str = ""
     color: str = "#ffffff"
+    color2: str | None = Field(None, description="second color: gradient from top to bottom")
+    scale: int = Field(1, ge=1, le=4, description="enlarge the font; smoothed (EPX)")
     speed: float = Field(20, gt=0, description="pixels per second")
     gap: int = Field(16, ge=0)
+    always: bool = Field(False, description="scroll even if the text fits")
     update_hz: float = Field(30, ge=0)
     shadow: str | None = Field(None, description="1px shadow color for text on images")
 
@@ -58,42 +78,51 @@ class ScrollingText(Widget):
     _width: int = PrivateAttr(0)
 
     def build(self, ctx, size):
-        ty = max(0, (size[1] - _text_height(ctx, self.font)) // 2)
+        ty = max(0, (size[1] - _text_height(ctx, self.font, self.scale)) // 2)
         self._start = time.monotonic()
         self._width = size[0]
-        return [Text(y=ty, text=self.text, font=self.font, color=self.color, update_hz=1,
-                     shadow=self.shadow) for _ in range(2)]
+        return [Text(y=ty, text=self.text, font=self.font, color=self.color, color2=self.color2,
+                     scale=self.scale, update_hz=1, shadow=self.shadow) for _ in range(2)]
 
     def update(self, now, ctx):
         first, second = self._parts
-        text_w = int(ctx.font(self.font).getlength(bind(self.text, ctx.data)))
-        span = text_w + self.gap
-        offset = int((now - self._start) * self.speed) % max(span, 1)
-        x = self._width - offset
-        if first.x != x:
-            first.x = x
-            second.x = x - span if x > 0 else x + span
+        text_w = int(ctx.font(self.font).getlength(bind(self.text, ctx.data))) * self.scale
+        if text_w <= self._width and not self.always:
+            x, other = (self._width - text_w) // 2, -10_000  # fits: centered, no second copy
+        else:
+            span = text_w + self.gap
+            x = self._width - int((now - self._start) * self.speed) % max(span, 1)
+            other = x - span if x > 0 else x + span
+        if first.x != x or second.x != other:
+            first.x, second.x = x, other
 
 
 @register("clock")
 class Clock(Widget):
-    """Local time via strftime, e.g. "%H:%M:%S"."""
+    """Local time via strftime, e.g. "%H:%M:%S"; %a/%A/%b/%B in German with lang "de"."""
 
     format: str = "%H:%M"
     font: str = ""
     color: str = "#ffffff"
+    color2: str | None = Field(None, description="second color: gradient from top to bottom")
+    scale: int = Field(1, ge=1, le=4, description="enlarge the font; smoothed (EPX)")
+    blink: bool = Field(False, description="colon blinks every second")
+    lang: Literal["de", "en"] = "de"
     align: Literal["left", "center", "right"] = "center"
     update_hz: float = Field(1, ge=0)
     shadow: str | None = Field(None, description="1px shadow color for text on images")
 
     def build(self, ctx, size):
         x = {"left": 0, "right": size[0]}.get(self.align, size[0] // 2)
-        y = max(0, (size[1] - _text_height(ctx, self.font)) // 2)
-        return [Text(x=x, y=y, text="", font=self.font, color=self.color, align=self.align,
-                     shadow=self.shadow)]
+        y = max(0, (size[1] - _text_height(ctx, self.font, self.scale)) // 2)
+        return [Text(x=x, y=y, text="", font=self.font, color=self.color, color2=self.color2,
+                     scale=self.scale, align=self.align, shadow=self.shadow)]
 
     def update(self, now, ctx):
-        text = time.strftime(self.format)
+        t = time.time()
+        text = strftime(self.format, self.lang, time.localtime(t))
+        if self.blink and int(t) % 2:
+            text = text.replace(":", " ")
         if self._parts and self._parts[0].text != text:
             self._parts[0].text = text
 
@@ -101,31 +130,61 @@ class Clock(Widget):
 @register("date")
 class Date(Clock):
     format: str = "%d.%m.%Y"
+    update_hz: float = Field(0.2, ge=0)
+
+
+def _lines(ctx: Context, font: str, rows: list[tuple[str, str, str, str, str | None]],
+           prefix_font: str | None = None, stacked: bool = False) -> list:
+    """One entry per row: optional color marker, prefix (e.g. time) in its own color, then text.
+    stacked puts the prefix on its own line above the text."""
+    prefix_font = font if prefix_font is None else prefix_font
+    text_h, prefix_h = _text_height(ctx, font), _text_height(ctx, prefix_font)
+    row_h = (prefix_h + 1 + text_h + 3) if stacked else max(text_h, prefix_h) + 2
+    out: list = []
+    for i, (prefix, prefix_color, text, text_color, marker) in enumerate(rows):
+        y, x = i * row_h, 0
+        if marker:
+            out.append(Rect(y=y, w=2, h=row_h - (3 if stacked else 2), fill=marker, outline=None, width=0))
+            x = 4
+        ty = y
+        if prefix and stacked:
+            out.append(Text(x=x, y=y, text=prefix, font=prefix_font, color=prefix_color))
+            ty = y + prefix_h + 1
+        elif prefix:
+            out.append(Text(x=x, y=y + text_h - prefix_h, text=prefix, font=prefix_font, color=prefix_color))
+            x += int(ctx.font(prefix_font).getlength(prefix + " "))
+        out.append(Text(x=x, y=ty, text=text, font=font, color=text_color))
+    return out
+
+
+def _safe(value: Any) -> str:
+    return str(value).replace("{", "(").replace("}", ")")  # data must not act as placeholders
 
 
 @register("notification_list")
 class NotificationList(Widget):
-    """Latest notifications, one per line: "HH:MM title" in the notification's color."""
+    """Latest notifications, one per line: marker in the notification's color, time, title."""
 
     font: str = ""
     lines: int = Field(3, ge=1, le=20)
     show_time: bool = True
+    color: str = "#e8e8e8"
+    time_color: str = "#7a7f88"
+    time_font: str = "4x6"
     update_hz: float = Field(1, ge=0)
     empty_text: str = "Keine Nachrichten"
 
     _seen: int = PrivateAttr(-1)
 
     def build(self, ctx, size):
-        line_h = max(1, _text_height(ctx, self.font) + 1)
         items = ctx.data.get("notify._list") or []
         if not items:
-            return [Text(text=self.empty_text, font=self.font, color="#666666")]
-        return [
-            Text(y=i * line_h, font=self.font, color=item.get("color", "#ffffff"),
-                 text=(f"{item.get('time', '')} " if self.show_time else "")
-                 + item.get("title", "").replace("{", "(").replace("}", ")"))
-            for i, item in enumerate(items[: self.lines])
-        ]
+            return [Text(text=self.empty_text, font=self.font, color="#555555")]
+        return _lines(ctx, self.font, [
+            (item.get("time", "") if self.show_time else "", self.time_color, _safe(item.get("title", "")),
+             self.color, item.get("color", "#ffffff"))
+            for item in items[: self.lines]
+        ], self.time_font)
 
     def update(self, now, ctx):
         items = ctx.data.get("notify._list") or []
@@ -137,13 +196,18 @@ class NotificationList(Widget):
 
 @register("data_list")
 class DataList(Widget):
-    """Lines from a list in the data store, e.g. key "calendar._events" with
-    format "{when} {title}". Each item's own "color" wins over the widget color."""
+    """Lines from a list in the data store, e.g. key "calendar._events" with prefix "{when}" and
+    format "{title}". An item's own "color" wins over the marker color."""
 
     key: str = "calendar._events"
-    format: str = "{when} {title}"
+    format: str = "{title}"
+    prefix: str = Field("{when}", description="drawn first in prefix_color, e.g. the time")
     font: str = ""
+    prefix_font: str = Field("", description="font of the prefix; empty = same as font")
+    stacked: bool = Field(False, description="prefix on its own line above the text")
     color: str = "#ffffff"
+    prefix_color: str = "#ffb224"
+    marker: str | None = Field(None, description="color of a small bar at the start of each line")
     lines: int = Field(3, ge=1, le=20)
     update_hz: float = Field(1, ge=0)
     empty_text: str = "-"
@@ -151,17 +215,17 @@ class DataList(Widget):
     _seen: Any = PrivateAttr(None)
 
     def build(self, ctx, size):
-        line_h = max(1, _text_height(ctx, self.font) + 1)
         items = ctx.data.get(self.key) or []
         if not items:
-            return [Text(text=self.empty_text, font=self.font, color="#666666")]
-        out = []
-        for i, item in enumerate(items[: self.lines]):
-            fields = item if isinstance(item, dict) else {"value": item}
-            line = bind(self.format, {k: str(v).replace("{", "(") for k, v in fields.items()})
-            out.append(Text(y=i * line_h, text=line, font=self.font,
-                            color=fields.get("color") or self.color))
-        return out
+            return [Text(text=self.empty_text, font=self.font, color="#555555")]
+        rows = []
+        for item in items[: self.lines]:
+            fields = {k: _safe(v) for k, v in (item if isinstance(item, dict) else {"value": item}).items()}
+            marker = (fields.get("color") or self.marker) if self.marker else None
+            rows.append((bind(self.prefix, fields), self.prefix_color, bind(self.format, fields),
+                         fields.get("color") if not self.marker and fields.get("color") else self.color,
+                         marker))
+        return _lines(ctx, self.font, rows, self.prefix_font or self.font, self.stacked)
 
     def update(self, now, ctx):
         items = ctx.data.get(self.key)

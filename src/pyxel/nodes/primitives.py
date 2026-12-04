@@ -8,6 +8,7 @@ from PIL import Image, ImageColor, ImageDraw, ImageOps
 from pydantic import Field, PrivateAttr
 
 from .base import Context, Node, bind, register
+from .decor import paint, scale_mask
 
 
 def color(value: str | None, ctx: Context) -> str | None:
@@ -125,10 +126,13 @@ class Text(Node):
     text: str = "Pyxel"
     font: str = ""
     color: str = "#ffffff"
+    color2: str | None = Field(None, description="second color: gradient from top to bottom")
+    scale: int = Field(1, ge=1, le=4, description="enlarge the font; smoothed (EPX)")
     align: Literal["left", "center", "right"] = "left"  # relative to x
     shadow: str | None = Field(None, description="1px shadow color, keeps text readable on images")
 
     _shown: str = PrivateAttr("")
+    _mask: tuple = PrivateAttr(())
 
     def update(self, now: float, ctx: Context) -> None:
         shown = bind(self.text, ctx.data)
@@ -136,23 +140,43 @@ class Text(Node):
             self._shown = shown
             self.mark_dirty()
 
+    def mask(self, text: str, ctx: Context) -> Image.Image:
+        """1-bit shape of the text, enlarged by scale; cached while text and style stay the same."""
+        key = (text, self.font, self.scale)
+        if not self._mask or self._mask[0] != key:
+            font = ctx.font(self.font)
+            box = font.getbbox(text or " ")
+            m = Image.new("L", (max(1, box[2]), max(1, box[3], font.getbbox("Ag")[3])))
+            d = ImageDraw.Draw(m)
+            d.fontmode = "1"
+            d.text((0, 0), text, fill=255, font=font)
+            self._mask = (key, scale_mask(m, self.scale))
+        return self._mask[1]
+
+    def _width(self, text: str, ctx: Context) -> int:
+        return int(ctx.font(self.font).getlength(text)) * self.scale
+
     def draw(self, img, draw, ctx):
         text = bind(self.text, ctx.data)
-        font = ctx.font(self.font)
         x = self.x
         if self.align != "left":
             # manual alignment: Pillow anchors only work with TrueType, not BDF bitmap fonts
-            width = draw.textlength(text, font=font)
-            x -= int(width) // (2 if self.align == "center" else 1)
+            x -= self._width(text, ctx) // (2 if self.align == "center" else 1)
+        if self.scale == 1 and not self.color2:
+            font = ctx.font(self.font)
+            if self.shadow:
+                draw.text((x + 1, self.y + 1), text, fill=color(self.shadow, ctx), font=font)
+            draw.text((x, self.y), text, fill=color(self.color, ctx), font=font)
+            return
+        m = self.mask(text, ctx)
         if self.shadow:
-            draw.text((x + 1, self.y + 1), text, fill=color(self.shadow, ctx), font=font)
-        draw.text((x, self.y), text, fill=color(self.color, ctx), font=font)
+            paint(img, m, x + 1, self.y + 1, color(self.shadow, ctx))
+        paint(img, m, x, self.y, color(self.color, ctx), color(self.color2, ctx))
 
     def bounds(self, ctx, parent):
         text = bind(self.text, ctx.data) or " "
-        font = ctx.font(self.font)
-        width = int(font.getlength(text))
-        height = font.getbbox("Ag")[3]
+        width = self._width(text, ctx)
+        height = ctx.font(self.font).getbbox("Ag")[3] * self.scale
         x = self.x - {"left": 0, "center": width // 2, "right": width}[self.align]
         return (x, self.y, max(1, width), max(1, height))
 

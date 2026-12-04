@@ -326,7 +326,7 @@ def create_api(app: App) -> FastAPI:
     # --- templates & mods ----------------------------------------------------------------
     @api.get("/api/templates", dependencies=auth)
     async def templates() -> dict[str, Any]:
-        return app.templates
+        return app.templates_for((app.display.width, app.display.height))
 
     @api.get("/api/mods", dependencies=auth)
     async def list_mods() -> list[dict[str, Any]]:

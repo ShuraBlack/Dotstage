@@ -19,7 +19,7 @@ Gemeinsame Felder aller Elemente: `name`, `x`, `y`, `visible`, `update_hz`, `ren
 
 ### `clock`
 
-Local time via strftime, e.g. "%H:%M:%S".
+Local time via strftime, e.g. "%H:%M:%S"; %a/%A/%b/%B in German with lang "de".
 
 | Feld | Typ | Standard | Beschreibung |
 |---|---|---|---|
@@ -28,21 +28,30 @@ Local time via strftime, e.g. "%H:%M:%S".
 | `format` | str | `%H:%M` |  |
 | `font` | str |  |  |
 | `color` | str | `#ffffff` |  |
+| `color2` | str \| None | `None` | second color: gradient from top to bottom |
+| `scale` | int | `1` | enlarge the font; smoothed (EPX) |
+| `blink` | bool | `False` | colon blinks every second |
+| `lang` | `de` \| `en` | `de` |  |
 | `align` | `left` \| `center` \| `right` | `center` |  |
 | `shadow` | str \| None | `None` | 1px shadow color for text on images |
 
 ### `data_list`
 
-Lines from a list in the data store, e.g. key "calendar._events" with format "{when} {title}". Each item's own "color" wins over the widget color.
+Lines from a list in the data store, e.g. key "calendar._events" with prefix "{when}" and format "{title}". An item's own "color" wins over the marker color.
 
 | Feld | Typ | Standard | Beschreibung |
 |---|---|---|---|
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `key` | str | `calendar._events` |  |
-| `format` | str | `{when} {title}` |  |
+| `format` | str | `{title}` |  |
+| `prefix` | str | `{when}` | drawn first in prefix_color, e.g. the time |
 | `font` | str |  |  |
+| `prefix_font` | str |  | font of the prefix; empty = same as font |
+| `stacked` | bool | `False` | prefix on its own line above the text |
 | `color` | str | `#ffffff` |  |
+| `prefix_color` | str | `#ffb224` |  |
+| `marker` | str \| None | `None` | color of a small bar at the start of each line |
 | `lines` | int | `3` |  |
 | `empty_text` | str | `-` |  |
 
@@ -57,6 +66,10 @@ Lines from a list in the data store, e.g. key "calendar._events" with format "{w
 | `format` | str | `%d.%m.%Y` |  |
 | `font` | str |  |  |
 | `color` | str | `#ffffff` |  |
+| `color2` | str \| None | `None` | second color: gradient from top to bottom |
+| `scale` | int | `1` | enlarge the font; smoothed (EPX) |
+| `blink` | bool | `False` | colon blinks every second |
+| `lang` | `de` \| `en` | `de` |  |
 | `align` | `left` \| `center` \| `right` | `center` |  |
 | `shadow` | str \| None | `None` | 1px shadow color for text on images |
 
@@ -71,6 +84,17 @@ Animated GIF/WebP; frame timing comes from the file.
 | `h` | int | `0` |  |
 | `fit` | `none` \| `stretch` \| `cover` \| `contain` | `stretch` |  |
 
+### `gradient`
+
+Color gradient over w x h (0 = to the parent's edge). Colors may be transparent, e.g. ["#00000000", "#000000d0"] darkens the bottom of a photo so text stays readable.
+
+| Feld | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `colors` | list[str] |  |  |
+| `direction` | `vertical` \| `horizontal` \| `diagonal` | `vertical` |  |
+
 ### `group`
 
 
@@ -79,6 +103,17 @@ Animated GIF/WebP; frame timing comes from the file.
 |---|---|---|---|
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
+
+### `icon`
+
+Small built-in pixel icon in one color (optionally a gradient). scale enlarges it.
+
+| Feld | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `icon` | `bell` \| `music` \| `calendar` \| `clock` \| `home` \| `mail` \| `heart` \| `thermo` \| `drop` \| `wind` \| `sun` \| `moon` \| `cloud` \| `up` \| `down` \| `play` \| `pause` \| `dot` | `bell` |  |
+| `color` | str | `#ffb224` |  |
+| `color2` | str \| None | `None` | second color: gradient from top to bottom |
+| `scale` | int | `1` |  |
 
 ### `image`
 
@@ -102,6 +137,8 @@ Text in a box with optional background and border. w/h of 0 = parent size.
 | `text` | str | `Label` |  |
 | `font` | str |  |  |
 | `color` | str | `#ffffff` |  |
+| `color2` | str \| None | `None` | second color: gradient from top to bottom |
+| `scale` | int | `1` | enlarge the font; smoothed (EPX) |
 | `background` | str \| None | `None` |  |
 | `border` | str \| None | `None` |  |
 | `border_width` | int | `1` |  |
@@ -123,7 +160,7 @@ Text in a box with optional background and border. w/h of 0 = parent size.
 
 ### `notification_list`
 
-Latest notifications, one per line: "HH:MM title" in the notification's color.
+Latest notifications, one per line: marker in the notification's color, time, title.
 
 | Feld | Typ | Standard | Beschreibung |
 |---|---|---|---|
@@ -132,6 +169,9 @@ Latest notifications, one per line: "HH:MM title" in the notification's color.
 | `font` | str |  |  |
 | `lines` | int | `3` |  |
 | `show_time` | bool | `True` |  |
+| `color` | str | `#e8e8e8` |  |
+| `time_color` | str | `#7a7f88` |  |
+| `time_font` | str | `4x6` |  |
 | `empty_text` | str | `Keine Nachrichten` |  |
 
 ### `pixel`
@@ -152,6 +192,21 @@ points are relative to (x, y).
 | `fill` | str \| None | `None` |  |
 | `outline` | str \| None | `#ffffff` |  |
 | `width` | int | `1` |  |
+
+### `progress`
+
+Bar for a value between min and max: a placeholder like "{system.load}" or a time format like "%S" (seconds of the minute). w of 0 = to the parent's edge.
+
+| Feld | Typ | Standard | Beschreibung |
+|---|---|---|---|
+| `value` | str | `%S` |  |
+| `min` | float | `0` |  |
+| `max` | float | `59` |  |
+| `w` | int | `0` |  |
+| `h` | int | `1` |  |
+| `color` | str | `#ffb224` |  |
+| `color2` | str \| None | `None` | end color: gradient along the bar |
+| `track` | str \| None | `#1c1c1c` |  |
 
 ### `rect`
 
@@ -179,7 +234,7 @@ Root of what is on screen. duration is the default time in the playlist.
 
 ### `scrolling_text`
 
-Marquee. The text is drawn twice so the loop has no hole.
+Marquee. The text is drawn twice so the loop has no hole. Text that fits stays centered unless always is set.
 
 | Feld | Typ | Standard | Beschreibung |
 |---|---|---|---|
@@ -188,8 +243,11 @@ Marquee. The text is drawn twice so the loop has no hole.
 | `text` | str | `Hello from Pyxel` |  |
 | `font` | str |  |  |
 | `color` | str | `#ffffff` |  |
+| `color2` | str \| None | `None` | second color: gradient from top to bottom |
+| `scale` | int | `1` | enlarge the font; smoothed (EPX) |
 | `speed` | float | `20` | pixels per second |
 | `gap` | int | `16` |  |
+| `always` | bool | `False` | scroll even if the text fits |
 | `shadow` | str \| None | `None` | 1px shadow color for text on images |
 
 ### `sky`
@@ -223,6 +281,8 @@ Text with data placeholders, e.g. "{weather.temp:.0f}°C". Set update_hz to refr
 | `text` | str | `Pyxel` |  |
 | `font` | str |  |  |
 | `color` | str | `#ffffff` |  |
+| `color2` | str \| None | `None` | second color: gradient from top to bottom |
+| `scale` | int | `1` | enlarge the font; smoothed (EPX) |
 | `align` | `left` \| `center` \| `right` | `left` |  |
 | `shadow` | str \| None | `None` | 1px shadow color, keeps text readable on images |
 
@@ -265,17 +325,19 @@ Text bouncing around its area (DVD-logo style).
 
 ### `now_playing`
 
-Cover, scrolling title, artist and a progress bar.
+Cover, title, artist, progress bar; the background takes its tint from the cover. Wide areas put the cover left, tall ones (e.g. 64x64) put it on top.
 
 | Feld | Typ | Standard | Beschreibung |
 |---|---|---|---|
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `service` | str | `spotify` |  |
-| `font` | str |  |  |
+| `font` | str | `5x7` |  |
+| `small_font` | str | `4x6` |  |
 | `color` | str | `#ffffff` |  |
-| `artist_color` | str | `#1db954` |  |
-| `bar_color` | str | `#1db954` |  |
+| `artist_color` | str | `#1ed760` |  |
+| `bar_color` | str | `#1ed760` |  |
+| `tint` | bool | `True` | background gradient in the cover's color |
 
 ## Services
 

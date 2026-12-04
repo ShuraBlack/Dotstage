@@ -1,0 +1,12 @@
+{
+  "type": "scene",
+  "name": "Bild mit Uhr",
+  "duration": 20,
+  "children": [
+    {"type": "image", "name": "Hintergrund (Bild unter Assets hochladen und hier wählen)", "asset": "", "fit": "cover"},
+    {"type": "gradient", "name": "Abdunklung", "colors": ["#000000c0", "#00000000"], "h": 38},
+    {"type": "clock", "format": "%H:%M", "font": "6x10", "scale": 2, "color": "#ffffff", "color2": "#ffe2b8",
+     "shadow": "#000000", "blink": true, "update_hz": 2, "y": 3, "h": 21},
+    {"type": "date", "format": "%a %d. %b", "font": "5x7", "color": "#ffe08a", "shadow": "#000000", "y": 26, "h": 7}
+  ]
+}

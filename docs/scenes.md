@@ -29,7 +29,7 @@ Pfeiltasten (1 px, mit Shift 5 px), Entf, Strg+Z/Y (Rückgängig/Wiederholen), S
 
 | Ebene | Beispiele | Verhalten |
 |---|---|---|
-| **Primitives** | `text`, `pixel`, `line`, `rect`, `circle`, `polygon`, `image`, `gif`, `slideshow`, `video`, `sky`, `weather_icon` | zeichnen direkt auf die Fläche ihres Elternelements |
+| **Primitives** | `text`, `pixel`, `line`, `rect`, `circle`, `polygon`, `gradient`, `icon`, `progress`, `image`, `gif`, `slideshow`, `video`, `sky`, `weather_icon` | zeichnen direkt auf die Fläche ihres Elternelements |
 | **Widgets** | `label`, `scrolling_text`, `clock`, `date`, `data_list`, `notification_list`, `now_playing` | bestehen intern aus Primitives (`build()`), gespeichert werden nur ihre eigenen Felder |
 | **Gruppen** | `group`, `scene` | halten beliebige Kinder (auch Gruppen) und haben eine eigene, zwischengespeicherte Ebene |
 
@@ -94,6 +94,19 @@ Farben werden magenta angezeigt.
 BDF-Fonts sehen auf LEDs am besten aus. TrueType wird ohne Kantenglättung gezeichnet.
 Bitmapfonts unterstützen Latin-1 (ä, ö, ü, ß, ° …).
 
+## Gestaltung
+
+| Mittel | So geht's |
+|---|---|
+| **Große Schrift** | `scale` 2–4 bei `text`, `label`, `clock`, `date`, `scrolling_text`. Vergrößert wird mit EPX/Scale2x, Diagonalen bleiben rund statt treppig. `5x7` × 2 ergibt eine kräftige Uhr für 64×32, `6x10` × 2 eine für 64×64. |
+| **Farbverlauf im Text** | `color2`: Verlauf von `color` oben nach `color2` unten. |
+| **Verlauf** | `gradient` mit 1–6 `colors`, `vertical`/`horizontal`/`diagonal`. Farben mit Alpha (`#000000b0` → `#00000000`) dunkeln Fotos hinter Text ab. |
+| **Icons** | `icon`: kleine Pixel-Icons (`bell`, `music`, `calendar`, `clock`, `home`, `mail`, `heart`, `thermo`, `drop`, `wind`, `sun`, `moon`, `cloud`, `up`, `down`, `play`, `pause`, `dot`), einfarbig oder mit `color2`. |
+| **Balken** | `progress`: `value` ist ein Platzhalter (`{system.load}`) oder ein Zeitformat (`%S` = Sekunden), dazu `min`/`max`. |
+| **Uhr** | `blink` lässt den Doppelpunkt blinken (dann `update_hz` 2). `%a %A %b %B` sind mit `lang: "de"` deutsch, unabhängig von der Systemsprache. |
+| **Lauftext** | bleibt zentriert stehen, wenn er in den Kasten passt (`always` erzwingt Laufen). |
+| **Listen** | `data_list` und `notification_list` zeichnen eine farbige Markierung, den Vorspann (Zeit) in eigener Farbe und Schrift; `stacked` setzt ihn über den Text. |
+
 ## Bilder, GIFs, Diashow, Video
 
 - Hochladen unter **Assets**. Im Editor wird das Asset per Dateiname ohne Endung gewählt.
@@ -119,5 +132,7 @@ Bitmapfonts unterstützen Latin-1 (ä, ö, ü, ß, ° …).
 
 „Neue Szene“ bietet Vorlagen an: eingebaute (`pyxel/…`) und welche aus Mods (`spotify/…`,
 `google_calendar/…`). Eine Vorlage ist eine Kopie, die danach frei bearbeitet werden kann.
+Die meisten Vorlagen gibt es für 64×32 und 64×64 (`name@64x64.json`); angeboten wird die Variante,
+die zur Matrix passt. Bild-, GIF-, Video- und Spotify-Szenen passen sich selbst an.
 
 ![Vorlagen](img/pyxel_weather.png)

@@ -55,7 +55,9 @@ def test_spotify_example_loads_and_renders(tmp_path):
         scene.tick(t, ctx, (64, 32))
     img = scene._layer.convert("RGB")
     assert img.getpixel((5, 5)) == (255, 0, 0)  # cover
-    assert img.getpixel((34 + 14, 31)) == (0x1D, 0xB9, 0x54)  # progress bar half filled
+    assert img.getpixel((35 + 5, 30)) == (0x1E, 0xD7, 0x60)  # progress bar half filled
+    assert img.getpixel((35 + 20, 30)) != (0x1E, 0xD7, 0x60)
+    assert img.getpixel((40, 10))[0] > 0  # background tinted by the red cover
     assert img.getpixel((63, 31)) == (0, 0, 0)
 
 
@@ -186,11 +188,11 @@ def test_google_oauth_url_has_offline_access(tmp_path):
 
 
 def test_data_list_widget():
-    scene = Scene(children=[from_dict({"type": "data_list", "key": "x._items", "format": "{when} {title}"})])
+    scene = Scene(children=[from_dict({"type": "data_list", "key": "x._items", "format": "{title}"})])
     items = [{"when": "Heute", "title": "Zahnarzt {evil}", "color": "#ff0000"}]
     ctx = Context(data={"x._items": items})
     scene.tick(0, ctx, (64, 32))
     scene.tick(0.1, ctx, (64, 32))
     widget = scene.children[0]
-    assert widget._parts[0].text == "Heute Zahnarzt (evil}"
+    assert [p.text for p in widget._parts] == ["Heute", "Zahnarzt (evil)"]  # prefix, then text
     assert (255, 0, 0) in {c for _, c in scene._layer.convert("RGB").getcolors()}

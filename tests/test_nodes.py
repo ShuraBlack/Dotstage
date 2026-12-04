@@ -1,4 +1,5 @@
 import json
+import time
 
 from pyxel.nodes import REGISTRY, Context, Group, Node, Scene, bind, from_dict, register
 from pyxel.nodes.groups import Clock
@@ -82,3 +83,30 @@ def test_clock_shows_time():
     img = render(scene, now=0.1, size=(32, 16))  # text set by update lands one frame later
     assert clock._parts[0].text.isdigit()
     assert (255, 0, 0) in {c for _, c in img.getcolors()}
+
+
+def test_scaled_gradient_text_and_decor():
+    from PIL import Image as PImage
+
+    from pyxel.nodes.decor import ICONS, scale_mask
+    from pyxel.nodes.groups import strftime
+
+    m = PImage.new("L", (2, 2))
+    m.putpixel((0, 0), 255)
+    m.putpixel((1, 1), 255)
+    assert scale_mask(m, 2).size == (4, 4) and scale_mask(m, 3).size == (6, 6)
+    scene = Scene(children=[
+        from_dict({"type": "gradient", "colors": ["#ff0000", "#0000ff"]}),
+        from_dict({"type": "text", "text": "8", "scale": 2, "color": "#00ff00", "color2": "#ffff00", "y": 2}),
+        from_dict({"type": "icon", "icon": "bell", "x": 20, "color": "#ffffff"}),
+        from_dict({"type": "progress", "value": "{v}", "max": 10, "x": 30, "w": 10, "h": 1, "color": "#ffffff"}),
+    ])
+    ctx = Context(data={"v": 5})
+    scene.tick(0, ctx, (64, 16))
+    img = scene._layer.convert("RGB")
+    assert img.getpixel((0, 15))[2] > img.getpixel((0, 0))[2]  # gradient goes red -> blue
+    assert img.getpixel((34, 0)) == (255, 255, 255) and img.getpixel((36, 0)) != (255, 255, 255)
+    assert "bell" in ICONS and (255, 255, 255) in {c for _, c in img.crop((20, 0, 28, 8)).getcolors()}
+    assert scene.children[1].bounds(ctx, (64, 16))[3] > ctx.font("").getbbox("Ag")[3]  # scaled
+    t = time.struct_time((2026, 12, 4, 10, 0, 0, 4, 338, 0))
+    assert strftime("%A %d. %B", "de", t) == "Freitag 04. Dezember"

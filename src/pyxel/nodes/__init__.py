@@ -1,6 +1,6 @@
 """Importing this package registers all built-in node types."""
 
-from . import groups, media, primitives, video, weather  # noqa: F401
+from . import decor, groups, media, primitives, video, weather  # noqa: F401
 from .base import REGISTRY, Container, Context, Group, Node, Widget, bind, from_dict, register
 from .groups import Scene
 

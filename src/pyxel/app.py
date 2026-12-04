@@ -52,6 +52,15 @@ class App:
         self.restart_required = False
         self._server = None
 
+    def templates_for(self, size: tuple[int, int]) -> dict[str, dict]:
+        """One template per name: the "name@WxH" variant matching the display, else the plain one."""
+        out: dict[str, dict] = {}
+        for key, tpl in self.templates.items():
+            name, _, variant = key.partition("@")
+            if variant == f"{size[0]}x{size[1]}" or (not variant and name not in out):
+                out[name] = tpl
+        return out
+
     def request_restart(self) -> None:
         """Exit cleanly; systemd (Restart=always) starts the new process."""
         log.info("restart requested")

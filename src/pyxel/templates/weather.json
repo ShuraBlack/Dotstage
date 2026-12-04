@@ -3,38 +3,15 @@
   "name": "Wetter",
   "duration": 15,
   "children": [
-    {
-      "type": "sky",
-      "name": "Himmel je nach Tageszeit und Wetter"
-    },
-    {
-      "type": "weather_icon",
-      "x": 0,
-      "y": 0
-    },
-    {
-      "type": "label",
-      "text": "{weather.temp:.0f}°",
-      "x": 32,
-      "y": 1,
-      "w": 32,
-      "h": 14,
-      "color": "#ffffff",
-      "shadow": "#000000",
-      "update_hz": 0.2,
-      "font": "7x13"
-    },
-    {
-      "type": "scrolling_text",
-      "text": "{weather.text}  {weather.today_min:.0f}/{weather.today_max:.0f}°",
-      "x": 32,
-      "y": 17,
-      "w": 32,
-      "h": 13,
-      "color": "#ffffff",
-      "shadow": "#000000",
-      "speed": 12,
-      "font": "5x7"
-    }
+    {"type": "sky", "name": "Himmel je nach Tageszeit und Wetter"},
+    {"type": "weather_icon", "size": 32},
+    {"type": "label", "name": "Temperatur", "text": "{weather.temp:.0f}°", "font": "5x7", "scale": 2,
+     "color": "#ffffff", "color2": "#cfe3ff", "shadow": "#000000", "x": 32, "y": 2, "w": 32, "h": 15, "update_hz": 0.2},
+    {"type": "icon", "icon": "up", "x": 33, "y": 19, "color": "#ff9a6b"},
+    {"type": "text", "text": "{weather.today_max:.0f}", "font": "4x6", "x": 39, "y": 19, "shadow": "#000000", "update_hz": 0.2},
+    {"type": "icon", "icon": "down", "x": 49, "y": 19, "color": "#7cc4ff"},
+    {"type": "text", "text": "{weather.today_min:.0f}", "font": "4x6", "x": 55, "y": 19, "shadow": "#000000", "update_hz": 0.2},
+    {"type": "scrolling_text", "text": "{weather.text}", "font": "4x6", "x": 32, "y": 26, "w": 32, "h": 6,
+     "color": "#e6ecf5", "shadow": "#000000", "speed": 12}
   ]
 }

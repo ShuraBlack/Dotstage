@@ -19,7 +19,7 @@ Fields shared by all elements: `name`, `x`, `y`, `visible`, `update_hz`, `render
 
 ### `clock`
 
-Local time via strftime, e.g. "%H:%M:%S"; %a/%A/%b/%B in German with lang "de".
+Local time via strftime, e.g. "%H:%M:%S"; %a/%A/%b/%B are written in lang.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
@@ -31,7 +31,7 @@ Local time via strftime, e.g. "%H:%M:%S"; %a/%A/%b/%B in German with lang "de".
 | `color2` | str \| None | `None` | second color: gradient from top to bottom |
 | `scale` | int | `1` | enlarge the font; smoothed (EPX) |
 | `blink` | bool | `False` | colon blinks every second |
-| `lang` | `de` \| `en` | `de` |  |
+| `lang` | `en` \| `de` | `en` |  |
 | `align` | `left` \| `center` \| `right` | `center` |  |
 | `shadow` | str \| None | `None` | 1px shadow color for text on images |
 
@@ -69,7 +69,7 @@ Lines from a list in the data store, e.g. key "calendar._events" with prefix "{w
 | `color2` | str \| None | `None` | second color: gradient from top to bottom |
 | `scale` | int | `1` | enlarge the font; smoothed (EPX) |
 | `blink` | bool | `False` | colon blinks every second |
-| `lang` | `de` \| `en` | `de` |  |
+| `lang` | `en` \| `de` | `en` |  |
 | `align` | `left` \| `center` \| `right` | `center` |  |
 | `shadow` | str \| None | `None` | 1px shadow color for text on images |
 
@@ -172,7 +172,8 @@ Latest notifications, one per line: marker in the notification's color, time, ti
 | `color` | str | `#e8e8e8` |  |
 | `time_color` | str | `#7a7f88` |  |
 | `time_font` | str | `4x6` |  |
-| `empty_text` | str | `Keine Nachrichten` |  |
+| `empty_text` | str |  | shown when there are none; empty = 'No messages' in lang |
+| `lang` | `en` \| `de` | `en` |  |
 
 ### `pixel`
 
@@ -364,6 +365,7 @@ Upcoming events of one calendar.
 | `calendar_id` | str | `primary` | 'primary' or the calendar's ID |
 | `days` | int | `7` | look ahead this many days |
 | `max_events` | int | `10` |  |
+| `lang` | `en` \| `de` | `en` | language of the date labels |
 
 ### `http_json`
 
@@ -402,3 +404,4 @@ Current weather from open-meteo.com (no API key): temp, feels_like, humidity, wi
 | `interval` | float | `900` |  |
 | `latitude` | float | `52.52` |  |
 | `longitude` | float | `13.41` |  |
+| `lang` | `en` \| `de` | `en` | language of text |

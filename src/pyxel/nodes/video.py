@@ -16,6 +16,7 @@ import time
 from PIL import Image
 from pydantic import Field, PrivateAttr
 
+from ..i18n import Lang, text
 from .base import Context, Node, register
 from .primitives import Fit
 
@@ -43,6 +44,7 @@ class Video(Node):
     h: int = Field(0, ge=0)
     fps: float = Field(25, gt=0, le=60)
     loop: bool = True
+    lang: Lang = Field("en", description="language of the hint shown when the video is missing")
     update_hz: float = Field(60, ge=0)
 
     _size: tuple[int, int] = PrivateAttr((0, 0))
@@ -51,7 +53,7 @@ class Video(Node):
     _shown_no: int = PrivateAttr(-1)
     _alive: float = PrivateAttr(0.0)
     _thread: threading.Thread | None = PrivateAttr(None)
-    _error: str = PrivateAttr("")
+    _error: str = PrivateAttr("")  # i18n text key
     _ended: bool = PrivateAttr(False)
     _started_at: float = PrivateAttr(-1e9)
 
@@ -76,10 +78,10 @@ class Video(Node):
     def _start(self, ctx: Context) -> None:
         path = ctx.assets.path("videos", self.asset) if ctx.assets else None
         if not shutil.which("ffmpeg"):
-            self._error = "ffmpeg fehlt"
+            self._error = "no_ffmpeg"
             return
         if path is None:
-            self._error = "Video fehlt"
+            self._error = "no_video"
             return
         self._error = ""
         w, h = self._size
@@ -114,4 +116,4 @@ class Video(Node):
         if self._frame is not None:
             img.alpha_composite(self._frame, (self.x, self.y))
         elif self._error:
-            draw.text((self.x + 1, self.y + 1), self._error, fill="#ff4444", font=ctx.font(""))
+            draw.text((self.x + 1, self.y + 1), text(self._error, self.lang), fill="#ff4444", font=ctx.font(""))

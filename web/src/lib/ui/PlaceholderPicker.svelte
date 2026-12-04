@@ -1,6 +1,7 @@
 <script>
   // Lists live data keys (from services) to insert as {placeholder} into a text field.
   import { Braces } from '@lucide/svelte'
+  import { t } from '../i18n.js'
   import { api } from '../api.js'
   import Popover from './Popover.svelte'
 
@@ -28,17 +29,17 @@
 
 <Popover bind:open width="19rem" align="right">
   {#snippet trigger()}
-    <button type="button" class="btn icon sm ghost" title="Platzhalter einfügen" onclick={() => (open = !open)}>
+    <button type="button" class="btn icon sm ghost" title={t('Insert placeholder')} onclick={() => (open = !open)}>
       <Braces size={15} />
     </button>
   {/snippet}
-  <input class="input search" placeholder="Daten durchsuchen…" bind:value={query} />
+  <input class="input search" placeholder={t('Search data…')} bind:value={query} />
   {#each keys as [k, v] (k)}
     <button type="button" class="row" onclick={() => insert(k, v)}>
       <span class="mono key">{k}</span><span class="mono val">{fmt(v)}</span>
     </button>
   {:else}
-    <p class="muted empty-hint">Keine Daten. Unter Services eine Datenquelle anlegen.</p>
+    <p class="muted empty-hint">{t('No data. Add a data source under Services.')}</p>
   {/each}
 </Popover>
 

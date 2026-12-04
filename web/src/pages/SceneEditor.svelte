@@ -5,6 +5,7 @@
   } from '@lucide/svelte'
   import SchemaForm from '../lib/SchemaForm.svelte'
   import { api } from '../lib/api.js'
+  import { t } from '../lib/i18n.js'
   import { NODE_CATEGORIES, nodeMeta } from '../lib/meta.js'
   import { defaultsFor } from '../lib/schema.js'
   import { attempt, catalog, session } from '../lib/state.svelte.js'
@@ -146,10 +147,10 @@
   // --- saving ------------------------------------------------------------------------------
   async function save(show = false) {
     const body = $state.snapshot(scene)
-    if (!(await attempt(() => api(url, { method: 'PUT', body }), show ? undefined : 'Gespeichert'))) return
+    if (!(await attempt(() => api(url, { method: 'PUT', body }), show ? undefined : t('Saved')))) return
     saved = JSON.stringify(body)
     if (show) {
-      await attempt(() => api(`${url}/pin`, { method: 'POST' }), 'Gespeichert und auf der Matrix')
+      await attempt(() => api(`${url}/pin`, { method: 'POST' }), t('Saved and shown on the matrix'))
       session.status = await api('/status')
     }
   }
@@ -164,7 +165,7 @@
       selected = []
       jsonMode = false
     } catch (e) {
-      attempt(async () => { throw new Error('Ungültiges JSON: ' + e.message) })
+      attempt(async () => { throw new Error(t('Invalid JSON: {error}', { error: e.message })) })
     }
   }
 
@@ -247,7 +248,7 @@
         <meta.icon size={14} />
         <span class="rlabel">{labelOf(node)}</span>
       </button>
-      <button class="eye" title={node.visible === false ? 'Einblenden' : 'Ausblenden'}
+      <button class="eye" title={node.visible === false ? t('Show') : t('Hide')}
         onclick={() => (node.visible = node.visible === false)}>
         {#if node.visible === false}<EyeOff size={13} />{:else}<Eye size={13} />{/if}
       </button>
@@ -258,18 +259,18 @@
 
 <div class="editor">
   <header class="ehead">
-    <a class="btn icon ghost" href="#/scenes" title="Zurück zu den Szenen"><ArrowLeft size={18} /></a>
+    <a class="btn icon ghost" href="#/scenes" title={t('Back to scenes')}><ArrowLeft size={18} /></a>
     {#if scene}
-      <input class="title" bind:value={scene.name} placeholder={id} aria-label="Name der Szene" />
+      <input class="title" bind:value={scene.name} placeholder={id} aria-label={t('Scene name')} />
       <span class="chip">{id}</span>
-      {#if dirty}<span class="chip amber">ungespeichert</span>{/if}
+      {#if dirty}<span class="chip amber">{t('unsaved')}</span>{/if}
     {/if}
     <span class="spacer"></span>
-    <button class="btn icon ghost" title="Rückgängig (Strg+Z)" disabled={!undoStack.length} onclick={undo}><Undo2 size={17} /></button>
-    <button class="btn icon ghost" title="Wiederholen (Strg+Y)" disabled={!redoStack.length} onclick={redo}><Redo2 size={17} /></button>
+    <button class="btn icon ghost" title={t('Undo (Ctrl+Z)')} disabled={!undoStack.length} onclick={undo}><Undo2 size={17} /></button>
+    <button class="btn icon ghost" title={t('Redo (Ctrl+Y)')} disabled={!redoStack.length} onclick={redo}><Redo2 size={17} /></button>
     <button class="btn ghost" class:on={jsonMode} onclick={toggleJson}><Code size={15} /> {jsonMode ? 'Editor' : 'JSON'}</button>
-    <button class="btn" onclick={() => save(true)} title="Speichern und dauerhaft auf der Matrix zeigen"><MonitorPlay size={15} /> Auf Matrix</button>
-    <button class="btn primary" onclick={() => save()} disabled={!dirty}><Save size={15} /> Speichern</button>
+    <button class="btn" onclick={() => save(true)} title={t('Save and keep showing on the matrix')}><MonitorPlay size={15} /> {t('Show on matrix')}</button>
+    <button class="btn primary" onclick={() => save()} disabled={!dirty}><Save size={15} /> {t('Save')}</button>
   </header>
 
   {#if scene && jsonMode}
@@ -278,37 +279,37 @@
     <div class="cols">
       <aside class="panel layers">
         <div class="panel-head">
-          <span class="label">Ebenen</span>
+          <span class="label">{t('Layers')}</span>
           <span class="spacer"></span>
           <button class="btn sm primary" onclick={() => (palette = true)}><Plus size={14} /> Element</button>
         </div>
         <div class="tree">
           <div class="row root" class:sel={selected.length === 0}>
-            <button class="rowmain" onclick={() => (selected = [])}><Grid3x3 size={14} /><span class="rlabel">Szene</span></button>
+            <button class="rowmain" onclick={() => (selected = [])}><Grid3x3 size={14} /><span class="rlabel">{t('Scene')}</span></button>
           </div>
           {@render tree(scene.children, [], 1)}
           {#if !scene.children.length}
-            <p class="hint">Noch leer. Mit <b>+ Element</b> Text, Uhr, Bilder oder Formen hinzufügen.</p>
+            <p class="hint">{t('Still empty. Use')} <b>+ Element</b> {t('to add text, clocks, images or shapes.')}</p>
           {/if}
         </div>
         {#if selected.length}
           <div class="tools">
-            <button class="btn icon sm ghost" title="Nach hinten (wird früher gezeichnet)" onclick={() => move(-1)}><ChevronUp size={15} /></button>
-            <button class="btn icon sm ghost" title="Nach vorne (wird später, also darüber gezeichnet)" onclick={() => move(1)}><ChevronDown size={15} /></button>
-            <button class="btn icon sm ghost" title="Duplizieren (Strg+D)" onclick={duplicate}><Copy size={15} /></button>
+            <button class="btn icon sm ghost" title={t('Move back (drawn earlier)')} onclick={() => move(-1)}><ChevronUp size={15} /></button>
+            <button class="btn icon sm ghost" title={t('Move forward (drawn later, i.e. on top)')} onclick={() => move(1)}><ChevronDown size={15} /></button>
+            <button class="btn icon sm ghost" title={t('Duplicate (Ctrl+D)')} onclick={duplicate}><Copy size={15} /></button>
             <span class="spacer"></span>
-            <button class="btn icon sm danger" title="Entfernen (Entf)" onclick={remove}><Trash size={15} /></button>
+            <button class="btn icon sm danger" title={t('Remove (Del)')} onclick={remove}><Trash size={15} /></button>
           </div>
         {/if}
       </aside>
 
       <section class="stagewrap">
         <div class="stagebar">
-          <span class="label">Arbeitsfläche</span>
+          <span class="label">{t('Canvas')}</span>
           <span class="mono muted">{size.w}×{size.h}{#if hover} · x {hover.x} y {hover.y}{/if}</span>
           <span class="spacer"></span>
-          <button class="btn sm ghost" class:on={led} onclick={() => (led = !led)} title="LED-Darstellung"><Grid3x3 size={14} /> LED</button>
-          <button class="btn sm ghost" class:on={boxes} onclick={() => (boxes = !boxes)} title="Umrisse aller Elemente"><SquareDashed size={14} /> Umrisse</button>
+          <button class="btn sm ghost" class:on={led} onclick={() => (led = !led)} title={t('LED view')}><Grid3x3 size={14} /> LED</button>
+          <button class="btn sm ghost" class:on={boxes} onclick={() => (boxes = !boxes)} title={t('Outlines of all elements')}><SquareDashed size={14} /> {t('Outlines')}</button>
         </div>
         <Matrix source="editor" {led} bind:size maxHeight="62vh">
           <div class="overlay" bind:this={stage} role="presentation"
@@ -326,7 +327,7 @@
           </div>
         </Matrix>
         <p class="tips muted">
-          Klicken wählt aus, Ziehen verschiebt. Pfeiltasten: 1 px (Shift: 5 px) · Entf löscht · Strg+Z/Y · Strg+S speichert
+          {t('Click selects, drag moves. Arrow keys: 1 px (Shift: 5 px) · Del deletes · Ctrl+Z/Y · Ctrl+S saves')}
         </p>
       </section>
 
@@ -336,8 +337,8 @@
           <div class="panel-head ihead">
             {#if meta}<meta.icon size={18} />{:else}<Grid3x3 size={18} />{/if}
             <div>
-              <h3>{meta ? meta.label : 'Szene'}</h3>
-              <p class="muted">{meta ? meta.desc : 'Hintergrund und Anzeigedauer in der Playlist'}</p>
+              <h3>{meta ? meta.label : t('Scene')}</h3>
+              <p class="muted">{meta ? meta.desc : t('Background and display time in the playlist')}</p>
             </div>
           </div>
           <div class="panel-body">
@@ -350,7 +351,7 @@
                 />
               {/key}
             {:else}
-              <p class="muted">Unbekannter Typ „{current.type}“. Ist der Mod aktiv? Bearbeiten über JSON möglich.</p>
+              <p class="muted">{t('Unknown type "{type}". Is the mod enabled? You can still edit it as JSON.', { type: current.type })}</p>
             {/if}
           </div>
         {/if}
@@ -359,7 +360,7 @@
   {/if}
 </div>
 
-<Modal bind:open={palette} title="Element hinzufügen" width="46rem">
+<Modal bind:open={palette} title={t('Add element')} width="46rem">
   {#each paletteGroups as [cat, types] (cat)}
     <div class="pgroup">
       <span class="label">{cat}</span>

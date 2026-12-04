@@ -1,6 +1,7 @@
 <script>
   import { GripVertical, Plus, Save, Timer, Trash } from '@lucide/svelte'
   import { api } from '../lib/api.js'
+  import { t } from '../lib/i18n.js'
   import { attempt } from '../lib/state.svelte.js'
   import NumberInput from '../lib/ui/NumberInput.svelte'
   import Select from '../lib/ui/Select.svelte'
@@ -35,7 +36,7 @@
   }
 
   async function save() {
-    if (await attempt(() => api('/playlist', { method: 'PUT', body: { items: $state.snapshot(items) } }), 'Playlist gespeichert')) {
+    if (await attempt(() => api('/playlist', { method: 'PUT', body: { items: $state.snapshot(items) } }), t('Playlist saved'))) {
       saved = JSON.stringify(items)
     }
   }
@@ -46,16 +47,16 @@
   <div class="page-head">
     <div class="grow">
       <h1>Playlist</h1>
-      <p>Reihenfolge und Dauer der Szenen. Ziehen am Griff ändert die Reihenfolge.</p>
+      <p>{t('Order and duration of the scenes. Drag the handle to reorder.')}</p>
     </div>
-    <span class="chip"><Timer size={12} /> Durchlauf {fmtTime(items.length ? total : effective.reduce((s, it) => s + durationOf(it), 0))}</span>
-    <button class="btn" onclick={() => items.push({ scene: Object.keys(scenes)[0] ?? '', duration: null })}><Plus size={15} /> Szene</button>
-    <button class="btn primary" disabled={!dirty} onclick={save}><Save size={15} /> Speichern</button>
+    <span class="chip"><Timer size={12} /> {t('Cycle {time}', { time: fmtTime(items.length ? total : effective.reduce((s, it) => s + durationOf(it), 0)) })}</span>
+    <button class="btn" onclick={() => items.push({ scene: Object.keys(scenes)[0] ?? '', duration: null })}><Plus size={15} /> {t('Scene')}</button>
+    <button class="btn primary" disabled={!dirty} onclick={save}><Save size={15} /> {t('Save')}</button>
   </div>
 
   {#if !items.length}
     <div class="banner">
-      <span class="grow">Die Playlist ist leer: Es laufen alle Szenen nacheinander mit ihrer eigenen Dauer. Füge Szenen hinzu, um Reihenfolge und Auswahl festzulegen.</span>
+      <span class="grow">{t('The playlist is empty: all scenes play one after another with their own duration. Add scenes to set the order and selection.')}</span>
     </div>
   {/if}
 
@@ -67,15 +68,15 @@
         ondragstart={() => (dragIndex = i)} ondragend={() => (dragIndex = overIndex = null)}
         ondragover={(e) => { e.preventDefault(); overIndex = i }} ondrop={() => drop(i)}
       >
-        <span class="grip" title="Ziehen zum Sortieren"><GripVertical size={18} /></span>
+        <span class="grip" title={t('Drag to reorder')}><GripVertical size={18} /></span>
         <span class="pos mono">{String(i + 1).padStart(2, '0')}</span>
         <div class="thumb"><Thumb src={item.scene ? `/api/scenes/${encodeURIComponent(item.scene)}/thumb.png?v=${stamp}` : ''} /></div>
         <div class="scene"><Select bind:value={item.scene} options={sceneOptions} /></div>
         <div class="dur">
           <NumberInput bind:value={item.duration} min={1} nullable placeholder={`${scenes[item.scene]?.duration ?? '?'} s`} />
-          <span class="label">Sekunden</span>
+          <span class="label">{t('Seconds')}</span>
         </div>
-        <button class="btn icon ghost" title="Entfernen" onclick={() => items.splice(i, 1)}><Trash size={15} /></button>
+        <button class="btn icon ghost" title={t('Remove')} onclick={() => items.splice(i, 1)}><Trash size={15} /></button>
       </div>
     {/each}
   </div>

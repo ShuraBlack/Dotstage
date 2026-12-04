@@ -3,19 +3,20 @@
   import NumberInput from './NumberInput.svelte'
   import Select from './Select.svelte'
   import { catalog } from '../state.svelte.js'
+  import { t } from '../i18n.js'
 
   let { value = $bindable(''), onchange } = $props()
 
-  const BUILTIN = { '4x6': 'winzig', '5x7': 'klein', '6x10': 'Standard', '7x13': 'mittel', '9x18': 'groß' }
+  const BUILTIN = { '4x6': t('tiny'), '5x7': t('small'), '6x10': t('Default'), '7x13': t('medium'), '9x18': t('large') }
   const stem = (f) => f.replace(/\.(bdf|ttf|otf)$/i, '')
   const scalable = (f) => /\.(ttf|otf)$/i.test(f)
 
   const files = $derived(catalog.fontNames ?? [])
   const options = $derived([
-    { value: '', label: 'Standard', hint: '6x10 Bitmap' },
+    { value: '', label: t('Default'), hint: '6x10 Bitmap' },
     ...files.map((f) => ({
       value: stem(f), label: stem(f),
-      hint: scalable(f) ? 'TrueType – Größe wählbar' : BUILTIN[stem(f)] ? `Bitmap, ${BUILTIN[stem(f)]}` : 'Bitmap',
+      hint: scalable(f) ? t('TrueType – adjustable size') : BUILTIN[stem(f)] ? `Bitmap, ${BUILTIN[stem(f)]}` : 'Bitmap',
     })),
   ])
 

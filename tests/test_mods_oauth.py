@@ -174,10 +174,12 @@ def test_calendar_when_labels():
     from pyxel.mods_builtin.google_calendar import when
 
     now = dt.datetime(2026, 12, 4, 10, 0).astimezone()
-    assert when({"date": "2026-12-04"}, now) == "Heute"
-    assert when({"date": "2026-12-05"}, now) == "Morgen"
-    assert when({"dateTime": now.replace(hour=14).isoformat()}, now) == "Heute 14:00"
-    assert when({"date": "2026-12-11"}, now) == "Fr 11.12."
+    assert when({"date": "2026-12-04"}, now, "de") == "Heute"
+    assert when({"date": "2026-12-05"}, now, "de") == "Morgen"
+    assert when({"dateTime": now.replace(hour=14).isoformat()}, now, "de") == "Heute 14:00"
+    assert when({"date": "2026-12-11"}, now, "de") == "Fr 11.12."
+    assert when({"date": "2026-12-05"}, now) == "Tomorrow"
+    assert when({"date": "2026-12-11"}, now) == "Fri 12/11"
 
 
 def test_google_oauth_url_has_offline_access(tmp_path):
@@ -196,3 +198,17 @@ def test_data_list_widget():
     widget = scene.children[0]
     assert [p.text for p in widget._parts] == ["Heute", "Zahnarzt (evil)"]  # prefix, then text
     assert (255, 0, 0) in {c for _, c in scene._layer.convert("RGB").getcolors()}
+
+
+def test_templates_are_localized(tmp_path):
+    app = App(tmp_path, backend="preview")
+    en = app.templates_for((64, 32))
+    de = app.templates_for((64, 32), "de")
+    assert en["pyxel/clock-date"]["name"] == "Clock & date" and de["pyxel/clock-date"]["name"] == "Uhr & Datum"
+    assert "i18n" not in de["pyxel/clock-date"]
+    clocks = [c for c in de["pyxel/clock-date"]["children"] if c["type"] in ("clock", "date")]
+    assert clocks and all(c["lang"] == "de" for c in clocks)
+    assert de["google_calendar/agenda"]["children"][-1]["empty_text"] == "Keine Termine"
+    assert app.templates_for((64, 64), "de")["pyxel/weather"]["children"][-1]["text"] == "{weather.sunset}"
+    for tpl in [*en.values(), *de.values()]:
+        app.scenes.parse_dict(tpl)  # every template is a valid scene in both languages

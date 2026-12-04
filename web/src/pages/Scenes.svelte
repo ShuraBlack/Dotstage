@@ -1,6 +1,7 @@
 <script>
   import { Copy, Layers, Lock, MonitorPlay, Plus, Trash } from '@lucide/svelte'
   import { api } from '../lib/api.js'
+  import { lang, t } from '../lib/i18n.js'
   import { attempt, confirmDialog, promptDialog, session } from '../lib/state.svelte.js'
   import Modal from '../lib/ui/Modal.svelte'
   import Thumb from '../lib/ui/Thumb.svelte'
@@ -29,7 +30,7 @@
     chosen = ''
     newName = ''
     if (Object.keys(templates).length) return
-    templates = await api('/templates')
+    templates = await api(`/templates?lang=${lang}`)
     for (const [name, tpl] of Object.entries(templates)) {
       // rendered once for the gallery
       const res = await fetch('/api/render', {
@@ -43,7 +44,7 @@
     const id = slug(newName)
     if (!ID_OK.test(id)) return
     if (scenes[id] && !(await confirmDialog({
-      title: 'Szene überschreiben?', text: `„${id}“ gibt es schon.`, confirm: 'Überschreiben', danger: true,
+      title: t('Overwrite scene?'), text: t('"{id}" already exists.', { id }), confirm: t('Overwrite'), danger: true,
     }))) return
     const body = chosen ? { ...templates[chosen], name: newName } : { type: 'scene', name: newName, children: [] }
     if (await attempt(() => api(`/scenes/${id}`, { method: 'PUT', body }))) {
@@ -54,22 +55,22 @@
 
   async function remove(id) {
     const ok = await confirmDialog({
-      title: 'Szene löschen?', text: `„${scenes[id].name || id}“ wird endgültig gelöscht.`, confirm: 'Löschen', danger: true,
+      title: t('Delete scene?'), text: t('"{name}" will be permanently deleted.', { name: scenes[id].name || id }), confirm: t('Delete'), danger: true,
     })
     if (!ok) return
-    await attempt(() => api(`/scenes/${id}`, { method: 'DELETE' }), 'Gelöscht')
+    await attempt(() => api(`/scenes/${id}`, { method: 'DELETE' }), t('Deleted'))
     load()
   }
 
   async function duplicate(id) {
-    const name = await promptDialog({ title: 'Szene kopieren', text: 'Name der Kopie', value: `${scenes[id].name || id} Kopie` })
+    const name = await promptDialog({ title: t('Copy scene'), text: t('Name of the copy'), value: t('{name} copy', { name: scenes[id].name || id }) })
     if (!name || !slug(name)) return
-    await attempt(() => api(`/scenes/${slug(name)}`, { method: 'PUT', body: { ...scenes[id], name } }), 'Kopiert')
+    await attempt(() => api(`/scenes/${slug(name)}`, { method: 'PUT', body: { ...scenes[id], name } }), t('Copied'))
     load()
   }
 
   async function show(id) {
-    await attempt(() => api(`/scenes/${encodeURIComponent(id)}/pin`, { method: 'POST' }), 'Wird angezeigt')
+    await attempt(() => api(`/scenes/${encodeURIComponent(id)}/pin`, { method: 'POST' }), t('Now showing'))
     session.status = await api('/status')
   }
 
@@ -80,10 +81,10 @@
 <div class="page">
   <div class="page-head">
     <div class="grow">
-      <h1>Szenen</h1>
-      <p>Jede Szene ist ein Bild aus Elementen. Ein Klick öffnet den Editor.</p>
+      <h1>{t('Scenes')}</h1>
+      <p>{t('Each scene is a picture made of elements. Click one to open the editor.')}</p>
     </div>
-    <button class="btn primary" onclick={openCreate}><Plus size={16} /> Neue Szene</button>
+    <button class="btn primary" onclick={openCreate}><Plus size={16} /> {t('New scene')}</button>
   </div>
 
   {#if Object.keys(scenes).length}
@@ -98,41 +99,41 @@
             <div class="meta">
               <span class="mono muted">{id}</span>
               {#if st?.current === id}<span class="chip green">live</span>{/if}
-              {#if st?.pinned === id}<span class="chip amber"><Lock size={10} /> fest</span>{/if}
+              {#if st?.pinned === id}<span class="chip amber"><Lock size={10} /> {t('locked')}</span>{/if}
             </div>
           </div>
           <div class="foot">
             <span class="chip"><Layers size={11} /> {scene.children.length}</span>
             <span class="chip">{scene.duration}s</span>
             <span class="spacer"></span>
-            <button class="btn icon sm ghost" title="Auf der Matrix anzeigen" onclick={() => show(id)}><MonitorPlay size={15} /></button>
-            <button class="btn icon sm ghost" title="Kopieren" onclick={() => duplicate(id)}><Copy size={15} /></button>
-            <button class="btn icon sm ghost" title="Löschen" onclick={() => remove(id)}><Trash size={15} /></button>
+            <button class="btn icon sm ghost" title={t('Show on the matrix')} onclick={() => show(id)}><MonitorPlay size={15} /></button>
+            <button class="btn icon sm ghost" title={t('Copy')} onclick={() => duplicate(id)}><Copy size={15} /></button>
+            <button class="btn icon sm ghost" title={t('Delete')} onclick={() => remove(id)}><Trash size={15} /></button>
           </div>
         </article>
       {/each}
     </div>
   {:else}
     <div class="empty">
-      <strong>Noch keine Szenen</strong>Starte mit einer Vorlage, z. B. Uhr oder Wetter.
-      <button class="btn primary" onclick={openCreate}><Plus size={16} /> Neue Szene</button>
+      <strong>{t('No scenes yet')}</strong>{t('Start with a template, e.g. clock or weather.')}
+      <button class="btn primary" onclick={openCreate}><Plus size={16} /> {t('New scene')}</button>
     </div>
   {/if}
 </div>
 
-<Modal bind:open={creating} title="Neue Szene" width="52rem">
+<Modal bind:open={creating} title={t('New scene')} width="52rem">
   <label class="namefield">
     <span class="label">Name</span>
     <!-- svelte-ignore a11y_autofocus -->
-    <input class="input" bind:value={newName} placeholder="z. B. Wohnzimmer Uhr" autofocus
+    <input class="input" bind:value={newName} placeholder={t('e.g. Living room clock')} autofocus
       onkeydown={(e) => e.key === 'Enter' && create()} />
     {#if newName}<span class="mono muted">ID: {slug(newName) || '–'}</span>{/if}
   </label>
-  <span class="label">Vorlage</span>
+  <span class="label">{t('Template')}</span>
   <div class="templates">
     <button class="tpl" class:on={chosen === ''} onclick={() => (chosen = '')}>
       <div class="blank"><Plus size={22} /></div>
-      <span>Leere Szene</span>
+      <span>{t('Empty scene')}</span>
     </button>
     {#each Object.keys(templates) as name (name)}
       <button class="tpl" class:on={chosen === name} onclick={() => { chosen = name; if (!newName) newName = templates[name].name ?? '' }}>
@@ -143,8 +144,8 @@
     {/each}
   </div>
   {#snippet footer()}
-    <button class="btn ghost" onclick={() => (creating = false)}>Abbrechen</button>
-    <button class="btn primary" disabled={!ID_OK.test(slug(newName))} onclick={create}>Erstellen</button>
+    <button class="btn ghost" onclick={() => (creating = false)}>{t('Cancel')}</button>
+    <button class="btn primary" disabled={!ID_OK.test(slug(newName))} onclick={create}>{t('Create')}</button>
   {/snippet}
 </Modal>
 

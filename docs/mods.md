@@ -216,6 +216,18 @@ Complete examples: `src/pyxel/mods_builtin/spotify` and `google_calendar`.
 - `templates/*.json`: regular scene JSONs. They appear as `my_mod/<file name>` under "New scene".
   A file `<name>@64x64.json` is the variant of the same template for a 64×64 matrix; the UI
   automatically picks the variant matching the matrix size, otherwise the file without a size.
+- Write templates in English and add translations in an `i18n` block. When a scene is created,
+  every string that exactly matches a key is replaced, and every element type with a `lang`
+  field gets the UI's language:
+
+  ```json
+  {"type": "scene", "name": "Events", "children": [{"type": "text", "text": "No events"}],
+   "i18n": {"de": {"Events": "Termine", "No events": "Keine Termine"}}}
+  ```
+
+- Give your own elements and services a `lang: Lang = "en"` field (`from pyxel.i18n import Lang`)
+  if they produce text; `pyxel.i18n.strftime(fmt, lang)` formats dates with translated day and
+  month names. The UI sets `lang` automatically when it creates them.
 - `assets/fonts`, `assets/images`: usable by name as if they had been uploaded (read-only).
 - Images at runtime (e.g. covers) without writing to the SD card:
   `api.assets.put_memory("my_image", pil_image)` → available in the editor as asset `my_image`.

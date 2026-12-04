@@ -1,6 +1,7 @@
 <script>
   // The "screen": live frames over a websocket ([u16 w][u16 h][RGB...]), drawn 1:1 into a
   // canvas and scaled by CSS with an LED mask on top. source: "live" (matrix) or "editor".
+  import { t } from '../i18n.js'
   let { source = 'live', led = true, size = $bindable({ w: 64, h: 32 }), children, maxHeight = null } = $props()
 
   let canvas = $state()
@@ -59,7 +60,7 @@
     style:aspect-ratio="{size.w} / {size.h}" style:max-height={maxHeight}
   >
     <canvas bind:this={canvas} class="pixelated"></canvas>
-    {#if !connected}<div class="offline label">Verbinde…</div>{/if}
+    {#if !connected}<div class="offline label">{t('Connecting…')}</div>{/if}
     {#if children}<div class="overlay">{@render children()}</div>{/if}
   </div>
 </div>

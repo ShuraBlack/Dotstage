@@ -88,8 +88,8 @@ def test_clock_shows_time():
 def test_scaled_gradient_text_and_decor():
     from PIL import Image as PImage
 
+    from pyxel.i18n import strftime
     from pyxel.nodes.decor import ICONS, scale_mask
-    from pyxel.nodes.groups import strftime
 
     m = PImage.new("L", (2, 2))
     m.putpixel((0, 0), 255)

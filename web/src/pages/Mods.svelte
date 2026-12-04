@@ -1,6 +1,7 @@
 <script>
   import { Package, ShieldAlert, Trash } from '@lucide/svelte'
   import { api } from '../lib/api.js'
+  import { t } from '../lib/i18n.js'
   import { attempt, confirmDialog, session } from '../lib/state.svelte.js'
   import Dropzone from '../lib/ui/Dropzone.svelte'
   import Toggle from '../lib/ui/Toggle.svelte'
@@ -17,7 +18,7 @@
     for (const file of files) {
       const form = new FormData()
       form.append('file', file)
-      await attempt(() => api('/mods', { method: 'POST', form }), `${file.name} installiert`)
+      await attempt(() => api('/mods', { method: 'POST', form }), t('{name} installed', { name: file.name }))
     }
     load()
   }
@@ -28,17 +29,17 @@
   }
 
   async function remove(mod) {
-    if (!(await confirmDialog({ title: 'Mod löschen?', text: `„${mod.name}“ wird entfernt. Szenen mit seinen Elementen lassen sich danach nicht mehr laden.`, confirm: 'Löschen', danger: true }))) return
-    await attempt(() => api(`/mods/${mod.name}`, { method: 'DELETE' }), 'Gelöscht')
+    if (!(await confirmDialog({ title: t('Delete mod?'), text: t('"{name}" will be removed. Scenes using its elements can no longer be loaded afterwards.', { name: mod.name }), confirm: t('Delete'), danger: true }))) return
+    await attempt(() => api(`/mods/${mod.name}`, { method: 'DELETE' }), t('Deleted'))
     load()
   }
 
   function modState(m) {
-    if (m.error) return ['err', 'Fehler']
-    if (m.loaded && m.enabled) return ['on', 'aktiv']
-    if (m.loaded && !m.enabled) return ['warn', 'aus nach Neustart']
-    if (!m.loaded && m.enabled) return ['warn', 'an nach Neustart']
-    return ['', 'aus']
+    if (m.error) return ['err', t('Error')]
+    if (m.loaded && m.enabled) return ['on', t('active')]
+    if (m.loaded && !m.enabled) return ['warn', t('off after restart')]
+    if (!m.loaded && m.enabled) return ['warn', t('on after restart')]
+    return ['', t('off')]
   }
 </script>
 
@@ -46,18 +47,18 @@
   <div class="page-head">
     <div class="grow">
       <h1>Mods</h1>
-      <p>Erweiterungen bringen neue Elemente, Datenquellen und Vorlagen mit. Anleitung: docs/mods.md</p>
+      <p>{t('Extensions add new elements, data sources and templates. Guide: docs/mods.md')}</p>
     </div>
   </div>
 
   <div class="stagger">
     <div class="warn panel">
       <ShieldAlert size={18} />
-      <span>Mods sind Python-Code und laufen auf dem Pi. Nur Mods aus vertrauenswürdigen Quellen installieren.</span>
+      <span>{t('Mods are Python code and run on the Pi. Only install mods from trusted sources.')}</span>
     </div>
 
-    <Dropzone accept=".zip" multiple={false} onfiles={upload} text="Mod als ZIP hierher ziehen oder klicken"
-      hint="mod.json im Hauptordner des ZIPs oder in genau einem Unterordner" />
+    <Dropzone accept=".zip" multiple={false} onfiles={upload} text={t('Drop a mod ZIP here or click')}
+      hint={t('mod.json in the root folder of the ZIP or in exactly one subfolder')} />
 
     <div class="grid">
       {#each mods as m (m.name)}
@@ -67,10 +68,10 @@
             <span class="ico"><Package size={17} /></span>
             <div class="title">
               <strong>{m.name}</strong>
-              <span class="mono muted">v{m.version}{#if !m.removable} · eingebaut{/if}</span>
+              <span class="mono muted">v{m.version}{#if !m.removable} · {t('built-in')}{/if}</span>
             </div>
             <span class="spacer"></span>
-            <Toggle checked={m.enabled} onchange={(on) => toggle(m, on)} label="Aktiv" />
+            <Toggle checked={m.enabled} onchange={(on) => toggle(m, on)} label={t('Active')} />
           </div>
           <div class="panel-body">
             {#if m.description}<p>{m.description}</p>{/if}
@@ -79,7 +80,7 @@
           <div class="foot">
             <span class="led-dot {led}"></span><span class="label">{text}</span>
             <span class="spacer"></span>
-            {#if m.removable}<button class="btn icon sm ghost" title="Löschen" onclick={() => remove(m)}><Trash size={15} /></button>{/if}
+            {#if m.removable}<button class="btn icon sm ghost" title={t('Delete')} onclick={() => remove(m)}><Trash size={15} /></button>{/if}
           </div>
         </article>
       {/each}

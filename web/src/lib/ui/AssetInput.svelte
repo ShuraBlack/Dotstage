@@ -1,6 +1,7 @@
 <script>
   // Pick an uploaded image/video by name (without extension). Upload right from the picker.
   import { Film, Image, Upload, X } from '@lucide/svelte'
+  import { t } from '../i18n.js'
   import { api } from '../api.js'
   import { attempt, catalog, loadCatalog } from '../state.svelte.js'
   import Popover from './Popover.svelte'
@@ -24,7 +25,7 @@
     if (!f) return
     const form = new FormData()
     form.append('file', f)
-    if (await attempt(() => api(`/assets/${kind}`, { method: 'POST', form }), `${f.name} hochgeladen`)) {
+    if (await attempt(() => api(`/assets/${kind}`, { method: 'POST', form }), t('{name} uploaded', { name: f.name }))) {
       await loadCatalog(api)
       set(stem(f.name))
     }
@@ -38,7 +39,7 @@
       {#if currentFile && kind === 'images'}
         <img class="pixelated" src={`/api/assets/images/${encodeURIComponent(currentFile)}`} alt="" />
       {:else if kind === 'videos'}<Film size={15} />{:else}<Image size={15} />{/if}
-      <span class:ph={!value}>{value || 'Datei wählen…'}</span>
+      <span class:ph={!value}>{value || t('Choose file…')}</span>
     </button>
   {/snippet}
   {#if files.length}
@@ -53,11 +54,11 @@
       {/each}
     </div>
   {:else}
-    <p class="muted hint">Noch keine {kind === 'images' ? 'Bilder' : 'Videos'} hochgeladen.</p>
+    <p class="muted hint">{kind === 'images' ? t('No images uploaded yet.') : t('No videos uploaded yet.')}</p>
   {/if}
   <div class="foot">
-    <button type="button" class="btn sm" onclick={() => file.click()}><Upload size={14} /> Hochladen</button>
-    {#if value}<button type="button" class="btn sm ghost" onclick={() => set('')}><X size={14} /> Leeren</button>{/if}
+    <button type="button" class="btn sm" onclick={() => file.click()}><Upload size={14} /> {t('Upload')}</button>
+    {#if value}<button type="button" class="btn sm ghost" onclick={() => set('')}><X size={14} /> {t('Clear')}</button>{/if}
   </div>
   <input bind:this={file} type="file" hidden accept={kind === 'images' ? 'image/*' : 'video/*'} onchange={upload} />
 </Popover>

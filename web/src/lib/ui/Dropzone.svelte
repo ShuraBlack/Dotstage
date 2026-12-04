@@ -1,8 +1,9 @@
 <script>
   // Drag files here or click to choose. onfiles receives a FileList/array.
   import { Upload } from '@lucide/svelte'
+  import { t } from '../i18n.js'
 
-  let { accept = '', multiple = true, onfiles, text = 'Dateien hierher ziehen oder klicken', hint = '' } = $props()
+  let { accept = '', multiple = true, onfiles, text = t('Drag files here or click'), hint = '' } = $props()
   let over = $state(false)
   let input = $state()
 </script>

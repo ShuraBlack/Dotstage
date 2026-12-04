@@ -1,15 +1,13 @@
 {
   "type": "scene",
-  "name": "Wetter",
+  "name": "Weather",
   "duration": 15,
   "children": [
-    {"type": "sky", "name": "Himmel je nach Tageszeit und Wetter"},
+    {"type": "sky", "name": "Sky by time of day and weather"},
     {"type": "weather_icon", "size": 32, "y": 2},
-    {"type": "label", "name": "Temperatur", "text": "{weather.temp:.0f}°", "font": "5x7", "scale": 2,
-     "color": "#ffffff", "color2": "#cfe3ff", "shadow": "#000000", "x": 32, "y": 5, "w": 32, "h": 15, "update_hz": 0.2},
-    {"type": "scrolling_text", "text": "{weather.text}", "font": "4x6", "x": 32, "y": 23, "w": 32, "h": 6,
-     "color": "#e6ecf5", "shadow": "#000000", "speed": 12},
-    {"type": "gradient", "name": "Abdunklung", "colors": ["#00000000", "#000000b0"], "y": 36, "h": 28},
+    {"type": "label", "name": "Temperature", "text": "{weather.temp:.0f}°", "font": "5x7", "scale": 2, "color": "#ffffff", "color2": "#cfe3ff", "shadow": "#000000", "x": 32, "y": 5, "w": 32, "h": 15, "update_hz": 0.2},
+    {"type": "scrolling_text", "text": "{weather.text}", "font": "4x6", "x": 32, "y": 23, "w": 32, "h": 6, "color": "#e6ecf5", "shadow": "#000000", "speed": 12},
+    {"type": "gradient", "name": "Darken", "colors": ["#00000000", "#000000b0"], "y": 36, "h": 28},
     {"type": "icon", "icon": "up", "x": 4, "y": 41, "color": "#ff9a6b"},
     {"type": "text", "text": "{weather.today_max:.0f}°", "font": "5x7", "x": 11, "y": 40, "update_hz": 0.2},
     {"type": "icon", "icon": "down", "x": 35, "y": 41, "color": "#7cc4ff"},
@@ -22,5 +20,11 @@
     {"type": "text", "text": "{weather.sunrise}", "font": "4x6", "x": 11, "y": 58, "color": "#ffd88a", "update_hz": 0.2},
     {"type": "icon", "icon": "down", "x": 35, "y": 58, "color": "#ff7a4d"},
     {"type": "text", "text": "{weather.sunset}", "font": "4x6", "x": 42, "y": 58, "color": "#ffb08a", "update_hz": 0.2}
-  ]
+  ],
+  "i18n": {"de": {
+    "Weather": "Wetter",
+    "Sky by time of day and weather": "Himmel je nach Tageszeit und Wetter",
+    "Temperature": "Temperatur",
+    "Darken": "Abdunklung"
+  }}
 }

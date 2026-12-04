@@ -3,6 +3,9 @@
   "name": "GIF",
   "duration": 15,
   "children": [
-    {"type": "gif", "name": "GIF unter Assets hochladen und hier wählen", "asset": "", "fit": "contain"}
-  ]
+    {"type": "gif", "name": "Upload a GIF under Assets and pick it here", "asset": "", "fit": "contain"}
+  ],
+  "i18n": {"de": {
+    "Upload a GIF under Assets and pick it here": "GIF unter Assets hochladen und hier wählen"
+  }}
 }

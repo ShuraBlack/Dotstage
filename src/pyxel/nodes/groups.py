@@ -7,26 +7,14 @@ from typing import Any, Literal
 
 from pydantic import Field, PrivateAttr
 
+from ..i18n import Lang, strftime
+from ..i18n import text as i18n_text
 from .base import Context, Group, Widget, bind, register
 from .primitives import Rect, Text
 
 
 def _text_height(ctx: Context, font: str, scale: int = 1) -> int:
     return ctx.font(font).getbbox("Ag")[3] * scale
-
-
-DAYS_DE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
-MONTHS_DE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September",
-             "Oktober", "November", "Dezember"]
-
-
-def strftime(fmt: str, lang: str = "de", t: time.struct_time | None = None) -> str:
-    """time.strftime with German day/month names for %a %A %b %B (independent of the OS locale)."""
-    t = t or time.localtime()
-    if lang == "de":
-        day, month = DAYS_DE[t.tm_wday], MONTHS_DE[t.tm_mon - 1]
-        fmt = fmt.replace("%A", day).replace("%a", day[:2]).replace("%B", month).replace("%b", month[:3])
-    return time.strftime(fmt, t)
 
 
 @register("label")
@@ -99,7 +87,7 @@ class ScrollingText(Widget):
 
 @register("clock")
 class Clock(Widget):
-    """Local time via strftime, e.g. "%H:%M:%S"; %a/%A/%b/%B in German with lang "de"."""
+    """Local time via strftime, e.g. "%H:%M:%S"; %a/%A/%b/%B are written in lang."""
 
     format: str = "%H:%M"
     font: str = ""
@@ -107,7 +95,7 @@ class Clock(Widget):
     color2: str | None = Field(None, description="second color: gradient from top to bottom")
     scale: int = Field(1, ge=1, le=4, description="enlarge the font; smoothed (EPX)")
     blink: bool = Field(False, description="colon blinks every second")
-    lang: Literal["de", "en"] = "de"
+    lang: Lang = "en"
     align: Literal["left", "center", "right"] = "center"
     update_hz: float = Field(1, ge=0)
     shadow: str | None = Field(None, description="1px shadow color for text on images")
@@ -172,14 +160,16 @@ class NotificationList(Widget):
     time_color: str = "#7a7f88"
     time_font: str = "4x6"
     update_hz: float = Field(1, ge=0)
-    empty_text: str = "Keine Nachrichten"
+    empty_text: str = Field("", description="shown when there are none; empty = 'No messages' in lang")
+    lang: Lang = "en"
 
     _seen: int = PrivateAttr(-1)
 
     def build(self, ctx, size):
         items = ctx.data.get("notify._list") or []
         if not items:
-            return [Text(text=self.empty_text, font=self.font, color="#555555")]
+            return [Text(text=self.empty_text or i18n_text("no_messages", self.lang), font=self.font,
+                         color="#555555")]
         return _lines(ctx, self.font, [
             (item.get("time", "") if self.show_time else "", self.time_color, _safe(item.get("title", "")),
              self.color, item.get("color", "#ffffff"))

@@ -2,6 +2,7 @@
   import { Braces, ExternalLink, Link, LinkOff, Pencil, Plus, RefreshCw, Trash } from '@lucide/svelte'
   import SchemaForm from '../lib/SchemaForm.svelte'
   import { api } from '../lib/api.js'
+  import { t } from '../lib/i18n.js'
   import { serviceMeta } from '../lib/meta.js'
   import { defaultsFor } from '../lib/schema.js'
   import { attempt, catalog, confirmDialog, notify } from '../lib/state.svelte.js'
@@ -31,14 +32,14 @@
   const fmt = (v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : typeof v === 'string' ? v : JSON.stringify(v))
   const ago = (ts) => {
     const s = Math.round(now / 1000 - ts)
-    return s < 60 ? `vor ${s} s` : s < 3600 ? `vor ${Math.round(s / 60)} min` : `vor ${Math.round(s / 3600)} h`
+    return s < 60 ? t('{n} s ago', { n: s }) : s < 3600 ? t('{n} min ago', { n: Math.round(s / 60) }) : t('{n} h ago', { n: Math.round(s / 3600) })
   }
   function stateOf(svc) {
-    if (!svc.enabled) return ['', 'aus']
-    if (svc._oauth && !svc._oauth.connected) return ['warn', 'nicht verbunden']
-    if (data[svc.id + '._error']) return ['err', 'Fehler']
+    if (!svc.enabled) return ['', t('off')]
+    if (svc._oauth && !svc._oauth.connected) return ['warn', t('not connected')]
+    if (data[svc.id + '._error']) return ['err', t('error')]
     if (data[svc.id + '._updated']) return ['on', 'ok']
-    return ['warn', 'wartet']
+    return ['warn', t('waiting')]
   }
 
   function startAdd(type) {
@@ -52,21 +53,21 @@
 
   async function save() {
     const svc = $state.snapshot(editing)
-    if (!/^[A-Za-z0-9_-]{1,64}$/.test(svc.id)) return notify('ID: nur Buchstaben, Ziffern, - und _', true)
-    if (await attempt(() => api(`/services/${encodeURIComponent(svc.id)}`, { method: 'PUT', body: svc }), 'Gespeichert')) {
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(svc.id)) return notify(t('ID: only letters, digits, - and _'), true)
+    if (await attempt(() => api(`/services/${encodeURIComponent(svc.id)}`, { method: 'PUT', body: svc }), t('Saved'))) {
       editing = null
       setTimeout(load, 1200)
     }
   }
 
   async function remove(svc) {
-    if (!(await confirmDialog({ title: 'Service löschen?', text: `„${svc.id}“ und seine Daten werden entfernt. Szenen mit {${svc.id}.…} zeigen danach „--“.`, confirm: 'Löschen', danger: true }))) return
-    await attempt(() => api(`/services/${svc.id}`, { method: 'DELETE' }), 'Gelöscht')
+    if (!(await confirmDialog({ title: t('Delete service?'), text: t('"{id}" and its data will be removed. Scenes using {placeholder} will then show "--".', { id: svc.id, placeholder: `{${svc.id}.…}` }), confirm: t('Delete'), danger: true }))) return
+    await attempt(() => api(`/services/${svc.id}`, { method: 'DELETE' }), t('Deleted'))
     load()
   }
 
   async function refresh(id) {
-    await attempt(() => api(`/services/${id}/refresh`, { method: 'POST' }), 'Aktualisiert')
+    await attempt(() => api(`/services/${id}/refresh`, { method: 'POST' }), t('Updated'))
     load()
   }
 
@@ -78,19 +79,19 @@
     pasted = ''
   }
   async function finish() {
-    const ok = await attempt(() => api(`/services/${connecting.id}/oauth/finish`, { method: 'POST', body: { url: pasted } }), 'Verbunden')
+    const ok = await attempt(() => api(`/services/${connecting.id}/oauth/finish`, { method: 'POST', body: { url: pasted } }), t('Connected'))
     if (ok) {
       connecting = null
       load()
     }
   }
   async function disconnect(id) {
-    await attempt(() => api(`/services/${id}/oauth/disconnect`, { method: 'POST' }), 'Getrennt')
+    await attempt(() => api(`/services/${id}/oauth/disconnect`, { method: 'POST' }), t('Disconnected'))
     load()
   }
   function copyKey(key) {
     navigator.clipboard?.writeText(`{${key}}`)
-    notify(`{${key}} kopiert`)
+    notify(t('{name} copied', { name: `{${key}}` }))
   }
 </script>
 
@@ -98,7 +99,7 @@
   <div class="page-head">
     <div class="grow">
       <h1>Services</h1>
-      <p>Datenquellen für Szenen. Ihre Werte stehen als Platzhalter wie <span class="mono amber">{'{weather.temp}'}</span> bereit.</p>
+      <p>{t('Data sources for scenes. Placeholders like')} <span class="mono amber">{'{weather.temp}'}</span> {t('show their values.')}</p>
     </div>
     <button class="btn primary" onclick={() => (adding = true)}><Plus size={16} /> Service</button>
   </div>
@@ -121,26 +122,26 @@
           <div class="panel-body">
             {#if data[svc.id + '._error']}<p class="err">{data[svc.id + '._error']}</p>{/if}
             {#if svc._oauth && !svc._oauth.connected}
-              <p class="dim small">Diese Quelle braucht eine Anmeldung beim Anbieter.</p>
-              <button class="btn primary sm" onclick={() => connect(svc)}><Link size={14} /> Verbinden</button>
+              <p class="dim small">{t('This source needs you to sign in with the provider.')}</p>
+              <button class="btn primary sm" onclick={() => connect(svc)}><Link size={14} /> {t('Connect')}</button>
             {/if}
             <div class="values">
               {#each valuesOf(svc.id) as [k, v] (k)}
-                <button class="value" onclick={() => copyKey(k)} title="Platzhalter kopieren">
+                <button class="value" onclick={() => copyKey(k)} title={t('Copy placeholder')}>
                   <span class="k">{k.slice(svc.id.length + 1)}</span><span class="v mono">{fmt(v)}</span>
                 </button>
               {/each}
             </div>
           </div>
           <div class="foot">
-            <span class="muted small">{data[svc.id + '._updated'] ? ago(data[svc.id + '._updated']) : 'noch keine Daten'}</span>
+            <span class="muted small">{data[svc.id + '._updated'] ? ago(data[svc.id + '._updated']) : t('no data yet')}</span>
             <span class="spacer"></span>
             {#if svc._oauth?.connected}
-              <button class="btn icon sm ghost" title="Anmeldung trennen" onclick={() => disconnect(svc.id)}><LinkOff size={15} /></button>
+              <button class="btn icon sm ghost" title={t('Disconnect account')} onclick={() => disconnect(svc.id)}><LinkOff size={15} /></button>
             {/if}
-            <button class="btn icon sm ghost" title="Jetzt abrufen" onclick={() => refresh(svc.id)}><RefreshCw size={15} /></button>
-            <button class="btn icon sm ghost" title="Bearbeiten" onclick={() => { editing = structuredClone($state.snapshot(svc)); isNew = false }}><Pencil size={15} /></button>
-            <button class="btn icon sm ghost" title="Löschen" onclick={() => remove(svc)}><Trash size={15} /></button>
+            <button class="btn icon sm ghost" title={t('Fetch now')} onclick={() => refresh(svc.id)}><RefreshCw size={15} /></button>
+            <button class="btn icon sm ghost" title={t('Edit')} onclick={() => { editing = structuredClone($state.snapshot(svc)); isNew = false }}><Pencil size={15} /></button>
+            <button class="btn icon sm ghost" title={t('Delete')} onclick={() => remove(svc)}><Trash size={15} /></button>
           </div>
         </article>
       {/each}
@@ -148,14 +149,14 @@
   {:else}
     <div class="empty">
       <Braces size={22} />
-      <strong>Noch keine Datenquellen</strong>
-      Wetter und System sind ein guter Anfang, beide ohne Anmeldung.
+      <strong>{t('No data sources yet')}</strong>
+      {t('Weather and System are a good start, neither needs an account.')}
       <button class="btn primary" onclick={() => (adding = true)}><Plus size={16} /> Service</button>
     </div>
   {/if}
 </div>
 
-<Modal bind:open={adding} title="Service hinzufügen" width="44rem">
+<Modal bind:open={adding} title={t('Add service')} width="44rem">
   <div class="types">
     {#each Object.keys(catalog.types.services) as type (type)}
       {@const m = serviceMeta(type, schemaOf(type))}
@@ -167,34 +168,34 @@
   </div>
 </Modal>
 
-<Modal open={!!editing} title={editing ? `${serviceMeta(editing.type).label}${isNew ? ' anlegen' : ' bearbeiten'}` : ''} width="36rem" onclose={() => (editing = null)}>
+<Modal open={!!editing} title={editing ? t(isNew ? 'Create {name}' : 'Edit {name}', { name: serviceMeta(editing.type).label }) : ''} width="36rem" onclose={() => (editing = null)}>
   {#if editing}
     <label class="idfield">
       <span class="label">ID</span>
       <input class="input mono" bind:value={editing.id} disabled={!isNew} />
-      <small class="muted">Präfix der Platzhalter, z. B. <span class="mono">{`{${editing.id || 'id'}.…}`}</span></small>
+      <small class="muted">{t('Placeholder prefix, e.g.')} <span class="mono">{`{${editing.id || 'id'}.…}`}</span></small>
     </label>
     <SchemaForm schema={schemaOf(editing.type)} value={editing} skip={['type', 'id', '_oauth']} />
   {/if}
   {#snippet footer()}
-    <button class="btn ghost" onclick={() => (editing = null)}>Abbrechen</button>
-    <button class="btn primary" onclick={save}>Speichern</button>
+    <button class="btn ghost" onclick={() => (editing = null)}>{t('Cancel')}</button>
+    <button class="btn primary" onclick={save}>{t('Save')}</button>
   {/snippet}
 </Modal>
 
-<Modal open={!!connecting} title="Anmeldung abschließen" width="36rem" onclose={() => (connecting = null)}>
+<Modal open={!!connecting} title={t('Complete sign-in')} width="36rem" onclose={() => (connecting = null)}>
   {#if connecting}
     <ol class="steps">
-      <li>Im neuen Tab beim Anbieter anmelden und den Zugriff erlauben.</li>
-      <li>Danach öffnet sich eine Seite, die <b>nicht lädt</b> (<span class="mono">{connecting.redirect}</span>). Das ist so gewollt.</li>
-      <li>Die komplette Adresse aus der Adresszeile kopieren und hier einfügen.</li>
+      <li>{t('Sign in with the provider in the new tab and allow access.')}</li>
+      <li>{t('Then a page opens that')} <b>{t('does not load')}</b> (<span class="mono">{connecting.redirect}</span>). {t('This is intended.')}</li>
+      <li>{t('Copy the full address from the address bar and paste it here.')}</li>
     </ol>
     <!-- svelte-ignore a11y_autofocus -->
     <input class="input mono" placeholder={`${connecting.redirect}?code=…`} bind:value={pasted} autofocus />
   {/if}
   {#snippet footer()}
-    <button class="btn ghost" onclick={() => connecting && connect({ id: connecting.id, _oauth: { redirect_uri: connecting.redirect } })}><ExternalLink size={14} /> Erneut öffnen</button>
-    <button class="btn primary" disabled={!pasted} onclick={finish}>Abschließen</button>
+    <button class="btn ghost" onclick={() => connecting && connect({ id: connecting.id, _oauth: { redirect_uri: connecting.redirect } })}><ExternalLink size={14} /> {t('Open again')}</button>
+    <button class="btn primary" disabled={!pasted} onclick={finish}>{t('Finish')}</button>
   {/snippet}
 </Modal>
 

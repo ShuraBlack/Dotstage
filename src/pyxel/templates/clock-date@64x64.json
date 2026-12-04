@@ -1,15 +1,19 @@
 {
   "type": "scene",
-  "name": "Uhr & Datum",
+  "name": "Clock & date",
   "duration": 15,
   "children": [
     {"type": "gradient", "name": "Glow", "colors": ["#000000", "#1a0d00", "#000000"], "y": 10, "h": 34},
     {"type": "date", "format": "%A", "font": "6x10", "color": "#8fb8ff", "y": 4, "h": 10},
-    {"type": "clock", "format": "%H:%M", "font": "6x10", "scale": 2, "color": "#ffe08a", "color2": "#ff7a18",
-     "blink": true, "update_hz": 2, "y": 16, "h": 21},
-    {"type": "progress", "name": "Sekunden", "value": "%S", "max": 59, "x": 6, "y": 41, "w": 52, "h": 1,
-     "color": "#ff7a18", "color2": "#ffe08a", "track": "#1c1308"},
-    {"type": "date", "format": "%d. %B", "font": "5x7", "color": "#d8d4cc", "y": 47, "h": 7},
+    {"type": "clock", "format": "%H:%M", "font": "6x10", "scale": 2, "color": "#ffe08a", "color2": "#ff7a18", "blink": true, "update_hz": 2, "y": 16, "h": 21},
+    {"type": "progress", "name": "Seconds", "value": "%S", "max": 59, "x": 6, "y": 41, "w": 52, "h": 1, "color": "#ff7a18", "color2": "#ffe08a", "track": "#1c1308"},
+    {"type": "date", "format": "%B %d", "font": "5x7", "color": "#d8d4cc", "y": 47, "h": 7},
     {"type": "date", "format": "%Y", "font": "4x6", "color": "#5d6470", "y": 56, "h": 6}
-  ]
+  ],
+  "i18n": {"de": {
+    "Clock & date": "Uhr & Datum",
+    "Glow": "Leuchten",
+    "Seconds": "Sekunden",
+    "%B %d": "%d. %B"
+  }}
 }

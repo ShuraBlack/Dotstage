@@ -1,13 +1,17 @@
 {
   "type": "scene",
-  "name": "Termine",
+  "name": "Events",
   "duration": 15,
   "children": [
-    {"type": "gradient", "name": "Kopfzeile", "colors": ["#1f4aa8", "#0d1f4a"], "h": 12},
+    {"type": "gradient", "name": "Header", "colors": ["#1f4aa8", "#0d1f4a"], "h": 12},
     {"type": "icon", "icon": "calendar", "x": 2, "y": 2, "color": "#ffffff"},
-    {"type": "date", "format": "%a %d.%m.", "font": "5x7", "color": "#ffffff", "align": "left", "x": 13, "y": 3, "w": 50, "h": 7},
-    {"type": "data_list", "key": "calendar._events", "prefix": "{when}", "prefix_font": "4x6", "prefix_color": "#7fb0ff",
-     "format": "{title}", "font": "5x7", "marker": "#5b9bff", "stacked": true, "lines": 3,
-     "x": 1, "y": 15, "w": 62, "h": 49, "empty_text": "Keine Termine"}
-  ]
+    {"type": "date", "format": "%a %m/%d", "font": "5x7", "color": "#ffffff", "align": "left", "x": 13, "y": 3, "w": 50, "h": 7},
+    {"type": "data_list", "key": "calendar._events", "prefix": "{when}", "prefix_font": "4x6", "prefix_color": "#7fb0ff", "format": "{title}", "font": "5x7", "marker": "#5b9bff", "stacked": true, "lines": 3, "x": 1, "y": 15, "w": 62, "h": 49, "empty_text": "No events"}
+  ],
+  "i18n": {"de": {
+    "Events": "Termine",
+    "Header": "Kopfzeile",
+    "%a %m/%d": "%a %d.%m.",
+    "No events": "Keine Termine"
+  }}
 }

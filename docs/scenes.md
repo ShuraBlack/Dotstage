@@ -101,9 +101,20 @@ Bitmap fonts support Latin-1 (ä, ö, ü, ß, ° …).
 | **Gradient** | `gradient` with 1–6 `colors`, `vertical`/`horizontal`/`diagonal`. Colors with alpha (`#000000b0` → `#00000000`) darken photos behind text. |
 | **Icons** | `icon`: small pixel icons (`bell`, `music`, `calendar`, `clock`, `home`, `mail`, `heart`, `thermo`, `drop`, `wind`, `sun`, `moon`, `cloud`, `up`, `down`, `play`, `pause`, `dot`), single color or with `color2`. |
 | **Bars** | `progress`: `value` is a placeholder (`{system.load}`) or a time format (`%S` = seconds), plus `min`/`max`. |
-| **Clock** | `blink` makes the colon blink (use `update_hz` 2). With `lang: "de"`, `%a %A %b %B` are German regardless of the system locale; `"en"` uses the locale. |
+| **Clock** | `blink` makes the colon blink (use `update_hz` 2). `%a %A %b %B` are written in the element's `lang`, regardless of the system locale. |
 | **Scrolling text** | stays centered when it fits its box (`always` forces scrolling). |
 | **Lists** | `data_list` and `notification_list` draw a colored marker and the prefix (time) in its own color and font; `stacked` puts it above the text. |
+
+## Languages
+
+Pyxel ships English and German. Elements and services that produce text have a `lang` field
+(`en` by default): `clock` and `date` (day and month names), `notification_list` (empty text),
+the `weather` service (condition text) and the `google_calendar` service ("Today", "Tomorrow",
+date labels). Whatever the web UI creates (new elements, services, scenes from templates) starts
+in the language of the UI.
+
+The web UI follows the browser's language; the toggle at the bottom of the navigation switches it
+and remembers the choice in the browser.
 
 ## Images, GIFs, slideshow, video
 
@@ -132,5 +143,7 @@ Bitmap fonts support Latin-1 (ä, ö, ü, ß, ° …).
 `google_calendar/…`). A template is a copy that can be edited freely afterwards.
 Most templates exist for 64×32 and 64×64 (`name@64x64.json`); the UI offers the variant that
 matches the matrix. Image, GIF, video and Spotify scenes adapt by themselves.
+Templates are written in English and carry their German texts in an `i18n` block (see
+[Writing mods](mods.md#templates-and-assets)).
 
 ![Templates](img/pyxel_weather.png)

@@ -1,6 +1,7 @@
 <script>
   // Color swatch + hex field; popover with an LED-friendly palette. Optional colors can be "none".
   import { Ban, Pipette } from '@lucide/svelte'
+  import { t } from '../i18n.js'
   import Popover from './Popover.svelte'
 
   let { value = $bindable(), nullable = false, onchange } = $props()
@@ -29,7 +30,7 @@
       <button
         type="button" class="swatch" class:none={!value} class:ph={isPlaceholder}
         style:--c={isPlaceholder ? 'transparent' : value || 'transparent'}
-        onclick={() => (open = !open)} aria-label="Farbe wählen"
+        onclick={() => (open = !open)} aria-label={t('Choose color')}
       ></button>
     {/snippet}
     <div class="grid">
@@ -39,15 +40,15 @@
       {/each}
     </div>
     <div class="row">
-      <button type="button" class="btn sm ghost" onclick={() => picker.click()}><Pipette size={14} /> Eigene</button>
+      <button type="button" class="btn sm ghost" onclick={() => picker.click()}><Pipette size={14} /> {t('Custom')}</button>
       {#if nullable}
-        <button type="button" class="btn sm ghost" onclick={() => { set(null); open = false }}><Ban size={14} /> Keine</button>
+        <button type="button" class="btn sm ghost" onclick={() => { set(null); open = false }}><Ban size={14} /> {t('None')}</button>
       {/if}
     </div>
     <input bind:this={picker} type="color" class="hidden" value={hex6(value)} oninput={(e) => set(e.target.value)} />
   </Popover>
   <input
-    class="input mono" value={value ?? ''} placeholder={nullable ? 'keine' : '#ffffff'}
+    class="input mono" value={value ?? ''} placeholder={nullable ? t('none') : '#ffffff'}
     onchange={(e) => set(e.target.value.trim() === '' && nullable ? null : e.target.value.trim())}
   />
 </div>

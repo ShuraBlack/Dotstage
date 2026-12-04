@@ -2,6 +2,7 @@
   import { Copy, Download, KeyRound, RefreshCw, RotateCcw, Save } from '@lucide/svelte'
   import SchemaForm from '../lib/SchemaForm.svelte'
   import { api } from '../lib/api.js'
+  import { t } from '../lib/i18n.js'
   import { SETTINGS_FIELDS } from '../lib/meta.js'
   import { attempt, confirmDialog, notify, session } from '../lib/state.svelte.js'
 
@@ -31,37 +32,37 @@
   const matrixSchema = $derived(schema?.$defs?.MatrixConfig)
 
   async function save() {
-    const r = await attempt(() => api('/settings', { method: 'PUT', body: $state.snapshot(settings) }), 'Gespeichert')
+    const r = await attempt(() => api('/settings', { method: 'PUT', body: $state.snapshot(settings) }), t('Saved'))
     if (!r) return
     saved = JSON.stringify(settings)
     session.status = await api('/status')
   }
 
   async function updateAction(action, text) {
-    if (text && !(await confirmDialog({ title: 'Update', text, confirm: 'Weiter', danger: action === 'rollback' }))) return
-    await attempt(() => api(`/update/${action}`, { method: 'POST' }), 'Angefordert')
+    if (text && !(await confirmDialog({ title: 'Update', text, confirm: t('Continue'), danger: action === 'rollback' }))) return
+    await attempt(() => api(`/update/${action}`, { method: 'POST' }), t('Requested'))
     loadUpdate()
   }
 
   async function changePassword(e) {
     e.preventDefault()
-    if (pw.new !== pw.repeat) return notify('Passwörter stimmen nicht überein', true)
-    if (await attempt(() => api('/password', { method: 'POST', body: { old: pw.old, new: pw.new } }), 'Passwort geändert')) {
+    if (pw.new !== pw.repeat) return notify(t('Passwords do not match'), true)
+    if (await attempt(() => api('/password', { method: 'POST', body: { old: pw.old, new: pw.new } }), t('Password changed'))) {
       pw = { old: '', new: '', repeat: '' }
     }
   }
 
   function copy(text, what) {
     navigator.clipboard?.writeText(text)
-    notify(`${what} kopiert`)
+    notify(t('{name} copied', { name: what }))
   }
 
   const sections = [
-    ['matrix', 'Matrix-Hardware'], ['display', 'Anzeige & Server'], ['notify', 'Benachrichtigungen'],
-    ['updates', 'Updates'], ['security', 'Sicherheit'],
+    ['matrix', t('Matrix hardware')], ['display', t('Display & server')], ['notify', t('Notifications')],
+    ['updates', 'Updates'], ['security', t('Security')],
   ]
   const webhook = $derived(settings
-    ? `curl -X POST http://${location.host}/api/notify \\\n  -H "Authorization: Bearer ${settings.notify_token}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"title": "Haustür", "text": "Es hat geklingelt"}'`
+    ? `curl -X POST http://${location.host}/api/notify \\\n  -H "Authorization: Bearer ${settings.notify_token}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"title": "${t('Front door')}", "text": "${t('Someone rang the bell')}"}'`
     : '')
   const busy = $derived(update && (update.pending || ['checking', 'installing'].includes(update.state)))
 </script>
@@ -70,9 +71,9 @@
   <div class="page-head">
     <div class="grow">
       <h1>System</h1>
-      <p>Hardware, Server, Updates und Zugang.</p>
+      <p>{t('Hardware, server, updates and access.')}</p>
     </div>
-    <button class="btn primary" disabled={!dirty} onclick={save}><Save size={15} /> Speichern</button>
+    <button class="btn primary" disabled={!dirty} onclick={save}><Save size={15} /> {t('Save')}</button>
   </div>
 
   <div class="layout">
@@ -85,38 +86,38 @@
     <div class="sections stagger">
       {#if settings && schema}
         <section class="panel" id="matrix">
-          <div class="panel-head"><span class="label">Matrix-Hardware</span><span class="spacer"></span><span class="chip">wirkt nach Neustart</span></div>
+          <div class="panel-head"><span class="label">{t('Matrix hardware')}</span><span class="spacer"></span><span class="chip">{t('applies after restart')}</span></div>
           <div class="panel-body">
-            <p class="note">Entspricht den <span class="mono">--led-*</span>-Optionen der Bibliothek. Nur Helligkeit gilt sofort.</p>
+            <p class="note">{t("Matches the library's")} <span class="mono">--led-*</span>{t(' options. Only brightness applies immediately.')}</p>
             <SchemaForm
               schema={matrixSchema} defs={schema.$defs} value={settings.matrix} fields={SETTINGS_FIELDS}
-              groupOrder={['Panel', 'Bild', 'Panel-Typ', 'Timing', 'System']} collapsed={['Panel-Typ', 'Timing', 'System']}
+              groupOrder={['Panel', 'Image', 'Panel type', 'Timing', 'System'].map((g) => t(g))} collapsed={['Panel type', 'Timing', 'System'].map((g) => t(g))}
             />
           </div>
         </section>
 
         <section class="panel" id="display">
-          <div class="panel-head"><span class="label">Anzeige & Server</span></div>
+          <div class="panel-head"><span class="label">{t('Display & server')}</span></div>
           <div class="panel-body">
             <SchemaForm
               {schema} value={settings} fields={SETTINGS_FIELDS}
               skip={['matrix', 'password_hash', 'notify_token', 'auto_update']}
-              groupOrder={['Anzeige', 'Server']} collapsed={[]}
+              groupOrder={['Display', 'Server'].map((g) => t(g))} collapsed={[]}
             />
           </div>
         </section>
 
         <section class="panel" id="notify">
-          <div class="panel-head"><span class="label">Benachrichtigungen per Webhook</span></div>
+          <div class="panel-head"><span class="label">{t('Notifications via webhook')}</span></div>
           <div class="panel-body grid">
-            <p class="note">Andere Systeme (z. B. Home Assistant) schicken mit diesem Token Nachrichten an Pyxel.</p>
+            <p class="note">{t('Other systems (e.g. Home Assistant) use this token to send messages to Pyxel.')}</p>
             <div class="token">
               <input class="input mono" readonly value={settings.notify_token} />
-              <button class="btn icon" title="Token kopieren" onclick={() => copy(settings.notify_token, 'Token')}><Copy size={15} /></button>
+              <button class="btn icon" title={t('Copy token')} onclick={() => copy(settings.notify_token, 'Token')}><Copy size={15} /></button>
             </div>
             <div class="code">
               <pre class="mono">{webhook}</pre>
-              <button class="btn sm ghost copy" onclick={() => copy(webhook, 'Beispiel')}><Copy size={13} /> Kopieren</button>
+              <button class="btn sm ghost copy" onclick={() => copy(webhook, t('Example'))}><Copy size={13} /> {t('Copy')}</button>
             </div>
           </div>
         </section>
@@ -126,23 +127,23 @@
           <div class="panel-body grid">
             {#if update}
               <div class="versions">
-                <div><span class="label">Installiert</span><strong class="mono">v{update.running_version}</strong></div>
-                <div><span class="label">Neueste</span><strong class="mono" class:new={update.available}>{update.latest ? `v${update.latest}` : '–'}</strong></div>
-                {#if update.repo}<div><span class="label">Quelle</span><span class="mono dim">{update.repo}</span></div>{/if}
+                <div><span class="label">{t('Installed')}</span><strong class="mono">v{update.running_version}</strong></div>
+                <div><span class="label">{t('Latest')}</span><strong class="mono" class:new={update.available}>{update.latest ? `v${update.latest}` : '–'}</strong></div>
+                {#if update.repo}<div><span class="label">{t('Source')}</span><span class="mono dim">{update.repo}</span></div>{/if}
               </div>
               {#if !update.installed}
-                <p class="note">Der Updater wird vom Installer eingerichtet (systemd). In dieser Umgebung nicht verfügbar.</p>
+                <p class="note">{t('The updater is set up by the installer (systemd). Not available in this environment.')}</p>
               {:else}
-                {#if busy}<p class="dim"><span class="led-dot warn pulse"></span> {update.state === 'installing' ? 'Installiere…' : 'Prüfe…'} {update.message ?? ''}</p>
+                {#if busy}<p class="dim"><span class="led-dot warn pulse"></span> {update.state === 'installing' ? t('Installing…') : t('Checking…')} {update.message ?? ''}</p>
                 {:else if update.state === 'error'}<p class="err">{update.message}</p>
                 {:else if update.message}<p class="dim">{update.message}</p>{/if}
                 <div class="row">
-                  <button class="btn" disabled={busy} onclick={() => updateAction('check')}><RefreshCw size={14} /> Nach Updates suchen</button>
+                  <button class="btn" disabled={busy} onclick={() => updateAction('check')}><RefreshCw size={14} /> {t('Check for updates')}</button>
                   {#if update.available}
-                    <button class="btn primary" disabled={busy} onclick={() => updateAction('apply', `Auf v${update.latest} aktualisieren? Pyxel startet danach neu.`)}><Download size={14} /> Installieren</button>
+                    <button class="btn primary" disabled={busy} onclick={() => updateAction('apply', t('Update to v{version}? Pyxel will restart afterwards.', { version: update.latest }))}><Download size={14} /> {t('Install')}</button>
                   {/if}
                   {#if update.previous}
-                    <button class="btn danger" disabled={busy} onclick={() => updateAction('rollback', `Zurück auf ${update.previous}?`)}><RotateCcw size={14} /> Zurück auf {update.previous}</button>
+                    <button class="btn danger" disabled={busy} onclick={() => updateAction('rollback', t('Roll back to {version}?', { version: update.previous }))}><RotateCcw size={14} /> {t('Roll back to {version}', { version: update.previous })}</button>
                   {/if}
                 </div>
                 {#if update.available && update.notes}<pre class="notes">{update.notes}</pre>{/if}
@@ -153,13 +154,13 @@
         </section>
 
         <section class="panel" id="security">
-          <div class="panel-head"><span class="label">Passwort ändern</span></div>
+          <div class="panel-head"><span class="label">{t('Change password')}</span></div>
           <form class="panel-body pw" onsubmit={changePassword}>
-            <input class="input" type="password" placeholder="Aktuelles Passwort" bind:value={pw.old} autocomplete="current-password" />
-            <input class="input" type="password" placeholder="Neues Passwort (min. 6 Zeichen)" bind:value={pw.new} autocomplete="new-password" />
-            <input class="input" type="password" placeholder="Wiederholen" bind:value={pw.repeat} autocomplete="new-password" />
-            <button class="btn" disabled={!pw.old || pw.new.length < 6}><KeyRound size={14} /> Ändern</button>
-            <p class="note">Meldet alle anderen Browser ab.</p>
+            <input class="input" type="password" placeholder={t('Current password')} bind:value={pw.old} autocomplete="current-password" />
+            <input class="input" type="password" placeholder={t('New password (min. 6 characters)')} bind:value={pw.new} autocomplete="new-password" />
+            <input class="input" type="password" placeholder={t('Repeat')} bind:value={pw.repeat} autocomplete="new-password" />
+            <button class="btn" disabled={!pw.old || pw.new.length < 6}><KeyRound size={14} /> {t('Change')}</button>
+            <p class="note">{t('Signs out all other browsers.')}</p>
           </form>
         </section>
       {/if}

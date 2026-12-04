@@ -1,8 +1,12 @@
 {
   "type": "scene",
-  "name": "Diashow",
+  "name": "Slideshow",
   "duration": 60,
   "children": [
-    {"type": "slideshow", "name": "leere Liste = alle hochgeladenen Bilder", "assets": [], "interval": 8, "fade": 1, "fit": "cover"}
-  ]
+    {"type": "slideshow", "name": "empty list = all uploaded images", "assets": [], "interval": 8, "fade": 1, "fit": "cover"}
+  ],
+  "i18n": {"de": {
+    "Slideshow": "Diashow",
+    "empty list = all uploaded images": "leere Liste = alle hochgeladenen Bilder"
+  }}
 }

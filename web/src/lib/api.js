@@ -1,4 +1,5 @@
 // Thin fetch wrapper. Errors become readable messages (pydantic 422 lists included).
+import { t } from './i18n.js'
 import { session } from './state.svelte.js'
 
 export async function api(path, { method = 'GET', body, form } = {}) {
@@ -21,5 +22,5 @@ function formatError(data, status) {
   if (Array.isArray(detail)) {
     return detail.map((e) => `${(e.loc || []).filter((p) => p !== 'body').join('.')}: ${e.msg}`).join('\n')
   }
-  return typeof detail === 'string' && detail ? detail : `Fehler ${status}`
+  return typeof detail === 'string' && detail ? detail : t('Error {status}', { status })
 }

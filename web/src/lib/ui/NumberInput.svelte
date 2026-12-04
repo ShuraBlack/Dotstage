@@ -1,6 +1,7 @@
 <script>
   // Number field with steppers (Shift = x10); nullable fields accept empty (= default value).
   import { Minus, Plus } from '@lucide/svelte'
+  import { t } from '../i18n.js'
 
   let { value = $bindable(), min, max, step = 1, nullable = false, placeholder = '', onchange } = $props()
 
@@ -31,12 +32,12 @@
 </script>
 
 <div class="num">
-  <button type="button" tabindex="-1" onclick={(e) => bump(-1, e)} aria-label="weniger"><Minus size={13} /></button>
+  <button type="button" tabindex="-1" onclick={(e) => bump(-1, e)} aria-label={t('Decrease')}><Minus size={13} /></button>
   <input
-    class="mono" inputmode="decimal" value={value ?? ''} placeholder={nullable ? placeholder || 'Standard' : placeholder}
+    class="mono" inputmode="decimal" value={value ?? ''} placeholder={nullable ? placeholder || t('Default') : placeholder}
     onchange={typed} onkeydown={key}
   />
-  <button type="button" tabindex="-1" onclick={(e) => bump(1, e)} aria-label="mehr"><Plus size={13} /></button>
+  <button type="button" tabindex="-1" onclick={(e) => bump(1, e)} aria-label={t('Increase')}><Plus size={13} /></button>
 </div>
 
 <style>

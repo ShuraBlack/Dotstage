@@ -16,8 +16,8 @@ Services fetch data in the background and put it into the **data store** as flat
 
 ### `weather`
 Current weather from [open-meteo.com](https://open-meteo.com) (free, no API key).
-Fields: `latitude`, `longitude`. Values: `temp`, `feels_like`, `humidity`, `wind`, `code`
-(WMO code), `text` (short German description, e.g. "heiter", "Regen"), `is_day`, `today_min`,
+Fields: `latitude`, `longitude`, `lang`. Values: `temp`, `feels_like`, `humidity`, `wind`, `code`
+(WMO code), `text` (short description in the service's `lang`, e.g. "partly cloudy" / "wolkig"), `is_day`, `today_min`,
 `today_max`, `sunrise`, `sunset` (HH:MM), `sunrise_h`, `sunset_h`. The `sky` and `weather_icon`
 elements read these values (field `service`).
 
@@ -103,5 +103,5 @@ written constantly.
 4. Create a `google_calendar` service with the id `calendar`, enter both values, connect.
 5. Create a scene from the template `google_calendar/agenda`.
 
-Values: `next_title`, `next_when` (German labels: "Heute 14:30", "Morgen", "Fr 11.12."), `count`,
+Values: `next_title`, `next_when` ("Today 14:30", "Tomorrow", "Fri 12/11"; German with `lang` de), `count`,
 `_events` (list for `data_list`). Other calendars: field `calendar_id`.

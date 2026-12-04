@@ -1,6 +1,7 @@
 <script>
   import { ArrowRight, KeyRound } from '@lucide/svelte'
   import { api } from '../lib/api.js'
+  import { t } from '../lib/i18n.js'
   import { attempt, notify, session } from '../lib/state.svelte.js'
 
   let { onDone } = $props()
@@ -23,7 +24,7 @@
 
   async function submit(e) {
     e.preventDefault()
-    if (setup && password !== repeat) return notify('Passwörter stimmen nicht überein', true)
+    if (setup && password !== repeat) return notify(t('Passwords do not match'), true)
     busy = true
     await attempt(async () => {
       await api(setup ? '/setup' : '/login', { method: 'POST', body: { password } })
@@ -40,26 +41,26 @@
     {/each}
   </div>
   <form class="panel card" onsubmit={submit}>
-    <div class="panel-head"><span class="label">{setup ? 'Ersteinrichtung' : 'Anmelden'}</span></div>
+    <div class="panel-head"><span class="label">{setup ? t('Initial setup') : t('Log in')}</span></div>
     <div class="panel-body">
       <p class="dim">
-        {setup ? 'Lege ein Admin-Passwort fest. Damit schützt du Szenen, Mods und Einstellungen.' : 'Willkommen zurück.'}
+        {setup ? t('Set an admin password. It protects your scenes, mods and settings.') : t('Welcome back.')}
       </p>
       <label class="field">
-        <span class="label">Passwort</span>
+        <span class="label">{t('Password')}</span>
         <!-- svelte-ignore a11y_autofocus -->
         <input class="input" type="password" bind:value={password} autofocus
           autocomplete={setup ? 'new-password' : 'current-password'} />
       </label>
       {#if setup}
         <label class="field">
-          <span class="label">Wiederholen</span>
+          <span class="label">{t('Repeat')}</span>
           <input class="input" type="password" bind:value={repeat} autocomplete="new-password" />
         </label>
-        <p class="muted small"><KeyRound size={13} /> Mindestens 6 Zeichen.</p>
+        <p class="muted small"><KeyRound size={13} /> {t('At least 6 characters.')}</p>
       {/if}
       <button class="btn primary go" disabled={busy || password.length < (setup ? 6 : 1)}>
-        {setup ? 'Festlegen' : 'Anmelden'} <ArrowRight size={16} />
+        {setup ? t('Set password') : t('Log in')} <ArrowRight size={16} />
       </button>
     </div>
   </form>

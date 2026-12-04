@@ -117,7 +117,7 @@ def test_notify_webhook(client, app):
     r = anon.post("/api/notify", json=note, headers={"Authorization": f"Bearer {app.settings.notify_token}"})
     assert r.status_code == 200
     assert app.ctx.data["notify.last_title"] == "Tür"
-    assert app.scenes.current(__import__("time").monotonic()).name == "Benachrichtigung"
+    assert app.scenes.current(__import__("time").monotonic()).name == "Notification"
     assert client.get("/api/notifications").json()[0]["text"] == "Es hat geklingelt"
     assert client.post("/api/notify", json={"title": "x", "color": "red; rm"}).status_code == 422
     assert client.delete("/api/notifications").status_code == 200

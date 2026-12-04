@@ -1,6 +1,7 @@
 <script>
   import { Film, Image, Lock, Trash, Type } from '@lucide/svelte'
   import { api } from '../lib/api.js'
+  import { t } from '../lib/i18n.js'
   import { attempt, catalog, confirmDialog, loadCatalog } from '../lib/state.svelte.js'
   import Dropzone from '../lib/ui/Dropzone.svelte'
   import Segmented from '../lib/ui/Segmented.svelte'
@@ -9,9 +10,9 @@
   let uploading = $state(0)
 
   const KINDS = {
-    images: { label: 'Bilder', icon: Image, accept: '.png,.jpg,.jpeg,.gif,.bmp,.webp', hint: 'PNG, JPG, GIF (auch animiert), WebP, max. 10 MB' },
-    videos: { label: 'Videos', icon: Film, accept: '.mp4,.webm,.mkv,.mov,.avi', hint: 'MP4, WebM, MKV, MOV, max. 300 MB. Auf dem Pi 3 am besten ≤ 480p.' },
-    fonts: { label: 'Schriften', icon: Type, accept: '.bdf,.ttf,.otf', hint: 'BDF-Bitmapfonts sehen auf LEDs am schärfsten aus; TTF/OTF werden ohne Glättung gezeichnet.' },
+    images: { label: t('Images'), drop: t('Drop images here or click'), icon: Image, accept: '.png,.jpg,.jpeg,.gif,.bmp,.webp', hint: t('PNG, JPG, GIF (animated too), WebP, max. 10 MB') },
+    videos: { label: 'Videos', drop: t('Drop videos here or click'), icon: Film, accept: '.mp4,.webm,.mkv,.mov,.avi', hint: t('MP4, WebM, MKV, MOV, max. 300 MB. On a Pi 3, ≤ 480p works best.') },
+    fonts: { label: t('Fonts'), drop: t('Drop fonts here or click'), icon: Type, accept: '.bdf,.ttf,.otf', hint: t('BDF bitmap fonts look sharpest on LEDs; TTF/OTF are drawn without anti-aliasing.') },
   }
 
   const tabs = $derived(Object.entries(KINDS).map(([k, v]) => ({ value: k, label: `${v.label} ${catalog[k]?.length ?? 0}`, icon: v.icon })))
@@ -22,14 +23,14 @@
       uploading++
       const form = new FormData()
       form.append('file', file)
-      await attempt(() => api(`/assets/${tab}`, { method: 'POST', form }), `${file.name} hochgeladen`)
+      await attempt(() => api(`/assets/${tab}`, { method: 'POST', form }), t('{name} uploaded', { name: file.name }))
       uploading--
     }
     loadCatalog(api)
   }
 
   async function remove(name) {
-    if (!(await confirmDialog({ title: 'Datei löschen?', text: `${name} wird gelöscht. Szenen, die sie nutzen, zeigen sie dann nicht mehr.`, confirm: 'Löschen', danger: true }))) return
+    if (!(await confirmDialog({ title: t('Delete file?'), text: t('{name} will be deleted. Scenes that use it will no longer show it.', { name }), confirm: t('Delete'), danger: true }))) return
     await attempt(() => api(`/assets/${tab}/${encodeURIComponent(name)}`, { method: 'DELETE' }))
     loadCatalog(api)
   }
@@ -41,14 +42,14 @@
   <div class="page-head">
     <div class="grow">
       <h1>Assets</h1>
-      <p>Dateien für Szenen. Im Editor werden sie über den Namen ohne Endung gewählt.</p>
+      <p>{t('Files for scenes. In the editor you pick them by name without the extension.')}</p>
     </div>
     <Segmented bind:value={tab} options={tabs} />
   </div>
 
   <div class="stagger">
     <Dropzone accept={KINDS[tab].accept} onfiles={upload}
-      text={uploading ? `Lade hoch… (${uploading})` : `${KINDS[tab].label} hierher ziehen oder klicken`} hint={KINDS[tab].hint} />
+      text={uploading ? t('Uploading… ({n})', { n: uploading }) : KINDS[tab].drop} hint={KINDS[tab].hint} />
 
     {#if tab === 'images'}
       <div class="grid">
@@ -57,7 +58,7 @@
             <div class="img"><img class="pixelated" src={`/api/assets/images/${encodeURIComponent(f)}`} alt={f} loading="lazy" /></div>
             <figcaption>
               <span class="name">{stem(f)}</span><span class="chip">{ext(f)}</span>
-              <button class="btn icon sm ghost" title="Löschen" onclick={() => remove(f)}><Trash size={14} /></button>
+              <button class="btn icon sm ghost" title={t('Delete')} onclick={() => remove(f)}><Trash size={14} /></button>
             </figcaption>
           </figure>
         {/each}
@@ -69,19 +70,19 @@
             {#if tab === 'videos'}<Film size={16} />{:else}<Type size={16} />{/if}
             <span class="name">{stem(f)}</span><span class="chip">{ext(f)}</span>
             <span class="spacer"></span>
-            <button class="btn icon sm ghost" title="Löschen" onclick={() => remove(f)}><Trash size={14} /></button>
+            <button class="btn icon sm ghost" title={t('Delete')} onclick={() => remove(f)}><Trash size={14} /></button>
           </div>
         {/each}
         {#if tab === 'fonts'}
           {#each builtinFonts as f (f)}
             <div class="row builtin">
               <Lock size={14} /><span class="name">{stem(f)}</span><span class="chip">{ext(f)}</span>
-              <span class="muted small">mitgeliefert</span>
+              <span class="muted small">{t('bundled')}</span>
             </div>
           {/each}
         {/if}
         {#if !catalog[tab].length && !(tab === 'fonts' && builtinFonts.length)}
-          <div class="row muted">Noch keine Dateien.</div>
+          <div class="row muted">{t('No files yet.')}</div>
         {/if}
       </div>
     {/if}

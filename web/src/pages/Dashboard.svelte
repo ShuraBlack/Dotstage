@@ -1,6 +1,7 @@
 <script>
   import { Bell, ListOrdered, Lock, Pencil, Send, Trash } from '@lucide/svelte'
   import { api } from '../lib/api.js'
+  import { t } from '../lib/i18n.js'
   import { attempt, session } from '../lib/state.svelte.js'
   import ColorInput from '../lib/ui/ColorInput.svelte'
   import Matrix from '../lib/ui/Matrix.svelte'
@@ -18,10 +19,10 @@
   }
   $effect(() => {
     load()
-    const t = setInterval(async () => {
+    const timer = setInterval(async () => {
       ;[notes, data] = await Promise.all([api('/notifications'), api('/data')])
     }, 5000)
-    return () => clearInterval(t)
+    return () => clearInterval(timer)
   })
 
   async function pin(id) {
@@ -31,7 +32,7 @@
 
   async function send(e) {
     e.preventDefault()
-    await attempt(() => api('/notify', { method: 'POST', body: $state.snapshot(note) }), 'Gesendet')
+    await attempt(() => api('/notify', { method: 'POST', body: $state.snapshot(note) }), t('Sent'))
     note.title = ''
     note.text = ''
     notes = await api('/notifications')
@@ -47,15 +48,16 @@
     }
     return Object.entries(out)
   })
-  const fmt = (v) => (typeof v === 'number' ? Math.round(v * 10) / 10 : typeof v === 'boolean' ? (v ? 'ja' : 'nein') : v)
+  const fmt = (v) => (typeof v === 'number' ? Math.round(v * 10) / 10 : typeof v === 'boolean' ? (v ? t('yes') : t('no')) : v)
   const st = $derived(session.status)
+  const noData = t('No data sources. Add one under {link}.').split('{link}')
 </script>
 
 <div class="page">
   <div class="page-head">
     <div class="grow">
-      <h1>Übersicht</h1>
-      <p>Was gerade auf der Matrix läuft, schnell wechseln und Nachrichten schicken.</p>
+      <h1>{t('Overview')}</h1>
+      <p>{t('What is running on the matrix right now. Switch scenes quickly and send messages.')}</p>
     </div>
   </div>
 
@@ -64,9 +66,9 @@
       <div class="panel-head">
         <span class="label">Matrix</span>
         <span class="chip">{st?.display.width}×{st?.display.height}</span>
-        {#if st?.display.backend === 'preview'}<span class="chip">Vorschau</span>{/if}
+        {#if st?.display.backend === 'preview'}<span class="chip">{t('Preview')}</span>{/if}
         <span class="spacer"></span>
-        <a class="btn sm ghost" href={`#/scenes/${encodeURIComponent(st?.current ?? '')}`}><Pencil size={14} /> Bearbeiten</a>
+        <a class="btn sm ghost" href={`#/scenes/${encodeURIComponent(st?.current ?? '')}`}><Pencil size={14} /> {t('Edit')}</a>
       </div>
       <div class="panel-body"><Matrix /></div>
 
@@ -87,23 +89,23 @@
     <div class="side">
       <section class="panel">
         <div class="panel-head">
-          <span class="label">Benachrichtigung</span>
+          <span class="label">{t('Notification')}</span>
           <span class="spacer"></span>
           {#if notes.length}
-            <button class="btn icon sm ghost" title="Alle löschen"
+            <button class="btn icon sm ghost" title={t('Clear all')}
               onclick={async () => { await api('/notifications', { method: 'DELETE' }); notes = [] }}><Trash size={14} /></button>
           {/if}
         </div>
         <form class="panel-body compose" onsubmit={send}>
-          <input class="input" placeholder="Titel, z. B. Haustür" bind:value={note.title} maxlength="200" />
+          <input class="input" placeholder={t('Title, e.g. Front door')} bind:value={note.title} maxlength="200" />
           <input class="input" placeholder="Text (optional)" bind:value={note.text} maxlength="1000" />
           <div class="row">
             <ColorInput bind:value={note.color} />
           </div>
           <div class="row">
             <Segmented size="sm" bind:value={note.duration}
-              options={[{ value: 0, label: 'Nur Liste' }, { value: 5, label: '5 s' }, { value: 10, label: '10 s' }, { value: 30, label: '30 s' }]} />
-            <button class="btn primary sm" disabled={!note.title}><Send size={14} /> Senden</button>
+              options={[{ value: 0, label: t('List only') }, { value: 5, label: '5 s' }, { value: 10, label: '10 s' }, { value: 30, label: '30 s' }]} />
+            <button class="btn primary sm" disabled={!note.title}><Send size={14} /> {t('Send')}</button>
           </div>
         </form>
         <div class="notes">
@@ -113,13 +115,13 @@
               <div><strong>{n.title}</strong>{#if n.text}<p>{n.text}</p>{/if}</div>
             </div>
           {:else}
-            <div class="quiet"><Bell size={15} /> Keine Nachrichten. Per Webhook senden: siehe System → Benachrichtigungen.</div>
+            <div class="quiet"><Bell size={15} /> {t('No messages. To send via webhook, see System → Notifications.')}</div>
           {/each}
         </div>
       </section>
 
       <section class="panel">
-        <div class="panel-head"><span class="label">Live-Daten</span></div>
+        <div class="panel-head"><span class="label">{t('Live data')}</span></div>
         <div class="panel-body data">
           {#each groups as [svc, values] (svc)}
             <div class="svc">
@@ -129,7 +131,7 @@
               {/each}
             </div>
           {:else}
-            <div class="quiet">Keine Datenquellen. Unter <a href="#/services">Services</a> anlegen.</div>
+            <div class="quiet">{noData[0]}<a href="#/services">Services</a>{noData[1]}</div>
           {/each}
         </div>
       </section>

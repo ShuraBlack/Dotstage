@@ -7,6 +7,7 @@
   import { attempt, catalog, dialog, loadCatalog, session, toasts } from './lib/state.svelte.js'
   import Modal from './lib/ui/Modal.svelte'
   import Popover from './lib/ui/Popover.svelte'
+  import Segmented from './lib/ui/Segmented.svelte'
   import Slider from './lib/ui/Slider.svelte'
   import Login from './pages/Login.svelte'
   import Dashboard from './pages/Dashboard.svelte'
@@ -17,6 +18,7 @@
   import Assets from './pages/Assets.svelte'
   import Mods from './pages/Mods.svelte'
   import Settings_ from './pages/Settings.svelte'
+  import { lang, setLang, t } from './lib/i18n.js'
 
   let route = $state(location.hash.slice(1) || '/')
   let ready = $state(false)
@@ -25,8 +27,8 @@
   let countdown = $state(null)
 
   const nav = [
-    ['/', 'Übersicht', LayoutDashboard],
-    ['/scenes', 'Szenen', Layers],
+    ['/', t('Overview'), LayoutDashboard],
+    ['/scenes', t('Scenes'), Layers],
     ['/playlist', 'Playlist', ListOrdered],
     ['/services', 'Services', Zap],
     ['/assets', 'Assets', Image],
@@ -99,7 +101,7 @@
 
 
 {#if !ready}
-  <div class="boot"><span class="led-dot warn pulse"></span><span class="label">Pyxel startet…</span></div>
+  <div class="boot"><span class="led-dot warn pulse"></span><span class="label">{t('Pyxel is starting…')}</span></div>
 {:else if !session.loggedIn}
   <Login onDone={() => refreshStatus(true)} />
 {:else}
@@ -116,9 +118,13 @@
         {/each}
       </nav>
       <div class="side-foot">
-        <div class="mono dim">{st?.display.backend === 'preview' ? 'Vorschau-Modus' : 'Matrix'} · {st?.display.width}×{st?.display.height}</div>
+        <div class="mono dim">{st?.display.backend === 'preview' ? t('Preview mode') : 'Matrix'} · {st?.display.width}×{st?.display.height}</div>
         <div class="mono muted">v{st?.version}</div>
-        <button class="btn ghost sm" onclick={logout}><LogOut size={14} /> Abmelden</button>
+        <div class="lang" title={t('Language')}>
+          <Segmented size="sm" value={lang} onchange={setLang}
+            options={[{ value: 'en', label: 'EN', title: 'English' }, { value: 'de', label: 'DE', title: 'Deutsch' }]} />
+        </div>
+        <button class="btn ghost sm" onclick={logout}><LogOut size={14} /> {t('Log out')}</button>
       </div>
     </aside>
 
@@ -126,9 +132,9 @@
       <header class="bar">
         <span class="live"><span class="led-dot on pulse"></span><span class="label">Live</span></span>
         <span class="now">
-          <span class="label">Jetzt</span>
+          <span class="label">{t('Now')}</span>
           <span class="mono">{sceneName(st?.current)}</span>
-          {#if st?.pinned}<span class="chip amber">festgehalten</span>{/if}
+          {#if st?.pinned}<span class="chip amber">{t('pinned')}</span>{/if}
           {#if st?.overlay}<span class="chip amber">Overlay</span>{/if}
         </span>
         {#if st?.next && !st?.pinned}
@@ -141,12 +147,12 @@
         <span class="spacer"></span>
         <Popover bind:open={brightOpen} width="16rem" align="right">
           {#snippet trigger()}
-            <button class="btn ghost sm" onclick={() => (brightOpen = !brightOpen)} title="Helligkeit">
+            <button class="btn ghost sm" onclick={() => (brightOpen = !brightOpen)} title={t('Brightness')}>
               <Sun size={15} /><span class="mono">{brightness}%</span>
             </button>
           {/snippet}
           <div class="bright">
-            <span class="label">Helligkeit</span>
+            <span class="label">{t('Brightness')}</span>
             <Slider bind:value={brightness} min={1} max={100} unit="%" oninput={setBrightness} />
           </div>
         </Popover>
@@ -155,8 +161,8 @@
       {#if st?.restart_required}
         <div class="banner restart" transition:fly={{ y: -6 }}>
           <RotateCw size={16} />
-          <span class="grow">Einige Änderungen (Hardware, Server, Mods) gelten erst nach einem Neustart.</span>
-          <button class="btn primary sm" onclick={restart}>Jetzt neu starten</button>
+          <span class="grow">{t('Some changes (hardware, server, mods) only take effect after a restart.')}</span>
+          <button class="btn primary sm" onclick={restart}>{t('Restart now')}</button>
         </div>
       {/if}
 
@@ -191,16 +197,16 @@
       onkeydown={(e) => e.key === 'Enter' && closeDialog(true)} />
   {/if}
   {#snippet footer()}
-    <button class="btn ghost" onclick={() => closeDialog(false)}>Abbrechen</button>
+    <button class="btn ghost" onclick={() => closeDialog(false)}>{t('Cancel')}</button>
     <button class="btn" class:primary={!dialog.danger} class:danger={dialog.danger} onclick={() => closeDialog(true)}>{dialog.confirm}</button>
   {/snippet}
 </Modal>
 
 <div class="toasts">
-  {#each toasts as t (t.id)}
-    <div class="toast" class:error={t.error} transition:fly={{ x: 30, duration: 180 }}>
-      <span class="led-dot" class:on={!t.error} class:err={t.error}></span>
-      <span>{t.text}</span>
+  {#each toasts as toast (toast.id)}
+    <div class="toast" class:error={toast.error} transition:fly={{ x: 30, duration: 180 }}>
+      <span class="led-dot" class:on={!toast.error} class:err={toast.error}></span>
+      <span>{toast.text}</span>
     </div>
   {/each}
 </div>
@@ -236,6 +242,7 @@
   }
   .side-foot { margin-top: auto; display: grid; gap: 0.3rem; padding: 0 0.4rem; font-size: 0.85rem; }
   .side-foot .btn { justify-self: start; margin-top: 0.4rem; }
+  .side-foot .lang { justify-self: start; margin-top: 0.4rem; }
 
   .main { min-width: 0; display: flex; flex-direction: column; }
   .bar {

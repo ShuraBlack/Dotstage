@@ -48,7 +48,7 @@ def overlay_template(size: tuple[int, int]) -> dict:
             {"type": "text", "text": "{notify.last_time}", "font": "4x6", "x": w - 3, "y": h - 8, "align": "right",
              "color": "#7a7f88"},
         ]
-    return {"type": "scene", "name": "Benachrichtigung", "children": frame + body}
+    return {"type": "scene", "name": "Notification", "children": frame + body}
 
 
 class Notification(BaseModel):

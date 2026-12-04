@@ -1,10 +1,11 @@
 <script>
   // Custom dropdown. options: [{ value, label, hint?, icon? }]
   import { Check, ChevronDown } from '@lucide/svelte'
+  import { t } from '../i18n.js'
   import Popover from './Popover.svelte'
 
   let {
-    value = $bindable(), options = [], placeholder = 'Auswählen…', onchange, mono = false, disabled = false,
+    value = $bindable(), options = [], placeholder = t('Select…'), onchange, mono = false, disabled = false,
   } = $props()
   let open = $state(false)
   let query = $state('')
@@ -47,7 +48,7 @@
   {/snippet}
   {#if options.length > 8}
     <!-- svelte-ignore a11y_autofocus -->
-    <input class="input search" placeholder="Suchen…" bind:value={query} onkeydown={key} autofocus />
+    <input class="input search" placeholder={t('Search…')} bind:value={query} onkeydown={key} autofocus />
   {/if}
   {#each filtered as o, i (o.value)}
     <button
@@ -59,7 +60,7 @@
       {#if o.value === value}<Check size={14} />{/if}
     </button>
   {:else}
-    <div class="none">Keine Treffer</div>
+    <div class="none">{t('No matches')}</div>
   {/each}
 </Popover>
 

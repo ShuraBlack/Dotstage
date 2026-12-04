@@ -1,5 +1,6 @@
 <script>
   import { X } from '@lucide/svelte'
+  import { t } from '../i18n.js'
   import { fade, scale } from 'svelte/transition'
 
   let { open = $bindable(false), title = '', width = '34rem', onclose, children, footer } = $props()
@@ -22,7 +23,7 @@
       <div class="panel-head">
         <span class="label">{title}</span>
         <span class="spacer"></span>
-        <button type="button" class="btn icon sm ghost" onclick={close} aria-label="Schließen"><X size={16} /></button>
+        <button type="button" class="btn icon sm ghost" onclick={close} aria-label={t('Close')}><X size={16} /></button>
       </div>
       <div class="body">{@render children()}</div>
       {#if footer}<div class="foot">{@render footer()}</div>{/if}

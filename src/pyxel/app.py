@@ -13,6 +13,7 @@ from . import config, display
 from .assets import AssetManager
 from .editor import EditorPreview
 from .engine import Engine
+from .i18n import localize_template
 from .mods import ModManager
 from .nodes import Context
 from .notifications import NotificationCenter
@@ -52,14 +53,15 @@ class App:
         self.restart_required = False
         self._server = None
 
-    def templates_for(self, size: tuple[int, int]) -> dict[str, dict]:
-        """One template per name: the "name@WxH" variant matching the display, else the plain one."""
+    def templates_for(self, size: tuple[int, int], lang: str = "en") -> dict[str, dict]:
+        """One template per name: the "name@WxH" variant matching the display, else the plain one,
+        translated to lang."""
         out: dict[str, dict] = {}
         for key, tpl in self.templates.items():
             name, _, variant = key.partition("@")
             if variant == f"{size[0]}x{size[1]}" or (not variant and name not in out):
                 out[name] = tpl
-        return out
+        return {name: localize_template(tpl, lang) for name, tpl in out.items()}
 
     def request_restart(self) -> None:
         """Exit cleanly; systemd (Restart=always) starts the new process."""

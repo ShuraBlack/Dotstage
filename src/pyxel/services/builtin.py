@@ -11,6 +11,7 @@ from typing import Any
 
 from pydantic import Field
 
+from ..i18n import Lang
 from .base import Service, get_json, pick, register_service
 
 
@@ -57,14 +58,18 @@ class HttpJsonService(Service):
         return {key: pick(data, path) for key, path in self.fields.items()}
 
 
-# WMO weather codes (open-meteo) -> short text that fits a small matrix
+# WMO weather codes (open-meteo) -> short text that fits a small matrix, per language
 WMO = {
-    0: "klar", 1: "heiter", 2: "wolkig", 3: "bedeckt", 45: "Nebel", 48: "Nebel",
-    51: "Niesel", 53: "Niesel", 55: "Niesel", 56: "Eisniesel", 57: "Eisniesel",
-    61: "Regen", 63: "Regen", 65: "Starkregen", 66: "Eisregen", 67: "Eisregen",
-    71: "Schnee", 73: "Schnee", 75: "Starker Schnee", 77: "Schnee", 80: "Schauer", 81: "Schauer",
-    82: "Starke Schauer", 85: "Schneeschauer", 86: "Schneeschauer", 95: "Gewitter", 96: "Gewitter",
-    99: "Gewitter",
+    0: ("clear", "klar"), 1: ("mostly clear", "heiter"), 2: ("partly cloudy", "wolkig"),
+    3: ("overcast", "bedeckt"), 45: ("fog", "Nebel"), 48: ("fog", "Nebel"),
+    51: ("drizzle", "Niesel"), 53: ("drizzle", "Niesel"), 55: ("drizzle", "Niesel"),
+    56: ("icy drizzle", "Eisniesel"), 57: ("icy drizzle", "Eisniesel"),
+    61: ("rain", "Regen"), 63: ("rain", "Regen"), 65: ("heavy rain", "Starkregen"),
+    66: ("icy rain", "Eisregen"), 67: ("icy rain", "Eisregen"),
+    71: ("snow", "Schnee"), 73: ("snow", "Schnee"), 75: ("heavy snow", "Starker Schnee"), 77: ("snow", "Schnee"),
+    80: ("showers", "Schauer"), 81: ("showers", "Schauer"), 82: ("heavy showers", "Starke Schauer"),
+    85: ("snow showers", "Schneeschauer"), 86: ("snow showers", "Schneeschauer"),
+    95: ("thunderstorm", "Gewitter"), 96: ("thunderstorm", "Gewitter"), 99: ("thunderstorm", "Gewitter"),
 }
 
 
@@ -75,6 +80,7 @@ class WeatherService(Service):
 
     latitude: float = Field(52.52, ge=-90, le=90)
     longitude: float = Field(13.41, ge=-180, le=180)
+    lang: Lang = Field("en", description="language of text")
     interval: float = Field(900, ge=60)
 
     async def fetch(self) -> dict[str, Any]:
@@ -93,7 +99,7 @@ class WeatherService(Service):
             "humidity": cur["relative_humidity_2m"],
             "wind": cur["wind_speed_10m"],
             "code": cur["weather_code"],
-            "text": WMO.get(cur["weather_code"], "?"),
+            "text": WMO.get(cur["weather_code"], ("?", "?"))[1 if self.lang == "de" else 0],
             "is_day": bool(cur["is_day"]),
             "today_min": pick(data, "daily.temperature_2m_min.0"),
             "today_max": pick(data, "daily.temperature_2m_max.0"),

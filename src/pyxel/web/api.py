@@ -20,6 +20,7 @@ from .. import __version__, config, updater
 from .. import auth_oauth as oauth
 from ..assets import KINDS, check_name
 from ..editor import element_bounds, render_png
+from ..i18n import LANGS
 from ..nodes import REGISTRY
 from ..notifications import Notification
 from ..scenes import Playlist, check_id
@@ -325,8 +326,8 @@ def create_api(app: App) -> FastAPI:
 
     # --- templates & mods ----------------------------------------------------------------
     @api.get("/api/templates", dependencies=auth)
-    async def templates() -> dict[str, Any]:
-        return app.templates_for((app.display.width, app.display.height))
+    async def templates(lang: str = "en") -> dict[str, Any]:
+        return app.templates_for((app.display.width, app.display.height), lang if lang in LANGS else "en")
 
     @api.get("/api/mods", dependencies=auth)
     async def list_mods() -> list[dict[str, Any]]:

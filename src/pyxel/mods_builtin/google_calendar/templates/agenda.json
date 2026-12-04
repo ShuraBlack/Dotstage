@@ -1,12 +1,14 @@
 {
   "type": "scene",
-  "name": "Termine",
+  "name": "Events",
   "duration": 15,
   "children": [
     {"type": "gradient", "colors": ["#0d1f4a", "#000000", "#000000"], "direction": "diagonal"},
     {"type": "icon", "icon": "calendar", "x": 55, "y": 1, "color": "#5b9bff"},
-    {"type": "data_list", "key": "calendar._events", "prefix": "{when}", "prefix_font": "4x6", "prefix_color": "#7fb0ff",
-     "format": "{title}", "font": "5x7", "marker": "#5b9bff", "stacked": true, "lines": 2,
-     "x": 1, "y": 1, "w": 53, "h": 31, "empty_text": "Keine Termine"}
-  ]
+    {"type": "data_list", "key": "calendar._events", "prefix": "{when}", "prefix_font": "4x6", "prefix_color": "#7fb0ff", "format": "{title}", "font": "5x7", "marker": "#5b9bff", "stacked": true, "lines": 2, "x": 1, "y": 1, "w": 53, "h": 31, "empty_text": "No events"}
+  ],
+  "i18n": {"de": {
+    "Events": "Termine",
+    "No events": "Keine Termine"
+  }}
 }

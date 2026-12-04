@@ -3,10 +3,12 @@
   "name": "Dashboard",
   "duration": 20,
   "children": [
-    {"type": "gradient", "name": "Kopfzeile", "colors": ["#22305a", "#0b1020"], "h": 9},
+    {"type": "gradient", "name": "Header", "colors": ["#22305a", "#0b1020"], "h": 9},
     {"type": "clock", "format": "%H:%M", "font": "5x7", "color": "#ffe08a", "align": "left", "x": 2, "y": 1, "w": 30, "h": 7},
-    {"type": "label", "text": "{weather.temp:.0f}°", "font": "5x7", "color": "#8fd0ff", "align": "right",
-     "x": 32, "y": 1, "w": 31, "h": 7, "padding": 0, "update_hz": 0.2},
+    {"type": "label", "text": "{weather.temp:.0f}°", "font": "5x7", "color": "#8fd0ff", "align": "right", "x": 32, "y": 1, "w": 31, "h": 7, "padding": 0, "update_hz": 0.2},
     {"type": "notification_list", "x": 1, "y": 11, "h": 21, "lines": 2, "font": "5x7"}
-  ]
+  ],
+  "i18n": {"de": {
+    "Header": "Kopfzeile"
+  }}
 }

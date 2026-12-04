@@ -6,7 +6,6 @@
 
 from __future__ import annotations
 
-import json
 import sys
 import tempfile
 from pathlib import Path
@@ -17,6 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from pyxel.app import App
+from pyxel.i18n import localize_template
 from pyxel.nodes import REGISTRY, Context, from_dict
 from pyxel.notifications import Notification
 from pyxel.services import SERVICE_TYPES
@@ -79,29 +79,29 @@ def demo_data(app: App) -> Context:
     dd.polygon([(0, 40), (20, 30), (40, 42), (64, 34), (64, 64), (0, 64)], fill=(30, 20, 40))
     dd.polygon([(0, 52), (30, 44), (64, 54), (64, 64), (0, 64)], fill=(12, 8, 20))
     app.assets.put_memory("demo", demo)
-    app.notifications.push(Notification(title="Haustür", text="Es hat geklingelt", color="#ff5555", duration=0))
-    app.notifications.push(Notification(title="Waschmaschine fertig", color="#55ccff", duration=0))
+    app.notifications.push(Notification(title="Front door", text="Someone rang the bell", color="#ff5555", duration=0))
+    app.notifications.push(Notification(title="Washing machine done", color="#55ccff", duration=0))
     data = app.ctx.data
     data.update({
-        "weather.temp": 21.3, "weather.code": 2, "weather.is_day": True, "weather.text": "heiter",
+        "weather.temp": 21.3, "weather.code": 2, "weather.is_day": True, "weather.text": "mostly clear",
         "weather.today_min": 14, "weather.today_max": 23, "weather.sunrise_h": 6, "weather.sunset_h": 21,
         "weather.sunrise": "06:12", "weather.sunset": "20:48", "weather.humidity": 64, "weather.wind": 12.4,
         "weather.feels_like": 20.1,
         "spotify.title": "Neon Nights", "spotify.artist": "Pixel Band", "spotify.track_id": "x",
         "spotify.progress_ms": 60000, "spotify.duration_ms": 180000, "spotify.is_playing": False,
-        "calendar.next_title": "Zahnarzt", "calendar.next_when": "Heute 14:30",
+        "calendar.next_title": "Dentist", "calendar.next_when": "Today 14:30",
         "calendar.count": 4,
-        "calendar._events": [{"title": "Zahnarzt", "when": "Heute 14:30"},
-                             {"title": "Sport", "when": "Morgen 18:00"},
-                             {"title": "Geburtstag Oma", "when": "Sa 12.12."},
-                             {"title": "Team-Meeting", "when": "Mo 14.12. 09:00"}],
+        "calendar._events": [{"title": "Dentist", "when": "Today 14:30"},
+                             {"title": "Gym", "when": "Tomorrow 18:00"},
+                             {"title": "Grandma's birthday", "when": "Sat 12/12"},
+                             {"title": "Team meeting", "when": "Mon 12/14 09:00"}],
         "dice.value": 4,
     })
     return Context(data=data, assets=app.assets)
 
 
 def render_template(tpl: dict, ctx: Context, size: tuple[int, int]) -> Image.Image:
-    tpl = json.loads(json.dumps(tpl))
+    tpl = localize_template(tpl, "en")
     for c in tpl["children"]:
         if c.get("type") in ("image", "gif") and not c.get("asset"):
             c["asset"] = "demo"

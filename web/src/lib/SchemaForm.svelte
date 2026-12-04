@@ -3,6 +3,7 @@
   // Mods get a usable editor for their own types without writing UI code.
   import { ChevronRight, CircleHelp, X } from '@lucide/svelte'
   import Self from './SchemaForm.svelte'
+  import { t } from './i18n.js'
   import { COLLAPSED_GROUPS, FIELDS, GROUP_ORDER } from './meta.js'
   import { catalog } from './state.svelte.js'
   import AssetInput from './ui/AssetInput.svelte'
@@ -24,9 +25,9 @@
   const COLOR = /(color|fill|outline|background|border|shadow|track|marker)2?$/
   const FORMAT_PRESETS = ['%H:%M', '%H:%M:%S', '%d.%m.%Y', '%a %d.%m.', '%A', '%d. %B']
   const ENUM_LABELS = {
-    left: 'Links', center: 'Mitte', right: 'Rechts', none: 'Original', stretch: 'Strecken', cover: 'Füllen',
-    contain: 'Einpassen', vertical: 'Vertikal', horizontal: 'Horizontal', diagonal: 'Diagonal', de: 'Deutsch', en: 'Englisch', off: 'Aus', check: 'Nur prüfen', install: 'Installieren', auto: 'Auto',
-    rgbmatrix: 'Matrix', preview: 'Nur Vorschau',
+    left: t('Left'), center: t('Center'), right: t('Right'), none: t('Original'), stretch: t('Stretch'), cover: t('Cover'),
+    contain: t('Contain'), vertical: t('Vertical'), horizontal: t('Horizontal'), diagonal: t('Diagonal'), de: t('German'), en: t('English'), off: t('Off'), check: t('Check only'), install: t('Install'), auto: t('Auto'),
+    rgbmatrix: t('Matrix'), preview: t('Preview only'),
   }
 
   const resolve = (s) => (s?.$ref ? defs[s.$ref.split('/').pop()] : s)
@@ -62,7 +63,7 @@
       key, s, kind, optional, min, max,
       label: meta.label ?? prop.title ?? key,
       help: meta.help || prop.description || '',
-      group: kind === 'object' ? (meta.group ?? prop.title ?? key) : (meta.group ?? 'Weitere'),
+      group: kind === 'object' ? (meta.group ?? prop.title ?? key) : (meta.group ?? t('More')),
       slider: kind === 'number' && min !== undefined && max !== undefined && max - min <= 255 && !optional,
     }
   }
@@ -98,7 +99,7 @@
     }
   }
   const enumOptions = (f) => [
-    ...(f.optional ? [{ value: null, label: 'Standard' }] : []),
+    ...(f.optional ? [{ value: null, label: t('Default') }] : []),
     ...f.s.enum.map((v) => ({ value: v, label: ENUM_LABELS[v] ?? String(v) })),
   ]
   const imageOptions = $derived(catalog.images.map((f) => ({ value: f.replace(/\.\w+$/, ''), label: f })))
@@ -110,7 +111,7 @@
   {:else if f.kind === 'bool'}
     <Segmented
       size="sm" value={value[f.key]} onchange={(v) => set(f.key, v)}
-      options={[{ value: null, label: 'Standard' }, { value: true, label: 'An' }, { value: false, label: 'Aus' }]}
+      options={[{ value: null, label: t('Default') }, { value: true, label: t('On') }, { value: false, label: t('Off') }]}
     />
   {:else if f.kind === 'enum'}
     {#if f.s.enum.length <= 4}
@@ -136,13 +137,13 @@
         <span class="color-stop">
           <ColorInput value={c} onchange={(v) => set(f.key, value[f.key].map((x, j) => (j === i ? v : x)))} />
           {#if value[f.key].length > 1}
-            <button type="button" class="btn icon sm ghost" aria-label="Farbe entfernen"
+            <button type="button" class="btn icon sm ghost" aria-label={t('Remove color')}
               onclick={() => set(f.key, value[f.key].filter((_, j) => j !== i))}><X size={13} /></button>
           {/if}
         </span>
       {/each}
       {#if (value[f.key] ?? []).length < 6}
-        <button type="button" class="btn sm ghost" onclick={() => set(f.key, [...(value[f.key] ?? []), '#000000'])}>+ Farbe</button>
+        <button type="button" class="btn sm ghost" onclick={() => set(f.key, [...(value[f.key] ?? []), '#000000'])}>{t('+ Color')}</button>
       {/if}
     </div>
   {:else if f.kind === 'font'}
@@ -154,19 +155,19 @@
       {#each value[f.key] ?? [] as a, i}
         <span class="chip">
           {a}
-          <button type="button" aria-label="Entfernen" onclick={() => set(f.key, value[f.key].filter((_, j) => j !== i))}>
+          <button type="button" aria-label={t('Remove')} onclick={() => set(f.key, value[f.key].filter((_, j) => j !== i))}>
             <X size={11} />
           </button>
         </span>
       {/each}
       <div class="add">
-        <Select options={imageOptions} placeholder="+ Bild" onchange={(v) => set(f.key, [...(value[f.key] ?? []), v])} />
+        <Select options={imageOptions} placeholder={t('+ Image')} onchange={(v) => set(f.key, [...(value[f.key] ?? []), v])} />
       </div>
     </div>
   {:else if f.kind === 'text'}
     <div class="with-tool">
       <input class="input" value={value[f.key] ?? ''} oninput={(e) => set(f.key, e.target.value)} />
-      <PlaceholderPicker oninsert={(t) => insertText(f.key, t)} />
+      <PlaceholderPicker oninsert={(s) => insertText(f.key, s)} />
     </div>
   {:else if f.kind === 'format'}
     <div class="stack">
@@ -184,7 +185,7 @@
     />
   {:else if f.kind === 'string'}
     <input
-      class="input" value={value[f.key] ?? ''} placeholder={f.optional ? 'Standard' : ''}
+      class="input" value={value[f.key] ?? ''} placeholder={f.optional ? t('Default') : ''}
       oninput={(e) => set(f.key, e.target.value === '' && f.optional ? null : e.target.value)}
     />
   {:else if f.kind === 'kv'}
@@ -209,7 +210,7 @@
           <ChevronRight size={14} class={isOpen(group) ? 'rot' : ''} />
         </button>
         {#if isOpen(group)}
-          <div class="fields" class:pos={group === 'Position'}>
+          <div class="fields" class:pos={group === t('Position')}>
             {#each list as f (f.key)}
               <div class="field" class:wide={['text', 'format', 'kv', 'json', 'assets', 'colors'].includes(f.kind)}>
                 <span class="flabel">

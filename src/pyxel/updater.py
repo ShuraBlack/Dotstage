@@ -149,7 +149,8 @@ class Updater:
 
     def install_venv(self, target: Path) -> None:
         venv = target / "venv"
-        subprocess.run(["python3", "-m", "venv", str(venv)], check=True)
+        # system Pillow (python3-pil): the rgbmatrix wheel was compiled against its Imaging.h
+        subprocess.run(["python3", "-m", "venv", "--system-site-packages", str(venv)], check=True)
         wheels = sorted(str(p) for p in (self.prefix / "wheels").glob("rgbmatrix-*.whl"))
         subprocess.run([str(venv / "bin" / "pip"), "install", "-q", *wheels, str(target / "src")],
                        check=True)

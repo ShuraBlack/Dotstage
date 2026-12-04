@@ -145,8 +145,10 @@ detect_system() {
 install_packages() {
   log "Installing system packages"
   apt-get update -q
+  # python3-pil: the matrix bindings compile against its Imaging.h, so Pyxel's venv must use this
+  # exact Pillow at runtime too (venv with --system-site-packages, see install_release)
   DEBIAN_FRONTEND=noninteractive apt-get install -y -q \
-    git curl ca-certificates python3-venv python3-dev build-essential cmake whiptail
+    git curl ca-certificates python3-venv python3-dev python3-pil build-essential cmake whiptail
   if ! command -v ffmpeg >/dev/null && ask_yesno "Install ffmpeg for video playback (~100 MB)?" yes; then
     DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends ffmpeg
   fi
@@ -243,7 +245,7 @@ install_release() {
   rm -rf "$rel"; mkdir -p "$rel/src"
   tar -C "$SRC_DIR" --exclude=.git --exclude=.venv --exclude=node_modules --exclude=data -cf - . \
     | tar -C "$rel/src" -xf -
-  python3 -m venv "$rel/venv"
+  python3 -m venv --system-site-packages "$rel/venv"  # system Pillow, matching the rgbmatrix build
   "$rel/venv/bin/pip" install -q --upgrade pip
   "$rel/venv/bin/pip" install -q "$PREFIX"/wheels/rgbmatrix-*.whl "$rel/src"
   if [[ ! -f $rel/src/src/pyxel/web/dist/index.html ]]; then

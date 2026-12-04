@@ -42,13 +42,22 @@ class RGBMatrixDisplay:
         self.canvas = self.matrix.CreateFrameCanvas()
         self.width = self.matrix.width  # includes pixel mapper transforms
         self.height = self.matrix.height
+        # SetImage's fast path reads Pillow's C struct with the layout of the Imaging.h it was
+        # compiled against (Debian's python3-pil). Another Pillow (e.g. from pip in the venv)
+        # would be read as garbage, so only the system Pillow gets the fast path.
+        import PIL
+
+        self.fast = "dist-packages" in (PIL.__file__ or "") and hasattr(Image.Image, "getim")
+        if not self.fast:
+            log.warning("Pillow %s at %s is not the system python3-pil: using the slow, safe SetImage",
+                        PIL.__version__, PIL.__file__)
 
     @property
     def brightness(self) -> int:
         return self.matrix.brightness
 
     def show(self, frame: Image.Image) -> None:
-        self.canvas.SetImage(frame)
+        self.canvas.SetImage(frame, unsafe=self.fast)
         self.canvas = self.matrix.SwapOnVSync(self.canvas)
 
     def set_brightness(self, value: int) -> None:

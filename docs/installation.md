@@ -24,7 +24,9 @@ or from a Git checkout on the Pi: `sudo ./scripts/install.sh --local`.
 The installer can be run any number of times (update, reconfiguration). It:
 
 1. Checks: root, Pi model, 64-bit, OS version, boot path (`/boot/firmware` or `/boot`).
-2. Installs packages: `git curl python3-venv python3-dev build-essential cmake whiptail`, optionally `ffmpeg` (video).
+2. Installs packages: `git curl python3-venv python3-dev python3-pil build-essential cmake whiptail`, optionally `ffmpeg` (video).
+   The matrix bindings are compiled against the `Imaging.h` of `python3-pil`, so Pyxel's venv uses
+   that system Pillow (`--system-site-packages`) instead of installing its own.
 3. Creates the system user `pyxel` and the directories (see [Architecture](architecture.md#data-layout)).
 4. Builds rpi-rgb-led-matrix at a **pinned commit** once as a Python wheel
    (Pi 3: a few minutes). The source code stays in `/opt/pyxel/vendor/` (GPL).

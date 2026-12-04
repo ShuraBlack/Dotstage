@@ -2,7 +2,20 @@
   "type": "scene",
   "name": "Uhr & Datum",
   "children": [
-    {"type": "clock", "format": "%H:%M", "color": "#ffaa00", "h": 18},
-    {"type": "date", "format": "%d.%m.%Y", "color": "#4488ff", "y": 18, "h": 14}
+    {
+      "type": "clock",
+      "format": "%H:%M",
+      "color": "#ffaa00",
+      "h": 18,
+      "font": "9x18"
+    },
+    {
+      "type": "date",
+      "format": "%d.%m.%Y",
+      "color": "#4488ff",
+      "y": 18,
+      "h": 14,
+      "font": "6x10"
+    }
   ]
 }

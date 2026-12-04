@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 import re
 from functools import cache
+from importlib.resources import files
 from itertools import islice
 from pathlib import Path
 
@@ -19,9 +20,11 @@ log = logging.getLogger(__name__)
 KINDS = {
     "fonts": {".bdf", ".ttf", ".otf"},
     "images": {".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp"},
+    "videos": {".mp4", ".webm", ".mkv", ".mov", ".avi"},
 }
 MAX_SIDE = 512  # shortcut: images are downscaled on load to bound RAM, raise for huge walls
 MAX_FRAMES = 300
+DEFAULT_FONT = "6x10"  # bundled public-domain BDF font, crisp on LEDs
 SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")
 
 
@@ -37,7 +40,8 @@ class AssetManager:
     def __init__(self, root: Path):
         self.root = root
         self.cache_dir = root / ".cache"
-        self.extra_roots: list[Path] = []  # read-only asset folders of mods
+        # read-only asset folders: fonts shipped with Pyxel, then mods (appended by the loader)
+        self.extra_roots: list[Path] = [Path(str(files("pyxel") / "assets_builtin"))]
         self.memory: dict[str, Image.Image] = {}  # images set at runtime (e.g. album covers)
         for d in (*KINDS, ".cache"):
             (root / d).mkdir(parents=True, exist_ok=True)
@@ -64,10 +68,13 @@ class AssetManager:
             self.memory[name] = _fit(img.convert("RGBA"))
 
     # --- files (web API) ---------------------------------------------------------
-    def files(self, kind: str) -> list[str]:
+    def files(self, kind: str, builtin: bool = False) -> list[str]:
+        """Uploaded files; with builtin=True also those shipped with Pyxel and mods."""
         if kind not in KINDS:
             raise ValueError(f"unknown asset kind {kind!r}")
-        return sorted(p.name for p in (self.root / kind).iterdir() if p.suffix.lower() in KINDS[kind])
+        roots = [self.root, *self.extra_roots] if builtin else [self.root]
+        return sorted({p.name for r in roots if (r / kind).is_dir() for p in (r / kind).iterdir()
+                       if p.suffix.lower() in KINDS[kind]})
 
     def save(self, kind: str, filename: str, content: bytes) -> None:
         path = self.root / kind / check_name(kind, filename)
@@ -75,6 +82,25 @@ class AssetManager:
             self._verify_image(content)
         path.write_bytes(content)
         self._reset_caches()
+
+    def save_stream(self, kind: str, filename: str, chunks, limit: int) -> None:
+        """Write a large upload (videos) chunk by chunk instead of holding it in RAM."""
+        path = self.root / kind / check_name(kind, filename)
+        tmp = path.with_name(f".{path.name}.part")
+        size = 0
+        try:
+            with tmp.open("wb") as fh:
+                for chunk in chunks:
+                    size += len(chunk)
+                    if size > limit:
+                        raise ValueError(f"file larger than {limit // (1024 * 1024)} MB")
+                    fh.write(chunk)
+            tmp.replace(path)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+    def path(self, kind: str, name: str) -> Path | None:
+        return self._find(kind, name)
 
     def delete(self, kind: str, filename: str) -> None:
         (self.root / kind / check_name(kind, filename)).unlink(missing_ok=True)
@@ -104,8 +130,7 @@ class AssetManager:
         return None
 
     def _load_font(self, name: str):
-        if not name:
-            return ImageFont.load_default()
+        name = name or DEFAULT_FONT
         stem, _, size = name.partition(":")
         path = self._find("fonts", stem)
         try:

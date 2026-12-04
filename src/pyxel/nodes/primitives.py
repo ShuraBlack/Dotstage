@@ -4,10 +4,22 @@ from __future__ import annotations
 
 from typing import Literal
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageColor, ImageDraw, ImageOps
 from pydantic import Field, PrivateAttr
 
 from .base import Context, Node, bind, register
+
+
+def color(value: str | None, ctx: Context) -> str | None:
+    """Colors may use placeholders too, e.g. "{notify.last_color}"; invalid -> magenta."""
+    if not value or "{" not in value:
+        return value
+    bound = bind(value, ctx.data)
+    try:
+        ImageColor.getrgb(bound)
+    except ValueError:
+        return "#ff00ff"
+    return bound
 
 
 @register("pixel")
@@ -15,7 +27,7 @@ class Pixel(Node):
     color: str = "#ffffff"
 
     def draw(self, img, draw, ctx):
-        draw.point((self.x, self.y), fill=self.color)
+        draw.point((self.x, self.y), fill=color(self.color, ctx))
 
 
 @register("line")
@@ -26,22 +38,26 @@ class Line(Node):
     width: int = Field(1, ge=1)
 
     def draw(self, img, draw, ctx):
-        draw.line((self.x, self.y, self.x2, self.y2), fill=self.color, width=self.width)
+        draw.line((self.x, self.y, self.x2, self.y2), fill=color(self.color, ctx), width=self.width)
 
 
 @register("rect")
 class Rect(Node):
-    w: int = Field(8, ge=1)
-    h: int = Field(8, ge=1)
+    """w/h of 0 = up to the parent's edge."""
+
+    w: int = Field(8, ge=0)
+    h: int = Field(8, ge=0)
     fill: str | None = None
     outline: str | None = "#ffffff"
     width: int = Field(1, ge=0)
     radius: int = Field(0, ge=0)
 
     def draw(self, img, draw, ctx):
-        box = (self.x, self.y, self.x + self.w - 1, self.y + self.h - 1)
+        w, h = self.w or img.width - self.x, self.h or img.height - self.y
+        box = (self.x, self.y, self.x + w - 1, self.y + h - 1)
         draw.rounded_rectangle(
-            box, radius=self.radius, fill=self.fill, outline=self.outline, width=self.width
+            box, radius=self.radius, fill=color(self.fill, ctx), outline=color(self.outline, ctx),
+            width=self.width,
         )
 
 
@@ -56,7 +72,7 @@ class Circle(Node):
 
     def draw(self, img, draw, ctx):
         box = (self.x - self.r, self.y - self.r, self.x + self.r, self.y + self.r)
-        draw.ellipse(box, fill=self.fill, outline=self.outline, width=self.width)
+        draw.ellipse(box, fill=color(self.fill, ctx), outline=color(self.outline, ctx), width=self.width)
 
 
 @register("polygon")
@@ -70,7 +86,7 @@ class Polygon(Node):
 
     def draw(self, img, draw, ctx):
         pts = [(self.x + px, self.y + py) for px, py in self.points]
-        draw.polygon(pts, fill=self.fill, outline=self.outline, width=self.width)
+        draw.polygon(pts, fill=color(self.fill, ctx), outline=color(self.outline, ctx), width=self.width)
 
 
 @register("text")
@@ -81,6 +97,7 @@ class Text(Node):
     font: str = ""
     color: str = "#ffffff"
     align: Literal["left", "center", "right"] = "left"  # relative to x
+    shadow: str | None = Field(None, description="1px shadow color, keeps text readable on images")
 
     _shown: str = PrivateAttr("")
 
@@ -98,27 +115,60 @@ class Text(Node):
             # manual alignment: Pillow anchors only work with TrueType, not BDF bitmap fonts
             width = draw.textlength(text, font=font)
             x -= int(width) // (2 if self.align == "center" else 1)
-        draw.text((x, self.y), text, fill=self.color, font=font)
+        if self.shadow:
+            draw.text((x + 1, self.y + 1), text, fill=color(self.shadow, ctx), font=font)
+        draw.text((x, self.y), text, fill=color(self.color, ctx), font=font)
+
+
+Fit = Literal["none", "stretch", "cover", "contain"]
+
+
+def fit_image(src: Image.Image, size: tuple[int, int], fit: str) -> Image.Image:
+    """Scale to size: stretch, cover (crop) or contain (letterbox). Smooth when shrinking photos,
+    hard pixels when enlarging pixel art."""
+    if fit == "none" or src.size == size:
+        return src
+    shrink = src.width > size[0] or src.height > size[1]
+    method = Image.Resampling.LANCZOS if shrink else Image.Resampling.NEAREST
+    if fit == "cover":
+        return ImageOps.fit(src, size, method)
+    if fit == "contain":
+        inner = ImageOps.contain(src, size, method)
+        out = Image.new("RGBA", size)
+        out.paste(inner, ((size[0] - inner.width) // 2, (size[1] - inner.height) // 2))
+        return out
+    return src.resize(size, method)
 
 
 @register("image")
 class ImageNode(Node):
-    """Image from the asset manager, optionally scaled to w x h."""
+    """Image from the asset manager. fit "none" keeps the original size; otherwise it is scaled to
+    w x h (0 = parent size)."""
 
     asset: str = ""
     w: int = Field(0, ge=0)
     h: int = Field(0, ge=0)
+    fit: Fit = "stretch"
+
+    _fitted: dict = PrivateAttr(default_factory=dict)  # id(source) -> scaled copy
 
     def source(self, ctx: Context) -> Image.Image | None:
         return ctx.image(self.asset)
 
+    def scaled(self, src: Image.Image, parent: tuple[int, int]) -> Image.Image:
+        size = src.size if self.fit == "none" else (self.w or parent[0], self.h or parent[1])
+        key = (id(src), size, self.fit)
+        hit = self._fitted.get(key)
+        if hit is None or hit[0] is not src:  # holding src keeps its id from being reused
+            if len(self._fitted) > 400:  # GIFs have one entry per frame; don't grow forever
+                self._fitted.clear()
+            hit = self._fitted[key] = (src, fit_image(src, size, self.fit))
+        return hit[1]
+
     def draw(self, img: Image.Image, draw: ImageDraw.ImageDraw, ctx: Context) -> None:
         src = self.source(ctx)
-        if src is None:
-            return
-        if self.w and self.h and src.size != (self.w, self.h):
-            src = src.resize((self.w, self.h), Image.Resampling.NEAREST)
-        img.alpha_composite(src, (self.x, self.y))
+        if src is not None:
+            img.alpha_composite(self.scaled(src, img.size), (self.x, self.y))
 
 
 @register("gif")

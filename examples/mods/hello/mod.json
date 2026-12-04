@@ -1,0 +1,6 @@
+{
+  "name": "hello",
+  "version": "1.0.0",
+  "description": "Beispiel-Mod: hüpfender Text + Würfel-Service",
+  "min_pyxel": "0.1.0"
+}

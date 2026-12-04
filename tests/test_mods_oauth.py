@@ -43,7 +43,7 @@ MOD_INIT = "def setup(api):\n    api.add_template('hi', {'type': 'scene'})\n"
 
 
 def test_spotify_example_loads_and_renders(tmp_path):
-    app = App(tmp_path, backend="preview", mod_paths=[EXAMPLES / "spotify"])
+    app = App(tmp_path, backend="preview")  # spotify ships as a built-in mod
     mod = app.mods.mods["spotify"]
     assert mod.loaded, mod.error
     assert "spotify/now-playing" in app.templates
@@ -146,6 +146,51 @@ def test_api_masks_and_keeps_secrets(tmp_path):
     assert r.json()["url"].startswith("https://auth.example/authorize?")
     assert c.post("/api/mods", files={"file": ("m.zip", make_zip({"mod.json": '{"name": "m"}',
                                                                   "__init__.py": MOD_INIT}))}).status_code == 200
-    assert {m["name"] for m in c.get("/api/mods").json()} == {"m"}
+    mods = {m["name"]: m for m in c.get("/api/mods").json()}
+    assert "m" in mods and mods["spotify"]["removable"] is False
     assert c.get("/api/settings").json()["restart_required"] is True
     assert "pyxel/clock-date" in c.get("/api/templates").json()
+
+
+def test_builtin_and_example_mods_load(tmp_path):
+    app = App(tmp_path, backend="preview", mod_paths=[EXAMPLES / "hello"])
+    for name in ("spotify", "google_calendar", "hello"):
+        assert app.mods.mods[name].loaded, app.mods.mods[name].error
+    assert {"google_calendar/agenda", "hello/bounce"} <= set(app.templates)
+    scene = from_dict(app.templates["hello/bounce"])
+    ctx = Context(data={"dice.value": 4})
+    positions = set()
+    for f in range(20):
+        scene.tick(f / 10, ctx, (64, 32))
+        positions.add(scene.children[0]._parts[0].x)
+    assert len(positions) > 5  # it moves
+
+
+def test_calendar_when_labels():
+    import datetime as dt
+
+    from pyxel.mods_builtin.google_calendar import when
+
+    now = dt.datetime(2026, 12, 4, 10, 0).astimezone()
+    assert when({"date": "2026-12-04"}, now) == "Heute"
+    assert when({"date": "2026-12-05"}, now) == "Morgen"
+    assert when({"dateTime": now.replace(hour=14).isoformat()}, now) == "Heute 14:00"
+    assert when({"date": "2026-12-11"}, now) == "Fr 11.12."
+
+
+def test_google_oauth_url_has_offline_access(tmp_path):
+    App(tmp_path, backend="preview")  # loads the built-in mods, which register the type
+    svc = SERVICE_TYPES["google_calendar"](id="cal", client_id="x")
+    q = parse_qs(urlparse(auth_oauth.start(svc)).query)
+    assert q["access_type"] == ["offline"] and q["prompt"] == ["consent"]
+
+
+def test_data_list_widget():
+    scene = Scene(children=[from_dict({"type": "data_list", "key": "x._items", "format": "{when} {title}"})])
+    items = [{"when": "Heute", "title": "Zahnarzt {evil}", "color": "#ff0000"}]
+    ctx = Context(data={"x._items": items})
+    scene.tick(0, ctx, (64, 32))
+    scene.tick(0.1, ctx, (64, 32))
+    widget = scene.children[0]
+    assert widget._parts[0].text == "Heute Zahnarzt (evil}"
+    assert (255, 0, 0) in {c for _, c in scene._layer.convert("RGB").getcolors()}

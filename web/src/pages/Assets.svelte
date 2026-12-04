@@ -13,7 +13,13 @@
       kind: 'images',
       title: 'Bilder',
       accept: '.png,.jpg,.jpeg,.gif,.bmp,.webp',
-      hint: 'Für image- und gif-Elemente. Animierte GIFs werden automatisch abgespielt.',
+      hint: 'Für image-, gif- und slideshow-Elemente. Animierte GIFs werden automatisch abgespielt.',
+    },
+    {
+      kind: 'videos',
+      title: 'Videos',
+      accept: '.mp4,.webm,.mkv,.mov,.avi',
+      hint: 'Für das video-Element (braucht ffmpeg, max. 300 MB). Auf dem Pi 3 kleine Videos (≤ 480p) verwenden.',
     },
   ]
 

@@ -48,8 +48,8 @@
   const sceneId = $derived(route.startsWith('/scenes/') ? decodeURIComponent(route.slice(8)) : null)
 </script>
 
-<datalist id="dl-fonts">{#each catalog.fonts as f}<option value={f.replace(/\.(bdf|ttf|otf)$/i, '')}></option>{/each}</datalist>
-<datalist id="dl-images">{#each catalog.images as f}<option value={f.replace(/\.\w+$/, '')}></option>{/each}</datalist>
+<datalist id="dl-fonts">{#each catalog.fontNames as f}<option value={f.replace(/\.(bdf|ttf|otf)$/i, '')}></option>{/each}</datalist>
+<datalist id="dl-images">{#each [...catalog.images, ...catalog.videos] as f}<option value={f.replace(/\.\w+$/, '')}></option>{/each}</datalist>
 
 {#if !ready}
   <p class="center">Lade…</p>

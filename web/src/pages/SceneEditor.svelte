@@ -146,7 +146,11 @@
         <div class="card">
           {#if current && catalog.types.nodes[current.type]}
             {#key selected.join('.')}
-              <SchemaForm schema={catalog.types.nodes[current.type]} value={current} skip={['type', 'children']} />
+              <SchemaForm
+                schema={catalog.types.nodes[current.type]}
+                value={current}
+                skip={selected.length ? ['type', 'children'] : ['type', 'children', 'x', 'y', 'w', 'h', 'visible', 'update_hz', 'render_hz']}
+              />
             {/key}
           {:else if current}
             <p class="muted">Unbekannter Typ „{current.type}" (Mod nicht geladen?). Bearbeiten über JSON.</p>

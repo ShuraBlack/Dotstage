@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
 import logging
 import struct
 import time
@@ -19,6 +20,7 @@ from .. import __version__, config, updater
 from .. import auth_oauth as oauth
 from ..assets import KINDS, check_name
 from ..nodes import REGISTRY
+from ..notifications import Notification
 from ..scenes import Playlist, check_id
 from ..services import SERVICE_TYPES, dump_with_secrets, service_from_dict
 from .auth import COOKIE, Sessions, hash_password, verify_password
@@ -29,6 +31,7 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 MAX_UPLOAD = 10 * 1024 * 1024
+MAX_VIDEO = 300 * 1024 * 1024
 PREVIEW_FPS = 15
 UPDATE_UNIT = Path("/etc/systemd/system/pyxel-update.path")
 MASK = "**********"  # how pydantic serializes SecretStr
@@ -264,6 +267,28 @@ def create_api(app: App) -> FastAPI:
     async def data() -> dict[str, Any]:
         return dict(app.ctx.data)
 
+    # --- notifications ---------------------------------------------------------------------
+    @api.post("/api/notify")
+    async def notify(note: Notification, request: Request) -> dict[str, bool]:
+        """Webhook: session cookie, or the notify token as "Authorization: Bearer <token>" / ?token=."""
+        token = request.query_params.get("token") or request.headers.get(
+            "authorization", "").removeprefix("Bearer ").strip()
+        expected = app.settings.notify_token
+        if not logged_in(request.cookies.get(COOKIE)) and not (
+                expected and hmac.compare_digest(token.encode(), expected.encode())):
+            raise HTTPException(401, "login or notify token required")
+        app.notifications.push(note)
+        return {"ok": True}
+
+    @api.get("/api/notifications", dependencies=auth)
+    async def notifications() -> list[dict[str, Any]]:
+        return app.notifications.items
+
+    @api.delete("/api/notifications", dependencies=auth)
+    async def clear_notifications() -> dict[str, bool]:
+        app.notifications.clear()
+        return {"ok": True}
+
     # --- templates & mods ----------------------------------------------------------------
     @api.get("/api/templates", dependencies=auth)
     async def templates() -> dict[str, Any]:
@@ -316,11 +341,19 @@ def create_api(app: App) -> FastAPI:
         return kind
 
     @api.get("/api/assets/{kind}", dependencies=auth)
-    async def list_assets(kind: str) -> list[str]:
-        return app.assets.files(_kind(kind))
+    async def list_assets(kind: str, builtin: bool = False) -> list[str]:
+        return app.assets.files(_kind(kind), builtin)
 
     @api.post("/api/assets/{kind}", dependencies=auth)
     async def upload_asset(kind: str, file: UploadFile) -> dict[str, str]:
+        if _kind(kind) == "videos":  # big: copy from starlette's spooled temp file in chunks
+            chunks = iter(lambda: file.file.read(1024 * 1024), b"")
+            try:
+                await asyncio.to_thread(app.assets.save_stream, kind, file.filename or "", chunks,
+                                        MAX_VIDEO)
+            except ValueError as exc:
+                raise bad_request(exc) from exc
+            return {"name": file.filename or ""}
         content = await file.read(MAX_UPLOAD + 1)
         if len(content) > MAX_UPLOAD:
             raise HTTPException(413, "file too large")

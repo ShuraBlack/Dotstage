@@ -1,0 +1,30 @@
+{
+  "type": "scene",
+  "name": "Bild mit Uhr",
+  "duration": 20,
+  "children": [
+    {
+      "type": "image",
+      "name": "Hintergrund (Bild unter Assets hochladen und hier wählen)",
+      "asset": "",
+      "fit": "cover"
+    },
+    {
+      "type": "clock",
+      "format": "%H:%M",
+      "color": "#ffffff",
+      "shadow": "#000000",
+      "h": 20,
+      "font": "9x18"
+    },
+    {
+      "type": "date",
+      "format": "%a %d.%m.",
+      "color": "#ffdd88",
+      "shadow": "#000000",
+      "y": 18,
+      "h": 14,
+      "font": "6x10"
+    }
+  ]
+}

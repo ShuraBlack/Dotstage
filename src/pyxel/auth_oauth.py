@@ -43,6 +43,7 @@ class OAuth2PKCE:
     token_url: str
     scopes: tuple[str, ...] = ()
     redirect_uri: str = "http://127.0.0.1:8888/callback"
+    extra_params: tuple[tuple[str, str], ...] = ()  # e.g. Google: access_type=offline
 
 
 # state -> (service id, code verifier, created); in memory: a restart just means "connect again"
@@ -81,6 +82,7 @@ def start(svc: Service) -> str:
         "code_challenge": challenge.decode(),
         "code_challenge_method": "S256",
         "state": state,
+        **dict(cfg.extra_params),
     }
     return f"{cfg.auth_url}?{urlencode(params)}"
 

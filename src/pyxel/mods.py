@@ -9,7 +9,7 @@
         class HelloText(api.Widget): ...
 
 Optional: templates/*.json (scene templates) and assets/{fonts,images}/ next to __init__.py.
-Built-in types use exactly the same decorators. Mods load once at start; changes need a restart.
+Built-in types use exactly the same decorators; pyxel/mods_builtin/ holds mods shipped with Pyxel. Mods load once at start; changes need a restart.
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ import sys
 import time
 import zipfile
 from dataclasses import dataclass
+from importlib.resources import files
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -68,6 +69,7 @@ class ModAPI:
     register_node = staticmethod(nodes.register)
     register_service = staticmethod(services.register_service)
     Node, Widget, Group, Context = nodes.Node, nodes.Widget, nodes.Group, nodes.Context
+    bind = staticmethod(nodes.bind)  # "{key:fmt}" placeholders -> text
     Service = services.Service
     get_json, get_bytes, post_form = (
         staticmethod(services.get_json), staticmethod(services.get_bytes),
@@ -100,6 +102,13 @@ class ModAPI:
             obj = self._app.scenes.parse_dict(scene)
         self._app.scenes.show_overlay(obj, seconds, time.monotonic())
 
+    def notify(self, title: str, text: str = "", color: str = "#ffaa00", duration: float = 10) -> None:
+        """Push a notification (list + overlay), same as POST /api/notify."""
+        from .notifications import Notification
+
+        self._app.notifications.push(
+            Notification(title=title, text=text, color=color, duration=duration))
+
     def add_template(self, name: str, scene: dict) -> None:
         self._app.templates[f"{self.name}/{name}"] = scene
 
@@ -114,7 +123,9 @@ class ModManager:
             json.loads(self.state_path.read_text("utf-8")).get("disabled", [])
             if self.state_path.exists() else [])
         self.mods: dict[str, Mod] = {}
-        folders = [(p, True) for p in sorted(self.dir.iterdir()) if p.is_dir() and not p.name.startswith(".")]
+        builtin = Path(str(files("pyxel") / "mods_builtin"))
+        folders = [(p, False) for p in sorted(builtin.iterdir()) if (p / "mod.json").exists()]
+        folders += [(p, True) for p in sorted(self.dir.iterdir()) if p.is_dir() and not p.name.startswith(".")]
         folders += [(Path(p), False) for p in extra or []]
         for path, removable in folders:
             try:

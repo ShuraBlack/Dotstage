@@ -27,7 +27,7 @@ version = { attr = "pyxel.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-pyxel = ["web/dist/**/*", "templates/*.json"]
+pyxel = ["web/dist/**/*", "templates/*.json", "mods_builtin/**/*", "assets_builtin/**/*"]
 
 [tool.ruff]
 line-length = 100

@@ -1,0 +1,30 @@
+{
+  "type": "scene",
+  "name": "GIF mit Uhr",
+  "duration": 20,
+  "children": [
+    {
+      "type": "gif",
+      "name": "Hintergrund (GIF unter Assets hochladen und hier wählen)",
+      "asset": "",
+      "fit": "cover"
+    },
+    {
+      "type": "clock",
+      "format": "%H:%M",
+      "color": "#ffffff",
+      "shadow": "#000000",
+      "h": 20,
+      "font": "9x18"
+    },
+    {
+      "type": "date",
+      "format": "%d.%m.%Y",
+      "color": "#ffffff",
+      "shadow": "#000000",
+      "y": 18,
+      "h": 14,
+      "font": "6x10"
+    }
+  ]
+}

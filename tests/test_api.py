@@ -107,3 +107,18 @@ def test_update_endpoints_without_updater(client):
     status = client.get("/api/update").json()
     assert status["installed"] is False and status["running_version"]
     assert client.post("/api/update/apply").status_code == 409
+
+
+def test_notify_webhook(client, app):
+    anon = TestClient(create_api(app))
+    note = {"title": "Tür", "text": "Es hat geklingelt", "duration": 5}
+    assert anon.post("/api/notify", json=note).status_code == 401
+    assert anon.post("/api/notify?token=wrong", json=note).status_code == 401
+    r = anon.post("/api/notify", json=note, headers={"Authorization": f"Bearer {app.settings.notify_token}"})
+    assert r.status_code == 200
+    assert app.ctx.data["notify.last_title"] == "Tür"
+    assert app.scenes.current(__import__("time").monotonic()).name == "Benachrichtigung"
+    assert client.get("/api/notifications").json()[0]["text"] == "Es hat geklingelt"
+    assert client.post("/api/notify", json={"title": "x", "color": "red; rm"}).status_code == 422
+    assert client.delete("/api/notifications").status_code == 200
+    assert app.ctx.data["notify.count"] == 0

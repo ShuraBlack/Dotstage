@@ -1,0 +1,8 @@
+{
+  "type": "scene",
+  "name": "GIF",
+  "duration": 15,
+  "children": [
+    {"type": "gif", "name": "GIF unter Assets hochladen und hier wählen", "asset": "", "fit": "contain"}
+  ]
+}

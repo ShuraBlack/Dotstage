@@ -22,12 +22,14 @@ export async function attempt(fn, okText) {
 }
 
 // Node/service schemas and asset names, loaded after login
-export const catalog = $state({ types: { nodes: {}, services: {} }, fonts: [], images: [] })
+export const catalog = $state({ types: { nodes: {}, services: {} }, fonts: [], fontNames: [], images: [], videos: [] })
 
 export async function loadCatalog(api) {
-  const [types, fonts, images] = await Promise.all([
-    api('/types'), api('/assets/fonts'), api('/assets/images'),
+  const [types, fonts, images, videos, fontNames] = await Promise.all([
+    api('/types'), api('/assets/fonts'), api('/assets/images'), api('/assets/videos'), api('/assets/fonts?builtin=true'),
   ])
+  catalog.videos = videos
+  catalog.fontNames = fontNames
   catalog.types = types
   catalog.fonts = fonts
   catalog.images = images

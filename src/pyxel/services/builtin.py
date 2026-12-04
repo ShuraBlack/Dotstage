@@ -71,7 +71,7 @@ WMO = {
 @register_service("weather")
 class WeatherService(Service):
     """Current weather from open-meteo.com (no API key): temp, feels_like, humidity, wind,
-    code, text, is_day, today_min, today_max."""
+    code, text, is_day, today_min, today_max, sunrise, sunset (HH:MM), sunrise_h, sunset_h."""
 
     latitude: float = Field(52.52, ge=-90, le=90)
     longitude: float = Field(13.41, ge=-180, le=180)
@@ -83,7 +83,7 @@ class WeatherService(Service):
             f"?latitude={self.latitude}&longitude={self.longitude}"
             "&current=temperature_2m,apparent_temperature,relative_humidity_2m,"
             "wind_speed_10m,weather_code,is_day"
-            "&daily=temperature_2m_min,temperature_2m_max&forecast_days=1&timezone=auto"
+            "&daily=temperature_2m_min,temperature_2m_max,sunrise,sunset&forecast_days=1&timezone=auto"
         )
         data = await get_json(url)
         cur = data["current"]
@@ -97,4 +97,14 @@ class WeatherService(Service):
             "is_day": bool(cur["is_day"]),
             "today_min": pick(data, "daily.temperature_2m_min.0"),
             "today_max": pick(data, "daily.temperature_2m_max.0"),
+            **_sun("sunrise", pick(data, "daily.sunrise.0")),
+            **_sun("sunset", pick(data, "daily.sunset.0")),
         }
+
+
+def _sun(key: str, iso: Any) -> dict[str, Any]:
+    """'2026-12-04T08:05' (local time) -> {"sunrise": "08:05", "sunrise_h": 8.08}."""
+    if not isinstance(iso, str) or "T" not in iso:
+        return {}
+    hh, mm = iso.split("T")[1][:5].split(":")
+    return {key: f"{hh}:{mm}", f"{key}_h": int(hh) + int(mm) / 60}

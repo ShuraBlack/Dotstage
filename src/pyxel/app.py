@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import secrets
 from importlib.resources import files
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from .assets import AssetManager
 from .engine import Engine
 from .mods import ModManager
 from .nodes import Context
+from .notifications import NotificationCenter
 from .scenes import SceneManager
 from .secrets_store import SecretStore
 from .services import ServiceManager
@@ -38,6 +40,10 @@ class App:
         self.mods = ModManager(self, data_dir, mod_paths)
         self.mods.load_all()
         self.scenes = SceneManager(data_dir)
+        self.notifications = NotificationCenter(self)
+        if not self.settings.notify_token:
+            self.settings.notify_token = secrets.token_urlsafe(24)
+            config.save(data_dir, self.settings)
         self.secrets = SecretStore(data_dir / "secrets.json")
         self.services = ServiceManager(data_dir, self.ctx.data, self.secrets)
         self.engine = Engine(self.display, self.scenes, self.ctx, self.settings.fps)

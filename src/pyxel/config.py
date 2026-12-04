@@ -53,6 +53,7 @@ class Settings(BaseModel):
     web_host: str = "0.0.0.0"
     web_port: int = 80
     password_hash: str = ""
+    notify_token: str = Field("", description="token for POST /api/notify (webhooks), set on first start")
     auto_update: Literal["off", "check", "install"] = Field(
         "check", description="daily: off, only check, or check and install new releases")
 

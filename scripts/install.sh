@@ -9,6 +9,7 @@
 set -euo pipefail
 
 PYXEL_REPO="${PYXEL_REPO:-ShuraBlack/Pyxel}"
+PYXEL_PASSWORD="${PYXEL_PASSWORD:-}"
 RGBMATRIX_REPO="https://github.com/hzeller/rpi-rgb-led-matrix.git"
 RGBMATRIX_COMMIT="a8dd6854580b7e2b18d0f697cec94415dd8824cd"  # pinned: upstream is barely maintained
 PREFIX=/opt/pyxel
@@ -127,6 +128,12 @@ detect_system() {
   esac
   BOOT=/boot/firmware; [[ -f $BOOT/config.txt ]] || BOOT=/boot
   CONFIG_TXT="$BOOT/config.txt"; CMDLINE_TXT="$BOOT/cmdline.txt"
+  # presets for unattended installs (ready-made images): PYXEL_ROWS=32 etc., see docs/image.md
+  if [[ -f $BOOT/pyxel.conf ]]; then
+    log "Reading presets from $BOOT/pyxel.conf"
+    # shellcheck disable=SC1091
+    . "$BOOT/pyxel.conf"
+  fi
   case "$MODEL" in
     *"Pi 5"*) SLOWDOWN=null ;;
     *"Pi 4"*|*"Compute Module 4"*) SLOWDOWN=4 ;;
@@ -140,6 +147,9 @@ install_packages() {
   apt-get update -q
   DEBIAN_FRONTEND=noninteractive apt-get install -y -q \
     git curl ca-certificates python3-venv python3-dev build-essential cmake whiptail
+  if ! command -v ffmpeg >/dev/null && ask_yesno "Install ffmpeg for video playback (~100 MB)?" yes; then
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends ffmpeg
+  fi
 }
 
 create_user_and_dirs() {
@@ -257,25 +267,29 @@ configure() {
   if [[ ! -f $DATA/settings.json || $RECONFIGURE -eq 1 ]]; then
     log "Matrix setup (can be changed later in the web UI)"
     local rows cols chain parallel mapping slowdown
-    rows="$(ask_input "Rows per panel" 32)"
-    cols="$(ask_input "Columns per panel" 64)"
-    chain="$(ask_input "Panels per chain (--led-chain)" 1)"
-    parallel="$(ask_input "Parallel chains 1-3 (--led-parallel)" 1)"
-    mapping="$(ask_input "GPIO mapping: regular, adafruit-hat, adafruit-hat-pwm, compute-module" regular)"
-    slowdown="$(ask_input "GPIO slowdown (Pi 3: 2, Pi 4: 4, Pi 5: null)" "$SLOWDOWN")"
+    rows="$(ask_input "Rows per panel" "${PYXEL_ROWS:-32}")"
+    cols="$(ask_input "Columns per panel" "${PYXEL_COLS:-64}")"
+    chain="$(ask_input "Panels per chain (--led-chain)" "${PYXEL_CHAIN:-1}")"
+    parallel="$(ask_input "Parallel chains 1-3 (--led-parallel)" "${PYXEL_PARALLEL:-1}")"
+    mapping="$(ask_input "GPIO mapping: regular, adafruit-hat, adafruit-hat-pwm, compute-module" "${PYXEL_MAPPING:-regular}")"
+    slowdown="$(ask_input "GPIO slowdown (Pi 3: 2, Pi 4: 4, Pi 5: null)" "${PYXEL_SLOWDOWN:-$SLOWDOWN}")"
     pyxel_cli config matrix.rows="$rows" matrix.cols="$cols" matrix.chain_length="$chain" \
       matrix.parallel="$parallel" matrix.hardware_mapping="$mapping" matrix.gpio_slowdown="$slowdown" \
       >/dev/null
   fi
   if ! grep -q '"password_hash": "scrypt' "$DATA/settings.json" 2>/dev/null; then
     local pw=""
-    if interactive; then
+    if [[ ${#PYXEL_PASSWORD} -ge 6 ]]; then
+      pw="$PYXEL_PASSWORD"
+    elif interactive; then
       while [[ ${#pw} -lt 6 ]]; do pw="$(ask_password "Web UI admin password (min. 6 characters)")"; done
     else
       pw="$(head -c 12 /dev/urandom | base64 | tr -d '/+=' | head -c 12)"
       log "Generated web UI password: $pw"
     fi
     printf '%s\n' "$pw" | pyxel_cli set-password
+    # do not leave the password readable on the FAT boot partition
+    if [[ -f $BOOT/pyxel.conf ]]; then sed -i "s/^PYXEL_PASSWORD=.*/PYXEL_PASSWORD=/" "$BOOT/pyxel.conf"; fi
   fi
   chown -R "$SVC_USER:$SVC_USER" "$DATA"
 }
@@ -294,6 +308,7 @@ tune_os() {
     services "Disable unneeded services ($OPTIONAL_SERVICES)" on \
     port80 "Allow the web UI on port 80 without root" on \
     ntp "Disable NTP time sync (less flicker, but clocks drift!)" off)"
+  if ! interactive && [[ -n ${PYXEL_OS_OPTIONS+x} ]]; then opts="$PYXEL_OS_OPTIONS"; fi
   log "Applying OS settings: sound ${opts}"
   [[ -f $CONFIG_TXT.pyxel-orig ]] || cp "$CONFIG_TXT" "$CONFIG_TXT.pyxel-orig"
   [[ -f $CMDLINE_TXT.pyxel-orig ]] || cp "$CMDLINE_TXT" "$CMDLINE_TXT.pyxel-orig"
@@ -355,7 +370,7 @@ install_service() {
       install -m 644 "$PREFIX/current/src/packaging/$u" "/etc/systemd/system/$u"
     done
     local mode
-    mode="$(ask_input "Automatic updates from GitHub releases: off, check (notify in UI), install" check)"
+    mode="$(ask_input "Automatic updates from GitHub releases: off, check (notify in UI), install" "${PYXEL_AUTO_UPDATE:-check}")"
     case "$mode" in off|check|install) ;; *) mode=check ;; esac
     pyxel_cli config auto_update="$mode" >/dev/null
     chown "$SVC_USER:$SVC_USER" "$DATA/settings.json"

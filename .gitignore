@@ -8,3 +8,5 @@ dist/
 /data/
 web/node_modules/
 src/pyxel/web/dist/
+*.img
+*.img.xz

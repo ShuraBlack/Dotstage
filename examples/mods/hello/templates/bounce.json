@@ -1,0 +1,7 @@
+{
+  "type": "scene",
+  "name": "Hello Mod",
+  "children": [
+    {"type": "bouncing_text", "text": "Wurf: {dice.value}", "color": "#ff66cc"}
+  ]
+}

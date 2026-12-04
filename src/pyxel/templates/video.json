@@ -1,0 +1,8 @@
+{
+  "type": "scene",
+  "name": "Video",
+  "duration": 30,
+  "children": [
+    {"type": "video", "name": "Video unter Assets hochladen und hier wählen", "asset": "", "fit": "cover"}
+  ]
+}

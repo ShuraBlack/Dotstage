@@ -1,0 +1,8 @@
+{
+  "type": "scene",
+  "name": "Diashow",
+  "duration": 60,
+  "children": [
+    {"type": "slideshow", "name": "leere Liste = alle hochgeladenen Bilder", "assets": [], "interval": 8, "fade": 1, "fit": "cover"}
+  ]
+}

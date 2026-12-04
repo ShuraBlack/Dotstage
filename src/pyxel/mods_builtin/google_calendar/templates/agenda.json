@@ -1,0 +1,36 @@
+{
+  "type": "scene",
+  "name": "Termine",
+  "duration": 15,
+  "children": [
+    {
+      "type": "label",
+      "text": "{calendar.next_when}",
+      "h": 8,
+      "align": "left",
+      "color": "#4da6ff",
+      "update_hz": 1,
+      "font": "5x7",
+      "y": 0
+    },
+    {
+      "type": "scrolling_text",
+      "text": "{calendar.next_title}",
+      "y": 8,
+      "h": 8,
+      "color": "#ffffff",
+      "speed": 15,
+      "font": "5x7"
+    },
+    {
+      "type": "data_list",
+      "key": "calendar._events",
+      "format": "{when} {title}",
+      "y": 16,
+      "h": 16,
+      "lines": 2,
+      "color": "#888888",
+      "font": "5x7"
+    }
+  ]
+}

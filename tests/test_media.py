@@ -1,0 +1,55 @@
+from PIL import Image
+
+from pyxel.assets import AssetManager
+from pyxel.nodes import Context, Scene, from_dict
+from pyxel.nodes.primitives import fit_image
+
+
+def test_fit_modes():
+    src = Image.new("RGBA", (40, 20), (255, 0, 0, 255))
+    assert fit_image(src, (10, 10), "cover").size == (10, 10)
+    contained = fit_image(src, (10, 10), "contain")
+    assert contained.size == (10, 10) and contained.getpixel((0, 0))[3] == 0  # letterbox
+    assert fit_image(src, (10, 10), "none") is src
+
+
+def test_slideshow_fades_between_images(tmp_path):
+    assets = AssetManager(tmp_path)
+    for name, color in [("a.png", (255, 0, 0)), ("b.png", (0, 0, 255))]:
+        img = Image.new("RGB", (8, 8), color)
+        path = tmp_path / "images" / name
+        img.save(path)
+    ctx = Context(assets=assets)
+    scene = Scene(children=[from_dict({"type": "slideshow", "interval": 2, "fade": 1})])
+    def pixel(t):
+        scene.tick(t, ctx, (4, 4))
+        return scene._layer.getpixel((0, 0))[:3]
+    assert pixel(0) == (255, 0, 0)
+    mid = pixel(2.5)
+    assert 0 < mid[0] < 255 and 0 < mid[2] < 255  # cross-fade
+    assert pixel(3.5) == (0, 0, 255)
+
+
+def test_text_shadow():
+    scene = Scene(children=[from_dict({"type": "rect", "w": 20, "h": 20, "fill": "#00ff00", "outline": None}),
+                            from_dict({"type": "text", "text": "I", "color": "#ffffff", "shadow": "#000000"})])
+    scene.tick(0, Context(), (20, 20))
+    colors = {c for _, c in scene._layer.convert("RGB").getcolors()}
+    assert (0, 0, 0) in colors and (255, 255, 255) in colors
+
+
+def test_notification_overlay_and_list_render(tmp_path):
+    from pyxel.app import App
+    from pyxel.notifications import Notification
+
+    app = App(tmp_path, backend="preview")
+    app.notifications.push(Notification(title="Hallo", text="Welt", color="#ff0000", duration=3))
+    import time as _t
+    overlay = app.scenes.current(_t.monotonic())
+    overlay.tick(0, app.ctx, (64, 32))
+    img = overlay._layer.convert("RGB")
+    assert img.getpixel((0, 0)) == (255, 0, 0)  # border color bound from notify.last_color
+    scene = Scene(children=[from_dict({"type": "notification_list"})])
+    scene.tick(0, app.ctx, (64, 32))
+    scene.tick(0.1, app.ctx, (64, 32))
+    assert (255, 0, 0) in {c for _, c in scene._layer.convert("RGB").getcolors()}

@@ -61,6 +61,9 @@ class Slideshow(Node):
             hit = self._cache[key] = (src, fit_image(src, size, self.fit).convert("RGBA"))
         return hit[1]
 
+    def bounds(self, ctx, parent):
+        return (self.x, self.y, self.w or parent[0], self.h or parent[1])
+
     def draw(self, img, draw, ctx):
         names = self.names(ctx)
         if not names:

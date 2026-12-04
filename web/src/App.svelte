@@ -1,6 +1,13 @@
 <script>
+  import {
+    Image, Layers, LayoutDashboard, ListOrdered, LogOut, Puzzle, RotateCw, Settings, SkipForward, Sun, Zap,
+  } from '@lucide/svelte'
+  import { fly } from 'svelte/transition'
   import { api } from './lib/api.js'
-  import { catalog, loadCatalog, session, toast } from './lib/state.svelte.js'
+  import { attempt, catalog, dialog, loadCatalog, session, toasts } from './lib/state.svelte.js'
+  import Modal from './lib/ui/Modal.svelte'
+  import Popover from './lib/ui/Popover.svelte'
+  import Slider from './lib/ui/Slider.svelte'
   import Login from './pages/Login.svelte'
   import Dashboard from './pages/Dashboard.svelte'
   import Scenes from './pages/Scenes.svelte'
@@ -8,36 +15,51 @@
   import Playlist from './pages/Playlist.svelte'
   import Services from './pages/Services.svelte'
   import Assets from './pages/Assets.svelte'
-  import Settings from './pages/Settings.svelte'
   import Mods from './pages/Mods.svelte'
+  import Settings_ from './pages/Settings.svelte'
 
   let route = $state(location.hash.slice(1) || '/')
   let ready = $state(false)
+  let brightOpen = $state(false)
+  let brightness = $state(80)
+  let countdown = $state(null)
 
   const nav = [
-    ['/', 'Übersicht'],
-    ['/scenes', 'Szenen'],
-    ['/playlist', 'Playlist'],
-    ['/services', 'Services'],
-    ['/assets', 'Assets'],
-    ['/mods', 'Mods'],
-    ['/settings', 'Einstellungen'],
+    ['/', 'Übersicht', LayoutDashboard],
+    ['/scenes', 'Szenen', Layers],
+    ['/playlist', 'Playlist', ListOrdered],
+    ['/services', 'Services', Zap],
+    ['/assets', 'Assets', Image],
+    ['/mods', 'Mods', Puzzle],
+    ['/settings', 'System', Settings],
   ]
 
-  async function refreshStatus() {
-    const s = await api('/status')
-    session.status = s
-    session.setupNeeded = s.setup_needed
-    session.loggedIn = s.logged_in
-    if (s.logged_in) await loadCatalog(api)
+  async function refreshStatus(full = false) {
+    try {
+      const s = await api('/status')
+      session.status = s
+      session.setupNeeded = s.setup_needed
+      session.loggedIn = s.logged_in
+      if (!brightOpen) brightness = s.display.brightness
+      countdown = s.remaining
+      if (s.logged_in && full) await loadCatalog(api)
+    } catch {
+      /* server restarting; keep the last state */
+    }
     ready = true
   }
 
   $effect(() => {
     const onHash = () => (route = location.hash.slice(1) || '/')
     addEventListener('hashchange', onHash)
-    refreshStatus()
-    return () => removeEventListener('hashchange', onHash)
+    refreshStatus(true)
+    const poll = setInterval(() => session.loggedIn && refreshStatus(), 3000)
+    const tick = setInterval(() => countdown !== null && (countdown = Math.max(0, countdown - 1)), 1000)
+    return () => {
+      removeEventListener('hashchange', onHash)
+      clearInterval(poll)
+      clearInterval(tick)
+    }
   })
 
   async function logout() {
@@ -45,60 +67,214 @@
     session.loggedIn = false
   }
 
+  let pending
+  function setBrightness(v) {
+    clearTimeout(pending)
+    pending = setTimeout(() => attempt(() => api('/brightness', { method: 'POST', body: { value: v } })), 120)
+  }
+
+  async function restart() {
+    await attempt(() => api('/restart', { method: 'POST' }))
+    session.status = { ...session.status, restart_required: false }
+    for (let i = 0; i < 40; i++) {
+      await new Promise((r) => setTimeout(r, 2000))
+      try {
+        if ((await fetch('/api/status')).ok) return location.reload()
+      } catch {
+        /* still down */
+      }
+    }
+  }
+
+  function closeDialog(result) {
+    dialog.open = false
+    dialog.resolve?.(dialog.kind === 'prompt' ? (result ? dialog.value : null) : result)
+  }
+
   const sceneId = $derived(route.startsWith('/scenes/') ? decodeURIComponent(route.slice(8)) : null)
+  const st = $derived(session.status)
+  const sceneName = (id) => id ?? '–'
+  const editing = $derived(sceneId !== null)
 </script>
 
-<datalist id="dl-fonts">{#each catalog.fontNames as f}<option value={f.replace(/\.(bdf|ttf|otf)$/i, '')}></option>{/each}</datalist>
-<datalist id="dl-images">{#each [...catalog.images, ...catalog.videos] as f}<option value={f.replace(/\.\w+$/, '')}></option>{/each}</datalist>
 
 {#if !ready}
-  <p class="center">Lade…</p>
+  <div class="boot"><span class="led-dot warn pulse"></span><span class="label">Pyxel startet…</span></div>
 {:else if !session.loggedIn}
-  <Login onDone={refreshStatus} />
+  <Login onDone={() => refreshStatus(true)} />
 {:else}
-  <header>
-    <a class="logo" href="#/"><span>▦</span> Pyxel</a>
-    <nav>
-      {#each nav as [href, label]}
-        <a href={'#' + href} class:active={route === href || (href !== '/' && route.startsWith(href))}>{label}</a>
-      {/each}
-    </nav>
-    <button class="ghost" onclick={logout}>Abmelden</button>
-  </header>
-  <main>
-    {#if sceneId !== null}
-      {#key sceneId}<SceneEditor id={sceneId} />{/key}
-    {:else if route === '/scenes'}
-      <Scenes />
-    {:else if route === '/playlist'}
-      <Playlist />
-    {:else if route === '/services'}
-      <Services />
-    {:else if route === '/assets'}
-      <Assets />
-    {:else if route === '/mods'}
-      <Mods />
-    {:else if route === '/settings'}
-      <Settings />
-    {:else}
-      <Dashboard />
-    {/if}
-  </main>
+  <div class="shell" class:editing>
+    <aside class="side">
+      <a class="brand" href="#/">
+        <span class="logo" aria-hidden="true">{#each Array(9) as _, i}<i style:--d="{(i * 137) % 900}ms"></i>{/each}</span>
+        <span class="word">PYXEL</span>
+      </a>
+      <nav>
+        {#each nav as [href, label, Icon]}
+          {@const active = route === href || (href !== '/' && route.startsWith(href))}
+          <a href={'#' + href} class:active><Icon size={18} /><span>{label}</span></a>
+        {/each}
+      </nav>
+      <div class="side-foot">
+        <div class="mono dim">{st?.display.backend === 'preview' ? 'Vorschau-Modus' : 'Matrix'} · {st?.display.width}×{st?.display.height}</div>
+        <div class="mono muted">v{st?.version}</div>
+        <button class="btn ghost sm" onclick={logout}><LogOut size={14} /> Abmelden</button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="bar">
+        <span class="live"><span class="led-dot on pulse"></span><span class="label">Live</span></span>
+        <span class="now">
+          <span class="label">Jetzt</span>
+          <span class="mono">{sceneName(st?.current)}</span>
+          {#if st?.pinned}<span class="chip amber">festgehalten</span>{/if}
+          {#if st?.overlay}<span class="chip amber">Overlay</span>{/if}
+        </span>
+        {#if st?.next && !st?.pinned}
+          <span class="next">
+            <SkipForward size={13} />
+            <span class="mono dim">{st.next}</span>
+            {#if countdown !== null}<span class="mono muted">{Math.ceil(countdown)}s</span>{/if}
+          </span>
+        {/if}
+        <span class="spacer"></span>
+        <Popover bind:open={brightOpen} width="16rem" align="right">
+          {#snippet trigger()}
+            <button class="btn ghost sm" onclick={() => (brightOpen = !brightOpen)} title="Helligkeit">
+              <Sun size={15} /><span class="mono">{brightness}%</span>
+            </button>
+          {/snippet}
+          <div class="bright">
+            <span class="label">Helligkeit</span>
+            <Slider bind:value={brightness} min={1} max={100} unit="%" oninput={setBrightness} />
+          </div>
+        </Popover>
+      </header>
+
+      {#if st?.restart_required}
+        <div class="banner restart" transition:fly={{ y: -6 }}>
+          <RotateCw size={16} />
+          <span class="grow">Einige Änderungen (Hardware, Server, Mods) gelten erst nach einem Neustart.</span>
+          <button class="btn primary sm" onclick={restart}>Jetzt neu starten</button>
+        </div>
+      {/if}
+
+      <main class:full={editing}>
+        {#if sceneId !== null}
+          {#key sceneId}<SceneEditor id={sceneId} />{/key}
+        {:else if route === '/scenes'}
+          <Scenes />
+        {:else if route === '/playlist'}
+          <Playlist />
+        {:else if route === '/services'}
+          <Services />
+        {:else if route === '/assets'}
+          <Assets />
+        {:else if route === '/mods'}
+          <Mods />
+        {:else if route === '/settings'}
+          <Settings_ />
+        {:else}
+          <Dashboard />
+        {/if}
+      </main>
+    </div>
+  </div>
 {/if}
 
-{#if toast.text}
-  <div class="toast" class:error={toast.error}>{toast.text}</div>
-{/if}
+<Modal bind:open={dialog.open} title={dialog.title} width="26rem" onclose={() => dialog.resolve?.(dialog.kind === 'prompt' ? null : false)}>
+  {#if dialog.text}<p class="dtext">{dialog.text}</p>{/if}
+  {#if dialog.kind === 'prompt'}
+    <!-- svelte-ignore a11y_autofocus -->
+    <input class="input" bind:value={dialog.value} placeholder={dialog.placeholder} autofocus
+      onkeydown={(e) => e.key === 'Enter' && closeDialog(true)} />
+  {/if}
+  {#snippet footer()}
+    <button class="btn ghost" onclick={() => closeDialog(false)}>Abbrechen</button>
+    <button class="btn" class:primary={!dialog.danger} class:danger={dialog.danger} onclick={() => closeDialog(true)}>{dialog.confirm}</button>
+  {/snippet}
+</Modal>
+
+<div class="toasts">
+  {#each toasts as t (t.id)}
+    <div class="toast" class:error={t.error} transition:fly={{ x: 30, duration: 180 }}>
+      <span class="led-dot" class:on={!t.error} class:err={t.error}></span>
+      <span>{t.text}</span>
+    </div>
+  {/each}
+</div>
 
 <style>
-  header { display: flex; align-items: center; gap: 1.5rem; padding: 0.7rem 1.2rem; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
-  .logo { font-weight: 700; font-size: 1.15rem; color: var(--text); text-decoration: none; }
-  .logo span { color: var(--accent); }
-  nav { display: flex; gap: 0.2rem; flex: 1; flex-wrap: wrap; }
-  nav a { color: var(--muted); text-decoration: none; padding: 0.35rem 0.7rem; border-radius: 6px; }
-  nav a.active, nav a:hover { color: var(--text); background: var(--line); }
-  main { max-width: 1100px; margin: 0 auto; padding: 1.2rem; }
-  .center { text-align: center; margin-top: 20vh; }
-  .toast { position: fixed; bottom: 1rem; right: 1rem; background: var(--panel); border: 1px solid var(--accent); padding: 0.7rem 1rem; border-radius: 8px; white-space: pre-line; max-width: 28rem; z-index: 10; }
-  .toast.error { border-color: var(--danger); }
+  .boot { height: 100vh; display: grid; place-content: center; justify-items: center; gap: 0.8rem; }
+  .shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+
+  .side {
+    position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 1.4rem;
+    padding: 1.2rem 0.9rem; border-right: 1px solid var(--line);
+    background: linear-gradient(180deg, #121418, #0d0e11);
+  }
+  .brand { display: flex; align-items: center; gap: 0.7rem; padding: 0 0.4rem; color: var(--text); }
+  .logo { display: grid; grid-template-columns: repeat(3, 7px); gap: 3px; }
+  .logo i {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 6px var(--amber);
+    animation: blink 2.6s var(--d) infinite;
+  }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; box-shadow: none; } }
+  .word { font: 700 1.25rem var(--font-display); letter-spacing: 0.32em; }
+  nav { display: grid; gap: 0.15rem; }
+  nav a {
+    position: relative; display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.75rem;
+    color: var(--text-2); border-radius: var(--radius-sm);
+    font: 500 0.92rem var(--font-display); letter-spacing: 0.04em; transition: background 0.15s, color 0.15s;
+  }
+  nav a:hover { background: var(--panel-2); color: var(--text); }
+  nav a.active { background: linear-gradient(90deg, var(--amber-dim), transparent); color: var(--amber); }
+  nav a.active::before {
+    content: ''; position: absolute; left: -0.9rem; top: 22%; bottom: 22%; width: 3px; border-radius: 0 3px 3px 0;
+    background: var(--amber); box-shadow: 0 0 12px var(--amber);
+  }
+  .side-foot { margin-top: auto; display: grid; gap: 0.3rem; padding: 0 0.4rem; font-size: 0.85rem; }
+  .side-foot .btn { justify-self: start; margin-top: 0.4rem; }
+
+  .main { min-width: 0; display: flex; flex-direction: column; }
+  .bar {
+    position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap;
+    padding: 0.55rem 1.6rem; border-bottom: 1px solid var(--line);
+    background: rgba(12, 13, 16, 0.85); backdrop-filter: blur(8px);
+  }
+  .live, .now, .next { display: flex; align-items: center; gap: 0.5rem; }
+  .live .label { color: var(--green); }
+  .now .mono { color: var(--text); }
+  .spacer { flex: 1; }
+  .bright { display: grid; gap: 0.4rem; padding: 0.5rem; }
+  .restart { margin: 1rem 1.6rem 0; }
+  main { width: 100%; max-width: 1240px; margin: 0 auto; padding: 1.8rem 1.6rem 4rem; }
+  main.full { max-width: none; padding: 1rem 1.2rem 1.2rem; }
+
+  .dtext { margin: 0 0 0.8rem; color: var(--text-2); }
+  .toasts { position: fixed; right: 1rem; bottom: 1rem; z-index: 80; display: grid; gap: 0.5rem; }
+  .toast {
+    display: flex; align-items: center; gap: 0.6rem; max-width: 26rem; padding: 0.7rem 0.9rem;
+    background: var(--panel-2); border: 1px solid var(--line-2); border-radius: var(--radius-sm);
+    box-shadow: 0 14px 30px -10px #000; white-space: pre-line; font-size: 0.9rem;
+  }
+  .toast.error { border-color: rgba(255, 93, 82, 0.5); }
+
+  @media (max-width: 860px) {
+    .shell { grid-template-columns: 1fr; }
+    .side {
+      position: fixed; top: auto; bottom: 0; left: 0; right: 0; z-index: 40; height: auto; flex-direction: row;
+      padding: 0.35rem; border-right: 0; border-top: 1px solid var(--line);
+    }
+    .brand, .side-foot { display: none; }
+    nav { display: flex; width: 100%; justify-content: space-around; }
+    nav a { flex-direction: column; gap: 0.15rem; padding: 0.4rem; font-size: 0.62rem; }
+    nav a.active::before { display: none; }
+    .bar { padding: 0.5rem 1rem; gap: 0.7rem; }
+    .next { display: none; }
+    main { padding: 1.2rem 1rem 6rem; }
+    .restart { margin: 0.8rem 1rem 0; }
+    .toasts { bottom: 4.8rem; }
+  }
 </style>

@@ -1,0 +1,83 @@
+<script>
+  // Pick an uploaded image/video by name (without extension). Upload right from the picker.
+  import { Film, Image, Upload, X } from '@lucide/svelte'
+  import { api } from '../api.js'
+  import { attempt, catalog, loadCatalog } from '../state.svelte.js'
+  import Popover from './Popover.svelte'
+
+  let { value = $bindable(), kind = 'images', onchange } = $props()
+  let open = $state(false)
+  let file = $state()
+
+  const files = $derived(catalog[kind] ?? [])
+  const stem = (f) => f.replace(/\.\w+$/, '')
+  const currentFile = $derived(files.find((f) => stem(f) === value))
+
+  function set(v) {
+    value = v
+    onchange?.(v)
+    open = false
+  }
+
+  async function upload(e) {
+    const f = e.target.files[0]
+    if (!f) return
+    const form = new FormData()
+    form.append('file', f)
+    if (await attempt(() => api(`/assets/${kind}`, { method: 'POST', form }), `${f.name} hochgeladen`)) {
+      await loadCatalog(api)
+      set(stem(f.name))
+    }
+    e.target.value = ''
+  }
+</script>
+
+<Popover bind:open width="19rem">
+  {#snippet trigger()}
+    <button type="button" class="pick input" onclick={() => (open = !open)}>
+      {#if currentFile && kind === 'images'}
+        <img class="pixelated" src={`/api/assets/images/${encodeURIComponent(currentFile)}`} alt="" />
+      {:else if kind === 'videos'}<Film size={15} />{:else}<Image size={15} />{/if}
+      <span class:ph={!value}>{value || 'Datei wählen…'}</span>
+    </button>
+  {/snippet}
+  {#if files.length}
+    <div class="grid" class:list={kind !== 'images'}>
+      {#each files as f (f)}
+        <button type="button" class="tile" class:on={stem(f) === value} onclick={() => set(stem(f))} title={f}>
+          {#if kind === 'images'}
+            <img class="pixelated" src={`/api/assets/images/${encodeURIComponent(f)}`} alt="" loading="lazy" />
+          {:else}<Film size={15} />{/if}
+          <span>{stem(f)}</span>
+        </button>
+      {/each}
+    </div>
+  {:else}
+    <p class="muted hint">Noch keine {kind === 'images' ? 'Bilder' : 'Videos'} hochgeladen.</p>
+  {/if}
+  <div class="foot">
+    <button type="button" class="btn sm" onclick={() => file.click()}><Upload size={14} /> Hochladen</button>
+    {#if value}<button type="button" class="btn sm ghost" onclick={() => set('')}><X size={14} /> Leeren</button>{/if}
+  </div>
+  <input bind:this={file} type="file" hidden accept={kind === 'images' ? 'image/*' : 'video/*'} onchange={upload} />
+</Popover>
+
+<style>
+  .pick { display: flex; align-items: center; gap: 0.55rem; cursor: pointer; text-align: left; }
+  .pick img { width: 1.5rem; height: 1.5rem; object-fit: cover; border-radius: 3px; background: #000; }
+  .pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ph { color: #565b63; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.35rem; }
+  .grid.list { grid-template-columns: 1fr; }
+  .tile {
+    display: grid; gap: 0.25rem; justify-items: center; padding: 0.35rem; cursor: pointer;
+    background: var(--inset); border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--text-2);
+    font-size: 0.72rem;
+  }
+  .list .tile { display: flex; justify-items: start; }
+  .tile.on { border-color: var(--amber); color: var(--amber); }
+  .tile img { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; background: #000; border-radius: 3px; }
+  .tile span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .foot { display: flex; gap: 0.3rem; margin-top: 0.4rem; }
+  .hint { margin: 0.4rem; font-size: 0.85rem; }
+</style>

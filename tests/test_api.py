@@ -122,3 +122,20 @@ def test_notify_webhook(client, app):
     assert client.post("/api/notify", json={"title": "x", "color": "red; rm"}).status_code == 422
     assert client.delete("/api/notifications").status_code == 200
     assert app.ctx.data["notify.count"] == 0
+
+
+def test_editor_endpoints(client, app):
+    scene = {"type": "scene", "children": [
+        {"type": "rect", "x": 2, "y": 3, "w": 5, "h": 4, "fill": "#f00"},
+        {"type": "group", "x": 10, "y": 10, "w": 20, "h": 10, "children": [{"type": "circle", "x": 5, "y": 5, "r": 2}]},
+    ]}
+    r = client.put("/api/editor/scene", json=scene).json()["bounds"]
+    assert {"path": [0], "x": 2, "y": 3, "w": 5, "h": 4} in r
+    assert {"path": [1, 0], "x": 13, "y": 13, "w": 5, "h": 5} in r  # nested: offset by the group
+    png = client.post("/api/render", json=scene)
+    assert png.headers["content-type"] == "image/png" and png.content[:4] == b"\x89PNG"
+    assert client.get("/api/scenes/welcome/thumb.png").status_code == 200
+    assert client.put("/api/editor/scene", json={"type": "rect"}).status_code == 400
+    with client.websocket_connect("/api/preview?source=editor") as ws:
+        msg = ws.receive_bytes()
+    assert len(msg) == 4 + app.display.width * app.display.height * 3

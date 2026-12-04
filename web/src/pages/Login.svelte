@@ -1,6 +1,7 @@
 <script>
+  import { ArrowRight, KeyRound } from '@lucide/svelte'
   import { api } from '../lib/api.js'
-  import { attempt, session } from '../lib/state.svelte.js'
+  import { attempt, notify, session } from '../lib/state.svelte.js'
 
   let { onDone } = $props()
   let password = $state('')
@@ -8,9 +9,21 @@
   let busy = $state(false)
   const setup = $derived(session.setupNeeded)
 
+  // 5x5 dot font for the logo: P Y X E L
+  const LETTERS = {
+    P: ['11110', '10001', '11110', '10000', '10000'],
+    Y: ['10001', '01010', '00100', '00100', '00100'],
+    X: ['10001', '01010', '00100', '01010', '10001'],
+    E: ['11111', '10000', '11110', '10000', '11111'],
+    L: ['10000', '10000', '10000', '10000', '11111'],
+  }
+  const dots = [...'PYXEL'].flatMap((ch, li) =>
+    LETTERS[ch].flatMap((row, y) => [...row].map((on, x) => ({ on: on === '1', x: li * 6 + x, y }))),
+  )
+
   async function submit(e) {
     e.preventDefault()
-    if (setup && password !== repeat) return attempt(async () => { throw new Error('Passwörter stimmen nicht überein') })
+    if (setup && password !== repeat) return notify('Passwörter stimmen nicht überein', true)
     busy = true
     await attempt(async () => {
       await api(setup ? '/setup' : '/login', { method: 'POST', body: { password } })
@@ -20,17 +33,52 @@
   }
 </script>
 
-<form class="card login" onsubmit={submit}>
-  <h1><span>▦</span> Pyxel</h1>
-  <p class="muted">{setup ? 'Erster Start: Admin-Passwort festlegen.' : 'Bitte anmelden.'}</p>
-  <!-- svelte-ignore a11y_autofocus -->
-  <input type="password" placeholder="Passwort" bind:value={password} autofocus autocomplete={setup ? 'new-password' : 'current-password'} />
-  {#if setup}<input type="password" placeholder="Wiederholen" bind:value={repeat} autocomplete="new-password" />{/if}
-  <button disabled={busy || !password}>{setup ? 'Festlegen' : 'Anmelden'}</button>
-</form>
+<div class="wrap">
+  <div class="logo" aria-label="Pyxel">
+    {#each dots as d}
+      <i class:on={d.on} style:grid-column={d.x + 1} style:grid-row={d.y + 1} style:--d="{(d.x * 40 + d.y * 25)}ms"></i>
+    {/each}
+  </div>
+  <form class="panel card" onsubmit={submit}>
+    <div class="panel-head"><span class="label">{setup ? 'Ersteinrichtung' : 'Anmelden'}</span></div>
+    <div class="panel-body">
+      <p class="dim">
+        {setup ? 'Lege ein Admin-Passwort fest. Damit schützt du Szenen, Mods und Einstellungen.' : 'Willkommen zurück.'}
+      </p>
+      <label class="field">
+        <span class="label">Passwort</span>
+        <!-- svelte-ignore a11y_autofocus -->
+        <input class="input" type="password" bind:value={password} autofocus
+          autocomplete={setup ? 'new-password' : 'current-password'} />
+      </label>
+      {#if setup}
+        <label class="field">
+          <span class="label">Wiederholen</span>
+          <input class="input" type="password" bind:value={repeat} autocomplete="new-password" />
+        </label>
+        <p class="muted small"><KeyRound size={13} /> Mindestens 6 Zeichen.</p>
+      {/if}
+      <button class="btn primary go" disabled={busy || password.length < (setup ? 6 : 1)}>
+        {setup ? 'Festlegen' : 'Anmelden'} <ArrowRight size={16} />
+      </button>
+    </div>
+  </form>
+</div>
 
 <style>
-  .login { max-width: 22rem; margin: 18vh auto; display: grid; gap: 0.7rem; }
-  h1 span { color: var(--accent); }
-  p { margin: 0; }
+  .wrap { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 2.2rem; padding: 1rem; }
+  .logo { display: grid; grid-template-columns: repeat(29, 11px); grid-template-rows: repeat(5, 11px); gap: 4px; }
+  .logo i { width: 11px; height: 11px; border-radius: 50%; background: #1c1f24; }
+  .logo i.on { background: var(--amber); box-shadow: 0 0 10px var(--amber); animation: light 0.6s var(--d) both; }
+  @keyframes light { from { background: #1c1f24; box-shadow: none; } }
+  .card { width: min(24rem, 92vw); }
+  .panel-body { display: grid; gap: 0.9rem; }
+  .panel-body p { margin: 0; }
+  .field { display: grid; gap: 0.35rem; }
+  .small { display: flex; align-items: center; gap: 0.35rem; font-size: 0.82rem; }
+  .go { height: 2.6rem; }
+  @media (max-width: 480px) {
+    .logo { grid-template-columns: repeat(29, 7px); grid-template-rows: repeat(5, 7px); gap: 3px; }
+    .logo i { width: 7px; height: 7px; }
+  }
 </style>

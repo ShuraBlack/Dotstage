@@ -1,8 +1,14 @@
 # Szenen
 
 Eine **Szene** ist ein Baum aus Elementen und wird als JSON in `<data>/scenes/<id>.json`
-gespeichert. Der Editor in der Web-UI baut diesen Baum; im JSON-Modus lässt er sich auch direkt
-bearbeiten. Alle Elementtypen mit ihren Feldern stehen in der [Referenz](reference.md).
+gespeichert. Alle Elementtypen mit ihren Feldern stehen in der [Referenz](reference.md).
+
+Der **Editor** in der Web-UI hat drei Bereiche: links die Ebenen, in der Mitte die
+Arbeitsfläche, rechts die Eigenschaften des gewählten Elements. Die Arbeitsfläche rendert die
+Szene live, auch ohne Speichern und auch wenn auf der Matrix gerade etwas anderes läuft.
+Elemente lassen sich dort anklicken und **per Drag & Drop verschieben**. Tastenkürzel:
+Pfeiltasten (1 px, mit Shift 5 px), Entf, Strg+Z/Y (Rückgängig/Wiederholen), Strg+D
+(Duplizieren), Strg+S (Speichern). Der JSON-Modus zeigt die Szene als Text.
 
 ```json
 {

@@ -11,6 +11,7 @@ from pathlib import Path
 
 from . import config, display
 from .assets import AssetManager
+from .editor import EditorPreview
 from .engine import Engine
 from .mods import ModManager
 from .nodes import Context
@@ -47,6 +48,7 @@ class App:
         self.secrets = SecretStore(data_dir / "secrets.json")
         self.services = ServiceManager(data_dir, self.ctx.data, self.secrets)
         self.engine = Engine(self.display, self.scenes, self.ctx, self.settings.fps)
+        self.editor = EditorPreview(self.ctx, (self.display.width, self.display.height))
         self.restart_required = False
         self._server = None
 

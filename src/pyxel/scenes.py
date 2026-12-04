@@ -84,6 +84,16 @@ class SceneManager:
             raise ValueError("root node must have type 'scene'")  # noqa: TRY004 - bad input
         return scene
 
+    def upcoming(self, now: float) -> dict:
+        """What the status bar shows: next scene in the rotation and seconds left."""
+        if self._overlay and now < self._overlay[1]:
+            return {"next": self.current_id(), "remaining": self._overlay[1] - now, "overlay": True}
+        if self.pinned in self.scenes:
+            return {"next": None, "remaining": None, "overlay": False}
+        rotation = self._rotation()
+        nxt = rotation[(self._index + 1) % len(rotation)][0] if rotation else None
+        return {"next": nxt, "remaining": max(0.0, self._switch_at - now), "overlay": False}
+
     def current_id(self) -> str | None:
         if self.pinned in self.scenes:
             return self.pinned

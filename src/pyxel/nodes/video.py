@@ -107,6 +107,9 @@ class Video(Node):
             proc.kill()
             proc.wait()
 
+    def bounds(self, ctx, parent):
+        return (self.x, self.y, self.w or parent[0], self.h or parent[1])
+
     def draw(self, img, draw, ctx):
         if self._frame is not None:
             img.alpha_composite(self._frame, (self.x, self.y))

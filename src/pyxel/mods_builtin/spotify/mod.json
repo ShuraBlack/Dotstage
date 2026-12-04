@@ -1,6 +1,6 @@
 {
   "name": "spotify",
   "version": "1.0.0",
-  "description": "Spotify Now Playing: service (OAuth) + widget + scene template",
+  "description": "Spotify: aktueller Titel mit Cover und Fortschritt (Anmeldung nötig) + Szenen-Vorlage",
   "min_pyxel": "0.1.0"
 }

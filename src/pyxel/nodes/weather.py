@@ -125,6 +125,10 @@ class WeatherIcon(Node):
             self._key = key
             self.mark_dirty()
 
+    def bounds(self, ctx, parent):
+        s = self.size or parent[1]
+        return (self.x, self.y, s, s)
+
     def draw(self, img, draw, ctx):
         if not self._key:
             return
@@ -193,6 +197,9 @@ class Sky(Node):
                 col.putpixel((0, y), (*_mix(top, bottom, y / max(1, size[1] - 1)), 255))
             self._gradient[key] = col.resize(size)
         return self._gradient[key]
+
+    def bounds(self, ctx, parent):
+        return (0, 0, *parent)
 
     def draw(self, img, draw, ctx):
         d = ctx.data

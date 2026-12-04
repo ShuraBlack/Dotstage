@@ -1,10 +1,33 @@
 <script>
-  // Generic editor for a pydantic JSON schema. Mods get a form for their types for free.
+  // Form generated from a pydantic JSON schema, grouped and labeled via meta.js.
+  // Mods get a usable editor for their own types without writing UI code.
+  import { ChevronRight, CircleHelp, X } from '@lucide/svelte'
   import Self from './SchemaForm.svelte'
+  import { COLLAPSED_GROUPS, FIELDS, GROUP_ORDER } from './meta.js'
+  import { catalog } from './state.svelte.js'
+  import AssetInput from './ui/AssetInput.svelte'
+  import ColorInput from './ui/ColorInput.svelte'
+  import FontInput from './ui/FontInput.svelte'
+  import KeyValue from './ui/KeyValue.svelte'
+  import NumberInput from './ui/NumberInput.svelte'
+  import PlaceholderPicker from './ui/PlaceholderPicker.svelte'
+  import Segmented from './ui/Segmented.svelte'
+  import Select from './ui/Select.svelte'
+  import Slider from './ui/Slider.svelte'
+  import Toggle from './ui/Toggle.svelte'
 
-  let { schema, defs = schema.$defs || {}, value, skip = [] } = $props()
+  let {
+    schema, value, defs = schema.$defs || {}, skip = [], fields = FIELDS, groupOrder = GROUP_ORDER,
+    collapsed = COLLAPSED_GROUPS, assetKind = 'images', onchange,
+  } = $props()
 
-  const COLOR = /(color|fill|outline|background|border)$/
+  const COLOR = /(color|fill|outline|background|border|shadow)$/
+  const FORMAT_PRESETS = ['%H:%M', '%H:%M:%S', '%d.%m.%Y', '%a %d.%m.', '%d. %B']
+  const ENUM_LABELS = {
+    left: 'Links', center: 'Mitte', right: 'Rechts', none: 'Original', stretch: 'Strecken', cover: 'Füllen',
+    contain: 'Einpassen', off: 'Aus', check: 'Nur prüfen', install: 'Installieren', auto: 'Auto',
+    rgbmatrix: 'Matrix', preview: 'Nur Vorschau',
+  }
 
   const resolve = (s) => (s?.$ref ? defs[s.$ref.split('/').pop()] : s)
 
@@ -14,99 +37,206 @@
     if (s.anyOf) {
       const inner = s.anyOf.filter((x) => x.type !== 'null')
       optional = inner.length < s.anyOf.length
-      s = { ...resolve(inner[0]), title: prop.title, description: prop.description }
+      s = { ...resolve(inner[0]), description: prop.description }
     }
     let kind = 'json'
     if (s.enum) kind = 'enum'
     else if (s.type === 'boolean') kind = 'bool'
     else if (s.type === 'integer' || s.type === 'number') kind = 'number'
     else if (s.type === 'string') {
-      kind = COLOR.test(key) ? 'color' : key === 'font' ? 'font' : key === 'asset' ? 'asset' : 'text'
-    } else if (s.type === 'object' && s.properties) kind = 'object'
-    return { s, kind, optional, title: prop.title || key, hint: prop.description || '' }
+      if (s.format === 'password' || s.writeOnly) kind = 'secret'
+      else if (COLOR.test(key)) kind = 'color'
+      else if (key === 'font') kind = 'font'
+      else if (key === 'asset') kind = 'asset'
+      else if (key === 'format') kind = 'format'
+      else if (key === 'text') kind = 'text'
+      else kind = 'string'
+    } else if (s.type === 'array' && key === 'assets') kind = 'assets'
+    else if (s.type === 'object' && s.properties) kind = 'object'
+    else if (s.type === 'object' && s.additionalProperties?.type === 'string') kind = 'kv'
+    const meta = fields[key] ?? {}
+    const min = s.minimum ?? s.exclusiveMinimum
+    const max = s.maximum ?? s.exclusiveMaximum
+    return {
+      key, s, kind, optional, min, max,
+      label: meta.label ?? prop.title ?? key,
+      help: meta.help || prop.description || '',
+      group: kind === 'object' ? (meta.group ?? prop.title ?? key) : (meta.group ?? 'Weitere'),
+      slider: kind === 'number' && min !== undefined && max !== undefined && max - min <= 255 && !optional,
+    }
   }
 
-  const fields = $derived(
-    Object.entries(schema.properties || {})
+  const groups = $derived.by(() => {
+    const all = Object.entries(schema.properties || {})
       .filter(([k]) => !skip.includes(k))
-      .map(([k, p]) => ({ key: k, ...describe(k, p) })),
-  )
+      .map(([k, p]) => describe(k, p))
+    const byGroup = new Map()
+    for (const f of all) {
+      if (!byGroup.has(f.group)) byGroup.set(f.group, [])
+      byGroup.get(f.group).push(f)
+    }
+    const order = (g) => groupOrder.indexOf(g) + 1 || groupOrder.length
+    return [...byGroup.entries()].sort((a, b) => order(a[0]) - order(b[0]))
+  })
 
-  function setText(f, raw) {
-    value[f.key] = raw === '' && f.optional ? null : raw
+  let open = $state({})
+  const isOpen = (g) => open[g] ?? !collapsed.includes(g)
+
+  function set(key, v) {
+    value[key] = v
+    onchange?.()
   }
-
-  function setJson(f, raw) {
+  function insertText(key, snippet) {
+    set(key, (value[key] ?? '') + snippet)
+  }
+  function setJson(key, raw) {
     try {
-      value[f.key] = JSON.parse(raw)
+      set(key, JSON.parse(raw))
     } catch {
       /* keep the old value until the JSON is valid */
     }
   }
-
-  const hex = (v) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : /^#[0-9a-f]{3}$/i.test(v || '') ? '#' + [...v.slice(1)].map((c) => c + c).join('') : '#000000')
+  const enumOptions = (f) => [
+    ...(f.optional ? [{ value: null, label: 'Standard' }] : []),
+    ...f.s.enum.map((v) => ({ value: v, label: ENUM_LABELS[v] ?? String(v) })),
+  ]
+  const imageOptions = $derived(catalog.images.map((f) => ({ value: f.replace(/\.\w+$/, ''), label: f })))
 </script>
 
-<div class="form">
-  {#each fields as f (f.key)}
-    {#if f.kind === 'object'}
-      <fieldset>
-        <legend>{f.title}</legend>
-        <Self schema={f.s} {defs} value={value[f.key]} />
-      </fieldset>
+{#snippet control(f)}
+  {#if f.kind === 'bool' && !f.optional}
+    <Toggle checked={value[f.key]} onchange={(v) => set(f.key, v)} label={f.label} />
+  {:else if f.kind === 'bool'}
+    <Segmented
+      size="sm" value={value[f.key]} onchange={(v) => set(f.key, v)}
+      options={[{ value: null, label: 'Standard' }, { value: true, label: 'An' }, { value: false, label: 'Aus' }]}
+    />
+  {:else if f.kind === 'enum'}
+    {#if f.s.enum.length <= 4}
+      <Segmented size="sm" value={value[f.key]} options={enumOptions(f)} onchange={(v) => set(f.key, v)} />
     {:else}
-      <label title={f.hint}>
-        <span>{f.title}</span>
-        {#if f.kind === 'bool' && !f.optional}
-          <input type="checkbox" bind:checked={value[f.key]} />
-        {:else if f.kind === 'bool'}
-          <select value={String(value[f.key])} onchange={(e) => (value[f.key] = e.target.value === 'null' ? null : e.target.value === 'true')}>
-            <option value="null">Standard</option>
-            <option value="true">ja</option>
-            <option value="false">nein</option>
-          </select>
-        {:else if f.kind === 'enum'}
-          <select bind:value={value[f.key]}>
-            {#if f.optional}<option value={null}>Standard</option>{/if}
-            {#each f.s.enum as opt}<option value={opt}>{opt}</option>{/each}
-          </select>
-        {:else if f.kind === 'number'}
-          <input
-            type="number"
-            step={f.s.type === 'integer' ? 1 : 'any'}
-            min={f.s.minimum ?? f.s.exclusiveMinimum}
-            max={f.s.maximum}
-            placeholder={f.optional ? 'Standard' : ''}
-            bind:value={value[f.key]}
-          />
-        {:else if f.kind === 'color'}
-          <span class="row">
-            <input type="color" value={hex(value[f.key])} oninput={(e) => (value[f.key] = e.target.value)} />
-            <input value={value[f.key] ?? ''} placeholder={f.optional ? 'keine' : ''} oninput={(e) => setText(f, e.target.value)} />
-          </span>
-        {:else if f.kind === 'text' || f.kind === 'font' || f.kind === 'asset'}
-          <input
-            type={f.s.format === 'password' ? 'password' : 'text'}
-            value={value[f.key] ?? ''}
-            list={f.kind === 'font' ? 'dl-fonts' : f.kind === 'asset' ? 'dl-images' : undefined}
-            placeholder={f.kind === 'font' ? 'Standard-Font' : f.optional ? 'Standard' : ''}
-            oninput={(e) => setText(f, e.target.value)}
-          />
-        {:else}
-          <textarea rows="3" onchange={(e) => setJson(f, e.target.value)}>{JSON.stringify(value[f.key])}</textarea>
+      <Select value={value[f.key]} options={enumOptions(f)} onchange={(v) => set(f.key, v)} />
+    {/if}
+  {:else if f.kind === 'number' && f.slider}
+    <Slider
+      value={value[f.key]} min={f.min} max={f.max} step={f.s.type === 'integer' ? 1 : 0.1}
+      oninput={(v) => set(f.key, v)}
+    />
+  {:else if f.kind === 'number'}
+    <NumberInput
+      value={value[f.key]} min={f.min} max={f.max} step={f.s.type === 'integer' ? 1 : 0.5}
+      nullable={f.optional} onchange={(v) => set(f.key, v)}
+    />
+  {:else if f.kind === 'color'}
+    <ColorInput value={value[f.key]} nullable={f.optional} onchange={(v) => set(f.key, v)} />
+  {:else if f.kind === 'font'}
+    <FontInput value={value[f.key]} onchange={(v) => set(f.key, v)} />
+  {:else if f.kind === 'asset'}
+    <AssetInput value={value[f.key]} kind={assetKind} onchange={(v) => set(f.key, v)} />
+  {:else if f.kind === 'assets'}
+    <div class="chips">
+      {#each value[f.key] ?? [] as a, i}
+        <span class="chip">
+          {a}
+          <button type="button" aria-label="Entfernen" onclick={() => set(f.key, value[f.key].filter((_, j) => j !== i))}>
+            <X size={11} />
+          </button>
+        </span>
+      {/each}
+      <div class="add">
+        <Select options={imageOptions} placeholder="+ Bild" onchange={(v) => set(f.key, [...(value[f.key] ?? []), v])} />
+      </div>
+    </div>
+  {:else if f.kind === 'text'}
+    <div class="with-tool">
+      <input class="input" value={value[f.key] ?? ''} oninput={(e) => set(f.key, e.target.value)} />
+      <PlaceholderPicker oninsert={(t) => insertText(f.key, t)} />
+    </div>
+  {:else if f.kind === 'format'}
+    <div class="stack">
+      <input class="input mono" value={value[f.key] ?? ''} oninput={(e) => set(f.key, e.target.value)} />
+      <div class="presets">
+        {#each FORMAT_PRESETS as p}
+          <button type="button" class="chip" class:amber={value[f.key] === p} onclick={() => set(f.key, p)}>{p}</button>
+        {/each}
+      </div>
+    </div>
+  {:else if f.kind === 'secret'}
+    <input
+      class="input mono" type="password" value={value[f.key] ?? ''} autocomplete="off"
+      oninput={(e) => set(f.key, e.target.value)}
+    />
+  {:else if f.kind === 'string'}
+    <input
+      class="input" value={value[f.key] ?? ''} placeholder={f.optional ? 'Standard' : ''}
+      oninput={(e) => set(f.key, e.target.value === '' && f.optional ? null : e.target.value)}
+    />
+  {:else if f.kind === 'kv'}
+    <KeyValue value={value[f.key]} onchange={(v) => set(f.key, v)} />
+  {:else}
+    <textarea class="input mono" rows="3" onchange={(e) => setJson(f.key, e.target.value)}
+      >{JSON.stringify(value[f.key])}</textarea>
+  {/if}
+{/snippet}
+
+<div class="form">
+  {#each groups as [group, list] (group)}
+    {#if list[0].kind === 'object'}
+      <section class="group">
+        <div class="ghead"><span class="label">{group}</span></div>
+        <Self schema={list[0].s} {defs} value={value[list[0].key]} {fields} {groupOrder} {collapsed} {onchange} />
+      </section>
+    {:else}
+      <section class="group">
+        <button type="button" class="ghead" onclick={() => (open[group] = !isOpen(group))}>
+          <span class="label">{group}</span>
+          <ChevronRight size={14} class={isOpen(group) ? 'rot' : ''} />
+        </button>
+        {#if isOpen(group)}
+          <div class="fields" class:pos={group === 'Position'}>
+            {#each list as f (f.key)}
+              <div class="field" class:wide={['text', 'format', 'kv', 'json', 'assets'].includes(f.kind)}>
+                <span class="flabel">
+                  {f.label}
+                  {#if f.help}<span class="help" title={f.help}><CircleHelp size={12} /></span>{/if}
+                </span>
+                <div class="fctl">{@render control(f)}</div>
+              </div>
+            {/each}
+          </div>
         {/if}
-      </label>
+      </section>
     {/if}
   {/each}
 </div>
 
 <style>
-  .form { display: grid; gap: 0.5rem; }
-  label { display: grid; grid-template-columns: 9rem 1fr; align-items: center; gap: 0.5rem; }
-  label > span { color: var(--muted); font-size: 0.85rem; }
-  .row { display: flex; gap: 0.4rem; }
-  .row input[type='color'] { width: 2.5rem; padding: 0; flex: none; }
-  textarea { font-family: var(--mono); }
-  fieldset { border: 1px solid var(--line); border-radius: 6px; padding: 0.6rem; }
-  legend { color: var(--accent); padding: 0 0.3rem; }
+  .form { display: grid; gap: 0.4rem; }
+  .group { border-top: 1px solid var(--line); padding-top: 0.5rem; }
+  .group:first-child { border-top: 0; padding-top: 0; }
+  .ghead {
+    display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 0.35rem 0;
+    background: none; border: 0; color: var(--muted); cursor: pointer;
+  }
+  .ghead :global(svg) { transition: transform 0.15s; }
+  .ghead :global(.rot) { transform: rotate(90deg); }
+  .fields { display: grid; gap: 0.6rem; padding: 0.3rem 0 0.7rem; }
+  .fields.pos { grid-template-columns: 1fr 1fr; }
+  .field { display: grid; grid-template-columns: 7.5rem 1fr; align-items: center; gap: 0.6rem; min-width: 0; }
+  .pos .field { grid-template-columns: 1fr; gap: 0.25rem; }
+  .field.wide { grid-template-columns: 1fr; gap: 0.3rem; }
+  .flabel { display: flex; align-items: center; gap: 0.3rem; font-size: 0.82rem; color: var(--text-2); }
+  .help { display: inline-flex; color: var(--muted); cursor: help; }
+  .fctl { min-width: 0; display: flex; }
+  .fctl > :global(*) { flex: 1; }
+  .fctl > :global(.toggle), .fctl > :global(.seg) { flex: none; }
+  .with-tool { display: flex; gap: 0.35rem; }
+  .stack { display: grid; gap: 0.35rem; }
+  .presets, .chips { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
+  .presets .chip { cursor: pointer; }
+  .chips .chip button { display: inline-flex; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0; }
+  .chips .add { min-width: 9rem; }
+  @media (max-width: 520px) {
+    .field { grid-template-columns: 1fr; gap: 0.25rem; }
+  }
 </style>

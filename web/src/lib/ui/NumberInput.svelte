@@ -1,0 +1,57 @@
+<script>
+  // Number field with steppers (Shift = x10); nullable fields accept empty (= default value).
+  import { Minus, Plus } from '@lucide/svelte'
+
+  let { value = $bindable(), min, max, step = 1, nullable = false, placeholder = '', onchange } = $props()
+
+  function clamp(v) {
+    if (min !== undefined && min !== null && v < min) v = min
+    if (max !== undefined && max !== null && v > max) v = max
+    return Math.round(v * 1000) / 1000
+  }
+  function set(v) {
+    value = v
+    onchange?.(v)
+  }
+  function bump(dir, e) {
+    const s = e?.shiftKey ? step * 10 : step
+    set(clamp(Number(value ?? min ?? 0) + dir * s))
+  }
+  function typed(e) {
+    const raw = e.target.value.trim().replace(',', '.')
+    if (raw === '' && nullable) return set(null)
+    const n = Number(raw)
+    if (raw !== '' && !Number.isNaN(n)) set(clamp(n))
+    else e.target.value = value ?? ''
+  }
+  function key(e) {
+    if (e.key === 'ArrowUp') { bump(1, e); e.preventDefault() }
+    if (e.key === 'ArrowDown') { bump(-1, e); e.preventDefault() }
+  }
+</script>
+
+<div class="num">
+  <button type="button" tabindex="-1" onclick={(e) => bump(-1, e)} aria-label="weniger"><Minus size={13} /></button>
+  <input
+    class="mono" inputmode="decimal" value={value ?? ''} placeholder={nullable ? placeholder || 'Standard' : placeholder}
+    onchange={typed} onkeydown={key}
+  />
+  <button type="button" tabindex="-1" onclick={(e) => bump(1, e)} aria-label="mehr"><Plus size={13} /></button>
+</div>
+
+<style>
+  .num {
+    display: flex; align-items: stretch; height: 2.25rem; width: 100%; min-width: 6.5rem;
+    background: var(--inset); border: 1px solid var(--line); border-radius: var(--radius-sm);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
+  }
+  .num:focus-within { border-color: var(--amber); box-shadow: 0 0 0 3px var(--amber-dim); }
+  input { flex: 1; min-width: 0; text-align: center; background: none; border: 0; color: var(--text); font-size: 0.78rem; }
+  input:focus { outline: none; }
+  input::placeholder { color: #565b63; }
+  button {
+    width: 1.9rem; flex: none; display: grid; place-items: center;
+    background: none; border: 0; color: var(--muted); cursor: pointer;
+  }
+  button:hover { color: var(--amber); }
+</style>

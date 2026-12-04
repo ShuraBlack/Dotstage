@@ -1,57 +1,118 @@
 <script>
-  import Preview from '../lib/Preview.svelte'
+  import {
+    ArrowLeft, ChevronDown, ChevronUp, Code, Copy, Eye, EyeOff, Grid3x3, MonitorPlay, Plus, Redo2, Save,
+    SquareDashed, Trash, Undo2,
+  } from '@lucide/svelte'
   import SchemaForm from '../lib/SchemaForm.svelte'
   import { api } from '../lib/api.js'
+  import { NODE_CATEGORIES, nodeMeta } from '../lib/meta.js'
   import { defaultsFor } from '../lib/schema.js'
-  import { attempt, catalog } from '../lib/state.svelte.js'
+  import { attempt, catalog, session } from '../lib/state.svelte.js'
+  import Matrix from '../lib/ui/Matrix.svelte'
+  import Modal from '../lib/ui/Modal.svelte'
 
   let { id } = $props()
   let scene = $state(null)
   let saved = $state('')
   let selected = $state([]) // index path into children; [] = the scene itself
-  let addType = $state('text')
+  let bounds = $state([])
+  let size = $state({ w: 64, h: 32 })
+  let led = $state(true)
+  let boxes = $state(true)
   let jsonMode = $state(false)
   let jsonText = $state('')
+  let palette = $state(false)
+  let hover = $state(null)
+  let undoStack = $state([])
+  let redoStack = $state([])
+  let lastSnap = ''
 
   const url = $derived(`/scenes/${encodeURIComponent(id)}`)
-  const nodeTypes = $derived(Object.keys(catalog.types.nodes).filter((t) => t !== 'scene'))
-  const dirty = $derived(scene && JSON.stringify(scene) !== saved)
+  const snap = $derived(scene ? JSON.stringify(scene) : '')
+  const dirty = $derived(scene && snap !== saved)
 
-  async function load() {
-    const data = await attempt(() => api(url))
-    if (!data) return
-    scene = data
-    saved = JSON.stringify(data)
+  $effect(() => {
+    api(url).then((data) => {
+      scene = data
+      saved = lastSnap = JSON.stringify(data)
+    }).catch((e) => attempt(async () => { throw e }))
+  })
+
+  // every change: render it live (editor stream) and refresh the element boxes
+  let pushTimer
+  $effect(() => {
+    if (!snap) return
+    const body = snap
+    clearTimeout(pushTimer)
+    pushTimer = setTimeout(async () => {
+      try {
+        bounds = (await api('/editor/scene', { method: 'PUT', body: JSON.parse(body) })).bounds
+      } catch {
+        /* invalid intermediate state while typing; the inspector shows the problem on save */
+      }
+    }, 60)
+  })
+
+  // undo history: a step per pause in editing
+  let histTimer
+  $effect(() => {
+    if (!snap) return
+    const s = snap
+    clearTimeout(histTimer)
+    histTimer = setTimeout(() => {
+      if (s !== lastSnap) {
+        undoStack.push(lastSnap)
+        if (undoStack.length > 100) undoStack.shift()
+        redoStack = []
+        lastSnap = s
+      }
+    }, 350)
+  })
+  function undo() {
+    if (!undoStack.length) return
+    redoStack.push(snap)
+    lastSnap = undoStack.pop()
+    scene = JSON.parse(lastSnap)
+    fixSelection()
   }
-  $effect(() => { load() })
+  function redo() {
+    if (!redoStack.length) return
+    undoStack.push(snap)
+    lastSnap = redoStack.pop()
+    scene = JSON.parse(lastSnap)
+    fixSelection()
+  }
 
+  // --- tree helpers --------------------------------------------------------------------
   function nodeAt(path) {
     let node = scene
-    for (const i of path) node = node.children[i]
+    for (const i of path) node = node?.children?.[i]
     return node
+  }
+  function fixSelection() {
+    if (!nodeAt(selected)) selected = []
   }
   const current = $derived(scene ? nodeAt(selected) : null)
   const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i])
+  const schemaOf = (type) => catalog.types.nodes[type]
+  const labelOf = (n) => n.name || (typeof n.text === 'string' && n.text) || nodeMeta(n.type, schemaOf(n.type)).label
 
-  // where new nodes go: into the selected container, else next to the selected node
   function target() {
     const node = nodeAt(selected)
     if (node.children) return { list: node.children, path: selected, index: node.children.length }
-    const parentPath = selected.slice(0, -1)
-    return { list: nodeAt(parentPath).children, path: parentPath, index: selected.at(-1) + 1 }
+    const parent = selected.slice(0, -1)
+    return { list: nodeAt(parent).children, path: parent, index: selected.at(-1) + 1 }
   }
-
-  function add() {
-    const node = { ...defaultsFor(catalog.types.nodes[addType]), type: addType }
+  function add(type) {
+    const node = { ...defaultsFor(schemaOf(type)), type }
     const t = target()
     t.list.splice(t.index, 0, node)
     selected = [...t.path, t.index]
+    palette = false
   }
-
   function siblings() {
     return { list: nodeAt(selected.slice(0, -1)).children, i: selected.at(-1) }
   }
-
   function move(delta) {
     const { list, i } = siblings()
     const j = i + delta
@@ -59,120 +120,322 @@
     ;[list[i], list[j]] = [list[j], list[i]]
     selected = [...selected.slice(0, -1), j]
   }
-
   function duplicate() {
+    if (!selected.length) return
     const { list, i } = siblings()
     list.splice(i + 1, 0, structuredClone($state.snapshot(list[i])))
     selected = [...selected.slice(0, -1), i + 1]
   }
-
   function remove() {
+    if (!selected.length) return
     const { list, i } = siblings()
     list.splice(i, 1)
     selected = selected.slice(0, -1)
   }
-
-  async function save(show = false) {
-    const ok = await attempt(() => api(url, { method: 'PUT', body: $state.snapshot(scene) }), 'Gespeichert')
-    if (!ok) return
-    if (show) await attempt(() => api(`${url}/pin`, { method: 'POST' }))
-    const keep = selected
-    await load()
-    selected = keep
-  }
-
-  function toggleJson() {
-    if (!jsonMode) jsonText = JSON.stringify($state.snapshot(scene), null, 2)
-    else {
-      try {
-        scene = JSON.parse(jsonText)
-        selected = []
-      } catch (e) {
-        return attempt(async () => { throw new Error('Ungültiges JSON: ' + e.message) })
-      }
+  function nudge(dx, dy) {
+    const n = nodeAt(selected)
+    if (!selected.length || n.x === undefined) return
+    n.x += dx
+    n.y += dy
+    if (n.type === 'line') {
+      n.x2 += dx
+      n.y2 += dy
     }
-    jsonMode = !jsonMode
   }
+
+  // --- saving ------------------------------------------------------------------------------
+  async function save(show = false) {
+    const body = $state.snapshot(scene)
+    if (!(await attempt(() => api(url, { method: 'PUT', body }), show ? undefined : 'Gespeichert'))) return
+    saved = JSON.stringify(body)
+    if (show) {
+      await attempt(() => api(`${url}/pin`, { method: 'POST' }), 'Gespeichert und auf der Matrix')
+      session.status = await api('/status')
+    }
+  }
+  function toggleJson() {
+    if (!jsonMode) {
+      jsonText = JSON.stringify($state.snapshot(scene), null, 2)
+      jsonMode = true
+      return
+    }
+    try {
+      scene = JSON.parse(jsonText)
+      selected = []
+      jsonMode = false
+    } catch (e) {
+      attempt(async () => { throw new Error('Ungültiges JSON: ' + e.message) })
+    }
+  }
+
+  // --- stage: click to select, drag to move -------------------------------------------------
+  let stage = $state()
+  let drag = null
+  const pct = (v, total) => `${(v / total) * 100}%`
+
+  function pointerToPixel(e) {
+    const r = stage.getBoundingClientRect()
+    return { x: Math.floor(((e.clientX - r.left) / r.width) * size.w), y: Math.floor(((e.clientY - r.top) / r.height) * size.h), scale: r.width / size.w }
+  }
+  function startDrag(e, b) {
+    e.stopPropagation()
+    selected = b.path
+    const n = nodeAt(b.path)
+    if (n.x === undefined) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    drag = { sx: e.clientX, sy: e.clientY, node: n, x: n.x, y: n.y, x2: n.x2, y2: n.y2, box: b, bx: b.x, by: b.y }
+  }
+  function onMove(e) {
+    hover = pointerToPixel(e)
+    if (!drag) return
+    const { scale } = hover
+    const dx = Math.round((e.clientX - drag.sx) / scale)
+    const dy = Math.round((e.clientY - drag.sy) / scale)
+    if (drag.node.x !== drag.x + dx || drag.node.y !== drag.y + dy) {
+      drag.node.x = drag.x + dx
+      drag.node.y = drag.y + dy
+      if (drag.node.type === 'line') {
+        drag.node.x2 = drag.x2 + dx
+        drag.node.y2 = drag.y2 + dy
+      }
+      drag.box.x = drag.bx + dx // move the outline right away; the server confirms shortly after
+      drag.box.y = drag.by + dy
+    }
+  }
+
+  function onKey(e) {
+    if (jsonMode || palette || e.target.closest?.('input, textarea, [contenteditable]')) return
+    const mod = e.ctrlKey || e.metaKey
+    const step = e.shiftKey ? 5 : 1
+    const keys = {
+      ArrowLeft: () => nudge(-step, 0), ArrowRight: () => nudge(step, 0),
+      ArrowUp: () => nudge(0, -step), ArrowDown: () => nudge(0, step),
+      Delete: remove, Backspace: remove, Escape: () => (selected = []),
+    }
+    if (mod && e.key.toLowerCase() === 'z') { e.shiftKey ? redo() : undo(); e.preventDefault() }
+    else if (mod && e.key.toLowerCase() === 'y') { redo(); e.preventDefault() }
+    else if (mod && e.key.toLowerCase() === 's') { save(); e.preventDefault() }
+    else if (mod && e.key.toLowerCase() === 'd') { duplicate(); e.preventDefault() }
+    else if (!mod && keys[e.key]) { keys[e.key](); e.preventDefault() }
+  }
+  $effect(() => {
+    const warn = (e) => { if (dirty) e.preventDefault() }
+    addEventListener('keydown', onKey)
+    addEventListener('beforeunload', warn)
+    return () => {
+      removeEventListener('keydown', onKey)
+      removeEventListener('beforeunload', warn)
+    }
+  })
+
+  const paletteGroups = $derived(
+    NODE_CATEGORIES.map((cat) => [
+      cat,
+      Object.keys(catalog.types.nodes)
+        .filter((t) => t !== 'scene' && nodeMeta(t, schemaOf(t)).cat === cat),
+    ]).filter(([, list]) => list.length),
+  )
+  const ROOT_SKIP = ['type', 'children', 'x', 'y', 'w', 'h', 'visible', 'update_hz', 'render_hz', 'name']
 </script>
 
-{#snippet tree(nodes, path)}
-  <ul>
-    {#each nodes as node, i}
-      {@const p = [...path, i]}
-      <li>
-        <button class="node" class:sel={same(p, selected)} onclick={() => (selected = p)}>
-          <span class="type">{node.type}</span> {node.name || node.text || ''}
-          {#if node.visible === false}<span class="muted">(aus)</span>{/if}
-        </button>
-        {#if node.children}{@render tree(node.children, p)}{/if}
-      </li>
-    {/each}
-  </ul>
+{#snippet tree(nodes, path, depth)}
+  {#each nodes as node, i}
+    {@const p = [...path, i]}
+    {@const meta = nodeMeta(node.type, schemaOf(node.type))}
+    <div class="row" class:sel={same(p, selected)} class:off={node.visible === false} style:--depth={depth}>
+      <button class="rowmain" onclick={() => (selected = p)}>
+        <meta.icon size={14} />
+        <span class="rlabel">{labelOf(node)}</span>
+      </button>
+      <button class="eye" title={node.visible === false ? 'Einblenden' : 'Ausblenden'}
+        onclick={() => (node.visible = node.visible === false)}>
+        {#if node.visible === false}<EyeOff size={13} />{:else}<Eye size={13} />{/if}
+      </button>
+    </div>
+    {#if node.children}{@render tree(node.children, p, depth + 1)}{/if}
+  {/each}
 {/snippet}
 
-<div class="toolbar">
-  <h1 class="grow"><a href="#/scenes">Szenen</a> / {id} {#if dirty}<span class="muted">●</span>{/if}</h1>
-  <button class="ghost" onclick={toggleJson}>{jsonMode ? 'Editor' : 'JSON'}</button>
-  <button class="ghost" onclick={() => save(false)} disabled={!dirty}>Speichern</button>
-  <button onclick={() => save(true)}>Speichern & anzeigen</button>
-</div>
+<div class="editor">
+  <header class="ehead">
+    <a class="btn icon ghost" href="#/scenes" title="Zurück zu den Szenen"><ArrowLeft size={18} /></a>
+    {#if scene}
+      <input class="title" bind:value={scene.name} placeholder={id} aria-label="Name der Szene" />
+      <span class="chip">{id}</span>
+      {#if dirty}<span class="chip amber">ungespeichert</span>{/if}
+    {/if}
+    <span class="spacer"></span>
+    <button class="btn icon ghost" title="Rückgängig (Strg+Z)" disabled={!undoStack.length} onclick={undo}><Undo2 size={17} /></button>
+    <button class="btn icon ghost" title="Wiederholen (Strg+Y)" disabled={!redoStack.length} onclick={redo}><Redo2 size={17} /></button>
+    <button class="btn ghost" class:on={jsonMode} onclick={toggleJson}><Code size={15} /> {jsonMode ? 'Editor' : 'JSON'}</button>
+    <button class="btn" onclick={() => save(true)} title="Speichern und dauerhaft auf der Matrix zeigen"><MonitorPlay size={15} /> Auf Matrix</button>
+    <button class="btn primary" onclick={() => save()} disabled={!dirty}><Save size={15} /> Speichern</button>
+  </header>
 
-{#if scene}
-  {#if jsonMode}
-    <textarea class="json mono" bind:value={jsonText}></textarea>
-  {:else}
-    <div class="layout">
-      <div class="card treebox">
-        <button class="node" class:sel={selected.length === 0} onclick={() => (selected = [])}>
-          <span class="type">scene</span> {scene.name}
-        </button>
-        {@render tree(scene.children, [])}
-        <div class="add">
-          <select bind:value={addType}>
-            {#each nodeTypes as t}<option value={t}>{t}</option>{/each}
-          </select>
-          <button class="small" onclick={add}>+ Hinzufügen</button>
+  {#if scene && jsonMode}
+    <textarea class="input json mono" bind:value={jsonText} spellcheck="false"></textarea>
+  {:else if scene}
+    <div class="cols">
+      <aside class="panel layers">
+        <div class="panel-head">
+          <span class="label">Ebenen</span>
+          <span class="spacer"></span>
+          <button class="btn sm primary" onclick={() => (palette = true)}><Plus size={14} /> Element</button>
         </div>
-        {#if selected.length}
-          <div class="add">
-            <button class="ghost small" onclick={() => move(-1)} title="nach oben (wird früher gezeichnet)">▲</button>
-            <button class="ghost small" onclick={() => move(1)} title="nach unten (wird später, also darüber gezeichnet)">▼</button>
-            <button class="ghost small" onclick={duplicate}>Duplizieren</button>
-            <button class="danger small" onclick={remove}>Entfernen</button>
+        <div class="tree">
+          <div class="row root" class:sel={selected.length === 0}>
+            <button class="rowmain" onclick={() => (selected = [])}><Grid3x3 size={14} /><span class="rlabel">Szene</span></button>
           </div>
-        {/if}
-      </div>
-      <div>
-        <div class="card">
-          {#if current && catalog.types.nodes[current.type]}
-            {#key selected.join('.')}
-              <SchemaForm
-                schema={catalog.types.nodes[current.type]}
-                value={current}
-                skip={selected.length ? ['type', 'children'] : ['type', 'children', 'x', 'y', 'w', 'h', 'visible', 'update_hz', 'render_hz']}
-              />
-            {/key}
-          {:else if current}
-            <p class="muted">Unbekannter Typ „{current.type}" (Mod nicht geladen?). Bearbeiten über JSON.</p>
+          {@render tree(scene.children, [], 1)}
+          {#if !scene.children.length}
+            <p class="hint">Noch leer. Mit <b>+ Element</b> Text, Uhr, Bilder oder Formen hinzufügen.</p>
           {/if}
         </div>
-        <Preview />
-        <p class="muted">Die Vorschau zeigt, was gerade auf der Matrix läuft. „Speichern & anzeigen“ hält diese Szene fest.</p>
-      </div>
+        {#if selected.length}
+          <div class="tools">
+            <button class="btn icon sm ghost" title="Nach hinten (wird früher gezeichnet)" onclick={() => move(-1)}><ChevronUp size={15} /></button>
+            <button class="btn icon sm ghost" title="Nach vorne (wird später, also darüber gezeichnet)" onclick={() => move(1)}><ChevronDown size={15} /></button>
+            <button class="btn icon sm ghost" title="Duplizieren (Strg+D)" onclick={duplicate}><Copy size={15} /></button>
+            <span class="spacer"></span>
+            <button class="btn icon sm danger" title="Entfernen (Entf)" onclick={remove}><Trash size={15} /></button>
+          </div>
+        {/if}
+      </aside>
+
+      <section class="stagewrap">
+        <div class="stagebar">
+          <span class="label">Arbeitsfläche</span>
+          <span class="mono muted">{size.w}×{size.h}{#if hover} · x {hover.x} y {hover.y}{/if}</span>
+          <span class="spacer"></span>
+          <button class="btn sm ghost" class:on={led} onclick={() => (led = !led)} title="LED-Darstellung"><Grid3x3 size={14} /> LED</button>
+          <button class="btn sm ghost" class:on={boxes} onclick={() => (boxes = !boxes)} title="Umrisse aller Elemente"><SquareDashed size={14} /> Umrisse</button>
+        </div>
+        <Matrix source="editor" {led} bind:size maxHeight="62vh">
+          <div class="overlay" bind:this={stage} role="presentation"
+            onpointermove={onMove} onpointerleave={() => (hover = null)}
+            onpointerup={() => (drag = null)} onpointerdown={() => (selected = [])}>
+            {#each bounds as b (b.path.join('.'))}
+              {@const isSel = same(b.path, selected)}
+              {#if boxes || isSel}
+                <div class="box" class:sel={isSel} class:hidden={nodeAt(b.path)?.visible === false}
+                  style:left={pct(b.x, size.w)} style:top={pct(b.y, size.h)}
+                  style:width={pct(b.w, size.w)} style:height={pct(b.h, size.h)}
+                  onpointerdown={(e) => startDrag(e, b)} role="presentation"></div>
+              {/if}
+            {/each}
+          </div>
+        </Matrix>
+        <p class="tips muted">
+          Klicken wählt aus, Ziehen verschiebt. Pfeiltasten: 1 px (Shift: 5 px) · Entf löscht · Strg+Z/Y · Strg+S speichert
+        </p>
+      </section>
+
+      <aside class="panel inspector">
+        {#if current}
+          {@const meta = selected.length ? nodeMeta(current.type, schemaOf(current.type)) : null}
+          <div class="panel-head ihead">
+            {#if meta}<meta.icon size={18} />{:else}<Grid3x3 size={18} />{/if}
+            <div>
+              <h3>{meta ? meta.label : 'Szene'}</h3>
+              <p class="muted">{meta ? meta.desc : 'Hintergrund und Anzeigedauer in der Playlist'}</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            {#if schemaOf(current.type)}
+              {#key selected.join('.')}
+                <SchemaForm
+                  schema={schemaOf(current.type)} value={current}
+                  skip={selected.length ? ['type', 'children'] : ROOT_SKIP}
+                  assetKind={current.type === 'video' ? 'videos' : 'images'}
+                />
+              {/key}
+            {:else}
+              <p class="muted">Unbekannter Typ „{current.type}“. Ist der Mod aktiv? Bearbeiten über JSON möglich.</p>
+            {/if}
+          </div>
+        {/if}
+      </aside>
     </div>
   {/if}
-{/if}
+</div>
+
+<Modal bind:open={palette} title="Element hinzufügen" width="46rem">
+  {#each paletteGroups as [cat, types] (cat)}
+    <div class="pgroup">
+      <span class="label">{cat}</span>
+      <div class="pgrid">
+        {#each types as t (t)}
+          {@const m = nodeMeta(t, schemaOf(t))}
+          <button class="ptile" onclick={() => add(t)}>
+            <span class="picon"><m.icon size={18} /></span>
+            <span><strong>{m.label}</strong><small>{m.desc}</small></span>
+          </button>
+        {/each}
+      </div>
+    </div>
+  {/each}
+</Modal>
 
 <style>
-  .layout { display: grid; grid-template-columns: minmax(14rem, 1fr) 2fr; gap: 1rem; align-items: start; }
-  @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
-  .treebox ul { list-style: none; margin: 0; padding-left: 0.9rem; border-left: 1px dashed var(--line); }
-  .node { display: block; width: 100%; text-align: left; background: none; color: var(--text); font-weight: 400; padding: 0.2rem 0.4rem; overflow: hidden; text-overflow: ellipsis; }
-  .node.sel { background: var(--line); outline: 1px solid var(--accent); }
-  .type { color: var(--accent); font-family: var(--mono); font-size: 0.8rem; }
-  .add { display: flex; gap: 0.4rem; margin-top: 0.8rem; flex-wrap: wrap; }
-  .add select { flex: 1; }
-  .json { width: 100%; min-height: 60vh; }
-  h1 { margin: 0; }
-  h1 a { color: var(--muted); text-decoration: none; }
+  .editor { display: flex; flex-direction: column; gap: 0.9rem; height: calc(100vh - 5.5rem); min-height: 34rem; }
+  .ehead { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+  .title {
+    min-width: 8rem; max-width: 22rem; padding: 0.2rem 0.4rem; border: 1px solid transparent; border-radius: 6px;
+    background: none; color: var(--text); font: 600 1.35rem var(--font-display); letter-spacing: 0.02em;
+  }
+  .title:hover { border-color: var(--line); }
+  .title:focus { outline: none; border-color: var(--amber); background: var(--inset); }
+  .spacer { flex: 1; }
+  .btn.on { color: var(--amber); }
+  .json { flex: 1; min-height: 20rem; }
+
+  .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 15.5rem minmax(0, 1fr) 22rem; gap: 1rem; }
+  .layers, .inspector { display: flex; flex-direction: column; min-height: 0; }
+  .tree { flex: 1; overflow: auto; padding: 0.4rem; }
+  .row { display: flex; align-items: center; border-radius: 5px; padding-left: calc(var(--depth, 0) * 0.85rem); }
+  .row:hover { background: var(--panel-3); }
+  .row.sel { background: var(--amber-dim); box-shadow: inset 2px 0 0 var(--amber); }
+  .row.off .rowmain { opacity: 0.45; }
+  .rowmain {
+    flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.5rem; padding: 0.42rem 0.5rem;
+    background: none; border: 0; color: var(--text-2); cursor: pointer; font: inherit; font-size: 0.86rem; text-align: left;
+  }
+  .row.sel .rowmain { color: var(--amber); }
+  .rlabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .eye { opacity: 0; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0.3rem; display: grid; }
+  .row:hover .eye, .row.off .eye { opacity: 1; }
+  .hint { color: var(--muted); font-size: 0.85rem; padding: 0.5rem; }
+  .tools { display: flex; gap: 0.2rem; padding: 0.4rem; border-top: 1px solid var(--line); }
+
+  .stagewrap { min-width: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+  .stagebar { display: flex; align-items: center; gap: 0.7rem; }
+  .overlay { position: absolute; inset: 0; cursor: crosshair; touch-action: none; }
+  .box { position: absolute; border: 1px dashed rgba(255, 255, 255, 0.28); cursor: move; }
+  .box:hover { border-color: rgba(255, 178, 36, 0.8); background: rgba(255, 178, 36, 0.06); }
+  .box.sel { border: 1.5px solid var(--amber); background: rgba(255, 178, 36, 0.08); box-shadow: 0 0 14px rgba(255, 178, 36, 0.5); }
+  .box.hidden { border-style: dotted; opacity: 0.5; }
+  .tips { font-size: 0.78rem; margin: 0; text-align: center; }
+
+  .ihead { align-items: flex-start; color: var(--amber); }
+  .ihead h3 { color: var(--text); font-size: 1rem; }
+  .ihead p { margin: 0.1rem 0 0; font-size: 0.8rem; }
+  .inspector .panel-body { flex: 1; overflow: auto; }
+
+  .pgroup { margin-bottom: 1.1rem; }
+  .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.5rem; margin-top: 0.5rem; }
+  .ptile {
+    display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.65rem; cursor: pointer; text-align: left;
+    background: var(--inset); border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--text);
+  }
+  .ptile:hover { border-color: var(--amber); box-shadow: var(--glow); }
+  .picon { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; flex: none; border-radius: 6px; background: var(--amber-dim); color: var(--amber); }
+  .ptile strong { display: block; font: 600 0.9rem var(--font-display); letter-spacing: 0.03em; }
+  .ptile small { color: var(--muted); font-size: 0.78rem; line-height: 1.35; }
+
+  @media (max-width: 1150px) {
+    .editor { height: auto; }
+    .cols { grid-template-columns: 1fr; }
+    .stagewrap { order: -1; }
+    .tree { max-height: 18rem; }
+  }
 </style>

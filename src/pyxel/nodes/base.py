@@ -112,6 +112,10 @@ class Node(BaseModel):
     def draw(self, img: Image.Image, draw: ImageDraw.ImageDraw, ctx: Context) -> None:
         """Paint onto the parent layer at (self.x, self.y)."""
 
+    def bounds(self, ctx: Context, parent: tuple[int, int]) -> tuple[int, int, int, int] | None:
+        """(x, y, w, h) in parent coordinates, for selecting/dragging in the editor. None = unknown."""
+        return None
+
     # --- engine -------------------------------------------------------------------
     def mark_dirty(self) -> None:
         self._dirty = True
@@ -195,6 +199,9 @@ class Container(Node):
 
     def draw_background(self, img: Image.Image, draw: ImageDraw.ImageDraw, ctx: Context) -> None:
         pass
+
+    def bounds(self, ctx, parent):
+        return (self.x, self.y, *self.layer_size(parent))
 
     def draw(self, img: Image.Image, draw: ImageDraw.ImageDraw, ctx: Context) -> None:
         if self._layer is not None:

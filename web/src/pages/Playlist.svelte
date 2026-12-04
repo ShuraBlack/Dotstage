@@ -1,67 +1,102 @@
 <script>
+  import { GripVertical, Plus, Save, Timer, Trash } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { attempt } from '../lib/state.svelte.js'
+  import NumberInput from '../lib/ui/NumberInput.svelte'
+  import Select from '../lib/ui/Select.svelte'
+  import Thumb from '../lib/ui/Thumb.svelte'
 
   let items = $state([])
   let scenes = $state({})
+  let saved = $state('')
+  let dragIndex = $state(null)
+  let overIndex = $state(null)
+  const stamp = Date.now()
 
   $effect(() => {
     ;(async () => {
       scenes = await api('/scenes')
       items = (await api('/playlist')).items
+      saved = JSON.stringify(items)
     })()
   })
 
-  function move(i, d) {
-    const j = i + d
-    if (j < 0 || j >= items.length) return
-    ;[items[i], items[j]] = [items[j], items[i]]
+  const dirty = $derived(JSON.stringify(items) !== saved)
+  const sceneOptions = $derived(Object.entries(scenes).map(([id, s]) => ({ value: id, label: s.name || id, hint: id })))
+  const durationOf = (it) => it.duration ?? scenes[it.scene]?.duration ?? 0
+  const total = $derived(items.reduce((sum, it) => sum + durationOf(it), 0))
+  const effective = $derived(items.length ? items : Object.keys(scenes).map((id) => ({ scene: id, duration: null })))
+
+  function drop(i) {
+    if (dragIndex === null || dragIndex === i) return
+    const [it] = items.splice(dragIndex, 1)
+    items.splice(i, 0, it)
+    dragIndex = overIndex = null
   }
 
-  const add = () => items.push({ scene: Object.keys(scenes)[0] ?? '', duration: null })
-  const save = () =>
-    attempt(() => api('/playlist', { method: 'PUT', body: { items: $state.snapshot(items) } }), 'Playlist gespeichert')
+  async function save() {
+    if (await attempt(() => api('/playlist', { method: 'PUT', body: { items: $state.snapshot(items) } }), 'Playlist gespeichert')) {
+      saved = JSON.stringify(items)
+    }
+  }
+  const fmtTime = (s) => (s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`)
 </script>
 
-<div class="toolbar">
-  <h1 class="grow">Playlist</h1>
-  <button class="ghost" onclick={add}>+ Eintrag</button>
-  <button onclick={save}>Speichern</button>
-</div>
-<p class="muted">Ist die Playlist leer, laufen alle Szenen nacheinander mit ihrer eigenen Dauer.</p>
-<div class="card">
-  <table>
-    <tbody>
-      {#each items as item, i}
-        <tr>
-          <td class="mono muted">{i + 1}</td>
-          <td>
-            <select bind:value={item.scene}>
-              {#each Object.keys(scenes) as id}<option value={id}>{id}</option>{/each}
-            </select>
-          </td>
-          <td>
-            <input
-              type="number"
-              min="1"
-              step="any"
-              bind:value={item.duration}
-              placeholder={`Standard (${scenes[item.scene]?.duration ?? '?'}s)`}
-            />
-          </td>
-          <td class="actions">
-            <button class="ghost small" onclick={() => move(i, -1)}>▲</button>
-            <button class="ghost small" onclick={() => move(i, 1)}>▼</button>
-            <button class="danger small" onclick={() => items.splice(i, 1)}>✕</button>
-          </td>
-        </tr>
-      {:else}
-        <tr><td class="muted">Leer.</td></tr>
-      {/each}
-    </tbody>
-  </table>
+<div class="page">
+  <div class="page-head">
+    <div class="grow">
+      <h1>Playlist</h1>
+      <p>Reihenfolge und Dauer der Szenen. Ziehen am Griff ändert die Reihenfolge.</p>
+    </div>
+    <span class="chip"><Timer size={12} /> Durchlauf {fmtTime(items.length ? total : effective.reduce((s, it) => s + durationOf(it), 0))}</span>
+    <button class="btn" onclick={() => items.push({ scene: Object.keys(scenes)[0] ?? '', duration: null })}><Plus size={15} /> Szene</button>
+    <button class="btn primary" disabled={!dirty} onclick={save}><Save size={15} /> Speichern</button>
+  </div>
+
+  {#if !items.length}
+    <div class="banner">
+      <span class="grow">Die Playlist ist leer: Es laufen alle Szenen nacheinander mit ihrer eigenen Dauer. Füge Szenen hinzu, um Reihenfolge und Auswahl festzulegen.</span>
+    </div>
+  {/if}
+
+  <div class="list stagger">
+    {#each items as item, i (i + item.scene)}
+      <div
+        class="item panel" class:over={overIndex === i} class:dragging={dragIndex === i}
+        draggable="true" role="listitem"
+        ondragstart={() => (dragIndex = i)} ondragend={() => (dragIndex = overIndex = null)}
+        ondragover={(e) => { e.preventDefault(); overIndex = i }} ondrop={() => drop(i)}
+      >
+        <span class="grip" title="Ziehen zum Sortieren"><GripVertical size={18} /></span>
+        <span class="pos mono">{String(i + 1).padStart(2, '0')}</span>
+        <div class="thumb"><Thumb src={item.scene ? `/api/scenes/${encodeURIComponent(item.scene)}/thumb.png?v=${stamp}` : ''} /></div>
+        <div class="scene"><Select bind:value={item.scene} options={sceneOptions} /></div>
+        <div class="dur">
+          <NumberInput bind:value={item.duration} min={1} nullable placeholder={`${scenes[item.scene]?.duration ?? '?'} s`} />
+          <span class="label">Sekunden</span>
+        </div>
+        <button class="btn icon ghost" title="Entfernen" onclick={() => items.splice(i, 1)}><Trash size={15} /></button>
+      </div>
+    {/each}
+  </div>
 </div>
 
 <style>
-  .actions { text-align: right; white-space: nowrap; }
+  .list { display: grid; gap: 0.6rem; }
+  .item {
+    display: grid; grid-template-columns: auto auto 7rem minmax(0, 1fr) 11rem auto; align-items: center; gap: 0.9rem;
+    padding: 0.6rem 0.8rem; transition: border-color 0.15s, opacity 0.15s;
+  }
+  .item.over { border-color: var(--amber); box-shadow: var(--glow); }
+  .item.dragging { opacity: 0.4; }
+  .grip { color: var(--muted); cursor: grab; display: grid; }
+  .pos { color: var(--amber); font-size: 0.85rem; }
+  .dur { display: grid; gap: 0.2rem; }
+  .dur .label { font-size: 0.6rem; text-align: center; }
+  @media (max-width: 760px) {
+    .item { grid-template-columns: auto 5rem 1fr auto; }
+    .pos { display: none; }
+    .scene { grid-column: 3; }
+    .dur { grid-column: 2 / 4; }
+  }
 </style>

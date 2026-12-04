@@ -19,6 +19,7 @@ from pydantic import BaseModel, SecretStr, ValidationError
 from .. import __version__, config, updater
 from .. import auth_oauth as oauth
 from ..assets import KINDS, check_name
+from ..editor import element_bounds, render_png
 from ..nodes import REGISTRY
 from ..notifications import Notification
 from ..scenes import Playlist, check_id
@@ -95,6 +96,8 @@ def create_api(app: App) -> FastAPI:
                         "height": app.display.height, "brightness": app.display.brightness},
             "current": scenes.current_id(),
             "pinned": scenes.pinned,
+            **scenes.upcoming(time.monotonic()),
+            "restart_required": app.restart_required,
         }
 
     @api.post("/api/setup")
@@ -171,6 +174,37 @@ def create_api(app: App) -> FastAPI:
         except ValueError as exc:
             raise bad_request(exc) from exc
         return {"ok": True}
+
+    # --- editor: render scenes that are not on the matrix -------------------------------
+    def _size() -> tuple[int, int]:
+        return (app.display.width, app.display.height)
+
+    def _parse(body: dict[str, Any]):
+        try:
+            return app.scenes.parse_dict(body)
+        except (ValueError, ValidationError) as exc:
+            raise bad_request(exc) from exc
+
+    @api.put("/api/editor/scene", dependencies=auth)
+    async def editor_scene(body: dict[str, Any]) -> dict[str, Any]:
+        """Scene open in the editor -> live stream (WS /api/preview?source=editor) + element boxes."""
+        scene = _parse(body)
+        bounds = element_bounds(scene, app.ctx, _size())
+        app.editor.set_scene(scene)
+        return {"bounds": bounds}
+
+    @api.post("/api/render", dependencies=auth)
+    async def render(body: dict[str, Any]) -> Response:
+        png = await asyncio.to_thread(render_png, _parse(body), app.ctx, _size())
+        return Response(png, media_type="image/png")
+
+    @api.get("/api/scenes/{scene_id}/thumb.png", dependencies=auth)
+    async def scene_thumb(scene_id: str) -> Response:
+        if scene_id not in app.scenes.scenes:
+            raise HTTPException(404, "no such scene")
+        copy = app.scenes.parse_dict(app.scenes.scenes[scene_id].model_dump())  # never tick the live one
+        png = await asyncio.to_thread(render_png, copy, app.ctx, _size())
+        return Response(png, media_type="image/png", headers={"Cache-Control": "no-store"})
 
     @api.post("/api/scenes/{scene_id}/pin", dependencies=auth)
     async def pin_scene(scene_id: str) -> dict[str, bool]:
@@ -452,13 +486,16 @@ def create_api(app: App) -> FastAPI:
             await ws.close(code=4401)
             return
         await ws.accept()
+        editor = ws.query_params.get("source") == "editor"
         last = -1
         try:
             while True:
-                engine = app.engine
-                if engine.frame_id != last:
-                    last = engine.frame_id
-                    frame = engine.frame
+                source = app.editor if editor else app.engine
+                if editor:
+                    app.editor.watch()
+                if source.frame_id != last:
+                    last = source.frame_id
+                    frame = source.frame
                     # 4-byte header (width, height as uint16 LE) + raw RGB bytes
                     await ws.send_bytes(struct.pack("<HH", *frame.size) + frame.tobytes())
                 await asyncio.sleep(1 / PREVIEW_FPS)

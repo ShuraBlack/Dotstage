@@ -29,6 +29,9 @@ class Pixel(Node):
     def draw(self, img, draw, ctx):
         draw.point((self.x, self.y), fill=color(self.color, ctx))
 
+    def bounds(self, ctx, parent):
+        return (self.x, self.y, 1, 1)
+
 
 @register("line")
 class Line(Node):
@@ -39,6 +42,10 @@ class Line(Node):
 
     def draw(self, img, draw, ctx):
         draw.line((self.x, self.y, self.x2, self.y2), fill=color(self.color, ctx), width=self.width)
+
+    def bounds(self, ctx, parent):
+        x, y = min(self.x, self.x2), min(self.y, self.y2)
+        return (x, y, abs(self.x2 - self.x) + 1, abs(self.y2 - self.y) + 1)
 
 
 @register("rect")
@@ -55,6 +62,12 @@ class Rect(Node):
     def draw(self, img, draw, ctx):
         w, h = self.w or img.width - self.x, self.h or img.height - self.y
         box = (self.x, self.y, self.x + w - 1, self.y + h - 1)
+        self._draw_box(draw, box, ctx)
+
+    def bounds(self, ctx, parent):
+        return (self.x, self.y, self.w or parent[0] - self.x, self.h or parent[1] - self.y)
+
+    def _draw_box(self, draw, box, ctx):
         draw.rounded_rectangle(
             box, radius=self.radius, fill=color(self.fill, ctx), outline=color(self.outline, ctx),
             width=self.width,
@@ -72,6 +85,12 @@ class Circle(Node):
 
     def draw(self, img, draw, ctx):
         box = (self.x - self.r, self.y - self.r, self.x + self.r, self.y + self.r)
+        self._ellipse(draw, box, ctx)
+
+    def bounds(self, ctx, parent):
+        return (self.x - self.r, self.y - self.r, 2 * self.r + 1, 2 * self.r + 1)
+
+    def _ellipse(self, draw, box, ctx):
         draw.ellipse(box, fill=color(self.fill, ctx), outline=color(self.outline, ctx), width=self.width)
 
 
@@ -85,7 +104,17 @@ class Polygon(Node):
     width: int = Field(1, ge=0)
 
     def draw(self, img, draw, ctx):
-        pts = [(self.x + px, self.y + py) for px, py in self.points]
+        pts = self._points()
+        self._poly(draw, pts, ctx)
+
+    def _points(self):
+        return [(self.x + px, self.y + py) for px, py in self.points] or [(self.x, self.y)]
+
+    def bounds(self, ctx, parent):
+        xs, ys = [p[0] for p in self._points()], [p[1] for p in self._points()]
+        return (min(xs), min(ys), max(xs) - min(xs) + 1, max(ys) - min(ys) + 1)
+
+    def _poly(self, draw, pts, ctx):
         draw.polygon(pts, fill=color(self.fill, ctx), outline=color(self.outline, ctx), width=self.width)
 
 
@@ -118,6 +147,14 @@ class Text(Node):
         if self.shadow:
             draw.text((x + 1, self.y + 1), text, fill=color(self.shadow, ctx), font=font)
         draw.text((x, self.y), text, fill=color(self.color, ctx), font=font)
+
+    def bounds(self, ctx, parent):
+        text = bind(self.text, ctx.data) or " "
+        font = ctx.font(self.font)
+        width = int(font.getlength(text))
+        height = font.getbbox("Ag")[3]
+        x = self.x - {"left": 0, "center": width // 2, "right": width}[self.align]
+        return (x, self.y, max(1, width), max(1, height))
 
 
 Fit = Literal["none", "stretch", "cover", "contain"]
@@ -164,6 +201,12 @@ class ImageNode(Node):
                 self._fitted.clear()
             hit = self._fitted[key] = (src, fit_image(src, size, self.fit))
         return hit[1]
+
+    def bounds(self, ctx, parent):
+        src = self.source(ctx)
+        if self.fit == "none" and src is not None:
+            return (self.x, self.y, *src.size)
+        return (self.x, self.y, self.w or parent[0], self.h or parent[1])
 
     def draw(self, img: Image.Image, draw: ImageDraw.ImageDraw, ctx: Context) -> None:
         src = self.source(ctx)

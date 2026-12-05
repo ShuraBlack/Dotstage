@@ -6,7 +6,14 @@ import pytest
 
 from pyxel.app import App
 from pyxel.mods import ModAPI
-from pyxel.mods_builtin.transit import parse_departures, parse_stoptimes, short_line, short_place
+from pyxel.mods_builtin.transit import (
+    parse_departures,
+    parse_journeys,
+    parse_plan,
+    parse_stoptimes,
+    short_line,
+    short_place,
+)
 from pyxel.nodes import Context
 from pyxel.services import SERVICE_TYPES
 
@@ -232,3 +239,66 @@ def test_line_number_stays_readable():
     assert readable("#ffffff", "#ffdc01") == "#000000"  # white on yellow: unreadable -> black
     assert readable("#202020", "#1a1a1a") == "#ffffff"  # dark on dark -> white
     assert readable("nonsense", "#000000") == "nonsense"  # unknown colors are left alone
+
+
+
+def _leg(mode, route, start, end, color=None, track=None, delay=0, cancelled=False):
+    """A MOTIS /plan leg (trimmed real sample)."""
+    return {"mode": mode, "routeShortName": route, "displayName": route,
+            "startTime": _utc(start + delay), "scheduledStartTime": _utc(start), "endTime": _utc(end),
+            "from": {"name": "x", **({"track": track} if track else {})}, "to": {"name": "y"},
+            **({"routeColor": color, "routeTextColor": "ffffff"} if color else {}), "cancelled": cancelled}
+
+
+PLAN = {
+    "from": {"name": "S+U Alexanderplatz Bhf (Berlin)"}, "to": {"name": "S+U Zoologischer Garten Bhf (Berlin)"},
+    "itineraries": [
+        {"endTime": _utc(16), "transfers": 0, "legs": [_leg("SUBURBAN", "S3", 4, 16, "0066ad", track="4")]},
+        {"endTime": _utc(30), "transfers": 1, "legs": [
+            _leg("WALK", None, 1, 2), _leg("SUBWAY", "U2", 2, 14, delay=1), _leg("BUS", "100", 18, 30)]},
+        {"endTime": _utc(40), "transfers": 0, "legs": [_leg("LONG_DISTANCE", "ICE", 20, 40)]},
+        {"endTime": "garbage", "legs": [_leg("BUS", "1", 3, 5)]},  # broken: skipped
+        "nonsense",
+    ],
+}
+
+
+def test_connections_to_a_destination():
+    now = NOW.timestamp()
+    rows = parse_plan(PLAN, now)
+    assert [r["line"] for r in rows] == ["U2", "S3", "ICE"]  # by departure, walking legs skipped
+    u2, s3, _ = rows
+    assert (u2["minutes"], u2["delay"], u2["transfers"], u2["duration"]) == (3, 1, 1, 27)
+    assert u2["direction"] == "Zoologischer Garten · 27 min · +100"
+    assert (s3["direction"], s3["platform"], s3["color"]) == ("Zoologischer Garten · 12 min", "4", "#0066ad")
+    assert [r["line"] for r in parse_plan(PLAN, now, 0, frozenset({"bus"}))] == ["S3", "ICE"]  # uses a bus
+    assert parse_plan(None, 0) == [] and parse_plan({"error": "x"}, 0) == []
+
+    journeys = {"journeys": [{"legs": [
+        {"walking": True, "departure": _at(0), "arrival": _at(2)},
+        {"departure": _at(5), "plannedDeparture": _at(4), "departureDelay": 60, "arrival": _at(17),
+         "departurePlatform": "4", "line": {"name": "S 3", "product": "suburban"},
+         "origin": {"name": "S+U Alexanderplatz Bhf (Berlin)"}, "destination": {"name": "S+U Zoologischer Garten Bhf (Berlin)"}},
+    ]}, {"legs": []}, "nonsense"]}
+    (row,) = parse_journeys(journeys, now)
+    assert (row["line"], row["minutes"], row["delay"], row["platform"]) == ("S3", 5, 1, "4")
+    assert row["direction"] == "Zoologischer Garten · 12 min"
+
+
+def test_service_fetches_connections(app, monkeypatch):
+    calls = []
+
+    async def fake_get_json(url, headers=None, timeout=10):
+        calls.append(url)
+        return PLAN
+
+    monkeypatch.setattr(ModAPI, "get_json", staticmethod(fake_get_json))
+    monkeypatch.setattr(time, "time", lambda: NOW.timestamp())
+    svc = SERVICE_TYPES["transit"](id="transit", station="de-DELFI_de:11000:900100003",
+                                   to=" de-DELFI_de:11000:900023201 ", results=2)
+    out = asyncio.run(svc.fetch())
+    assert calls[0].startswith("https://api.transitous.org/api/v5/plan?fromPlace=de-DELFI_de:11000:900100003"
+                               "&toPlace=de-DELFI_de:11000:900023201")
+    assert (out["station"], out["destination"], out["count"]) == ("Alexanderplatz", "Zoologischer Garten", 2)
+    assert (out["next_line"], out["next_minutes"], out["next_duration"], out["next_transfers"]) == ("U2", 3, 27, 1)
+    assert out["next_arrival"] == dt.datetime.fromtimestamp(NOW.timestamp() + 30 * 60).strftime("%H:%M")

@@ -11,6 +11,7 @@ export default {
   },
   fields: {
     station: ['Station ID', 'Location', 'ID from the stop search, see the help above'],
+    to: ['Destination', 'Location', 'Optional: ID of a stop; then only connections from the station to there'],
     server: ['Server', 'Fetching', 'transitous, or a transport.rest address such as https://v6.vbb.transport.rest'],
     results: ['Max. departures', 'Fetching'],
     walk: ['Walking time', 'Location', 'Minutes to the stop; departures you cannot reach are hidden'],

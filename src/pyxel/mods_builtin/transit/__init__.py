@@ -6,6 +6,10 @@ Data: transit.station, transit.count, transit.next_line, transit.next_direction,
 transit.next_minutes and transit._departures (list of {line, direction, minutes, delay, product,
 platform, cancelled, when, color, text_color}) for the departure_board widget. when = departure as
 Unix time, so the board counts down between fetches.
+
+With a destination (`to`), the rows are the next connections from the station to there instead:
+direction reads "<destination> · <n> min" (+ the lines you change to), plus duration (minutes),
+transfers and arrival; extra values destination, next_duration, next_arrival, next_transfers.
 """
 
 from __future__ import annotations
@@ -150,6 +154,87 @@ def parse_departures(payload: Any, now: float, walk: int = 0,
     return _keep(rows, now, walk, hidden)
 
 
+def _motis_line(st: dict, product: str) -> str:
+    names = (st.get("routeShortName"), st.get("displayName"), st.get("tripShortName"))
+    if product == "national":  # routeShortName may be a bare number, displayName is "IC 115"
+        names = (*names[1:], names[0])
+    return short_line(str(next((n for n in names if n), "")), product)
+
+
+def trip_text(dest: str, minutes: int, changes: list[str]) -> str:
+    """'Zoo · 12 min' or, with changes, 'Zoo · 25 min · +U2 +100'."""
+    return " · ".join([dest, f"{minutes} min", *([" ".join(f"+{c}" for c in changes)] if changes else [])])
+
+
+def parse_plan(payload: Any, now: float, walk: int = 0,
+               hidden: frozenset[str] = frozenset()) -> list[dict[str, Any]]:
+    """MOTIS /plan (Transitous) connections -> rows like parse_stoptimes, one per connection, plus
+    duration, transfers and arrival. Connections using a hidden product are left out."""
+    to = payload.get("to") if isinstance(payload, dict) and isinstance(payload.get("to"), dict) else {}
+    dest = short_place(str(to.get("name") or ""))
+    rows = []
+    for it in _dicts(payload.get("itineraries") if isinstance(payload, dict) else None):
+        legs = [leg for leg in _dicts(it.get("legs")) if leg.get("mode") != "WALK"
+                and (leg.get("routeShortName") or leg.get("displayName"))]
+        products = [CATEGORY.get(str(leg.get("mode") or ""), str(leg.get("mode") or "").lower()) for leg in legs]
+        if not legs or hidden & set(products):
+            continue
+        first, start = legs[0], legs[0].get("from") if isinstance(legs[0].get("from"), dict) else {}
+        planned = _epoch(first.get("scheduledStartTime"))
+        when = _epoch(first.get("startTime")) or planned
+        arrival = _epoch(it.get("endTime"))
+        if when is None or arrival is None:
+            continue
+        cancelled = any(leg.get("cancelled") for leg in legs)
+        minutes = round((arrival - when) / 60)
+        rows.append({
+            "line": _motis_line(first, products[0]),
+            "direction": trip_text(dest, minutes, [_motis_line(leg, p) for leg, p in zip(legs[1:], products[1:], strict=True)]),
+            "delay": round((when - planned) / 60) if planned and not cancelled else 0,
+            "product": products[0],
+            "platform": str(start.get("track") or start.get("scheduledTrack") or ""),
+            "cancelled": cancelled, "when": when,
+            "color": _hex(first.get("routeColor")), "text_color": _hex(first.get("routeTextColor"), True),
+            "duration": minutes, "transfers": len(legs) - 1, "arrival": arrival, "destination": dest,
+        })
+    return _keep(rows, now, walk, hidden)
+
+
+def parse_journeys(payload: Any, now: float, walk: int = 0,
+                   hidden: frozenset[str] = frozenset()) -> list[dict[str, Any]]:
+    """transport.rest /journeys -> the same rows as parse_plan."""
+    rows = []
+    for j in _dicts(payload.get("journeys") if isinstance(payload, dict) else None):
+        legs = [leg for leg in _dicts(j.get("legs")) if not leg.get("walking") and isinstance(leg.get("line"), dict)]
+        if not legs:
+            continue
+        raw = [str(leg["line"].get("product") or "") for leg in legs]
+        products = [CATEGORY.get(p, p) for p in raw]
+        if hidden & set(products):
+            continue
+        first, last = legs[0], legs[-1]
+        when = _epoch(first.get("departure")) or _epoch(first.get("plannedDeparture"))
+        arrival = _epoch(last.get("arrival")) or _epoch(last.get("plannedArrival"))
+        if when is None or arrival is None:
+            continue
+        cancelled = any(leg.get("cancelled") for leg in legs)
+        dest_d = last.get("destination") if isinstance(last.get("destination"), dict) else {}
+        dest = short_place(str(dest_d.get("name") or ""))
+        delay = first.get("departureDelay")
+        minutes = round((arrival - when) / 60)
+        rows.append({
+            "line": short_line(str(first["line"].get("name") or ""), raw[0]),
+            "direction": trip_text(dest, minutes, [short_line(str(leg["line"].get("name") or ""), p)
+                                                   for leg, p in zip(legs[1:], raw[1:], strict=True)]),
+            "delay": round(delay / 60) if isinstance(delay, int | float) and not cancelled else 0,
+            "product": products[0],
+            "platform": str(first.get("departurePlatform") or first.get("plannedDeparturePlatform") or ""),
+            "cancelled": cancelled, "when": when, "color": None, "text_color": None,
+            "duration": minutes, "transfers": len(legs) - 1, "arrival": arrival, "destination": dest,
+        })
+    return _keep(rows, now, walk, hidden)
+
+
 def parse_stoptimes(payload: Any, now: float, walk: int = 0,
                     hidden: frozenset[str] = frozenset()) -> list[dict[str, Any]]:
     """MOTIS /stoptimes (Transitous) -> the same rows as parse_departures."""
@@ -163,12 +248,9 @@ def parse_stoptimes(payload: Any, now: float, walk: int = 0,
         when = _epoch(place.get("departure")) or planned
         if when is None:
             continue
-        names = (st.get("routeShortName"), st.get("displayName"), st.get("tripShortName"))
-        if product == "national":  # routeShortName may be a bare number, displayName is "IC 115"
-            names = (*names[1:], names[0])
         trip_to = st.get("tripTo") if isinstance(st.get("tripTo"), dict) else {}
         rows.append({
-            "line": short_line(str(next((n for n in names if n), "")), product),
+            "line": _motis_line(st, product),
             "direction": short_place(str(st.get("headsign") or trip_to.get("name") or "")),
             "delay": round((when - planned) / 60) if planned and not cancelled else 0,
             "product": product,
@@ -182,6 +264,14 @@ def parse_stoptimes(payload: Any, now: float, walk: int = 0,
 def station_name(payload: Any) -> str:
     if isinstance(payload, dict) and isinstance(payload.get("place"), dict):  # MOTIS
         return short_place(str(payload["place"].get("name") or ""))
+    if isinstance(payload, dict) and isinstance(payload.get("from"), dict):  # MOTIS plan
+        return short_place(str(payload["from"].get("name") or ""))
+    if isinstance(payload, dict) and "journeys" in payload:  # transport.rest journeys
+        for j in _dicts(payload["journeys"]):
+            for leg in _dicts(j.get("legs")):
+                if isinstance(leg.get("origin"), dict):
+                    return short_place(str(leg["origin"].get("name") or ""))
+        return ""
     # transport.rest names the platform of each departure ("Alexanderplatz Bhf/Gontardstr.");
     # the most frequent name is the station itself
     items = _dicts(payload.get("departures") if isinstance(payload, dict) else payload)
@@ -220,7 +310,10 @@ def setup(api) -> None:
               '[transport.rest](https://transport.rest) address works too, e.g. '
               '`https://v6.vbb.transport.rest` for Berlin/Brandenburg; its IDs (like `900100003`) '
               'come from `https://v6.vbb.transport.rest/locations?query=Alexanderplatz`. Then '
-              'create a scene from the template **Departures**.',
+              'create a scene from the template **Departures**.\n\n**Only trips to one place:** '
+              'put the ID of the destination stop (found the same way) into **Destination**. The '
+              'board then lists the next connections from your station to there, with travel time '
+              'and the lines you change to.',
             "de": 'Live-Abfahrten einer Haltestelle mit Verspätungen und Ausfällen, von '
               '[Transitous](https://transitous.org): kostenlos, ohne Key, für ganz Deutschland und '
               'viele andere Länder. Daten: [Transitous und seine '
@@ -238,10 +331,14 @@ def setup(api) -> None:
               '[transport.rest](https://transport.rest)-Adresse geht auch, z. B. '
               '`https://v6.vbb.transport.rest` für Berlin/Brandenburg; deren IDs (wie `900100003`) '
               'liefert `https://v6.vbb.transport.rest/locations?query=Alexanderplatz`. Danach eine '
-              'Szene aus der Vorlage **Abfahrten** anlegen.',
+              'Szene aus der Vorlage **Abfahrten** anlegen.\n\n**Nur Fahrten zu einem Ziel:** die '
+              'ID der Ziel-Haltestelle (genauso gefunden) bei **Ziel** eintragen. Die Tafel zeigt '
+              'dann die nächsten Verbindungen von deiner Station dorthin, mit Fahrzeit und den '
+              'Linien, in die du umsteigst.',
         }
 
         station: str = Field("de-DELFI_de:11000:900100003", min_length=1, description="station ID (see help)")
+        to: str = Field("", description="destination stop ID: only connections to there (empty = all departures)")
         server: str = Field("transitous", pattern=r"^(transitous|https?://\S+)$",
                             description='"transitous" or the address of a transport.rest server')
         results: int = Field(8, ge=1, le=30, description="most departures listed")
@@ -259,6 +356,8 @@ def setup(api) -> None:
             hidden = frozenset(p for p in PRODUCTS if not getattr(self, p))
             station, now = self.station.strip(), time.time()
             headers = {"User-Agent": USER_AGENT}
+            if self.to.strip():
+                return await self._trips(station, self.to.strip(), now, hidden, headers)
             if self.server == "transitous":
                 start = dt.datetime.fromtimestamp(now + self.walk * 60, dt.UTC)
                 query = {
@@ -287,6 +386,35 @@ def setup(api) -> None:
                 "next_line": first["line"] if first else "",
                 "next_direction": first["direction"] if first else "",
                 "next_minutes": first["minutes"] if first else None,
+                "_departures": rows,
+            }
+
+        async def _trips(self, station, to, now, hidden, headers) -> dict:
+            start = dt.datetime.fromtimestamp(now + self.walk * 60, dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+            if self.server == "transitous":
+                query = {"fromPlace": station, "toPlace": to, "time": start, "language": self.lang,
+                         "numItineraries": self.results}
+                if hidden:
+                    query["transitModes"] = ",".join([*(MODES[p] for p in PRODUCTS if p not in hidden), OTHER_MODES])
+                data = await api.get_json(f"{TRANSITOUS}/api/v5/plan?{urlencode(query, safe=',:')}", headers)
+                rows = parse_plan(data, now, self.walk, hidden)
+            else:
+                query = {"from": station, "to": to, "departure": start, "results": self.results,
+                         "stopovers": "false", "remarks": "false", "language": self.lang}
+                data = await api.get_json(f"{self.server.rstrip('/')}/journeys?{urlencode(query)}", headers)
+                rows = parse_journeys(data, now, self.walk, hidden)
+            rows = rows[: self.results]
+            first = next((r for r in rows if not r["cancelled"]), None)
+            return {
+                "station": station_name(data),
+                "destination": rows[0]["destination"] if rows else "",
+                "count": len(rows),
+                "next_line": first["line"] if first else "",
+                "next_direction": first["direction"] if first else "",
+                "next_minutes": first["minutes"] if first else None,
+                "next_duration": first["duration"] if first else None,
+                "next_transfers": first["transfers"] if first else None,
+                "next_arrival": dt.datetime.fromtimestamp(first["arrival"]).strftime("%H:%M") if first else "",
                 "_departures": rows,
             }
 

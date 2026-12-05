@@ -67,6 +67,13 @@ down by itself in between. **Server** can also be a transport.rest address such 
 (`minutes` includes the delay; `color` is the official line color if the data has one). Element
 `departure_board`, template **Departures**.
 
+**Destination** (optional, a stop ID found the same way): instead of everything leaving the
+station, the board lists the next connections from the station to there. Each row shows the first
+line, "<destination> · <travel time> min" plus the lines you change to (e.g. `+U2 +100`) and the
+minutes until it leaves. Connections using a switched-off product are left out. Extra values:
+`transit.destination`, `transit.next_duration` (minutes), `transit.next_transfers` and
+`transit.next_arrival` (HH:MM); rows also carry `duration`, `transfers` and `arrival`.
+
 ### iCal calendar (`ical`, built-in mod)
 Upcoming events from any iCal/ICS address – Google Calendar ("Secret address in iCal format"),
 Nextcloud ("Copy subscription link"), Outlook/Microsoft 365 ("Publish a calendar" → ICS link) or

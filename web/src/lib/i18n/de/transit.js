@@ -1,5 +1,7 @@
 // German for lib/meta/transit.js
 export default {
+  Destination: 'Ziel',
+  'Optional: ID of a stop; then only connections from the station to there': 'Optional: ID einer Haltestelle; dann nur Verbindungen von der Station dorthin',
   'Line number color': 'Farbe der Liniennummer',
   'Empty = automatic: the official color, black or white where that is hard to read': 'Leer = automatisch: offizielle Farbe, Schwarz oder Weiß, wo sie schlecht lesbar ist',
   'Departure board': 'Abfahrtstafel',

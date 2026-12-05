@@ -1,0 +1,25 @@
+{
+  "type": "scene",
+  "name": "Live on Twitch",
+  "duration": 15,
+  "children": [
+    {"type": "gradient", "name": "Header", "colors": ["#9146ff", "#3a1c66"], "direction": "horizontal", "h": 11},
+    {"type": "rect", "name": "Live badge", "x": 2, "y": 2, "w": 20, "h": 7, "fill": "#e91916", "outline": null, "width": 0, "radius": 1},
+    {"type": "text", "text": "LIVE", "font": "4x6", "x": 4, "y": 2, "color": "#ffffff"},
+    {"type": "scrolling_text", "name": "Channel", "text": "{twitch.name}", "font": "4x6", "x": 24, "y": 2, "w": 40, "h": 6, "color": "#ffffff", "speed": 10, "always": false},
+    {"type": "scrolling_text", "name": "Stream title", "text": "{twitch.title}", "font": "7x13", "x": 0, "y": 15, "w": 64, "h": 13, "color": "#ffffff", "speed": 20, "always": false},
+    {"type": "text", "name": "Viewers", "text": "{twitch.viewers}", "font": "5x7", "scale": 2, "x": 32, "y": 32, "align": "center", "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "text": "viewers", "font": "4x6", "x": 32, "y": 47, "align": "center", "color": "#8a96ad"},
+    {"type": "scrolling_text", "name": "Game", "text": "{twitch.game}", "font": "5x7", "x": 0, "y": 56, "w": 64, "h": 8, "color": "#bf94ff", "speed": 12, "always": false}
+  ],
+  "i18n": {"de": {
+    "Live on Twitch": "Live auf Twitch",
+    "Header": "Kopfzeile",
+    "Live badge": "Live-Abzeichen",
+    "Channel": "Kanal",
+    "Stream title": "Stream-Titel",
+    "Viewers": "Zuschauer",
+    "viewers": "Zuschauer",
+    "Game": "Spiel"
+  }}
+}

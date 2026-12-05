@@ -1,0 +1,5 @@
+{
+  "printer3d.state": "printing", "printer3d.printing": true, "printer3d.progress": 42,
+  "printer3d.file": "benchy_0.2mm_PLA.gcode", "printer3d.time_left": "1h05m",
+  "printer3d.hotend": 214.8, "printer3d.bed": 60.0
+}

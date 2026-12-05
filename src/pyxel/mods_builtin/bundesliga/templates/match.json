@@ -1,0 +1,24 @@
+{
+  "type": "scene",
+  "name": "Match",
+  "duration": 12,
+  "children": [
+    {"type": "text", "name": "Home team", "text": "{bundesliga.home}", "font": "4x6", "x": 2, "y": 2, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "name": "Home goals", "text": "{bundesliga.home_goals}", "font": "5x7", "x": 62, "y": 1, "align": "right", "color": "{bundesliga.color}", "update_hz": 0.2},
+    {"type": "text", "name": "Away team", "text": "{bundesliga.away}", "font": "4x6", "x": 2, "y": 10, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "name": "Away goals", "text": "{bundesliga.away_goals}", "font": "5x7", "x": 62, "y": 9, "align": "right", "color": "{bundesliga.color}", "update_hz": 0.2},
+    {"type": "gradient", "name": "Divider", "colors": ["#00000000", "#3a4a70", "#00000000"], "direction": "horizontal", "y": 18, "h": 1},
+    {"type": "text", "name": "Minute or kickoff", "text": "{bundesliga.status}", "font": "4x6", "x": 2, "y": 20, "color": "{bundesliga.color}", "update_hz": 0.2},
+    {"type": "text", "name": "Matchday", "text": "{bundesliga.round}", "font": "4x6", "x": 2, "y": 26, "color": "#8a96ad", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "Match": "Spiel",
+    "Home team": "Heimteam",
+    "Home goals": "Heimtore",
+    "Away team": "Gastteam",
+    "Away goals": "Gasttore",
+    "Divider": "Trennlinie",
+    "Minute or kickoff": "Minute oder Anstoß",
+    "Matchday": "Spieltag"
+  }}
+}

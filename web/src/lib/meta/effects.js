@@ -1,7 +1,8 @@
 // UI metadata for the built-in "effects" mod (format: see the end of lib/meta.js)
-import { AudioLines, Binary, CloudMoon, Disc3, Droplets, Flame, Grid3x3, Lamp, PartyPopper, Rainbow, Rocket, Sparkles } from '@lucide/svelte'
+import { AudioLines, Binary, CloudMoon, Disc3, Droplets, Fish, Flame, Grid3x3, Lamp, Mountain, PartyPopper, Rainbow, Rocket, Sparkles } from '@lucide/svelte'
 
 export default {
+  label: 'Effects', icon: Sparkles,
   cat: 'Effects',
   categories: ['Effects'],
   nodes: {
@@ -17,6 +18,8 @@ export default {
     tunnel: { label: 'Tunnel', icon: Disc3, cat: 'Effects', desc: 'Flight through a striped, twisting tunnel' },
     sparkle: { label: 'Sparkle', icon: Sparkles, cat: 'Effects', desc: 'Pixels that flash up and fade out' },
     equalizer: { label: 'Equalizer', icon: AudioLines, cat: 'Effects', desc: 'Dancing spectrum bars with falling peaks (not real audio)' },
+    sand: { label: 'Falling sand', icon: Mountain, cat: 'Effects', desc: 'Colored grains pile up in layers; when full, the sand drains away and it starts over' },
+    aquarium: { label: 'Aquarium', icon: Fish, cat: 'Effects', desc: 'Pixel fish, rising bubbles and swaying seaweed' },
   },
   fields: {
     palette: ['Palette', 'Appearance', 'Color scheme of the effect'],
@@ -30,5 +33,9 @@ export default {
     rate: ['Rate', 'Appearance', 'Fireworks: rockets per second. Raindrops: drops per second'],
     twist: ['Twist', 'Appearance', 'How much the walls spiral'],
     bars: ['Bars', 'Appearance', 'Number of bars'],
+    grain: ['Grain size', 'Appearance', 'Pixels per grain'],
+    water: ['Water color', 'Appearance', 'Color at the surface; it gets darker towards the bottom'],
+    fish: ['Fish', 'Appearance', 'Number of fish'],
+    bubbles: ['Bubbles', 'Appearance', 'How many bubbles rise (1 = normal)'],
   },
 }

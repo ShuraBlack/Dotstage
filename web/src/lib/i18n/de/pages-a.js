@@ -75,6 +75,9 @@ export default {
   'mod.json in the root folder of the ZIP or in exactly one subfolder': 'mod.json im Hauptordner des ZIPs oder in genau einem Unterordner',
   'built-in': 'eingebaut',
   'Active': 'Aktiv',
+  All: 'Alle',
+  'No mods match.': 'Keine passenden Mods.',
+  'Install mod': 'Mod installieren',
 
   // Assets
   'Images': 'Bilder',

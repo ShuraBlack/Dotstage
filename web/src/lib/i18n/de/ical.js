@@ -1,5 +1,6 @@
 // German for lib/meta/ical.js
 export default {
+  'Calendar (iCal)': 'Kalender (iCal)',
   'Countdown': 'Countdown',
   'Time until the next calendar event, e.g. "in 2h 15m"': 'Zeit bis zum nächsten Termin, z. B. „in 2h 15m“',
   'Waste collection': 'Müllabfuhr',

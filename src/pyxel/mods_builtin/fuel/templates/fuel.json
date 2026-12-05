@@ -1,0 +1,18 @@
+{
+  "type": "scene",
+  "name": "Fuel price",
+  "duration": 12,
+  "children": [
+    {"type": "scrolling_text", "name": "Station", "text": "{fuel.brand}", "font": "4x6", "x": 1, "y": 1, "w": 62, "h": 6, "color": "#ffffff", "speed": 10},
+    {"type": "text", "name": "Cheapest price", "text": "{fuel.price:.3f}", "font": "5x7", "scale": 2, "x": 1, "y": 9, "color": "{fuel.color}", "update_hz": 0.2},
+    {"type": "text", "text": "EUR", "font": "4x6", "x": 63, "y": 9, "align": "right", "color": "#8a96ad"},
+    {"type": "text", "text": "/l", "font": "4x6", "x": 63, "y": 16, "align": "right", "color": "#8a96ad"},
+    {"type": "text", "name": "Distance and place", "text": "{fuel.dist:.1f} km {fuel.place}", "font": "4x6", "x": 1, "y": 25, "color": "#8a96ad", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "Fuel price": "Spritpreis",
+    "Station": "Tankstelle",
+    "Cheapest price": "Günstigster Preis",
+    "Distance and place": "Entfernung und Ort"
+  }}
+}

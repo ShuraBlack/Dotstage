@@ -1,0 +1,19 @@
+{
+  "type": "scene",
+  "name": "Subscribers",
+  "duration": 10,
+  "children": [
+    {"type": "rect", "name": "YouTube logo", "x": 1, "y": 1, "w": 11, "h": 8, "fill": "#ff0033", "outline": null, "width": 0, "radius": 2},
+    {"type": "polygon", "name": "Play triangle", "x": 5, "y": 3, "points": [[0, 0], [3, 2], [0, 4]], "fill": "#ffffff", "outline": "#ffffff"},
+    {"type": "scrolling_text", "name": "Channel", "text": "{youtube.name}", "font": "4x6", "x": 14, "y": 2, "w": 50, "h": 6, "color": "#ffffff", "speed": 10, "always": false},
+    {"type": "text", "name": "Subscribers", "text": "{youtube.subscribers:,}", "font": "7x13", "x": 32, "y": 11, "align": "center", "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "text": "subscribers", "font": "4x6", "x": 32, "y": 25, "align": "center", "color": "#8a96ad"}
+  ],
+  "i18n": {"de": {
+    "Subscribers": "Abonnenten",
+    "YouTube logo": "YouTube-Logo",
+    "Play triangle": "Play-Dreieck",
+    "Channel": "Kanal",
+    "subscribers": "Abonnenten"
+  }}
+}

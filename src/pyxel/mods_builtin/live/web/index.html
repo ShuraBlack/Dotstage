@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Pyxel Live</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="live.css" />
+</head>
+<body>
+  <header>
+    <a class="back" href="/#/mods" data-t="← Pyxel">← Pyxel</a>
+    <h1>Live</h1>
+  </header>
+
+  <nav class="cards">
+    <a class="card" href="mirror.html">
+      <span class="icon">🖥️</span>
+      <strong data-t="Mirror">Mirror</strong>
+      <span data-t="Share a screen, a browser tab or your camera onto the matrix."></span>
+    </a>
+    <a class="card" href="draw.html">
+      <span class="icon">🎨</span>
+      <strong data-t="Draw">Draw</strong>
+      <span data-t="Pixel art at matrix size, shown live while you draw; save it as an image for your scenes."></span>
+    </a>
+    <a class="card" href="visualizer.html">
+      <span class="icon">🎵</span>
+      <strong data-t="Visualizer">Visualizer</strong>
+      <span data-t="Music from the microphone as spectrum bars, a waveform or a radial burst."></span>
+    </a>
+    <a class="card" href="games.html">
+      <span class="icon">🕹️</span>
+      <strong data-t="Games">Games</strong>
+      <span data-t="Snake, a paddle duel against the computer or a friend, and falling blocks: played on the matrix with keyboard, gamepad or phone."></span>
+    </a>
+  </nav>
+
+  <script src="live.js"></script>
+  <script>
+    Live.translate({
+      Mirror: 'Spiegeln', Draw: 'Malen', Visualizer: 'Visualizer', Games: 'Spiele',
+      'Share a screen, a browser tab or your camera onto the matrix.':
+        'Einen Bildschirm, einen Browser-Tab oder die Kamera auf die Matrix bringen.',
+      'Pixel art at matrix size, shown live while you draw; save it as an image for your scenes.':
+        'Pixel-Art in Matrix-Größe, live beim Malen zu sehen; als Bild für deine Szenen speichern.',
+      'Music from the microphone as spectrum bars, a waveform or a radial burst.':
+        'Musik vom Mikrofon als Spektrum-Balken, Wellenform oder Strahlenkranz.',
+      'Snake, a paddle duel against the computer or a friend, and falling blocks: played on the matrix with keyboard, gamepad or phone.':
+        'Snake, ein Paddel-Duell gegen den Computer oder zu zweit und fallende Blöcke: gespielt auf der Matrix mit Tastatur, Gamepad oder Handy.',
+    })
+  </script>
+</body>
+</html>

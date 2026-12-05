@@ -1,3 +1,4 @@
+import random
 import time
 
 import pytest
@@ -7,7 +8,7 @@ from pyxel.app import App
 from pyxel.nodes import REGISTRY, Context, Scene, from_dict
 
 EFFECTS = ("plasma", "lava_lamp", "fire", "matrix_rain", "life", "starfield",
-           "fireworks", "aurora", "ripples", "tunnel", "sparkle", "equalizer")
+           "fireworks", "aurora", "ripples", "tunnel", "sparkle", "equalizer", "sand", "aquarium")
 
 
 @pytest.fixture(scope="module")
@@ -53,11 +54,44 @@ def test_life_reseeds_when_stagnant(app):
     assert life._cells.histogram()[255] > 20  # fresh random soup
 
 
+def test_sand_piles_up_drains_and_starts_over(app):
+    sand = from_dict({"type": "sand", "speed": 3})
+    sand._rnd = random.Random(1)
+    sand.setup((32, 16))
+    cells, saw_pile = 32 * 16, False
+    for _ in range(3000):
+        sand.step()
+        assert len(sand._grid) == cells  # grains only live inside the grid
+        if not sand._draining:  # nothing gets lost: every grain is falling or settled
+            assert cells - sand._grid.count(0) == sand._settled + len(sand._free)
+        saw_pile |= sand._settled > cells * 0.5
+        if sand._restarts:
+            break
+    assert saw_pile and sand._restarts == 1
+    assert sand._grid.count(0) >= cells - 3  # a fresh, (nearly) empty start
+    img = sand.render((32, 16), 0)
+    assert img.size == (32, 16)
+
+
+def test_aquarium_fish_stay_in_the_tank(app):
+    tank = from_dict({"type": "aquarium", "fish": 8, "bubbles": 5, "speed": 5})
+    tank._rnd = random.Random(2)
+    tank.setup((64, 32))
+    for f in range(600):
+        img = tank.render((64, 32), f / 20)
+        for x, y, *_, sprites in tank._fishes:
+            fw, fh = sprites[0].size
+            assert -1.5 <= x <= 64 - fw + 1.5 and 0 <= y <= tank._floor - fh
+        assert all(0 <= b[1] <= tank._floor for b in tank._bubbles)
+    assert img.size == (64, 32) and len(tank._fishes) == 8 and tank._bubbles
+    assert img.getpixel((5, 31))[0] > 60  # sand at the bottom
+
+
 def test_templates_valid_in_both_languages(app):
     for size in ((64, 32), (64, 64)):
         for lang in ("en", "de"):
             tpls = {k: v for k, v in app.templates_for(size, lang).items() if k.startswith("effects/")}
-            assert len(tpls) == 15
+            assert len(tpls) == 18
             for tpl in tpls.values():
                 app.scenes.parse_dict(tpl)
     assert app.templates_for((64, 64), "de")["effects/fireplace"]["name"] == "Kamin"

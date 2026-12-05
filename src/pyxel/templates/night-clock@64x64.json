@@ -1,0 +1,33 @@
+{
+  "type": "scene",
+  "name": "Night clock",
+  "background": "#000000",
+  "duration": 60,
+  "children": [
+    {
+      "type": "clock",
+      "format": "%H:%M",
+      "font": "6x10",
+      "scale": 2,
+      "color": "#6a1200",
+      "blink": true,
+      "update_hz": 2,
+      "y": 18,
+      "h": 21
+    },
+    {
+      "type": "date",
+      "format": "%a %m/%d",
+      "font": "5x7",
+      "color": "#3a0a00",
+      "y": 42,
+      "h": 7
+    }
+  ],
+  "i18n": {
+    "de": {
+      "Night clock": "Nachtuhr",
+      "%a %m/%d": "%a %d.%m."
+    }
+  }
+}

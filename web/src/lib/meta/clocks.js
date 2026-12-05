@@ -1,7 +1,8 @@
 // Clock faces from the built-in "clocks" mod (src/pyxel/mods_builtin/clocks). German: lib/i18n/de/clocks.js
-import { Binary, Clock3, Hourglass, Lightbulb, WholeWord } from '@lucide/svelte'
+import { Binary, Clock3, Hourglass, Lightbulb, Timer, WholeWord } from '@lucide/svelte'
 
 export default {
+  label: 'Clocks', icon: Clock3, app: 'Pomodoro', page: 'Pomodoro timer remote',
   cat: 'Clocks',
   categories: ['Clocks'],
   nodes: {
@@ -10,6 +11,7 @@ export default {
     binary_clock: { label: 'Binary clock', icon: Binary, cat: 'Clocks', desc: 'Hours, minutes and seconds as glowing bits' },
     nixie_clock: { label: 'Nixie clock', icon: Lightbulb, cat: 'Clocks', desc: 'Glowing digits in glass tubes' },
     countdown: { label: 'Countdown & timer', icon: Hourglass, cat: 'Clocks', desc: 'Days, hours, minutes until a date – or a timer set via webhook' },
+    pomodoro: { label: 'Pomodoro', icon: Timer, cat: 'Clocks', desc: 'Focus/break timer with a progress ring, controlled from the phone (Mods → clocks → Open)' },
   },
   fields: {
     dim_color: ['Off color', 'Appearance', 'Unlit letters, bits and marks'],
@@ -21,5 +23,12 @@ export default {
     title: ['Title', 'Content', 'Shown above the countdown'],
     done_text: ['Text when done', 'Content', 'Shown when the time is up; empty = "Done!"'],
     title_color: ['Title color', 'Appearance'],
+    focus: ['Focus minutes', 'Content'],
+    short_break: ['Break minutes', 'Content'],
+    long_break: ['Long break minutes', 'Content'],
+    rounds: ['Rounds', 'Content', 'Focus rounds until the long break'],
+    focus_color: ['Focus color', 'Appearance'],
+    break_color: ['Break color', 'Appearance'],
+    long_color: ['Long break color', 'Appearance'],
   },
 }

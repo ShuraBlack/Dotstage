@@ -1,0 +1,27 @@
+{
+  "type": "scene",
+  "name": "Ad blocker",
+  "duration": 12,
+  "children": [
+    {"type": "gradient", "name": "Glow in the status color", "colors": ["{adblock.color}30", "#00000000", "#00000000"]},
+    {"type": "text", "text": "AD BLOCKER", "font": "4x6", "x": 2, "y": 2, "color": "#b8c2d6"},
+    {"type": "icon", "name": "Status (green = blocking on)", "icon": "dot", "x": 55, "y": 1, "color": "{adblock.color}"},
+    {"type": "text", "name": "Blocked today", "text": "{adblock.blocked}", "font": "5x7", "scale": 2, "x": 2, "y": 12, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "text": "blocked today", "font": "4x6", "x": 2, "y": 29, "color": "#8a96ad"},
+    {"type": "progress", "name": "Blocked share", "value": "{adblock.percent}", "min": 0, "max": 100, "x": 2, "y": 39, "w": 60, "h": 4, "color": "#3ddc97", "color2": "#ffd166", "update_hz": 0.2},
+    {"type": "text", "name": "Percent", "text": "{adblock.percent:.1f}%", "font": "4x6", "x": 2, "y": 46, "color": "#3ddc97", "update_hz": 0.2},
+    {"type": "text", "name": "Queries", "text": "{adblock.queries} queries", "font": "4x6", "x": 2, "y": 55, "color": "#8a96ad", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "Ad blocker": "Werbeblocker",
+    "Glow in the status color": "Schein in der Statusfarbe",
+    "AD BLOCKER": "WERBEBLOCKER",
+    "Status (green = blocking on)": "Status (grün = Blocken an)",
+    "Blocked today": "Heute blockiert",
+    "blocked today": "heute blockiert",
+    "Blocked share": "Blockierter Anteil",
+    "Percent": "Prozent",
+    "Queries": "Anfragen",
+    "{adblock.queries} queries": "{adblock.queries} Anfragen"
+  }}
+}

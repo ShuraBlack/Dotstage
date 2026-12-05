@@ -1,4 +1,5 @@
-"""Clock faces: word clock, analog clock, binary clock, Nixie tubes and countdown/timer.
+"""Clock faces: word clock, analog clock, binary clock, Nixie tubes, countdown/timer and a Pomodoro
+timer (controlled from the mod page /ext/clocks/, routes under /api/ext/clocks/pomodoro/).
 
 Every element draws its whole picture into a cached image and redraws only when what it shows
 changes: once a minute for the word clock, once a second for faces with seconds.
@@ -10,6 +11,7 @@ Timer via the variables webhook (sets {var.timer_end} to the Unix time 25 minute
 
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 import functools
 import math
@@ -17,6 +19,7 @@ import re
 import time
 from typing import Any
 
+from fastapi import HTTPException
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 from pydantic import Field, PrivateAttr
 
@@ -583,7 +586,182 @@ class Countdown(Face):
         return out
 
 
+# ---- pomodoro -------------------------------------------------------------------------------
+PHASE_LABELS = {"en": {"focus": "FOCUS", "short": "BREAK", "long": "LONG BREAK"},
+                "de": {"focus": "FOKUS", "short": "PAUSE", "long": "LANGE PAUSE"}}
+PHASE_NOTES = {"en": {"focus": "Back to focus", "short": "Time for a break", "long": "Time for a long break"},
+               "de": {"focus": "Zurück zum Fokus", "short": "Zeit für eine Pause", "long": "Zeit für eine lange Pause"}}
+
+
+class PomodoroTimer:
+    """The one shared Pomodoro timer, controlled from the mod page (/ext/clocks/). Lives in memory:
+    survives page reloads, not restarts. Times are Unix seconds; `cfg` is a pomodoro element
+    (its minutes and rounds). A phase that runs out waits for Start; Skip keeps it running."""
+
+    def __init__(self) -> None:
+        self.handle: Any = None  # asyncio timer for the end of the running phase
+        self.reset(0, None)
+
+    def reset(self, now: float, cfg: Any) -> None:
+        self.phase, self.round, self.running = "focus", 1, False
+        self.ends_at, self.left, self.total = 0.0, None, None  # left/total None: the whole phase, from cfg
+
+    def length(self, cfg: Any) -> float:
+        return 60.0 * {"focus": cfg.focus, "short": cfg.short_break, "long": cfg.long_break}[self.phase]
+
+    def remaining(self, now: float, cfg: Any) -> float:
+        if self.running:
+            return max(0.0, self.ends_at - now)
+        return self.length(cfg) if self.left is None else self.left
+
+    def start(self, now: float, cfg: Any) -> None:
+        if not self.running:
+            self.total = self.total or self.length(cfg)
+            self.ends_at, self.running = now + self.remaining(now, cfg), True
+
+    def pause(self, now: float, cfg: Any) -> None:
+        if self.running:
+            self.left, self.running = self.remaining(now, cfg), False
+
+    def skip(self, now: float, cfg: Any) -> None:
+        running = self.running
+        if self.phase != "focus":
+            self.phase, self.round = "focus", 1 if self.phase == "long" else self.round + 1
+        else:
+            self.phase = "long" if self.round >= cfg.rounds else "short"
+        self.running, self.left, self.total = False, None, None
+        if running:
+            self.start(now, cfg)
+
+    def due(self, now: float) -> bool:
+        return self.running and now >= self.ends_at
+
+    def state(self, now: float, cfg: Any) -> dict:
+        left = self.remaining(now, cfg)
+        return {"phase": self.phase, "round": self.round, "rounds": cfg.rounds, "running": self.running,
+                "left": math.ceil(left), "total": round(self.total or self.length(cfg)), "lang": cfg.lang,
+                "color": getattr(cfg, PHASE_FIELDS[self.phase])}
+
+
+TIMER = PomodoroTimer()
+PHASE_FIELDS = {"focus": "focus_color", "short": "break_color", "long": "long_color"}
+
+
+class Pomodoro(Face):
+    """Pomodoro timer: phase (focus / break / long break), time left and a progress ring (bar on
+    flat areas) in the phase's color, dots for the rounds. Started, paused and skipped from the
+    clocks mod page (/ext/clocks/ on Pyxel); the minutes here are used when a phase starts."""
+
+    focus: int = Field(25, ge=1, le=180, description="focus minutes")
+    short_break: int = Field(5, ge=1, le=60, description="break minutes")
+    long_break: int = Field(15, ge=1, le=120, description="long break minutes")
+    rounds: int = Field(4, ge=1, le=12, description="focus rounds until the long break")
+    lang: Lang = "en"
+    color: str = Field("#fff3e6", description="digits")
+    focus_color: str = "#ff4d3d"
+    break_color: str = "#3ee58e"
+    long_color: str = "#4da3ff"
+    update_hz: float = Field(2, ge=0)
+
+    def state(self, now, ctx):
+        s = TIMER.state(now, self)
+        return (s["phase"], s["round"], s["running"], s["left"], round(s["left"] / max(1, s["total"]), 3))
+
+    def render(self, size, ctx):
+        phase, rnd, running, left, ratio = self._state
+        w, h = size
+        out = Image.new("RGBA", size)
+        pc = resolve(getattr(self, PHASE_FIELDS[phase]), ctx)
+        digits = resolve(self.color, ctx) if running else _dim(resolve(self.color, ctx), 0.45)  # dim = paused
+        label = PHASE_LABELS.get(self.lang, PHASE_LABELS["en"])[phase]
+        text = f"{left // 60:02d}:{left % 60:02d}"
+        ring = w >= 48 and h >= 48
+        if ring:  # round: ring of the time left, label above and dots below the time inside it
+            s = min(w, h)
+            box = ((w - s) // 2, (h - s) // 2, (w + s) // 2 - 1, (h + s) // 2 - 1)
+            d = ImageDraw.Draw(out)
+            d.ellipse(box, outline=_dim(pc, 0.2), width=3)
+            if ratio > 0:
+                d.arc(box, -90, -90 + 360 * ratio, fill=pc, width=3)
+            inner = s - 14
+            fit = _fit(ctx, BIG, [text], inner, inner // 3, "0123456789")
+            lab = _fit(ctx, [("5x7", 1), ("4x6", 1)], [label], inner - 8, 7)
+        else:  # flat: label and dots on top, time in the middle, bar at the bottom
+            fit = _fit(ctx, BIG, [text], w - 2, h - 12, "0123456789")
+            lab = _fit(ctx, [("5x7", 1), ("4x6", 1)], [label], w - 3 * rnd - 4, 7)
+        num = fit[2][0] if fit else _text(ctx, "4x6", text)
+        lab_m = lab[2][0] if lab else _text(ctx, "4x6", label)
+        n = self.rounds
+        dot = 3 if ring and n <= 8 else 2 if ring or w >= 3 * n + lab_m.width + 4 else 1
+        dots_w = n * (dot + 1) - 1
+        if ring:
+            y = (h - num.height) // 2
+            paint(out, lab_m, (w - lab_m.width) // 2, y - lab_m.height - 4, pc)
+            dx, dy = (w - dots_w) // 2, y + num.height + 4
+        else:
+            y = 8 + (h - 11 - num.height) // 2
+            paint(out, lab_m, 1, 1, pc)
+            dx, dy = w - dots_w - 1, 1 + (lab_m.height - dot) // 2
+            d = ImageDraw.Draw(out)
+            d.rectangle((0, h - 2, w - 1, h - 1), fill=_dim(pc, 0.2))
+            if ratio > 0:
+                d.rectangle((0, h - 2, max(0, round(w * ratio) - 1), h - 1), fill=pc)
+        paint(out, num, (w - num.width) // 2, y, digits)
+        for i in range(n):  # finished focus rounds bright, the current one dim
+            done = i < rnd - 1 or (i == rnd - 1 and phase != "focus")
+            fill = pc if done else _dim(pc, 0.45 if i == rnd - 1 else 0.15)
+            d.rectangle((dx + i * (dot + 1), dy, dx + i * (dot + 1) + dot - 1, dy + dot - 1), fill=fill)
+        return out
+
+
+def _pomodoro_settings(scenes: Any) -> Pomodoro:
+    """The pomodoro element of the scene on screen, else of any saved scene, else the defaults."""
+    current = scenes.scenes.get(scenes.current_id() or "")
+    for scene in (current, *scenes.scenes.values()):
+        stack = list(getattr(scene, "children", []))
+        while stack:
+            node = stack.pop()
+            if isinstance(node, Pomodoro):
+                return node
+            stack += getattr(node, "children", [])
+    return Pomodoro()
+
+
 def setup(api) -> None:
     for name, cls in (("word_clock", WordClock), ("analog_clock", AnalogClock),
-                      ("binary_clock", BinaryClock), ("nixie_clock", NixieClock), ("countdown", Countdown)):
+                      ("binary_clock", BinaryClock), ("nixie_clock", NixieClock), ("countdown", Countdown),
+                      ("pomodoro", Pomodoro)):
         api.register_node(name)(cls)
+
+    def publish() -> None:  # for playlist conditions, e.g. pomodoro.running "set" pins the timer scene
+        api.data["pomodoro.phase"] = TIMER.phase
+        api.data["pomodoro.running"] = TIMER.running
+
+    def finish() -> None:
+        """End of the running phase: on to the next one (waiting for Start) and say so on the matrix."""
+        cfg = _pomodoro_settings(api.scenes)
+        if TIMER.due(time.time()):
+            TIMER.running = False
+            TIMER.skip(time.time(), cfg)
+            lang = cfg.lang if cfg.lang in PHASE_NOTES else "en"
+            api.notify(PHASE_NOTES[lang][TIMER.phase], color=getattr(cfg, PHASE_FIELDS[TIMER.phase]), duration=8)
+        publish()
+
+    @api.router.get("/pomodoro/state")
+    async def pomodoro_state() -> dict:
+        finish()
+        return TIMER.state(time.time(), _pomodoro_settings(api.scenes))
+
+    @api.router.post("/pomodoro/{action}")
+    async def pomodoro_action(action: str) -> dict:
+        if action not in ("start", "pause", "skip", "reset"):
+            raise HTTPException(404, "unknown action")
+        finish()  # a phase that ran out (the timer below fires a bit late at most)
+        now, cfg = time.time(), _pomodoro_settings(api.scenes)
+        getattr(TIMER, action)(now, cfg)
+        if TIMER.handle:
+            TIMER.handle.cancel()
+        TIMER.handle = (asyncio.get_running_loop().call_later(TIMER.ends_at - now + 0.05, finish)
+                        if TIMER.running else None)
+        publish()
+        return TIMER.state(now, cfg)

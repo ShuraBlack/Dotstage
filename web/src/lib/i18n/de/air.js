@@ -1,5 +1,6 @@
 // German for lib/meta/air.js
 export default {
+  'Air quality & pollen': 'Luftqualität & Pollen',
   'Air quality gauge': 'Luftqualitäts-Skala',
   'Air quality index on its color scale with a marker': 'Luftqualitätsindex auf seiner Farbskala mit Markierung',
   'Pollen bars': 'Pollenbalken',

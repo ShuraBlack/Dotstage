@@ -128,7 +128,7 @@ by date. Values: `headlines` (all titles, for a scrolling ticker), `title`, `sou
 the list `_items` with `{title, source, time}`. Template: **News ticker**.
 
 ### Retro games (`retro`, built-in mod)
-Not a data service but a page: **Mods → Retro → Open** (`/ext/retro/`). Load a `.nes`, `.gb` or
+Not a data service but a page: **Apps → Retro games** in the sidebar or on the overview (`/ext/retro/`). Load a `.nes`, `.gb` or
 `.gbc` ROM in the browser; the game runs there (sound included) with keyboard (arrows, X = A, Y/Z = B, Enter = Start,
 Ctrl = Select), a gamepad or, on phones, an on-screen gamepad; **Controller mode** turns the phone
 into a fullscreen landscape gamepad (big D-pad you can slide across, A/B, Start/Select, pause and
@@ -145,6 +145,48 @@ per game at any point, also for games without save memory. Game Boy games fit a 
 Game Boy, **Palette** cycles through 84 color schemes. Emulators: [jsnes](https://github.com/bfirsh/jsnes)
 (Apache-2.0) and [binjgb](https://github.com/binji/binjgb) (MIT). Turn the mod off on the
 Mods page if you don't need it.
+
+### Aircraft overhead (`flights`, built-in mod)
+Aircraft near a place from [adsb.lol](https://adsb.lol), free and without an API key. The data is under the [ODbL](https://opendatacommons.org/licenses/odbl/) (© adsb.lol contributors). Set `latitude`, `longitude` and `radius_km`; planes on the ground are not counted. Values: `count` and the nearest aircraft's `callsign`, `type` (ICAO code, e.g. A320), `altitude` (m), `speed` (km/h over ground), `distance` (km) and `heading` (degrees, 0 = north). They are empty while nothing is in range. Interval: 15 s by default, at least 10 s. Template: **Plane overhead**. In the playlist, give it the condition `flights.count > 0` so it only shows when something is flying over.
+
+### Twitch & YouTube (`twitch`, `youtube`, built-in mod `streams`)
+**`twitch`:** whether a channel is live. It needs the client ID and client secret of a free app from the [Twitch developer console](https://dev.twitch.tv/console/apps) (client type *Confidential*) and the channel's login name. The app access token is cached until it expires. Values: `live`, `viewers`, `title`, `game`, `name`. Template: **Live on Twitch**; show it with the playlist condition `twitch.live` is set.
+
+**`youtube`:** channel statistics from the YouTube Data API v3. It needs an API key from the Google Cloud console with the API enabled, and the channel ID (starts with `UC`). Values: `subscribers` (empty if the channel hides it; YouTube rounds it), `views`, `videos`, `name`. Template: **Subscribers**. Both services poll every 60 s at most; 5 minutes is the YouTube default.
+
+### Live pictures (`live`, built-in mod)
+Not a data service but pages: **Apps → Live** (`/ext/live/`). Each page renders at the matrix
+size in the browser and shows its picture on top of the playlist while it is open (the stream works like
+the Retro page's; leaving the page or pressing Stop ends it at once). **Mirror** shares a screen, a
+browser tab or the camera (front/back switch on phones), about 25 times a second, *fill* (the middle,
+sides cut) or *whole picture*; it keeps running while the shared tab is in front. **Draw** is a pixel
+board at matrix size for mouse, pen or finger: pen sizes 1–3, eraser, fill bucket, color picker and
+palette, undo (Ctrl+Z) and clear; every stroke appears live, and **Save as image** stores the drawing as
+a PNG under Assets → Images (erased pixels stay transparent) for use in scenes. **Visualizer** turns the
+microphone into spectrum bars with peak dots, a waveform or a radial burst in five color themes, with a
+sensitivity slider; the sound never leaves the browser. Camera, screen sharing and microphone need a
+secure page (HTTPS or localhost); over plain `http://pyxel.local` the pages explain how to allow the
+address in Chrome/Edge (`chrome://flags/#unsafely-treat-insecure-origin-as-secure`). Drawing works
+everywhere. The element **Live picture** (`live_screen`) shows the same picture in your own scenes.
+**Games** plays three small games right on the matrix: Snake, Paddle duel (against a beatable computer or a friend on the same device) and Stack, a falling-block puzzle. They are drawn pixel by pixel at the matrix size and adapt to 64x64 and 64x32. Play with the keyboard (arrows/WASD, X or Space, Enter pauses), one or two gamepads, or the phone's touch gamepad; *Controller mode* turns the phone into a full-screen landscape gamepad while the matrix is the screen. In Paddle duel on a phone, each player drags in their half of the screen. High scores are kept in the browser, sound can be muted, and pausing or closing the page returns the matrix to its playlist.
+
+### Football (`bundesliga`, built-in mod)
+Scores and fixtures from [OpenLigaDB](https://www.openligadb.de), a free community database; no API key needed. **League** is the OpenLigaDB shortcut: `bl1` Bundesliga, `bl2` 2. Bundesliga, `bl3` 3. Liga, `dfb` DFB-Pokal. **Team** is part of a team name, e.g. `Bayern` or `St. Pauli`. The service then shows that team's running match, otherwise its last result for one day, otherwise its next match, plus its table position. Without a team it shows a match of the current matchday. Results are entered by volunteers and can lag a little; the minute is estimated from the kickoff. Values: `home`, `away`, `home_goals`, `away_goals`, `score` ("2:1", "-:-" before kickoff), `state` (upcoming, live, finished), `minute`, `kickoff`, `status` (minute, kickoff or date, ready to show), `color` (by state), `round` (e.g. "12. Spieltag"), `position` and `points`. Template: **Match**.
+
+### Fuel prices (`fuel`, built-in mod)
+Prices of German petrol stations from [Tankerkönig](https://creativecommons.tankerkoenig.de) (data from the MTS-K, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). You need a free API key from creativecommons.tankerkoenig.de. Enter the coordinates of your place, a search radius in km (max. 25) and the fuel type (`e5`, `e10` or `diesel`); the minimum interval is 5 minutes, as Tankerkönig asks. Values: `price` (EUR/l at the cheapest open station), `brand`, `name`, `street`, `place`, `dist` (km), `open`, `count`, `level`/`color`, and the list `_stations` (cheapest first; each with `level` cheap, normal or expensive and a `color`, compared with the other stations). Template: **Fuel price**.
+
+### Weather warnings (`weather_warnings`, built-in mod)
+Official warnings of the German Weather Service (DWD) for your place, via [Bright Sky](https://brightsky.dev); free, no API key, Germany only. The worst current warning comes first. Values: `active` (true while a warning is in force), `count`, `severity` (minor, moderate, severe, extreme), `level` (0-4), `event` (e.g. FROST), `headline`, `description`, `color` (DWD color: yellow, orange, red, violet), `until`, `location` and the list `_alerts`. Template: **Weather warning**; give it the playlist condition `weather_warnings.active` **set** so it only shows during a warning.
+
+### Server status (`uptime`, built-in mod)
+Checks whether your servers are reachable, one target per row with an optional name: an http(s) address is up when it answers with a status below 400 (redirects are followed), `host:port` (e.g. `192.168.1.1:53`, `[::1]:22`) when a TCP connection opens. No ping (ICMP needs root); each check waits at most 5 seconds. Values: `up`, `down`, `all_up`, `down_names` (comma-separated), `status` (`OK` or `2 DOWN`), `color` (green/red) and the list `_checks` with `{name, up, ms, color}`, down ones first. Template: **Server status**; with the playlist condition `uptime.down` *is set* it only shows when something is down.
+
+### Ad blocker (`adblock`, built-in mod)
+Stats from Pi-hole v6 (sign in with the web password or an app password; empty if the Pi-hole has none), older Pi-hole v5 (`pihole5`, with the API token) or AdGuard Home (`adguard`, user and password). Values: `queries`, `blocked`, `percent` (blocked share, one decimal), `enabled` (blocking on) and `color` (green when on, red when off). Pi-hole counts today; AdGuard Home counts over its statistics period (24 h by default). Template: **Ad blocker**.
+
+### 3D printer (`printer3d`, built-in mod)
+Print progress from OctoPrint (API key from Settings → Application Keys) or Klipper via Moonraker (Mainsail/Fluidd; key only if Moonraker requires sign-in). Values: `state` (`idle`, `printing`, `paused`, `done`, `error`), `printing` (true while printing), `progress` (0-100), `file`, `time_left` (e.g. `1h05m`, empty when unknown), `hotend` and `bed` (°C, `--` when the printer is offline). Template: **3D printer** (progress bar and time left); with the playlist condition `printer3d.printing` *is set* it only shows while printing.
 
 ### DHL parcels (`parcels`, built-in mod)
 Tracks DHL shipments with the "Shipment Tracking - Unified" API; the free API key comes from

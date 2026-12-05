@@ -1,6 +1,7 @@
 // German for lib/meta/clocks.js
 export default {
   Clocks: 'Uhren',
+  'Pomodoro timer remote': 'Pomodoro-Timer fernsteuern',
   'Word clock': 'Wortuhr',
   'The time in words, e.g. IT IS HALF PAST TWO – letter grid on 64×64': 'Die Uhrzeit in Worten, z. B. ES IST HALB DREI – Buchstabenraster auf 64×64',
   'Analog clock': 'Analoguhr',
@@ -25,4 +26,14 @@ export default {
   'Text when done': 'Text am Ende',
   'Shown when the time is up; empty = "Done!"': 'Erscheint, wenn die Zeit um ist; leer = „Fertig!“',
   'Title color': 'Titelfarbe',
+  Pomodoro: 'Pomodoro',
+  'Focus/break timer with a progress ring, controlled from the phone (Mods → clocks → Open)': 'Fokus-/Pausen-Timer mit Fortschrittsring, gesteuert vom Handy (Mods → clocks → Öffnen)',
+  'Focus minutes': 'Fokus-Minuten',
+  'Break minutes': 'Pausen-Minuten',
+  'Long break minutes': 'Minuten lange Pause',
+  Rounds: 'Runden',
+  'Focus rounds until the long break': 'Fokus-Runden bis zur langen Pause',
+  'Focus color': 'Fokusfarbe',
+  'Break color': 'Pausenfarbe',
+  'Long break color': 'Farbe lange Pause',
 }

@@ -19,6 +19,7 @@
   import Mods from './pages/Mods.svelte'
   import Settings_ from './pages/Settings.svelte'
   import { lang, setLang, t } from './lib/i18n.js'
+  import { appsOf, modMeta } from './lib/meta.js'
 
   let route = $state(location.hash.slice(1) || '/')
   let ready = $state(false)
@@ -84,6 +85,7 @@
   const st = $derived(session.status)
   const sceneName = (id) => id ?? '–'
   const editing = $derived(sceneId !== null)
+  const apps = $derived(appsOf(catalog.mods))
 </script>
 
 
@@ -104,6 +106,15 @@
           <a href={'#' + href} class:active><Icon size={18} /><span>{label}</span></a>
         {/each}
       </nav>
+      {#if apps.length}
+        <nav class="apps">
+          <span class="label">Apps</span>
+          {#each apps as m (m.name)}
+            {@const meta = modMeta(m.name)}
+            <a href={m.page} title={meta.page}><meta.icon size={18} /><span>{meta.app}</span></a>
+          {/each}
+        </nav>
+      {/if}
       <div class="side-foot">
         <div class="mono dim">{st?.display.backend === 'preview' ? t('Preview mode') : 'Matrix'} · {st?.display.width}×{st?.display.height}</div>
         <div class="mono muted">v{st?.version}</div>
@@ -231,6 +242,7 @@
     content: ''; position: absolute; left: -0.9rem; top: 22%; bottom: 22%; width: 3px; border-radius: 0 3px 3px 0;
     background: var(--amber); box-shadow: 0 0 12px var(--amber);
   }
+  .apps .label { padding: 0 0.75rem 0.3rem; }
   .side-foot { margin-top: auto; display: grid; gap: 0.3rem; padding: 0 0.4rem; font-size: 0.85rem; }
   .side-foot .btn { justify-self: start; margin-top: 0.4rem; }
   .gh { justify-self: start; display: inline-flex; align-items: center; gap: 0.35rem; color: var(--amber); text-shadow: 0 0 6px var(--amber); transition: text-shadow 0.15s; }
@@ -268,7 +280,7 @@
       position: fixed; top: auto; bottom: 0; left: 0; right: 0; z-index: 40; height: auto; flex-direction: row;
       padding: 0.35rem; border-right: 0; border-top: 1px solid var(--line);
     }
-    .brand, .side-foot { display: none; }
+    .brand, .side-foot, .apps { display: none; }
     nav { display: flex; width: 100%; justify-content: space-around; }
     nav a { flex-direction: column; gap: 0.15rem; padding: 0.4rem; font-size: 0.62rem; }
     nav a.active::before { display: none; }

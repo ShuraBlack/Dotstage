@@ -1,0 +1,10 @@
+{
+  "weather_warnings.active": true, "weather_warnings.count": 2, "weather_warnings.severity": "moderate", "weather_warnings.level": 2,
+  "weather_warnings.event": "STORM GUSTS", "weather_warnings.headline": "Official WARNING of STORM GUSTS",
+  "weather_warnings.description": "There is a risk of storm gusts (level 2 of 4). Max. gusts: 70-85 km/h from west.",
+  "weather_warnings.color": "#ff8c00", "weather_warnings.until": "21:00", "weather_warnings.location": "Berl. - Mitte",
+  "weather_warnings._alerts": [
+    {"event": "STORM GUSTS", "headline": "Official WARNING of STORM GUSTS", "severity": "moderate", "level": 2, "color": "#ff8c00", "until": "21:00"},
+    {"event": "ICY SURFACES", "headline": "Official WARNING of ICY SURFACES", "severity": "minor", "level": 1, "color": "#ffd60a", "until": "06.12. 09:00"}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "type": "scene",
+  "name": "Ad blocker",
+  "duration": 10,
+  "children": [
+    {"type": "text", "text": "ADS BLOCKED", "font": "4x6", "x": 1, "y": 1, "color": "#8a96ad"},
+    {"type": "icon", "name": "Status (green = blocking on)", "icon": "dot", "x": 56, "y": 0, "color": "{adblock.color}"},
+    {"type": "text", "name": "Blocked today", "text": "{adblock.blocked}", "font": "5x7", "scale": 2, "x": 1, "y": 8, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "progress", "name": "Blocked share", "value": "{adblock.percent}", "min": 0, "max": 100, "x": 1, "y": 23, "w": 62, "h": 2, "color": "#3ddc97", "update_hz": 0.2},
+    {"type": "text", "name": "Percent", "text": "{adblock.percent:.1f}%", "font": "4x6", "x": 1, "y": 26, "color": "#3ddc97", "update_hz": 0.2},
+    {"type": "text", "name": "Queries", "text": "{adblock.queries}", "font": "4x6", "x": 63, "y": 26, "align": "right", "color": "#8a96ad", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "Ad blocker": "Werbeblocker",
+    "ADS BLOCKED": "BLOCKIERT",
+    "Status (green = blocking on)": "Status (grün = Blocken an)",
+    "Blocked today": "Heute blockiert",
+    "Blocked share": "Blockierter Anteil",
+    "Percent": "Prozent",
+    "Queries": "Anfragen"
+  }}
+}

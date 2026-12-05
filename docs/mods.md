@@ -281,7 +281,10 @@ def setup(api):
 A mod can bring its own page and API, e.g. a game controller or a settings screen of its own:
 
 - `web/index.html` (plus any files next to it) is served at `/ext/<mod>/`; the Mods page shows an
-  **Open** button. The page is plain HTML/JS (no build step); it shares the login cookie with the UI.
+  **Open** button and the page is listed under **Apps** (sidebar and overview). The page is plain
+  HTML/JS (no build step); it shares the login cookie with the UI. Built-in mods name the app in
+  their `web/src/lib/meta/<mod>.js` (`label`, `icon`, `page`: a short description, `app`: its name in the menu); other mods
+  appear with their name.
 - `api.router` is a FastAPI `APIRouter`; its routes live under `/api/ext/<mod>/` and require the
   login, WebSockets included.
 

@@ -1,12 +1,23 @@
 import datetime as dt
 import logging
+import sys
 import time
 
 import pytest
+from fastapi.testclient import TestClient
 
 from pyxel.app import App
-from pyxel.mods_builtin.clocks import GRIDS, WORDS, segments, target_time, time_words
+from pyxel.mods_builtin.clocks import (
+    GRIDS,
+    WORDS,
+    Pomodoro,
+    PomodoroTimer,
+    segments,
+    target_time,
+    time_words,
+)
 from pyxel.nodes import Context, Scene, from_dict
+from pyxel.web.api import create_api
 
 T = time.mktime((2026, 12, 5, 14, 32, 10, 0, 0, -1))  # Saturday 14:32:10, local time
 ELEMENTS = [
@@ -15,6 +26,7 @@ ELEMENTS = [
     {"type": "countdown", "title": "Christmas"},
     {"type": "countdown", "target": "{var.timer_end}", "bar_color": "#ff7a18"},
     {"type": "countdown", "target": "{var.unset}"},
+    {"type": "pomodoro"}, {"type": "pomodoro", "lang": "de", "rounds": 12},
 ]
 
 
@@ -109,9 +121,62 @@ def test_templates_validate_in_both_languages(app):
         for lang in ("en", "de"):
             tpls = {k: v for k, v in app.templates_for(size, lang).items() if k.startswith("clocks/")}
             assert set(tpls) == {f"clocks/{n}" for n in
-                                 ("word-clock", "analog", "binary", "nixie", "countdown", "timer")}
+                                 ("word-clock", "analog", "binary", "nixie", "countdown", "timer", "pomodoro")}
             for tpl in tpls.values():
                 app.scenes.parse_dict(tpl)
     de = app.templates_for((64, 64), "de")
     assert de["clocks/word-clock"]["name"] == "Wortuhr"
     assert de["clocks/word-clock"]["children"][1]["lang"] == "de"
+
+
+def test_pomodoro_state_machine():
+    cfg, timer = Pomodoro(focus=25, short_break=5, long_break=15, rounds=2), PomodoroTimer()
+    assert timer.remaining(0, cfg) == 1500 and not timer.running
+    timer.start(1000, cfg)
+    assert timer.remaining(1600, cfg) == 900 and not timer.due(2499) and timer.due(2500)
+    timer.pause(1600, cfg)
+    assert timer.remaining(5000, cfg) == 900  # paused: the time stands still
+    timer.start(5000, cfg)
+    assert timer.ends_at == 5900 and timer.state(5000, cfg)["total"] == 1500
+    phases = []
+    for _ in range(5):  # skip keeps it running, each phase from its full length
+        timer.skip(6000, cfg)
+        phases.append((timer.phase, timer.round, timer.remaining(6000, cfg)))
+    assert phases == [("short", 1, 300), ("focus", 2, 1500), ("long", 2, 900), ("focus", 1, 1500), ("short", 1, 300)]
+    assert timer.running
+    timer.reset(7000, cfg)
+    assert (timer.phase, timer.round, timer.running, timer.remaining(7000, cfg)) == ("focus", 1, False, 1500)
+
+
+@pytest.fixture
+def client(app):
+    c = TestClient(create_api(app))
+    assert c.post("/api/setup", json={"password": "secret123"}).status_code == 200
+    return c
+
+
+def test_pomodoro_routes(app, client):
+    timer = sys.modules["pyxel_mods.clocks"].TIMER  # the module instance the app loaded
+    url = "/api/ext/clocks/pomodoro/"
+    assert TestClient(create_api(app)).get(url + "state").status_code == 401  # login required
+    assert TestClient(create_api(app)).post(url + "start").status_code == 401
+    assert client.get(url + "state").json() | {"color": None} == {
+        "phase": "focus", "round": 1, "rounds": 4, "running": False, "left": 1500, "total": 1500, "lang": "en",
+        "color": None}
+    assert client.post(url + "start").json()["running"] is True
+    assert app.ctx.data["pomodoro.running"] is True and app.ctx.data["pomodoro.phase"] == "focus"
+    assert client.post(url + "pause").json()["running"] is False
+    assert client.post(url + "skip").json()["phase"] == "short"
+    assert client.post(url + "reset").json()["phase"] == "focus"
+    assert client.post(url + "explode").status_code == 404
+    assert "pomodoro.js" in client.get("/ext/clocks/").text  # the remote page
+    assert client.get("/ext/clocks/pomodoro.js").status_code == 200
+    # the scene's element sets the minutes; a phase that runs out waits for Start and says so
+    app.scenes.save("pomo", app.scenes.parse_dict(
+        {"type": "scene", "name": "P", "children": [{"type": "pomodoro", "focus": 1, "lang": "de"}]}))
+    assert client.post(url + "start").json()["total"] == 60
+    timer.ends_at = time.time() - 1
+    state = client.get(url + "state").json()
+    assert (state["phase"], state["running"], state["left"]) == ("short", False, 300)
+    assert app.ctx.data["pomodoro.running"] is False
+    assert app.notifications.items[0]["title"] == "Zeit für eine Pause"

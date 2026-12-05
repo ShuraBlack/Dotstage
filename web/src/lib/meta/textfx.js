@@ -2,6 +2,7 @@
 import { WandSparkles } from '@lucide/svelte'
 
 export default {
+  label: 'Text effects',
   cat: 'Text effects',
   nodes: {
     animated_text: { label: 'Animated text', icon: WandSparkles, cat: 'Text', desc: 'Typewriter, decode, wave, glitch … with rainbow, neon flicker or shine' },

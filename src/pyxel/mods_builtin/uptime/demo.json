@@ -1,0 +1,11 @@
+{
+  "uptime.up": 4, "uptime.down": 1, "uptime.all_up": false, "uptime.down_names": "Pi-hole",
+  "uptime.status": "1 DOWN", "uptime.color": "#ff4d4d",
+  "uptime._checks": [
+    {"name": "Pi-hole", "up": false, "ms": 5003, "color": "#ff4d4d"},
+    {"name": "NAS", "up": true, "ms": 12, "color": "#3ddc97"},
+    {"name": "Router", "up": true, "ms": 3, "color": "#3ddc97"},
+    {"name": "Home Assistant", "up": true, "ms": 41, "color": "#3ddc97"},
+    {"name": "pyxel.example.org", "up": true, "ms": 87, "color": "#3ddc97"}
+  ]
+}

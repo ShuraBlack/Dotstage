@@ -1,0 +1,18 @@
+{
+  "type": "scene",
+  "name": "Server status",
+  "duration": 10,
+  "children": [
+    {"type": "gradient", "name": "Header in the status color", "colors": ["{uptime.color}60", "#00000000"], "h": 8, "direction": "horizontal"},
+    {"type": "text", "text": "SERVERS", "font": "4x6", "x": 1, "y": 1, "color": "#ffffff"},
+    {"type": "text", "name": "Status", "text": "{uptime.status}", "font": "4x6", "x": 63, "y": 1, "align": "right", "color": "{uptime.color}", "update_hz": 0.2},
+    {"type": "data_list", "name": "Checks", "key": "uptime._checks", "prefix": "", "format": "{name}", "font": "4x6", "lines": 3, "x": 1, "y": 10, "w": 63, "h": 22, "empty_text": "No checks"}
+  ],
+  "i18n": {"de": {
+    "Server status": "Serverstatus",
+    "Header in the status color": "Kopfzeile in der Statusfarbe",
+    "Status": "Status",
+    "Checks": "Prüfungen",
+    "No checks": "Keine Prüfungen"
+  }}
+}

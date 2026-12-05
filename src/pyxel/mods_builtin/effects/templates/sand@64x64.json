@@ -1,0 +1,11 @@
+{
+  "type": "scene",
+  "name": "Falling sand",
+  "duration": 30,
+  "children": [
+    {"type": "sand"}
+  ],
+  "i18n": {"de": {
+    "Falling sand": "Rieselnder Sand"
+  }}
+}

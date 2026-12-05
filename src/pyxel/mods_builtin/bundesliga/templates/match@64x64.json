@@ -1,0 +1,26 @@
+{
+  "type": "scene",
+  "name": "Match",
+  "duration": 15,
+  "children": [
+    {"type": "gradient", "name": "Header", "colors": ["#1f6b2a", "#0b2a0e"], "h": 9},
+    {"type": "text", "name": "Matchday", "text": "{bundesliga.round}", "font": "4x6", "x": 2, "y": 2, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "name": "Table position", "text": "#{bundesliga.position}", "font": "4x6", "x": 62, "y": 2, "align": "right", "color": "#ffd27a", "update_hz": 0.2},
+    {"type": "gradient", "name": "Glow in the state's color", "colors": ["#00000000", "{bundesliga.color}30", "#00000000"], "y": 20, "h": 20},
+    {"type": "text", "name": "Home team", "text": "{bundesliga.home}", "font": "5x7", "x": 32, "y": 12, "align": "center", "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "name": "Score", "text": "{bundesliga.score}", "font": "5x7", "scale": 2, "x": 32, "y": 23, "align": "center", "color": "{bundesliga.color}", "update_hz": 0.2},
+    {"type": "text", "name": "Away team", "text": "{bundesliga.away}", "font": "5x7", "x": 32, "y": 41, "align": "center", "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "name": "Minute or kickoff", "text": "{bundesliga.status}", "font": "4x6", "x": 32, "y": 54, "align": "center", "color": "{bundesliga.color}", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "Match": "Spiel",
+    "Header": "Kopfzeile",
+    "Matchday": "Spieltag",
+    "Table position": "Tabellenplatz",
+    "Glow in the state's color": "Schein in der Farbe des Spielstands",
+    "Home team": "Heimteam",
+    "Score": "Ergebnis",
+    "Away team": "Gastteam",
+    "Minute or kickoff": "Minute oder Anstoß"
+  }}
+}

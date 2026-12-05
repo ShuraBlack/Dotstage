@@ -741,9 +741,214 @@ class Equalizer(Effect):
         return out
 
 
+class Sand(Effect):
+    """Falling sand: grains rain from a wandering spout in slowly shifting colors and pile up in
+    layers; when the pile reaches the top, the floor opens, the sand drains away and it starts over.
+    Only the falling grains are simulated (a few dozen); the pile is a byte grid."""
+
+    palette: Palette = "rainbow"
+    speed: float = Field(1, gt=0, le=5, description="1 = normal: a full pile in about a minute")
+    grain: int = Field(1, ge=1, le=4, description="pixels per grain")
+    update_hz: float = Field(30, ge=0)
+
+    _grid: bytearray = PrivateAttr(default_factory=bytearray)  # 0 = empty, else palette index
+    _dims: tuple = PrivateAttr((1, 1))
+    _free: list = PrivateAttr(default_factory=list)  # grid indices of falling grains
+    _settled: int = PrivateAttr(0)
+    _draining: bool = PrivateAttr(False)
+    _spout: list = PrivateAttr(default_factory=list)
+    _hue: float = PrivateAttr(0.0)
+    _pal: list = PrivateAttr(default_factory=list)
+    _restarts: int = PrivateAttr(0)
+    _rnd: random.Random = PrivateAttr(default_factory=random.Random)
+
+    def setup(self, size):
+        gw, gh = max(4, size[0] // self.grain), max(4, size[1] // self.grain)
+        self._dims = (gw, gh)
+        stops = [c for c in PALETTES[self.palette] if sum(_rgb(c)) >= 200] or ["#ffd040", "#ff7a00"]  # no dark grains
+        self._pal = [0, 0, 0, *ramp([*stops, stops[0]], 255)]
+        self.restart()
+
+    def restart(self) -> None:
+        gw, gh = self._dims
+        self._grid = bytearray(gw * gh)
+        self._free, self._settled, self._draining = [], 0, False
+        self._spout = [self._rnd.uniform(1, gw - 2)] * 2  # x, where it glides to
+        self._hue = self._rnd.uniform(0, 254)
+
+    def step(self) -> None:
+        (gw, gh), grid, rnd = self._dims, self._grid, self._rnd
+        if self._draining:  # every column sinks out through the floor at its own pace
+            for x in range(gw):
+                if rnd.random() < 0.55:
+                    grid[x::gw] = b"\0" + grid[x::gw][:-1]
+            if not any(grid):
+                self._restarts += 1
+                self.restart()
+            return
+        # the spout glides from one low spot to the next, so the pile grows in dunes and colored layers
+        x, target = self._spout
+        if abs(target - x) < 1:
+            target = max((rnd.randrange(1, gw - 1) for _ in range(3)), key=lambda c: grid[c::gw].count(0))
+        x += max(-0.15, min(0.15, (target - x) * 0.05)) * self.speed
+        self._spout = [x, target]
+        per_tick = gw * gh / 45 * self.speed * self.dt  # ~45 s to fill the area
+        self._hue = (self._hue + 254 * per_tick / (gw * gh * 0.7)) % 254
+        free = set(self._free)
+        for _ in range(int(per_tick) + (rnd.random() < per_tick % 1)):
+            i = min(gw - 1, max(0, int(x + rnd.uniform(-1.5, 1.5))))
+            if not grid[i]:
+                grid[i] = 1 + int(self._hue + rnd.uniform(-5, 5)) % 254
+                free.add(i)
+        for i in sorted(free, reverse=True):  # bottom first: a grain below has already moved
+            below = i + gw
+            if below >= gw * gh:
+                target = None
+            elif not grid[below]:
+                target = below
+            else:
+                target = None
+                col = i % gw
+                for dx in (-1, 1) if rnd.random() < 0.5 else (1, -1):
+                    if 0 <= col + dx < gw and not grid[below + dx] and not grid[i + dx]:
+                        target = below + dx
+                        break
+            if target is not None:
+                grid[target], grid[i] = grid[i], 0
+                free.discard(i)
+                free.add(target)
+            elif below >= gw * gh or below not in free:  # resting on the floor or the pile: settle
+                free.discard(i)
+                self._settled += 1
+        self._free = list(free)
+        # (nearly) full: most of the area, or the pile reaches the top across a good part of the width
+        if self._settled > gw * gh * 0.75 or grid[gw:2 * gw].count(0) < gw * 0.6:
+            self._draining = True
+
+    def render(self, size, t):
+        self.step()
+        index = Image.frombytes("L", self._dims, bytes(self._grid))
+        rgb = _colorize(index, self._pal)
+        if self.grain > 1:
+            rgb = rgb.resize((rgb.width * self.grain, rgb.height * self.grain), Image.Resampling.NEAREST)
+        if rgb.size == size:
+            return rgb
+        out = Image.new("RGB", size)
+        out.paste(rgb, ((size[0] - rgb.width) // 2, size[1] - rgb.height))
+        return out
+
+
+# pixel fish facing right: b body, s stripe/belly, t tail and fins, e eye
+FISH_SHAPES = (
+    ("...bb...", "t.bsbbb.", "ttbsbbeb", "t.bsbbb.", "...bb..."),  # clownfish-like, with a stripe
+    ("..bbb...", "t.bbbbb.", "ttbbbbeb", "t.ssssb.", "..ttt..."),  # round, light belly
+    ("..bb..", "t.bbbe", "tbssbb", "..tt.."),  # small
+    (".bbbbb.", "tbbbbeb", ".sssss."),  # slim
+)
+FISH_COLORS = (  # body, stripe/belly, tail
+    ("#ff6a00", "#ffffff", "#ff3d00"), ("#ffd400", "#fff3a0", "#ff9d00"), ("#2f7bff", "#ffe14a", "#ffd000"),
+    ("#ff2d55", "#ff9ab0", "#c8102e"), ("#00e0c6", "#ff3b3b", "#00a3ff"), ("#c86bff", "#ffd1ff", "#8a2be2"),
+)
+
+
+def _fish_sprite(shape: tuple[str, ...], colors: tuple[str, str, str]) -> Image.Image:
+    cmap = {"b": colors[0], "s": colors[1], "t": colors[2], "e": "#000000"}
+    img = Image.new("RGBA", (len(shape[0]), len(shape)))
+    for y, row in enumerate(shape):
+        for x, ch in enumerate(row):
+            if ch in cmap:
+                img.putpixel((x, y), (*_rgb(cmap[ch]), 255))
+    return img
+
+
+class Aquarium(Effect):
+    """A small aquarium: pixel fish swim and turn around, bubbles rise, seaweed sways over a sand
+    bottom in dark water."""
+
+    water: str = Field("#0a3d62", description="color at the surface; it gets darker towards the bottom")
+    fish: int = Field(5, ge=0, le=12, description="number of fish")
+    bubbles: float = Field(1, ge=0, le=5, description="1 = normal")
+    speed: float = Field(1, gt=0, le=5, description="1 = normal")
+    update_hz: float = Field(20, ge=0)
+
+    _bg: Image.Image | None = PrivateAttr(None)
+    _fishes: list = PrivateAttr(default_factory=list)
+    _bubbles: list = PrivateAttr(default_factory=list)
+    _weeds: list = PrivateAttr(default_factory=list)
+    _floor: int = PrivateAttr(0)
+    _rnd: random.Random = PrivateAttr(default_factory=random.Random)
+
+    def setup(self, size):
+        w, h = size
+        rnd = random.Random(5)  # fixed: the same tank every time, only the fish differ
+        sand_h = max(3, h // 10)
+        self._floor = h - sand_h
+        r, g, b = _rgb(self.water)
+        col = Image.new("RGB", (1, h))
+        col.putdata([(int(r * k), int(g * k), int(b * k)) for y in range(h) for k in [1 - 0.8 * y / h]])
+        bg = col.resize(size)
+        d = ImageDraw.Draw(bg)
+        d.line((0, 0, w, 0), fill=(min(255, r * 2 + 30), min(255, g * 2 + 30), min(255, b * 2 + 30)))  # surface
+        for y in range(self._floor, h):  # sand with a grainy texture and a lighter top edge
+            for x in range(w):
+                v = rnd.randint(-18, 18) + (25 if y == self._floor else 0) - 6 * (y - self._floor)
+                d.point((x, y), fill=(min(255, 170 + v), min(255, 135 + v), max(0, 80 + v)))
+        for _ in range(w // 10):  # pebbles
+            x, v = rnd.randrange(w - 1), rnd.randint(70, 120)
+            d.rectangle((x, h - 2, x + 1, h - 1), fill=(v, v, v + 10))
+        self._bg = bg
+        n = max(2, w // 9)
+        self._weeds = [((i + rnd.uniform(0.2, 0.8)) * w / n, rnd.uniform(0.3, 0.65) * h, rnd.uniform(0, 6.28),
+                        rnd.choice(("#1f9e3a", "#2fbf4a", "#6ab82a", "#178a5a")))
+                       for i in range(n)]
+        self._fishes = [self._new_fish(size) for _ in range(self.fish)]
+        self._bubbles = []
+
+    def _new_fish(self, size) -> list:
+        w, rnd = size[0], self._rnd
+        k = rnd.randrange(len(FISH_SHAPES))
+        right = _fish_sprite(FISH_SHAPES[k], rnd.choice(FISH_COLORS))
+        sprites = (right, right.transpose(Image.Transpose.FLIP_LEFT_RIGHT))
+        y = rnd.uniform(1, self._floor - right.height - 1)  # x, y, direction, speed, target y, sprites
+        return [rnd.uniform(0, w - right.width), y, rnd.choice((1, -1)), rnd.uniform(3, 8), y, sprites]
+
+    def render(self, size, t):
+        w, h = size
+        rnd, dt = self._rnd, self.dt * self.speed
+        out = self._bg.copy()
+        d = ImageDraw.Draw(out)
+        for x0, height, phase, color in self._weeds:  # sways more towards the tip
+            pts = [(x0 + 2.2 * (k / height) ** 1.5 * math.sin(t * self.speed * 1.3 + phase - k * 0.22), self._floor - k)
+                   for k in range(0, int(height), 2)]
+            d.line(pts, fill=color, width=2 if w >= 64 and h >= 48 else 1)
+        if rnd.random() < self.bubbles * 2.5 * dt:
+            self._bubbles.append([rnd.uniform(2, w - 2), float(self._floor), rnd.uniform(5, 9), rnd.uniform(0, 6.28)])
+        bubbles = []
+        for bub in self._bubbles:
+            bub[1] -= bub[2] * dt
+            if bub[1] >= 0:
+                bx = bub[0] + 0.8 * math.sin(t * 3 + bub[3])
+                d.point((bx, bub[1]), fill=(150, 220, 255) if bub[1] > h * 0.3 else (200, 240, 255))
+                bubbles.append(bub)
+        self._bubbles = bubbles
+        for f in self._fishes:
+            x, y, direction, v, ty, sprites = f
+            fw, fh = sprites[0].size
+            if rnd.random() < 0.08 * dt or not -1 <= x + direction * v * dt <= w - fw + 1:
+                direction = -direction  # turn around: now and then, and always at the glass
+            if rnd.random() < 0.3 * dt:  # new depth and pace
+                ty, v = rnd.uniform(1, self._floor - fh - 1), rnd.uniform(3, 8)
+            x += direction * v * dt
+            y += max(-2 * dt, min(2 * dt, ty - y))
+            f[:5] = [x, y, direction, v, ty]
+            sprite = sprites[direction < 0]
+            out.paste(sprite, (round(x), round(y + 0.4 * math.sin(t * 2 + v))), sprite)
+        return out
+
+
 def setup(api) -> None:
     for name, cls in (("plasma", Plasma), ("lava_lamp", LavaLamp), ("fire", Fire),
                       ("matrix_rain", MatrixRain), ("life", Life), ("starfield", Starfield),
                       ("fireworks", Fireworks), ("aurora", Aurora), ("ripples", Ripples), ("tunnel", Tunnel),
-                      ("sparkle", Sparkle), ("equalizer", Equalizer)):
+                      ("sparkle", Sparkle), ("equalizer", Equalizer), ("sand", Sand), ("aquarium", Aquarium)):
         api.register_node(name)(cls)

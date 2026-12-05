@@ -1,0 +1,22 @@
+{
+  "type": "scene",
+  "name": "Ambient",
+  "duration": 30,
+  "children": [
+    {
+      "type": "aurora",
+      "palette": "aurora",
+      "speed": 0.5
+    },
+    {
+      "type": "clock",
+      "format": "%H:%M",
+      "font": "5x7",
+      "color": "#c8d4e0",
+      "shadow": "#000000",
+      "y": 24,
+      "h": 7,
+      "update_hz": 1
+    }
+  ]
+}

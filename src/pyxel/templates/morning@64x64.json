@@ -1,0 +1,107 @@
+{
+  "type": "scene",
+  "name": "Morning",
+  "duration": 20,
+  "children": [
+    {
+      "type": "gradient",
+      "name": "Header",
+      "colors": [
+        "#22305a",
+        "#0b1020"
+      ],
+      "h": 32
+    },
+    {
+      "type": "clock",
+      "format": "%H:%M",
+      "font": "6x10",
+      "scale": 2,
+      "color": "#ffe08a",
+      "y": 2,
+      "h": 21
+    },
+    {
+      "type": "date",
+      "format": "%a %m/%d",
+      "font": "5x7",
+      "color": "#a9c4ff",
+      "y": 23,
+      "h": 7
+    },
+    {
+      "type": "weather_icon",
+      "size": 14,
+      "x": 2,
+      "y": 34
+    },
+    {
+      "type": "text",
+      "text": "{weather.temp:.0f}°",
+      "font": "6x10",
+      "x": 19,
+      "y": 36,
+      "update_hz": 0.2
+    },
+    {
+      "type": "scrolling_text",
+      "text": "{weather.text}",
+      "font": "4x6",
+      "x": 38,
+      "y": 38,
+      "w": 25,
+      "h": 6,
+      "color": "#9aa6b8",
+      "speed": 10
+    },
+    {
+      "type": "text",
+      "text": "{transit.next_line}",
+      "font": "5x7",
+      "x": 2,
+      "y": 50,
+      "align": "left",
+      "color": "#ffb224",
+      "update_hz": 1
+    },
+    {
+      "type": "scrolling_text",
+      "text": "{transit.next_direction}",
+      "font": "4x6",
+      "x": 17,
+      "y": 51,
+      "w": 32,
+      "h": 6,
+      "color": "#d8dee8",
+      "speed": 12
+    },
+    {
+      "type": "text",
+      "text": "{transit.next_minutes}'",
+      "font": "5x7",
+      "x": 62,
+      "y": 50,
+      "align": "right",
+      "color": "#3ee58e",
+      "update_hz": 1
+    },
+    {
+      "type": "scrolling_text",
+      "text": "{waste.next_title} {waste.next_when}",
+      "font": "4x6",
+      "x": 2,
+      "y": 58,
+      "w": 60,
+      "h": 6,
+      "color": "#9fe0b0",
+      "speed": 12
+    }
+  ],
+  "i18n": {
+    "de": {
+      "Morning": "Morgen",
+      "Header": "Kopfzeile",
+      "%a %m/%d": "%a %d.%m."
+    }
+  }
+}

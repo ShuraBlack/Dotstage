@@ -1,0 +1,27 @@
+{
+  "type": "scene",
+  "name": "Plane overhead",
+  "duration": 10,
+  "children": [
+    {"type": "gradient", "name": "Sky", "colors": ["#0b2a55", "#000000"], "h": 10},
+    {"type": "polygon", "name": "Plane", "x": 1, "y": 1, "points": [[8, 4], [7, 5], [5, 5], [3, 8], [2, 8], [3, 5], [1, 5], [0, 6], [0, 2], [1, 3], [3, 3], [2, 0], [3, 0], [5, 3], [7, 3]], "fill": "#ffd27a", "outline": "#ffd27a"},
+    {"type": "text", "name": "Callsign", "text": "{flights.callsign}", "font": "5x7", "x": 12, "y": 2, "color": "#ffffff", "update_hz": 0.5},
+    {"type": "text", "name": "Aircraft type", "text": "{flights.type}", "font": "4x6", "x": 63, "y": 3, "align": "right", "color": "#8a96ad", "update_hz": 0.5},
+    {"type": "text", "name": "Altitude", "text": "{flights.altitude} m", "font": "4x6", "x": 1, "y": 13, "color": "#7ec8ff", "update_hz": 0.5},
+    {"type": "text", "name": "Speed", "text": "{flights.speed} km/h", "font": "4x6", "x": 63, "y": 13, "align": "right", "color": "#8a96ad", "update_hz": 0.5},
+    {"type": "text", "name": "Distance", "text": "{flights.distance} km", "font": "4x6", "x": 1, "y": 22, "color": "#ffd27a", "update_hz": 0.5},
+    {"type": "text", "name": "Aircraft nearby", "text": "{flights.count} near", "font": "4x6", "x": 63, "y": 22, "align": "right", "color": "#8a96ad", "update_hz": 0.5}
+  ],
+  "i18n": {"de": {
+    "Plane overhead": "Flugzeug über dir",
+    "Sky": "Himmel",
+    "Plane": "Flugzeug",
+    "Callsign": "Rufzeichen",
+    "Aircraft type": "Flugzeugtyp",
+    "Altitude": "Höhe",
+    "Speed": "Geschwindigkeit",
+    "Distance": "Entfernung",
+    "Aircraft nearby": "Flugzeuge in der Nähe",
+    "{flights.count} near": "{flights.count} nah"
+  }}
+}

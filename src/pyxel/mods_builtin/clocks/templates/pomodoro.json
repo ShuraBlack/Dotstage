@@ -1,0 +1,8 @@
+{
+  "type": "scene",
+  "name": "Pomodoro",
+  "duration": 15,
+  "children": [
+    {"type": "pomodoro"}
+  ]
+}

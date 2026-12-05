@@ -1,0 +1,27 @@
+{
+  "type": "scene",
+  "name": "Subscribers",
+  "duration": 12,
+  "children": [
+    {"type": "rect", "name": "YouTube logo", "x": 21, "y": 3, "w": 22, "h": 15, "fill": "#ff0033", "outline": null, "width": 0, "radius": 4},
+    {"type": "polygon", "name": "Play triangle", "x": 29, "y": 7, "points": [[0, 0], [6, 3], [0, 6]], "fill": "#ffffff", "outline": "#ffffff"},
+    {"type": "scrolling_text", "name": "Channel", "text": "{youtube.name}", "font": "5x7", "x": 0, "y": 21, "w": 64, "h": 8, "color": "#ffffff", "speed": 12, "always": false},
+    {"type": "text", "name": "Subscribers", "text": "{youtube.subscribers:,}", "font": "7x13", "x": 32, "y": 31, "align": "center", "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "text": "subscribers", "font": "4x6", "x": 32, "y": 44, "align": "center", "color": "#8a96ad"},
+    {"type": "text", "text": "views", "font": "4x6", "x": 2, "y": 51, "color": "#8a96ad"},
+    {"type": "text", "name": "Views", "text": "{youtube.views:,}", "font": "4x6", "x": 62, "y": 51, "align": "right", "color": "#ff6b81", "update_hz": 0.2},
+    {"type": "text", "text": "videos", "font": "4x6", "x": 2, "y": 58, "color": "#8a96ad"},
+    {"type": "text", "name": "Videos", "text": "{youtube.videos}", "font": "4x6", "x": 62, "y": 58, "align": "right", "color": "#ff6b81", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "Subscribers": "Abonnenten",
+    "YouTube logo": "YouTube-Logo",
+    "Play triangle": "Play-Dreieck",
+    "Channel": "Kanal",
+    "subscribers": "Abonnenten",
+    "views": "Aufr.",
+    "Views": "Aufrufe",
+    "videos": "Videos",
+    "Videos": "Videos"
+  }}
+}

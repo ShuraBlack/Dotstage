@@ -54,6 +54,7 @@ const MOD_CAT = { spotify: 'Media & news', google_calendar: 'Calendar' }
 const PYXEL_TEMPLATE_CAT = {
   'clock-date': 'Clocks', weather: 'Weather & environment', forecast: 'Weather & environment',
   'sun-moon': 'Weather & environment', system: 'Smart home & system', dashboard: 'Smart home & system',
+  morning: 'Smart home & system', 'night-clock': 'Clocks',
 }
 
 export const SERVICE_META = {
@@ -167,13 +168,21 @@ export const SETTINGS_FIELDS = {
 
 // Extensions (built-in mods): lib/meta/<name>.js -> export default {
 //   cat: 'Clocks',                                picker category of the mod's services and templates
+//   label: 'Clocks', icon: Clock,                 name/icon on the Mods page (default: its first service/element)
+//   page: 'Pomodoro timer for the phone',          mods with a web page: short text in the Apps menu
+//   app: 'Pomodoro',                               its name there (default: label)
 //   categories: ['Clocks'],                       new palette categories (English)
 //   nodes: { type: { label, icon, cat, desc } },   English strings, translated here
 //   services: { type: { label, icon, desc } },
 //   fields: { key: [label, group, help?] },
 // } with German texts in lib/i18n/de/<name>.js. Plain data only: these files must not import meta.js.
+const MOD_META = {}
 for (const [path, ext] of Object.entries(import.meta.glob('./meta/*.js', { eager: true, import: 'default' }))) {
-  if (ext.cat) MOD_CAT[path.slice(7, -3)] = ext.cat // './meta/<mod>.js'
+  const mod = path.slice(7, -3) // './meta/<mod>.js'
+  if (ext.cat) MOD_CAT[mod] = ext.cat
+  const first = Object.values(ext.services ?? {})[0] ?? Object.values(ext.nodes ?? {})[0]
+  const label = t(ext.label ?? first?.label ?? mod)
+  MOD_META[mod] = { label, app: ext.app ? t(ext.app) : label, icon: ext.icon ?? first?.icon, page: t(ext.page ?? '') }
   for (const c of ext.categories ?? []) {
     if (!NODE_CATEGORIES.includes(t(c))) NODE_CATEGORIES.splice(NODE_CATEGORIES.indexOf(MODS), 0, t(c))
   }
@@ -185,3 +194,11 @@ for (const [path, ext] of Object.entries(import.meta.glob('./meta/*.js', { eager
   }
   for (const [key, f] of Object.entries(ext.fields ?? {})) FIELDS[key] ??= F(...f)
 }
+
+/** Name, icon, category and app text of a mod; third-party mods without a meta file get their name. */
+export function modMeta(name) {
+  const m = MOD_META[name] ?? (SERVICE_META[name] && { label: SERVICE_META[name].label, icon: SERVICE_META[name].icon })
+  return { label: name, app: m?.label ?? name, icon: Puzzle, page: '', ...m, cat: MOD_CAT[name] ?? 'Other' }
+}
+/** Mods with their own page that is reachable now. */
+export const appsOf = (mods) => mods.filter((m) => m.page && m.enabled)

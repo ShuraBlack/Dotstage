@@ -1,0 +1,39 @@
+{
+  "type": "scene",
+  "name": "Party",
+  "background": "#0c0016",
+  "duration": 20,
+  "children": [
+    {
+      "type": "animated_text",
+      "text": "PARTY",
+      "font": "6x10",
+      "scale": 2,
+      "align": "center",
+      "x": 32,
+      "y": 12,
+      "animation": "wave",
+      "color_fx": "rainbow"
+    },
+    {
+      "type": "animated_text",
+      "text": "TIME",
+      "font": "6x10",
+      "align": "center",
+      "x": 32,
+      "y": 36,
+      "animation": "none",
+      "color_fx": "pulse",
+      "color": "#ff9ef0"
+    },
+    {
+      "type": "scrolling_text",
+      "text": "{spotify.artist} - {spotify.title}",
+      "font": "4x6",
+      "y": 54,
+      "h": 6,
+      "color": "#ff9ef0",
+      "speed": 14
+    }
+  ]
+}

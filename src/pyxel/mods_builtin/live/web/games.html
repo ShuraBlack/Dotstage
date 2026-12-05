@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Pyxel Live · Games</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="live.css" />
+</head>
+<body class="games">
+  <header>
+    <a class="back" href="./" data-t="← Live">← Live</a>
+    <h1 data-t="Games">Games</h1>
+    <span id="status" class="chip"></span>
+  </header>
+
+  <main>
+    <section class="stage">
+      <canvas id="screen" class="screen"></canvas>
+    </section>
+
+    <aside class="side">
+      <div class="field"><span class="label" data-t="Game"></span>
+        <div class="row">
+          <button class="btn on" data-game="snake">Snake</button>
+          <button class="btn" data-game="duel" data-t="Paddle duel"></button>
+          <button class="btn" data-game="stack">Stack</button>
+        </div>
+      </div>
+      <label id="modefield" class="field" hidden><span class="label" data-t="Players"></span>
+        <select id="mode">
+          <option value="1" data-t="1 player vs. computer"></option>
+          <option value="2" data-t="2 players"></option>
+        </select>
+      </label>
+      <div class="row">
+        <button id="start" class="btn primary" data-t="Start"></button>
+        <button id="pause" class="btn" data-t="Pause"></button>
+      </div>
+      <label class="check"><input id="sound" type="checkbox" /> <span data-t="Sound"></span></label>
+      <button id="ctrlmode" class="btn primary touch-only" data-t="Controller mode"></button>
+      <p id="keys" class="keys"></p>
+      <p class="keys" data-t="Gamepads work too: the first is player 1, the second player 2. Paused or closed, the matrix goes back to its playlist."></p>
+    </aside>
+  </main>
+
+  <div id="pad" class="pad" aria-hidden="true">
+    <div class="zones"><div data-zone="1">P1</div><div data-zone="2">P2</div></div>
+    <div class="dpad">
+      <button data-b="UP" class="up">▲</button><button data-b="LEFT" class="left">◀</button>
+      <button data-b="RIGHT" class="right">▶</button><button data-b="DOWN" class="down">▼</button>
+    </div>
+    <div class="mid">
+      <div class="bar">
+        <button data-do="pause" data-title="Pause / resume">⏯</button><button data-do="exit" data-title="Leave controller mode">✕</button>
+      </div>
+      <div class="ss"><button data-b="SELECT" data-t="GAME">GAME</button><button data-b="START">START</button></div>
+    </div>
+    <div class="ab"><button data-b="B" class="b">B</button><button data-b="A" class="a">A</button></div>
+  </div>
+
+  <script src="live.js"></script>
+  <script src="games.js"></script>
+</body>
+</html>

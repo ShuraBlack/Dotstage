@@ -154,8 +154,8 @@ image or GIF, or empty for off. The built-in animation is also available as the 
 
 ## Clocks (built-in mod `clocks`)
 
-Five clock faces, each with templates for 64x32 and 64x64 (`clocks/word-clock`, `clocks/analog`,
-`clocks/binary`, `clocks/nixie`, `clocks/countdown`, `clocks/timer`):
+Six clock faces, each with templates for 64x32 and 64x64 (`clocks/word-clock`, `clocks/analog`,
+`clocks/binary`, `clocks/nixie`, `clocks/countdown`, `clocks/timer`, `clocks/pomodoro`):
 
 - `word_clock`: the time in words in 5-minute steps ("IT IS HALF PAST TWO", with `lang: "de"`
   "ES IST HALB DREI"); corner dots count the minutes in between. From 64x64 it shows the classic
@@ -166,6 +166,10 @@ Five clock faces, each with templates for 64x32 and 64x64 (`clocks/word-clock`, 
 - `countdown`: days/hours/minutes/seconds until `target`: `"2026-12-24 18:00"`, a yearly date
   `"12-24"` (next occurrence) or a placeholder with Unix time or ISO. Shows `done_text` when the time
   is up (blinking for a minute); `bar_color` adds a bar of the time left.
+- `pomodoro`: focus/break timer: the phase (focus, break, long break), the time left and a progress
+  ring (a bar on 64x32) in the phase's color, with dots for the rounds. `focus`, `short_break` and
+  `long_break` are minutes; `rounds` is the number of focus rounds until the long break. The digits
+  dim while paused.
 
 Timer from anywhere (phone shortcut, Home Assistant …): the `clocks/timer` template counts down to
 `{var.timer_end}`, which the [variables webhook](services.md#variables) sets to "now + 25 minutes":
@@ -174,6 +178,15 @@ Timer from anywhere (phone shortcut, Home Assistant …): the `clocks/timer` tem
          -H 'Content-Type: application/json' -d '{"timer_end": "+25m"}'
 
 `+90s`, `+2h` and `+1d` work too; `null` clears the timer.
+
+Pomodoro from your phone: **Apps → Pomodoro** (`/ext/clocks/`) has big Start/Pause, Skip and Reset
+buttons. The timer runs on Pyxel, so it survives page reloads but not a restart. When a phase runs
+out, Pyxel shows a notification and the next phase waits for Start; Skip keeps it running. The minutes
+come from the `pomodoro` element of the scene on screen (or else of any saved scene). Routes (login
+required): `GET /api/ext/clocks/pomodoro/state` and `POST /api/ext/clocks/pomodoro/{start|pause|skip|reset}`.
+The data keys `pomodoro.phase` (`focus`, `short`, `long`) and `pomodoro.running` work in playlist
+conditions, e.g. give the Pomodoro scene the condition `pomodoro.running` *is set* so it stays on
+while the timer runs.
 
 ## Effects (built-in mod `effects`)
 
@@ -194,9 +207,11 @@ put them first in the layer list; `w`/`h` 0 fills the parent.
 | `tunnel` | Flight through a striped, twisting tunnel | `palette`, `speed`, `twist` |
 | `sparkle` | Pixels flash up and fade out | `color`, `density`, `trail` |
 | `equalizer` | Dancing spectrum bars with falling peaks (random, not real audio) | `palette`, `bars`, `speed` |
+| `sand` | Colored grains rain from a wandering spout and pile up in layers; when full, the sand drains away and it starts over | `palette`, `speed`, `grain` |
+| `aquarium` | Pixel fish, rising bubbles and swaying seaweed over a sand bottom in dark water | `water`, `fish`, `bubbles`, `speed` |
 
 Palettes: `rainbow`, `sunset`, `ocean`, `neon`, `ember`, `aurora`, `vu`. `update_hz` sets the frame rate
-(25 by default, 10 for Life). All effects are built from whole-image Pillow operations, so a Pi 3
+(25 by default, 10 for Life, 30 for sand, 20 for the aquarium). All effects are built from whole-image Pillow operations, so a Pi 3
 keeps up. For text on top, add a `gradient` with transparent colors (e.g.
 `["#00000000", "#000000c8", "#000000c8", "#00000000"]`) as a darkened band, as the templates
 `effects/plasma-clock`, `effects/matrix-clock` and `effects/fireplace` do.

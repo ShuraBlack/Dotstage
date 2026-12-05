@@ -2,7 +2,8 @@
   import { Bell, ListOrdered, Lock, Pencil, Send, Trash } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
-  import { attempt, session } from '../lib/state.svelte.js'
+  import { appsOf, modMeta } from '../lib/meta.js'
+  import { attempt, catalog, session } from '../lib/state.svelte.js'
   import ColorInput from '../lib/ui/ColorInput.svelte'
   import Matrix from '../lib/ui/Matrix.svelte'
   import Segmented from '../lib/ui/Segmented.svelte'
@@ -87,6 +88,20 @@
     </section>
 
     <div class="side">
+      {#if appsOf(catalog.mods).length}
+        <section class="panel">
+          <div class="panel-head"><span class="label">Apps</span></div>
+          <div class="panel-body apps">
+            {#each appsOf(catalog.mods) as m (m.name)}
+              {@const meta = modMeta(m.name)}
+              <a class="app" href={m.page}>
+                <span class="ico"><meta.icon size={18} /></span>
+                <span><strong>{meta.app}</strong>{#if meta.page}<small>{meta.page}</small>{/if}</span>
+              </a>
+            {/each}
+          </div>
+        </section>
+      {/if}
       <section class="panel">
         <div class="panel-head">
           <span class="label">{t('Notification')}</span>
@@ -143,6 +158,15 @@
   .layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(19rem, 1fr); gap: 1.2rem; align-items: start; }
   .layout > * { min-width: 0; }
   .side { display: grid; gap: 1.2rem; }
+  .apps { display: grid; gap: 0.5rem; }
+  .app {
+    display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.7rem; color: var(--text);
+    background: var(--inset); border: 1px solid var(--line); border-radius: var(--radius-sm); transition: border-color 0.15s;
+  }
+  .app:hover { border-color: var(--amber); }
+  .app .ico { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; flex: none; border-radius: 6px; background: var(--amber-dim); color: var(--amber); }
+  .app strong { display: block; font: 600 0.92rem var(--font-display); letter-spacing: 0.03em; }
+  .app small { display: block; color: var(--muted); font-size: 0.8rem; line-height: 1.3; }
   .hero .panel-body { padding: 1.2rem; }
   .switcher {
     display: flex; gap: 0.7rem; overflow-x: auto; padding: 0 1.2rem 1.2rem;

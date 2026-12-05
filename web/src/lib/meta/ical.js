@@ -2,6 +2,7 @@
 import { CalendarSync, Timer, Trash2 } from '@lucide/svelte'
 
 export default {
+  label: 'Calendar (iCal)',
   cat: 'Calendar',
   nodes: {
     event_countdown: { label: 'Countdown', icon: Timer, cat: 'Time & data', desc: 'Time until the next calendar event, e.g. "in 2h 15m"' },

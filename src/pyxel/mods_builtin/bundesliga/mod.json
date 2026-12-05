@@ -1,0 +1,6 @@
+{
+  "name": "bundesliga",
+  "version": "1.0.0",
+  "description": "Football scores, fixtures and table position from OpenLigaDB (Bundesliga, 2./3. Liga, DFB-Pokal; no API key) + match template",
+  "min_pyxel": "0.1.0"
+}

@@ -1,0 +1,11 @@
+{
+  "fuel.price": 1.689, "fuel.name": "JET BERLIN", "fuel.brand": "JET", "fuel.street": "Holzmarktstr. 36",
+  "fuel.place": "Berlin", "fuel.dist": 1.2, "fuel.open": true, "fuel.level": "cheap", "fuel.color": "#3ddc97", "fuel.count": 5,
+  "fuel._stations": [
+    {"name": "JET BERLIN", "brand": "JET", "street": "Holzmarktstr. 36", "place": "Berlin", "dist": 1.2, "price": 1.689, "open": true, "level": "cheap", "color": "#3ddc97"},
+    {"name": "Aral Tankstelle", "brand": "ARAL", "street": "Holzmarktstraße 12/14", "place": "Berlin", "dist": 1.4, "price": 1.719, "open": true, "level": "normal", "color": "#ffd166"},
+    {"name": "TotalEnergies Berlin", "brand": "TotalEnergies", "street": "Margarete-Sommer-Str. 2", "place": "Berlin", "dist": 1.1, "price": 1.729, "open": true, "level": "normal", "color": "#ffd166"},
+    {"name": "Shell Berlin", "brand": "Shell", "street": "Alexanderstr. 5", "place": "Berlin", "dist": 0.8, "price": 1.749, "open": true, "level": "expensive", "color": "#ff4d4d"},
+    {"name": "ESSO Station", "brand": "ESSO", "street": "Karl-Marx-Allee 1", "place": "Berlin", "dist": 2.3, "price": 1.759, "open": true, "level": "expensive", "color": "#ff4d4d"}
+  ]
+}

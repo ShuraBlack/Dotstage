@@ -1,0 +1,22 @@
+{
+  "type": "scene",
+  "name": "3D printer",
+  "duration": 10,
+  "children": [
+    {"type": "text", "name": "State", "text": "{printer3d.state}", "font": "4x6", "x": 1, "y": 1, "color": "#8a96ad", "update_hz": 0.2},
+    {"type": "text", "name": "Progress", "text": "{printer3d.progress}%", "font": "4x6", "x": 63, "y": 1, "align": "right", "color": "#ffffff", "update_hz": 0.2},
+    {"type": "scrolling_text", "name": "File", "text": "{printer3d.file}", "font": "4x6", "x": 1, "y": 9, "w": 62, "h": 6, "color": "#b8c2d6", "speed": 10},
+    {"type": "progress", "name": "Progress bar", "value": "{printer3d.progress}", "min": 0, "max": 100, "x": 1, "y": 17, "w": 62, "h": 4, "color": "#ff8a3d", "color2": "#3ddc97", "update_hz": 0.2},
+    {"type": "text", "name": "Time left", "text": "{printer3d.time_left}", "font": "4x6", "x": 1, "y": 25, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "name": "Hotend", "text": "{printer3d.hotend:.0f}°", "font": "4x6", "x": 63, "y": 25, "align": "right", "color": "#ff8a3d", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "3D printer": "3D-Drucker",
+    "State": "Zustand",
+    "Progress": "Fortschritt",
+    "File": "Datei",
+    "Progress bar": "Fortschrittsbalken",
+    "Time left": "Restzeit",
+    "Hotend": "Düse"
+  }}
+}

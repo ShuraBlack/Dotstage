@@ -188,3 +188,17 @@ def test_fresh_install_types_welcome(monkeypatch):
     assert (text["x"], text["y"]) == (32, 27)  # centered on the matrix
     monkeypatch.delitem(REGISTRY, "animated_text")
     assert default_scene((64, 32))["children"][0]["type"] == "clock"  # textfx mod off: still loads
+
+
+def test_every_template_loads_in_both_sizes_and_languages(tmp_path):
+    from pyxel.app import App
+
+    app = App(tmp_path, backend="preview")
+    assert not [m.error for m in app.mods.mods.values() if m.error]
+    names = set()
+    for size in ((64, 32), (64, 64)):
+        for lang in ("en", "de"):
+            for name, tpl in app.templates_for(size, lang).items():
+                app.scenes.parse_dict(tpl)  # unknown element types or fields fail here
+                names.add(name)
+    assert {"pyxel/morning", "pyxel/night-clock", "effects/ambient", "textfx/party"} <= names

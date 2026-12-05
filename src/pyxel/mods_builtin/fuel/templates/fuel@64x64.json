@@ -1,0 +1,27 @@
+{
+  "type": "scene",
+  "name": "Fuel price",
+  "duration": 15,
+  "children": [
+    {"type": "gradient", "name": "Header", "colors": ["#0d5c3a", "#04261a"], "h": 9},
+    {"type": "text", "text": "FUEL PRICE", "font": "4x6", "x": 2, "y": 2, "color": "#ffffff"},
+    {"type": "scrolling_text", "name": "Station", "text": "{fuel.brand}", "font": "5x7", "x": 0, "y": 11, "w": 64, "h": 8, "color": "#ffffff", "speed": 10},
+    {"type": "text", "name": "Cheapest price", "text": "{fuel.price:.3f}", "font": "5x7", "scale": 2, "x": 2, "y": 21, "color": "{fuel.color}", "update_hz": 0.2},
+    {"type": "text", "text": "EUR", "font": "4x6", "x": 63, "y": 21, "align": "right", "color": "#8a96ad"},
+    {"type": "text", "text": "/l", "font": "4x6", "x": 63, "y": 28, "align": "right", "color": "#8a96ad"},
+    {"type": "text", "name": "Distance and place", "text": "{fuel.dist:.1f} km {fuel.place}", "font": "4x6", "x": 2, "y": 37, "color": "#8a96ad", "update_hz": 0.2},
+    {"type": "gradient", "name": "Divider", "colors": ["#00000000", "#3a4a70", "#00000000"], "direction": "horizontal", "y": 44, "h": 1},
+    {"type": "data_list", "name": "Stations around", "key": "fuel._stations", "prefix": "", "format": "{price:.3f} {brand}", "font": "4x6", "lines": 2, "x": 2, "y": 47, "w": 62, "h": 18, "empty_text": "No stations"}
+  ],
+  "i18n": {"de": {
+    "Fuel price": "Spritpreis",
+    "Header": "Kopfzeile",
+    "FUEL PRICE": "SPRITPREIS",
+    "Station": "Tankstelle",
+    "Cheapest price": "Günstigster Preis",
+    "Distance and place": "Entfernung und Ort",
+    "Divider": "Trennlinie",
+    "Stations around": "Tankstellen im Umkreis",
+    "No stations": "Keine Tankstellen"
+  }}
+}

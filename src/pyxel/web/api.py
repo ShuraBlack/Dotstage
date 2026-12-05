@@ -12,10 +12,20 @@ from importlib.resources import files
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response, UploadFile, WebSocket
+from fastapi import (
+    Depends,
+    FastAPI,
+    HTTPException,
+    Request,
+    Response,
+    UploadFile,
+    WebSocket,
+    WebSocketException,
+)
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, SecretStr, ValidationError
+from starlette.requests import HTTPConnection
 
 from .. import __version__, config, updater
 from .. import auth_oauth as oauth
@@ -88,8 +98,10 @@ def create_api(app: App) -> FastAPI:
     def logged_in(token: str | None) -> bool:
         return sessions.valid(token, time.time())
 
-    def require_auth(request: Request) -> None:
-        if not logged_in(request.cookies.get(COOKIE)):
+    def require_auth(conn: HTTPConnection) -> None:  # HTTP requests and WebSockets (mod routes)
+        if not logged_in(conn.cookies.get(COOKIE)):
+            if conn.scope["type"] == "websocket":
+                raise WebSocketException(code=4401)
             raise HTTPException(401, "login required")
 
     def set_cookie(response: Response) -> None:
@@ -374,7 +386,7 @@ def create_api(app: App) -> FastAPI:
     async def list_mods() -> list[dict[str, Any]]:
         return [
             {**m.info.model_dump(), "enabled": m.info.name not in app.mods.disabled,
-             "loaded": m.loaded, "error": m.error, "removable": m.removable}
+             "loaded": m.loaded, "error": m.error, "removable": m.removable, "page": m.page}
             for m in app.mods.mods.values()
         ]
 
@@ -544,6 +556,16 @@ def create_api(app: App) -> FastAPI:
                 await asyncio.sleep(1 / PREVIEW_FPS)
         except Exception:  # noqa: BLE001 - client went away
             return
+
+    # --- mods: own routes and web pages ------------------------------------------------------------
+    for mod in app.mods.mods.values():
+        if not mod.loaded:
+            continue
+        if mod.router is not None:
+            api.include_router(mod.router, prefix=f"/api/ext/{mod.info.name}", dependencies=auth)
+        if mod.page:
+            api.mount(mod.page.rstrip("/"), StaticFiles(directory=mod.path / "web", html=True),
+                      name=f"ext-{mod.info.name}")
 
     # --- static UI ------------------------------------------------------------------------------
     dist = Path(str(files("pyxel") / "web" / "dist"))

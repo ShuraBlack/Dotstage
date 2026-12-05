@@ -8,7 +8,8 @@
         @api.register_node("hello_text")
         class HelloText(api.Widget): ...
 
-Optional: templates/*.json (scene templates) and assets/{fonts,images}/ next to __init__.py.
+Optional: templates/*.json (scene templates), assets/{fonts,images}/ and web/ (a page served at
+/ext/<name>/, with routes from api.router under /api/ext/<name>/) next to __init__.py.
 Built-in types use exactly the same decorators; pyxel/mods_builtin/ holds mods shipped with Pyxel. Mods load once at start; changes need a restart.
 """
 
@@ -27,6 +28,7 @@ from importlib.resources import files
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from . import __version__, nodes, services, transitions
@@ -56,6 +58,12 @@ class Mod:
     loaded: bool = False
     error: str = ""
     removable: bool = True  # False for --mods dev folders
+    router: APIRouter | None = None  # routes the mod registered via api.router
+
+    @property
+    def page(self) -> str:
+        """URL of the mod's own web page, "" if it has none."""
+        return f"/ext/{self.info.name}/" if self.loaded and (self.path / "web" / "index.html").is_file() else ""
 
 
 def _version(v: str) -> tuple[int, ...]:
@@ -78,6 +86,7 @@ class ModAPI:
 
     def __init__(self, app: App, mod: Mod):
         self._app = app
+        self._mod = mod
         self.mod_dir = mod.path
         self.name = mod.info.name
         self.log = logging.getLogger(f"pyxel.mods.{mod.info.name}")
@@ -90,6 +99,24 @@ class ModAPI:
     @property
     def assets(self):
         return self._app.assets
+
+    @property
+    def storage_dir(self) -> Path:
+        """<data>/mod-data/<mod>/ for the mod's own files; survives updates and restarts."""
+        path = self._app.data_dir / "mod-data" / self.name
+        path.mkdir(parents=True, exist_ok=True)
+        return path
+
+    @property
+    def display_size(self) -> tuple[int, int]:
+        return (self._app.display.width, self._app.display.height)
+
+    @property
+    def router(self) -> APIRouter:
+        """FastAPI router for HTTP and WebSocket routes, served under /api/ext/<mod>/ (login required)."""
+        if self._mod.router is None:
+            self._mod.router = APIRouter()
+        return self._mod.router
 
     @property
     def scenes(self):

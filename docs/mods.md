@@ -276,6 +276,34 @@ def setup(api):
         return Image.composite(new, old, mask)
 ```
 
+## Own web page and routes
+
+A mod can bring its own page and API, e.g. a game controller or a settings screen of its own:
+
+- `web/index.html` (plus any files next to it) is served at `/ext/<mod>/`; the Mods page shows an
+  **Open** button. The page is plain HTML/JS (no build step); it shares the login cookie with the UI.
+- `api.router` is a FastAPI `APIRouter`; its routes live under `/api/ext/<mod>/` and require the
+  login, WebSockets included.
+
+```python
+from fastapi import WebSocket
+
+def setup(api):
+    @api.router.get("/hello")            # GET /api/ext/<mod>/hello
+    async def hello():
+        return {"size": api.display_size}
+
+    @api.router.websocket("/live")       # WS /api/ext/<mod>/live
+    async def live(ws: WebSocket):
+        await ws.accept()
+        ...
+```
+
+`api.storage_dir` is a folder for the mod's own files (`<data>/mod-data/<mod>/`, kept across
+updates); `api.display_size` is the matrix size; `api.show_overlay(scene, seconds)` puts something on top of
+the playlist. The built-in `retro` mod is a complete example. Disabling the mod removes its page and
+routes after the restart.
+
 ## What else works as a mod
 
 Good candidates for mods:

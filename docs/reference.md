@@ -622,6 +622,13 @@ Pollen types, strongest first: name and a four-step bar that lights up green, ye
 | `track` | str | `#1e222b` |  |
 | `empty_text` | str | `No pollen data` | outside Europe there is no pollen data |
 
+### `retro_screen`
+
+The game picture from the Retro page (also usable in your own scenes).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+
 ### `ripples`
 
 Raindrops on water: rings spread out and fade.

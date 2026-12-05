@@ -218,6 +218,7 @@ export default {
   Mon: 'Mo', Tue: 'Di', Wed: 'Mi', Thu: 'Do', Fri: 'Fr', Sat: 'Sa', Sun: 'So',
   Days: 'Tage',
   Filters: 'Filter',
+  Open: 'Öffnen',
   Filter: 'Filter',
   'Applied top to bottom to what this element draws': 'Wirken von oben nach unten auf das, was dieses Element zeichnet',
   Threshold: 'Schwellenwert',

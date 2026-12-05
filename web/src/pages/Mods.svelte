@@ -1,5 +1,5 @@
 <script>
-  import { Package, ShieldAlert, Trash } from '@lucide/svelte'
+  import { ExternalLink, Package, ShieldAlert, Trash } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
   import { attempt, confirmDialog, session } from '../lib/state.svelte.js'
@@ -80,6 +80,7 @@
           <div class="foot">
             <span class="led-dot {led}"></span><span class="label">{text}</span>
             <span class="spacer"></span>
+            {#if m.page && m.enabled}<a class="btn sm" href={m.page}><ExternalLink size={14} /> {t('Open')}</a>{/if}
             {#if m.removable}<button class="btn icon sm ghost" title={t('Delete')} onclick={() => remove(m)}><Trash size={15} /></button>{/if}
           </div>
         </article>

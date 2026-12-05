@@ -1,0 +1,492 @@
+// Pyxel Retro: the emulator runs here (NES: jsnes, Game Boy/Color: binjgb); every few frames the
+// picture is scaled to the matrix size and sent to Pyxel over /api/ext/retro/stream.
+// The ROM never leaves the browser. Each system only emulates one frame at a time into `pixels`;
+// timing (fixed steps, draw on every animation frame), sound, input and streaming are shared.
+;(() => {
+  'use strict'
+  const SEND_FPS = 30
+
+  // --- language: same choice as the Pyxel UI ----------------------------------------------
+  const DE = {
+    'Drop a ROM (.nes, .gb, .gbc) here or click to choose one': 'ROM (.nes, .gb, .gbc) hier ablegen oder klicken zum Auswählen',
+    'The file stays in your browser; nothing is uploaded.': 'Die Datei bleibt im Browser, es wird nichts hochgeladen.',
+    'On the matrix': 'Auf der Matrix',
+    Pause: 'Pause', Resume: 'Weiter', Reset: 'Neustart', 'Other ROM': 'Andere ROM', Picture: 'Bild',
+    'Fill (middle, sides cut)': 'Füllen (Mitte, Seiten abgeschnitten)', 'Whole picture': 'Ganzes Bild',
+    'Smooth scaling': 'Weich skalieren', 'Game Boy colors': 'Game-Boy-Farben', Palette: 'Palette',
+    'Arrows = D-pad · X = A · Y/Z = B · Enter = Start · Ctrl = Select. Gamepads work too.':
+      'Pfeiltasten = Steuerkreuz · X = A · Y/Z = B · Enter = Start · Strg = Select. Gamepads gehen auch.',
+    connecting: 'verbinde …', live: 'Matrix verbunden', offline: 'Matrix getrennt, neuer Versuch …',
+    login: 'Bitte in Pyxel anmelden', 'Not a ROM this page can play': 'Keine ROM, die diese Seite abspielen kann',
+    'Could not start the ROM: ': 'ROM lässt sich nicht starten: ',
+    'Quick save': 'Schnell speichern', 'Quick load': 'Schnell laden',
+    'Controller mode': 'Controller-Modus', 'Pause / resume': 'Pause / weiter', 'Leave controller mode': 'Controller-Modus verlassen',
+    'This game has no save memory: use Quick save.': 'Dieses Spiel hat keinen Spielstand-Speicher: nutze „Schnell speichern“.',
+    'Could not load the save game, autosave is off: ': 'Spielstand ließ sich nicht laden, automatisches Sichern ist aus: ',
+    'Save game loaded from Pyxel.': 'Spielstand von Pyxel geladen.',
+    'In-game saves are stored on Pyxel automatically.': 'Spielstände aus dem Spiel werden automatisch auf Pyxel gesichert.',
+    'Game saved on Pyxel at ': 'Spielstand auf Pyxel gesichert um ',
+    'Saving failed, trying again …': 'Sichern fehlgeschlagen, neuer Versuch …',
+    'Quick save stored at ': 'Schnellspeicher gesichert um ', 'Quick save failed: ': 'Schnell speichern fehlgeschlagen: ',
+    'No quick save for this game yet.': 'Für dieses Spiel gibt es noch keinen Schnellspeicher.',
+    'Quick save loaded.': 'Schnellspeicher geladen.', 'Quick load failed: ': 'Schnell laden fehlgeschlagen: ',
+  }
+  const saved = localStorage.getItem('pyxel.lang')
+  const lang = saved || ((navigator.languages || [navigator.language]).some((l) => l?.startsWith('de')) ? 'de' : 'en')
+  const t = (s) => (lang === 'de' && DE[s]) || s
+  document.documentElement.lang = lang
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t)
+  for (const el of document.querySelectorAll('[data-title]')) el.title = el.ariaLabel = t(el.dataset.title)
+
+  // --- elements ------------------------------------------------------------------------------
+  const $ = (id) => document.getElementById(id)
+  const status = $('status'), drop = $('drop'), mini = $('mini'), pauseBtn = $('pause'), resetBtn = $('reset')
+  const miniCtx = mini.getContext('2d', { willReadFrequently: true })
+  let size = { width: 64, height: 64 }
+
+  function setStatus(key, cls, html) {
+    status.className = `chip ${cls || ''}`
+    status.innerHTML = html || t(key)
+  }
+
+  // --- screen + sound (shared) -----------------------------------------------------------------
+  const screen = document.createElement('canvas')
+  $('nes').append(screen)
+  const screenCtx = screen.getContext('2d')
+  let image = null
+  function resizeScreen(w, h) {
+    screen.width = w
+    screen.height = h
+    $('nes').parentElement.style.aspectRatio = `${w} / ${h}`
+    image = screenCtx.createImageData(w, h)
+    return image
+  }
+
+  // ring buffer between the emulator and the audio callback; empty -> silence, never extra frames
+  const RING = 16384, ringL = new Float32Array(RING), ringR = new Float32Array(RING)
+  let write = 0, read = 0, audio = null
+  function pushSample(l, r) {
+    ringL[write] = l
+    ringR[write] = r
+    write = (write + 1) % RING
+    if (write === read) read = (read + 1) % RING // full: drop the oldest sample
+  }
+  function startAudio() {
+    if (audio) return audio.resume()
+    audio = new (window.AudioContext || window.webkitAudioContext)()
+    const node = audio.createScriptProcessor(1024, 0, 2)
+    node.onaudioprocess = (e) => {
+      const l = e.outputBuffer.getChannelData(0), r = e.outputBuffer.getChannelData(1)
+      for (let i = 0; i < l.length; i++) {
+        if (read === write) { l[i] = r[i] = 0; continue }
+        l[i] = ringL[read]
+        r[i] = ringR[read]
+        read = (read + 1) % RING
+      }
+    }
+    node.connect(audio.destination)
+  }
+
+  // --- systems ---------------------------------------------------------------------------------
+  // create(romBytes) -> { fps, visible: {x, y, w, h}, frame(), reset(), press(player, name, on) }
+  const BUTTONS = ['A', 'B', 'SELECT', 'START', 'UP', 'DOWN', 'LEFT', 'RIGHT']
+
+  function createNES(bytes) {
+    const img = resizeScreen(256, 240)
+    const pixels = new Uint32Array(img.data.buffer)
+    const nes = new jsnes.NES({
+      onFrame: (buf) => { for (let i = 0; i < buf.length; i++) pixels[i] = 0xff000000 | buf[i] }, // BGR -> ABGR
+      onAudioSample: pushSample,
+      sampleRate: audio.sampleRate,
+    })
+    let rom = ''
+    for (let i = 0; i < bytes.length; i += 0x8000) rom += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000))
+    nes.loadROM(rom)
+    return {
+      fps: 60.0988,
+      visible: { x: 0, y: 8, w: 256, h: 224 }, // rows 0-7 and 232-239 are usually garbage (overscan)
+      frame: () => nes.frame(),
+      reset: () => nes.reloadROM(),
+      press: (player, name, on) => nes[on ? 'buttonDown' : 'buttonUp'](player, jsnes.Controller[`BUTTON_${name}`]),
+      battery: nes.rom.batteryRam ? { // battery-backed cartridge RAM at $6000-$7FFF
+        get: () => Uint8Array.from(nes.cpu.mem.slice(0x6000, 0x8000)),
+        set: (b) => { if (b.length === 0x2000) for (let i = 0; i < 0x2000; i++) nes.cpu.mem[0x6000 + i] = b[i] },
+      } : null,
+      saveState: () => new TextEncoder().encode(JSON.stringify(nes.toJSON())),
+      loadState: (b) => nes.fromJSON(JSON.parse(new TextDecoder().decode(b))),
+    }
+  }
+
+  // binjgb (WebAssembly), loaded on first use. API as in its own docs/simple.js demo.
+  const GB_TICKS_PER_FRAME = 70224, GB_AUDIO_FRAMES = 2048
+  const EVENT_NEW_FRAME = 1, EVENT_AUDIO_BUFFER_FULL = 2, EVENT_UNTIL_TICKS = 4
+  const GB_PALETTES = 84
+  let binjgb = null, gbPalette = Number(localStorage.getItem('pyxel.retro.palette') ?? 79)
+  async function createGB(bytes) {
+    const m = (binjgb ??= await Binjgb())
+    const img = resizeScreen(160, 144)
+    const romSize = (bytes.length + 0x7fff) & ~0x7fff // binjgb wants a multiple of 32 KB
+    const romPtr = m._malloc(romSize)
+    let joypad = 0
+    function boot() { // binjgb has no reset call: a fresh emulator on the same ROM
+      new Uint8Array(m.HEAP8.buffer, romPtr, romSize).fill(0).set(bytes)
+      const emu = m._emulator_new_simple(romPtr, romSize, audio.sampleRate, GB_AUDIO_FRAMES, 2) // 2: GBC colors like Gambatte
+      if (!emu) return emu
+      m._emulator_set_builtin_palette(emu, gbPalette)
+      // without this callback the emulator never reads the set_joyp_* buttons (its demo hides it in rewind)
+      if (joypad) m._joypad_delete(joypad)
+      joypad = m._joypad_new()
+      m._emulator_set_default_joypad_callback(emu, joypad)
+      return emu
+    }
+    let e = boot()
+    if (!e) {
+      m._free(romPtr)
+      throw new Error('invalid ROM')
+    }
+    const view = (ptr, n) => new Uint8Array(m.HEAP8.buffer, ptr, n) // re-created: wasm memory may grow
+    function withFileData(fd, cb) { // as in binjgb's demo
+      const result = cb(fd, view(m._get_file_data_ptr(fd), m._get_file_data_size(fd)))
+      m._file_data_delete(fd)
+      m._free(fd)
+      return result
+    }
+    const setters = {
+      A: m._set_joyp_A, B: m._set_joyp_B, SELECT: m._set_joyp_select, START: m._set_joyp_start,
+      UP: m._set_joyp_up, DOWN: m._set_joyp_down, LEFT: m._set_joyp_left, RIGHT: m._set_joyp_right,
+    }
+    return {
+      fps: 59.7275,
+      visible: { x: 0, y: 0, w: 160, h: 144 },
+      frame() {
+        const until = m._emulator_get_ticks_f64(e) + GB_TICKS_PER_FRAME
+        for (;;) {
+          const event = m._emulator_run_until_f64(e, until)
+          if (event & EVENT_NEW_FRAME) img.data.set(view(m._get_frame_buffer_ptr(e), m._get_frame_buffer_size(e)))
+          if (event & EVENT_AUDIO_BUFFER_FULL) {
+            const buf = view(m._get_audio_buffer_ptr(e), GB_AUDIO_FRAMES * 2)
+            for (let i = 0; i < GB_AUDIO_FRAMES; i++) pushSample(buf[2 * i] / 255, buf[2 * i + 1] / 255)
+          }
+          if (event & EVENT_UNTIL_TICKS) break
+        }
+      },
+      reset() {
+        m._emulator_delete(e)
+        e = boot()
+      },
+      press: (player, name, on) => player === 1 && setters[name](e, on ? 1 : 0),
+      palette(idx) { m._emulator_set_builtin_palette(e, idx) },
+      battery: { // cartridge RAM; empty for games without it
+        get: () => withFileData(m._ext_ram_file_data_new(e), (fd, buf) => { m._emulator_write_ext_ram(e, fd); return buf.slice() }),
+        set: (b) => withFileData(m._ext_ram_file_data_new(e), (fd, buf) => {
+          if (buf.length === b.length) { buf.set(b); m._emulator_read_ext_ram(e, fd) }
+        }),
+      },
+      saveState: () => withFileData(m._state_file_data_new(e), (fd, buf) => { m._emulator_write_state(e, fd); return buf.slice() }),
+      loadState: (b) => withFileData(m._state_file_data_new(e), (fd, buf) => {
+        if (buf.length !== b.length) throw new Error('snapshot does not fit this game')
+        buf.set(b)
+        m._emulator_read_state(e, fd)
+      }),
+    }
+  }
+  // --- save games: stored on the Pi per ROM, so they work on every device ----------------------
+  let romId = '', lastBattery = null, batteryReady = false
+  function hashRom(bytes) { // FNV-1a + length: an id for the ROM, not a security hash
+    let h = 0x811c9dc5
+    for (let i = 0; i < bytes.length; i++) h = Math.imul(h ^ bytes[i], 0x01000193) >>> 0
+    return h.toString(16).padStart(8, '0') + bytes.length.toString(16).padStart(8, '0')
+  }
+  const saveUrl = (kind) => `/api/ext/retro/saves/${romId}/${kind}`
+  async function fetchSave(kind) { // null = nothing saved yet; other failures throw
+    const r = await fetch(saveUrl(kind), { cache: 'no-store' })
+    if (r.status === 404) return null
+    if (!r.ok) throw new Error(`HTTP ${r.status}`)
+    return new Uint8Array(await r.arrayBuffer())
+  }
+  async function storeSave(kind, bytes, keepalive = false) {
+    const r = await fetch(saveUrl(kind), { method: 'PUT', body: bytes, keepalive })
+    if (!r.ok) throw new Error(`HTTP ${r.status}`)
+  }
+  const saveInfo = (text) => { $('saveinfo').textContent = text }
+  const clock = () => new Date().toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })
+  const same = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i])
+
+  async function restoreBattery() {
+    batteryReady = false
+    lastBattery = null
+    if (!sys.battery || !sys.battery.get().length) return saveInfo(t('This game has no save memory: use Quick save.'))
+    try {
+      lastBattery = await fetchSave('battery')
+    } catch (e) {
+      // never autosave over a save game we could not read
+      return saveInfo(t('Could not load the save game, autosave is off: ') + e.message)
+    }
+    if (lastBattery) sys.battery.set(lastBattery)
+    batteryReady = true
+    saveInfo(t(lastBattery ? 'Save game loaded from Pyxel.' : 'In-game saves are stored on Pyxel automatically.'))
+  }
+
+  async function syncBattery(keepalive = false) {
+    if (!sys?.battery || !batteryReady) return
+    const now = sys.battery.get()
+    if (!now.length || same(now, lastBattery)) return
+    const previous = lastBattery
+    lastBattery = now
+    try {
+      await storeSave('battery', now, keepalive && now.length <= 65536)
+      saveInfo(t('Game saved on Pyxel at ') + clock())
+    } catch {
+      lastBattery = previous // try again next round
+      saveInfo(t('Saving failed, trying again …'))
+    }
+  }
+  setInterval(syncBattery, 3000)
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && syncBattery(true))
+
+  $('qsave').addEventListener('click', async () => {
+    try {
+      await storeSave('state', sys.saveState())
+      saveInfo(t('Quick save stored at ') + clock())
+    } catch (e) {
+      saveInfo(t('Quick save failed: ') + e.message)
+    }
+  })
+  $('qload').addEventListener('click', async () => {
+    try {
+      const state = await fetchSave('state')
+      if (!state) return saveInfo(t('No quick save for this game yet.'))
+      sys.loadState(state)
+      saveInfo(t('Quick save loaded.'))
+    } catch (e) {
+      saveInfo(t('Quick load failed: ') + e.message)
+    }
+  })
+
+  // --- loading ---------------------------------------------------------------------------------
+  let sys = null, running = false
+  function setRunning(on) {
+    running = on
+    on ? startAudio() : audio?.suspend() // paused: no frames, so the matrix goes back to the playlist
+    pauseBtn.textContent = t(on ? 'Pause' : 'Resume')
+  }
+
+  async function loadFile(file) {
+    if (!file) return
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    const isNES = bytes[0] === 0x4e && bytes[1] === 0x45 && bytes[2] === 0x53 && bytes[3] === 0x1a
+    const isGB = bytes.length >= 0x150 && bytes[0x104] === 0xce && bytes[0x105] === 0xed // Nintendo logo
+    if (!isNES && !isGB) return alert(t('Not a ROM this page can play'))
+    startAudio() // inside the click/drop: browsers only allow sound after a user action
+    await syncBattery() // the game we leave
+    setRunning(false)
+    try {
+      sys = isNES ? createNES(bytes) : await createGB(bytes)
+    } catch (e) {
+      sys = null
+      return alert(t('Could not start the ROM: ') + e.message)
+    }
+    romId = hashRom(bytes)
+    await restoreBattery()
+    $('gbcolors').hidden = !sys.palette
+    drop.hidden = true
+    pauseBtn.disabled = resetBtn.disabled = $('qsave').disabled = $('qload').disabled = false
+    owed = 0
+    setRunning(true)
+  }
+
+  for (const input of [$('file'), $('file2')]) input.addEventListener('change', (e) => loadFile(e.target.files[0]))
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over') })
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'))
+  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); loadFile(e.dataTransfer.files[0]) })
+  pauseBtn.addEventListener('click', () => setRunning(!running))
+  resetBtn.addEventListener('click', () => {
+    sys?.reset()
+    if (lastBattery) sys.battery?.set(lastBattery) // like a power cycle: the cartridge keeps its saves
+  })
+  $('palette').addEventListener('click', () => {
+    gbPalette = (gbPalette + 1) % GB_PALETTES
+    localStorage.setItem('pyxel.retro.palette', gbPalette)
+    sys?.palette?.(gbPalette)
+  })
+
+  // --- input -------------------------------------------------------------------------------------
+  const press = (player, name, on) => sys?.press(player, name, on)
+
+  const KEYS = {
+    ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', KeyX: 'A', KeyZ: 'B', KeyY: 'B',
+    Enter: 'START', NumpadEnter: 'START', ControlLeft: 'SELECT', ControlRight: 'SELECT',
+  }
+  for (const type of ['keydown', 'keyup']) {
+    document.addEventListener(type, (e) => {
+      const name = KEYS[e.code]
+      if (!name || e.target.closest?.('select, input')) return
+      e.preventDefault() // arrows would scroll the page
+      if (!e.repeat) press(1, name, type === 'keydown')
+    })
+  }
+
+  const buzz = () => navigator.vibrate?.(8) // a short tick where the phone supports it (Android)
+  for (const btn of document.querySelectorAll('#pad [data-b]:not(.dpad *)')) {
+    const set = (on) => (e) => {
+      e.preventDefault()
+      if (on) buzz()
+      btn.classList.toggle('on', on)
+      press(1, btn.dataset.b, on)
+    }
+    btn.addEventListener('pointerdown', set(true))
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(ev, set(false))
+  }
+
+  // the D-pad reads where the thumb is, so it can slide between directions and press diagonals
+  const dpad = document.querySelector('.dpad')
+  const dirs = { UP: false, DOWN: false, LEFT: false, RIGHT: false }
+  function setDirs(next) {
+    for (const k of Object.keys(dirs)) {
+      const on = !!next[k]
+      if (on === dirs[k]) continue
+      dirs[k] = on
+      if (on) buzz()
+      dpad.querySelector(`[data-b="${k}"]`).classList.toggle('on', on)
+      press(1, k, on)
+    }
+  }
+  function thumb(e) {
+    const r = dpad.getBoundingClientRect()
+    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5
+    const ax = Math.abs(x), ay = Math.abs(y), dead = 0.1 // middle: nothing; 22-68° off an axis: diagonal
+    return { LEFT: x < -dead && ax > ay * 0.4, RIGHT: x > dead && ax > ay * 0.4,
+             UP: y < -dead && ay > ax * 0.4, DOWN: y > dead && ay > ax * 0.4 }
+  }
+  dpad.addEventListener('pointerdown', (e) => { e.preventDefault(); dpad.setPointerCapture(e.pointerId); setDirs(thumb(e)) })
+  dpad.addEventListener('pointermove', (e) => { if (dpad.hasPointerCapture(e.pointerId)) setDirs(thumb(e)) })
+  for (const ev of ['pointerup', 'pointercancel']) dpad.addEventListener(ev, () => setDirs({}))
+  $('pad').addEventListener('contextmenu', (e) => e.preventDefault()) // long press: no menu
+
+  // controller mode: fullscreen, landscape, big buttons; the matrix is the screen
+  async function setController(on) {
+    document.body.classList.toggle('controller', on)
+    if (on) {
+      try {
+        await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })
+        await screen.orientation?.lock?.('landscape') // Android; iPhones: turn the phone yourself
+      } catch { /* not supported: the layout works without */ }
+    } else if (document.fullscreenElement) {
+      document.exitFullscreen?.()
+    }
+  }
+  $('ctrlmode').addEventListener('click', () => setController(true))
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) document.body.classList.remove('controller') // back gesture leaves it too
+  })
+  for (const btn of document.querySelectorAll('[data-do]')) {
+    btn.addEventListener('click', () => (btn.dataset.do === 'exit' ? setController(false) : $(btn.dataset.do).click()))
+  }
+
+  // gamepads with the standard layout (Xbox, PlayStation, Switch Pro …). Right/top face button = A,
+  // bottom/left = B; a second pad is player 2.
+  const PAD = { 0: 'B', 2: 'B', 1: 'A', 3: 'A', 8: 'SELECT', 9: 'START', 12: 'UP', 13: 'DOWN', 14: 'LEFT', 15: 'RIGHT' }
+  const held = new Map()
+  function pollGamepads() {
+    for (const gp of navigator.getGamepads?.() ?? []) {
+      if (!gp || gp.mapping !== 'standard' || gp.index > 1) continue
+      const player = gp.index + 1
+      const [x = 0, y = 0] = gp.axes
+      const on = { UP: y < -0.5, DOWN: y > 0.5, LEFT: x < -0.5, RIGHT: x > 0.5 }
+      for (const [i, name] of Object.entries(PAD)) on[name] = on[name] || !!gp.buttons[i]?.pressed
+      for (const [name, pressed] of Object.entries(on)) {
+        const key = `${player}:${name}`
+        if (pressed === !!held.get(key)) continue
+        held.set(key, pressed)
+        press(player, name, pressed)
+      }
+    }
+  }
+
+  // --- stream to the matrix ----------------------------------------------------------------------
+  let ws = null
+  function connect() {
+    setStatus('connecting')
+    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ext/retro/stream`)
+    ws.onmessage = (e) => {
+      size = JSON.parse(e.data)
+      mini.width = size.width
+      mini.height = size.height
+      mini.style.aspectRatio = `${size.width} / ${size.height}`
+      setStatus('live', 'ok')
+    }
+    ws.onclose = (e) => {
+      ws = null
+      if (e.code === 4401 || e.code === 403 || e.code === 1008) {
+        return setStatus('login', 'err', `<a href="/">${t('login')}</a>`)
+      }
+      setStatus('offline', 'err')
+      setTimeout(connect, 2000)
+    }
+  }
+  connect()
+
+  function drawMini() {
+    const { width: w, height: h } = size
+    const v = sys.visible
+    miniCtx.imageSmoothingEnabled = $('smooth').checked
+    miniCtx.imageSmoothingQuality = 'high'
+    miniCtx.fillStyle = '#000'
+    miniCtx.fillRect(0, 0, w, h)
+    if ($('fit').value === 'fit') {
+      const k = Math.min(w / v.w, h / v.h)
+      const dw = Math.round(v.w * k), dh = Math.round(v.h * k)
+      miniCtx.drawImage(screen, v.x, v.y, v.w, v.h, (w - dw) >> 1, (h - dh) >> 1, dw, dh)
+    } else {
+      // crop the middle to the matrix aspect ratio
+      let sw = v.w, sh = v.h
+      if (w / h > v.w / v.h) sh = v.w * h / w
+      else sw = v.h * w / h
+      miniCtx.drawImage(screen, v.x + (v.w - sw) / 2, v.y + (v.h - sh) / 2, sw, sh, 0, 0, w, h)
+    }
+  }
+
+  function send() {
+    drawMini()
+    if (!ws || ws.readyState !== WebSocket.OPEN || ws.bufferedAmount > 65536) return
+    const rgba = miniCtx.getImageData(0, 0, size.width, size.height).data
+    const rgb = new Uint8Array(size.width * size.height * 3)
+    for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
+      rgb[j] = rgba[i]
+      rgb[j + 1] = rgba[i + 1]
+      rgb[j + 2] = rgba[i + 2]
+    }
+    ws.send(rgb)
+  }
+
+  // --- main loop: fixed-rate emulation steps, draw every animation frame -----------------------
+  let previous = 0, owed = 0, lastSend = 0
+  function loop(now) {
+    requestAnimationFrame(loop)
+    const elapsed = previous ? Math.min(now - previous, 100) : 0 // after a background tab: no fast-forward
+    previous = now
+    if (!running || !sys) return
+    pollGamepads()
+    owed += elapsed * sys.fps / 1000
+    let frames = 0
+    while (owed >= 1 && frames < 4) {
+      try {
+        sys.frame()
+      } catch (e) {
+        console.error(e)
+        setRunning(false)
+        return
+      }
+      owed -= 1
+      frames++
+    }
+    owed = Math.min(owed, 2) // a device too slow for full speed runs slower instead of falling behind
+    if (!frames) return
+    screenCtx.putImageData(image, 0, 0)
+    if (now - lastSend >= 1000 / SEND_FPS - 2) {
+      lastSend = now
+      send()
+    }
+  }
+  requestAnimationFrame(loop)
+})()

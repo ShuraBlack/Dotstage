@@ -127,6 +127,22 @@ Headlines from any RSS or Atom feeds (one address per line), no API key; several
 by date. Values: `headlines` (all titles, for a scrolling ticker), `title`, `source`, `count` and
 the list `_items` with `{title, source, time}`. Template: **News ticker**.
 
+### Retro games (`retro`, built-in mod)
+Not a data service but a page: **Mods → Retro → Open** (`/ext/retro/`). Load a `.nes`, `.gb` or
+`.gbc` ROM in the browser; the game runs there (sound included) with keyboard (arrows, X = A, Y/Z = B, Enter = Start,
+Ctrl = Select), a gamepad or, on phones, an on-screen gamepad; **Controller mode** turns the phone
+into a fullscreen landscape gamepad (big D-pad you can slide across, A/B, Start/Select, pause and
+quick save) while you watch the matrix. About 30 times a second the picture
+is scaled to the matrix (*fill*: the middle, sides cut; *whole picture*: letterboxed) and shown on
+top of the playlist until you pause or close the page. ROMs are not included and are never
+uploaded. **Save games are stored on the Pi** (`<data>/mod-data/retro/saves/`, per ROM), so they
+work on every device: what a game saves itself (e.g. Zelda) is backed up automatically every few
+seconds and restored when the ROM is loaded again; **Quick save / Quick load** keeps one snapshot
+per game at any point, also for games without save memory. Game Boy games fit a 64×64 matrix best (160×144, cropped to the middle); for the original
+Game Boy, **Palette** cycles through 84 color schemes. Emulators: [jsnes](https://github.com/bfirsh/jsnes)
+(Apache-2.0) and [binjgb](https://github.com/binji/binjgb) (MIT). Turn the mod off on the
+Mods page if you don't need it.
+
 ### DHL parcels (`parcels`, built-in mod)
 Tracks DHL shipments with the "Shipment Tracking - Unified" API; the free API key comes from
 [developer.dhl.com](https://developer.dhl.com) (My Apps → create app). One tracking number per row

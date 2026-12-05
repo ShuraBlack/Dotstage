@@ -16,6 +16,8 @@ from typing import Any, ClassVar
 from PIL import Image, ImageDraw, ImageFont
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, SerializeAsAny, field_validator
 
+from .filters import Filter, apply_filters
+
 log = logging.getLogger(__name__)
 
 REGISTRY: dict[str, type[Node]] = {}
@@ -88,6 +90,7 @@ class Node(BaseModel):
     visible: bool = True
     update_hz: float = Field(0, ge=0)
     render_hz: float = Field(0, ge=0)
+    filters: list[Filter] = Field([], description="applied in order to what this element draws")
 
     _started: bool = PrivateAttr(False)
     _dirty: bool = PrivateAttr(True)
@@ -193,9 +196,21 @@ class Container(Node):
             if not p.visible:
                 continue
             try:
-                p.draw(self._layer, draw, ctx)
+                if p.filters and not isinstance(p, Container):  # containers filter their own layer
+                    own = Image.new("RGBA", size)
+                    own_draw = ImageDraw.Draw(own)
+                    own_draw.fontmode = "1"
+                    p.draw(own, own_draw, ctx)
+                    self._layer.alpha_composite(apply_filters(own, p.filters))
+                else:
+                    p.draw(self._layer, draw, ctx)
             except Exception:
                 log.exception("draw failed in %s %r", p.type, p.name)
+        if self.filters:
+            try:
+                self._layer = apply_filters(self._layer, self.filters)
+            except Exception:
+                log.exception("filters failed in %s %r", self.type, self.name)
 
     def draw_background(self, img: Image.Image, draw: ImageDraw.ImageDraw, ctx: Context) -> None:
         pass

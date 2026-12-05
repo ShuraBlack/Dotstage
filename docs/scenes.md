@@ -201,6 +201,30 @@ keeps up. For text on top, add a `gradient` with transparent colors (e.g.
 `["#00000000", "#000000c8", "#000000c8", "#00000000"]`) as a darkened band, as the templates
 `effects/plasma-clock`, `effects/matrix-clock` and `effects/fireplace` do.
 
+## Filters
+
+Every element (and groups and the scene) has a `filters` list, applied top to bottom to what the
+element draws; in the editor under **Filters**. Each entry is `{"type", "amount", "color"}`:
+
+| `type` | `amount` (default) | Effect |
+|---|---|---|
+| `threshold` | brightness 0–255 (64) | darker pixels become transparent |
+| `color_key` | tolerance 0–255 (40) | `color` ± tolerance becomes transparent, e.g. a green screen or white image background |
+| `outline` | 1–4 px (1) | outline in `color` around the shape; keeps text readable on images |
+| `glow` | 0.5–6 px (2) | soft halo around bright parts |
+| `opacity` | 0–100 % (50) | more transparent |
+| `brightness`, `contrast`, `saturation` | % (150 / 150 / 0) | 100 % = unchanged; saturation 0 = grayscale |
+| `hue` | degrees (90) | rotates all colors around the color wheel |
+| `tint` | 0–100 % (100) | colors the element in `color`, keeping its light and dark |
+| `invert` | – | inverts the colors |
+| `posterize` | 1–8 bits (3) | fewer color levels, poster look |
+| `pixelate` | 1–16 px (2) | coarser pixels |
+| `blur` | 0–6 px (1) | softens |
+
+Example: `"filters": [{"type": "color_key", "color": "#ffffff", "amount": 30}, {"type": "outline"}]`
+cuts out a white image background and draws a black outline around what is left. Filters that make
+pixels transparent have no effect on the scene itself (there is nothing behind it).
+
 ## Animated text (built-in mod `textfx`)
 
 `animated_text` is text (with placeholders, `font`, `scale`, `align`, `shadow`) plus two settings

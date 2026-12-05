@@ -8,6 +8,7 @@
   import { catalog } from './state.svelte.js'
   import AssetInput from './ui/AssetInput.svelte'
   import ColorInput from './ui/ColorInput.svelte'
+  import FilterList from './ui/FilterList.svelte'
   import FontInput from './ui/FontInput.svelte'
   import KeyValue from './ui/KeyValue.svelte'
   import NumberInput from './ui/NumberInput.svelte'
@@ -56,6 +57,7 @@
       else kind = 'string'
     } else if (s.type === 'array' && key === 'assets') kind = 'assets'
     else if (s.type === 'array' && key === 'colors') kind = 'colors'
+    else if (s.type === 'array' && key === 'filters') kind = 'filters'
     else if (s.type === 'array' && resolve(s.items)?.type === 'string') kind = 'lines'
     else if (s.type === 'object' && s.properties) kind = 'object'
     else if (s.type === 'object' && s.additionalProperties?.type === 'string') kind = 'kv'
@@ -209,6 +211,8 @@
       class="input" value={value[f.key] ?? ''} placeholder={f.optional ? t('Default') : ''}
       oninput={(e) => set(f.key, e.target.value === '' && f.optional ? null : e.target.value)}
     />
+  {:else if f.kind === 'filters'}
+    <FilterList value={value[f.key]} onchange={(v) => set(f.key, v)} />
   {:else if f.kind === 'lines'}
     <!-- one entry per line; applied on blur so new lines can be typed -->
     <textarea class="input mono" rows={Math.max(2, (value[f.key]?.length ?? 0) + 1)} value={(value[f.key] ?? []).join('\n')}

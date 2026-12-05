@@ -129,6 +129,7 @@ export const FIELDS = {
   loop: F('Loop', 'Motion'), duration: F('Duration', 'General', 'Seconds in the playlist'),
   transition: F('Transition', 'General', 'How this scene appears; empty = default from the settings'),
   transition_time: F('Transition time', 'General', 'Seconds; empty = default from the settings'),
+  filters: F('Filters', 'Filters', 'Applied top to bottom to what this element draws'),
   update_hz: F('Update rate', 'Timing', 'How often per second data/motion is updated (0 = once)'),
   render_hz: F('Max. redraw', 'Timing', 'Redraw at most this often per second (0 = unlimited)'),
   // services
@@ -139,7 +140,7 @@ export const FIELDS = {
   calendar_id: F('Calendar ID', 'Fetching'), days: F('Days ahead', 'Fetching'), max_events: F('Max. events', 'Fetching'),
   sides: F('Sides', 'General'),
 }
-export const GROUP_ORDER = ['General', 'Content', 'Location', 'Sign-in', 'Fetching', 'Position', 'Appearance', 'Motion', 'More', 'Timing'].map((g) => t(g))
+export const GROUP_ORDER = ['General', 'Content', 'Location', 'Sign-in', 'Fetching', 'Position', 'Appearance', 'Motion', 'More', 'Filters', 'Timing'].map((g) => t(g))
 export const COLLAPSED_GROUPS = [t('Timing')]
 
 // matrix/settings fields

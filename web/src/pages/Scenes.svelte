@@ -13,6 +13,7 @@
   let previews = $state({})
   let chosen = $state('')
   let newName = $state('')
+  let query = $state('')
 
   const ID_OK = /^[A-Za-z0-9_-]{1,64}$/
   const slug = (s) =>
@@ -29,6 +30,7 @@
     creating = true
     chosen = ''
     newName = ''
+    query = ''
     if (Object.keys(templates).length) return
     templates = await api(`/templates?lang=${lang}`)
     for (const [name, tpl] of Object.entries(templates)) {
@@ -76,6 +78,8 @@
 
   const st = $derived(session.status)
   const tplLabel = (n) => n.split('/').pop().replace(/[-_]/g, ' ')
+  const shownTemplates = $derived(Object.keys(templates).filter((n) =>
+    `${templates[n].name ?? ''} ${n}`.toLowerCase().includes(query.trim().toLowerCase())))
 </script>
 
 <div class="page">
@@ -129,13 +133,16 @@
       onkeydown={(e) => e.key === 'Enter' && create()} />
     {#if newName}<span class="mono muted">ID: {slug(newName) || '–'}</span>{/if}
   </label>
-  <span class="label">{t('Template')}</span>
+  <div class="tplhead">
+    <span class="label">{t('Template')}</span>
+    <input class="input search" type="search" bind:value={query} placeholder={t('Search…')} aria-label={t('Search…')} />
+  </div>
   <div class="templates">
     <button class="tpl" class:on={chosen === ''} onclick={() => (chosen = '')}>
-      <div class="blank"><Plus size={22} /></div>
+      <div class="blank" style:aspect-ratio="{st?.display.width ?? 64} / {st?.display.height ?? 32}"><Plus size={22} /></div>
       <span>{t('Empty scene')}</span>
     </button>
-    {#each Object.keys(templates) as name (name)}
+    {#each shownTemplates as name (name)}
       <button class="tpl" class:on={chosen === name} onclick={() => { chosen = name; if (!newName) newName = templates[name].name ?? '' }}>
         <Thumb src={previews[name]} />
         <span>{templates[name].name ?? tplLabel(name)}</span>
@@ -162,12 +169,14 @@
   .spacer { flex: 1; }
   .namefield { display: grid; gap: 0.35rem; margin-bottom: 1.1rem; }
   .templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 0.7rem; margin-top: 0.5rem; }
+  .tplhead { display: flex; align-items: center; gap: 0.8rem; }
+  .tplhead .search { margin-left: auto; width: 14rem; }
   .tpl {
-    display: grid; gap: 0.35rem; padding: 0.5rem; cursor: pointer; text-align: left;
+    display: grid; align-content: start; gap: 0.35rem; padding: 0.5rem; cursor: pointer; text-align: left;
     background: var(--inset); border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--text-2);
     font: 500 0.82rem var(--font-display);
   }
   .tpl:hover { border-color: var(--line-2); color: var(--text); }
   .tpl.on { border-color: var(--amber); color: var(--amber); box-shadow: var(--glow); }
-  .blank { aspect-ratio: 2 / 1; display: grid; place-items: center; border: 1px dashed var(--line-2); border-radius: 4px; color: var(--muted); }
+  .blank { display: grid; place-items: center; border: 1px dashed var(--line-2); border-radius: 4px; color: var(--muted); }
 </style>

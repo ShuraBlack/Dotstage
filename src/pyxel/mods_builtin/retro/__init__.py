@@ -2,8 +2,10 @@
 Pyxel only shows the picture.
 
 The page scales every frame to the matrix size and sends it as raw RGB over the WebSocket
-/api/ext/retro/stream. While frames arrive, the game is an overlay on the matrix; it ends on its own
-shortly after the last frame (paused, tab closed). ROMs never leave the browser; save games do:
+/api/ext/retro/stream. While frames arrive, the game is an overlay on the matrix; it ends right away
+when the page says "stop" (paused, tab hidden) or disconnects, else a few seconds after the last
+frame. Every frame is answered with "ok" and the page sends the next one only then, so a busy Pi
+never builds up a backlog of old frames. ROMs never leave the browser; save games do:
 they live on the Pi (<data>/mod-data/retro/saves/), so they work across browsers and devices.
 """
 
@@ -17,7 +19,7 @@ from fastapi import HTTPException, Request, Response, WebSocket, WebSocketDiscon
 from PIL import Image
 from pydantic import Field, PrivateAttr
 
-LINGER = 1.5  # seconds the overlay stays after the last frame
+LINGER = 5.0  # safety net if the page stalls without saying "stop"; short gaps must not flicker
 ROM_ID = re.compile(r"^[0-9a-f]{8,64}$")  # hash of the ROM, computed by the page
 SAVE_KINDS = ("battery", "state")  # the game's own save RAM / a quick-save snapshot
 MAX_SAVE = 4 * 1024 * 1024
@@ -87,11 +89,19 @@ def setup(api) -> None:
         expected = size[0] * size[1] * 3
         try:
             while True:
-                data = await ws.receive_bytes()
-                if len(data) != expected:
-                    continue  # wrong size (e.g. the display changed): ignore
-                Screen.frame = Image.frombytes("RGB", size, data)
-                Screen.count += 1
-                api.scenes.show_overlay(overlay, LINGER, time.monotonic())
+                msg = await ws.receive()
+                if msg["type"] == "websocket.disconnect":
+                    break
+                data = msg.get("bytes")
+                if data is None:  # text "stop": paused or tab hidden
+                    api.scenes.hide_overlay(overlay)
+                    continue
+                if len(data) == expected:  # else wrong size (e.g. the display changed): ignore
+                    Screen.frame = Image.frombytes("RGB", size, data)
+                    Screen.count += 1
+                    api.scenes.show_overlay(overlay, LINGER, time.monotonic())
+                await ws.send_text("ok")
         except WebSocketDisconnect:
             pass
+        finally:
+            api.scenes.hide_overlay(overlay)

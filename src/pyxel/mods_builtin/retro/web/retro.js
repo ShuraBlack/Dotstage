@@ -4,7 +4,7 @@
 // timing (fixed steps, draw on every animation frame), sound, input and streaming are shared.
 ;(() => {
   'use strict'
-  const SEND_FPS = 30
+  const SEND_FPS = 30, IN_FLIGHT = 2 // frames sent but not yet confirmed by Pyxel
 
   // --- language: same choice as the Pyxel UI ----------------------------------------------
   const DE = {
@@ -20,6 +20,8 @@
     login: 'Bitte in Pyxel anmelden', 'Not a ROM this page can play': 'Keine ROM, die diese Seite abspielen kann',
     'Could not start the ROM: ': 'ROM lässt sich nicht starten: ',
     'Quick save': 'Schnell speichern', 'Quick load': 'Schnell laden',
+    'Matrix look': 'Bild auf der Matrix', Brightness: 'Helligkeit', Contrast: 'Kontrast', 'Depth (gamma)': 'Tiefen (Gamma)',
+    Saturation: 'Sättigung', Sharpen: 'Schärfen', 'LED preset': 'LED-optimiert', Neutral: 'Neutral',
     'Controller mode': 'Controller-Modus', 'Pause / resume': 'Pause / weiter', 'Leave controller mode': 'Controller-Modus verlassen',
     'This game has no save memory: use Quick save.': 'Dieses Spiel hat keinen Spielstand-Speicher: nutze „Schnell speichern“.',
     'Could not load the save game, autosave is off: ': 'Spielstand ließ sich nicht laden, automatisches Sichern ist aus: ',
@@ -242,7 +244,11 @@
     }
   }
   setInterval(syncBattery, 3000)
-  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && syncBattery(true))
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'hidden') return
+    stopMatrix() // no frames while hidden: don't leave a still picture on the matrix
+    syncBattery(true)
+  })
 
   $('qsave').addEventListener('click', async () => {
     try {
@@ -267,6 +273,7 @@
   let sys = null, running = false
   function setRunning(on) {
     running = on
+    if (!on) stopMatrix() // back to the playlist right away
     on ? startAudio() : audio?.suspend() // paused: no frames, so the matrix goes back to the playlist
     pauseBtn.textContent = t(on ? 'Pause' : 'Resume')
   }
@@ -404,11 +411,13 @@
   }
 
   // --- stream to the matrix ----------------------------------------------------------------------
-  let ws = null
+  let ws = null, inFlight = 0
   function connect() {
     setStatus('connecting')
+    inFlight = 0
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ext/retro/stream`)
     ws.onmessage = (e) => {
+      if (e.data === 'ok') return void (inFlight = Math.max(0, inFlight - 1))
       size = JSON.parse(e.data)
       mini.width = size.width
       mini.height = size.height
@@ -425,6 +434,9 @@
     }
   }
   connect()
+  function stopMatrix() {
+    if (ws?.readyState === WebSocket.OPEN) ws.send('stop')
+  }
 
   function drawMini() {
     const { width: w, height: h } = size
@@ -433,8 +445,9 @@
     miniCtx.imageSmoothingQuality = 'high'
     miniCtx.fillStyle = '#000'
     miniCtx.fillRect(0, 0, w, h)
+    const zoom = look.zoom / 100 // > 100 %: a smaller part of the game, bigger on the matrix
     if ($('fit').value === 'fit') {
-      const k = Math.min(w / v.w, h / v.h)
+      const k = Math.min(w / v.w, h / v.h) * zoom
       const dw = Math.round(v.w * k), dh = Math.round(v.h * k)
       miniCtx.drawImage(screen, v.x, v.y, v.w, v.h, (w - dw) >> 1, (h - dh) >> 1, dw, dh)
     } else {
@@ -442,14 +455,78 @@
       let sw = v.w, sh = v.h
       if (w / h > v.w / v.h) sh = v.w * h / w
       else sw = v.h * w / h
+      sw /= zoom
+      sh /= zoom
       miniCtx.drawImage(screen, v.x + (v.w - sw) / 2, v.y + (v.h - sh) / 2, sw, sh, 0, 0, w, h)
     }
   }
 
-  function send() {
+  // --- look on the matrix: LEDs have no gamma curve, so bright games turn into a glaring blob ------
+  const LOOK_NEUTRAL = { zoom: 100, bright: 100, contrast: 100, gamma: 100, sat: 100, sharp: 0 }
+  const LOOK_LED = { bright: 90, contrast: 115, gamma: 180, sat: 130, sharp: 60 }
+  let look = { ...LOOK_NEUTRAL }
+  try { Object.assign(look, JSON.parse(localStorage.getItem('pyxel.retro.look'))) } catch { /* keep neutral */ }
+  const lut = new Uint8ClampedArray(256) // gamma, contrast and brightness in one table
+  const clamp = (v) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v))
+
+  function applyLook(d, w, h) {
+    const a = look.sharp / 100, s = look.sat / 100
+    if (a) { // unsharp mask against the 4 neighbours: thin lines survive the downscaling
+      const src = d.slice(), row = w * 4
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4
+          const l = x ? i - 4 : i, r = x < w - 1 ? i + 4 : i, u = y ? i - row : i, b = y < h - 1 ? i + row : i
+          for (let c = 0; c < 3; c++) {
+            d[i + c] = src[i + c] * (1 + 4 * a) - a * (src[l + c] + src[r + c] + src[u + c] + src[b + c])
+          }
+        }
+      }
+    }
+    for (let i = 0; i < d.length; i += 4) {
+      let r = d[i], g = d[i + 1], b = d[i + 2]
+      if (s !== 1) {
+        const y = 0.299 * r + 0.587 * g + 0.114 * b
+        r = clamp(y + (r - y) * s)
+        g = clamp(y + (g - y) * s)
+        b = clamp(y + (b - y) * s)
+      }
+      d[i] = lut[r]
+      d[i + 1] = lut[g]
+      d[i + 2] = lut[b]
+    }
+  }
+
+  function renderMini() { // the preview shows exactly what the matrix gets
     drawMini()
-    if (!ws || ws.readyState !== WebSocket.OPEN || ws.bufferedAmount > 65536) return
-    const rgba = miniCtx.getImageData(0, 0, size.width, size.height).data
+    const img = miniCtx.getImageData(0, 0, size.width, size.height)
+    applyLook(img.data, size.width, size.height)
+    miniCtx.putImageData(img, 0, 0)
+    return img.data
+  }
+
+  const sliders = document.querySelectorAll('[data-look]')
+  function showLook() {
+    const g = look.gamma / 100, c = look.contrast / 100, k = look.bright / 100
+    for (let i = 0; i < 256; i++) lut[i] = (((i / 255) ** g - 0.5) * c + 0.5) * k * 255
+    for (const el of sliders) {
+      const v = (el.value = look[el.dataset.look])
+      el.nextElementSibling.textContent = el.dataset.look === 'gamma' ? (v / 100).toFixed(1) : `${v} %`
+    }
+    localStorage.setItem('pyxel.retro.look', JSON.stringify(look))
+    if (sys) renderMini() // also while paused
+  }
+  for (const el of sliders) el.addEventListener('input', () => { look[el.dataset.look] = Number(el.value); showLook() })
+  for (const btn of document.querySelectorAll('[data-preset]')) {
+    btn.addEventListener('click', () => { Object.assign(look, btn.dataset.preset === 'led' ? LOOK_LED : LOOK_NEUTRAL); showLook() })
+  }
+  for (const id of ['fit', 'smooth']) $(id).addEventListener('change', () => sys && renderMini())
+  showLook()
+
+  function send() {
+    const rgba = renderMini()
+    if (!ws || ws.readyState !== WebSocket.OPEN || inFlight >= IN_FLIGHT) return
+    inFlight++
     const rgb = new Uint8Array(size.width * size.height * 3)
     for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
       rgb[j] = rgba[i]

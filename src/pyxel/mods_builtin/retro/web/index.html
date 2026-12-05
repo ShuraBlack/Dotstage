@@ -47,6 +47,19 @@
         </select>
       </label>
       <label class="check"><input id="smooth" type="checkbox" checked /> <span data-t="Smooth scaling"></span></label>
+      <details class="look" open>
+        <summary class="label" data-t="Matrix look"></summary>
+        <label class="slider"><span>Zoom</span><input type="range" data-look="zoom" min="100" max="300" step="10" /><output></output></label>
+        <label class="slider"><span data-t="Brightness"></span><input type="range" data-look="bright" min="20" max="150" step="5" /><output></output></label>
+        <label class="slider"><span data-t="Contrast"></span><input type="range" data-look="contrast" min="50" max="200" step="5" /><output></output></label>
+        <label class="slider"><span data-t="Depth (gamma)"></span><input type="range" data-look="gamma" min="50" max="300" step="10" /><output></output></label>
+        <label class="slider"><span data-t="Saturation"></span><input type="range" data-look="sat" min="0" max="200" step="10" /><output></output></label>
+        <label class="slider"><span data-t="Sharpen"></span><input type="range" data-look="sharp" min="0" max="150" step="10" /><output></output></label>
+        <div class="row">
+          <button class="btn" data-preset="led" data-t="LED preset"></button>
+          <button class="btn" data-preset="neutral" data-t="Neutral"></button>
+        </div>
+      </details>
       <div id="gbcolors" class="field" hidden>
         <span class="label" data-t="Game Boy colors"></span>
         <button id="palette" class="btn" data-t="Palette"></button>

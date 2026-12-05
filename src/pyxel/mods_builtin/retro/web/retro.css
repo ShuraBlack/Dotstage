@@ -45,6 +45,11 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 1.2rem; 
 select { padding: 0.45rem; border: 1px solid var(--line-2); border-radius: 8px; background: var(--inset); color: var(--text); font: inherit; }
 .check { display: flex; align-items: center; gap: 0.45rem; color: var(--text-2); font-size: 0.9rem; }
 .keys { margin: 0; color: var(--muted); font-size: 0.82rem; }
+.look > * + * { margin-top: 0.45rem; } /* not grid gap: older browsers ignore display on <details> */
+.look summary { cursor: pointer; }
+.slider { display: grid; grid-template-columns: 6.8rem 1fr 3rem; align-items: center; gap: 0.5rem; color: var(--text-2); font-size: 0.85rem; }
+.slider input { width: 100%; accent-color: var(--amber); }
+.slider output { font: 0.75rem var(--mono); color: var(--muted); text-align: right; }
 #saveinfo { display: block !important; min-height: 1.2em; }
 
 /* touch gamepad: only on touch screens */

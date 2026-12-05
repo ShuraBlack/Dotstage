@@ -162,6 +162,12 @@ class SceneManager:
         """Show a scene with priority (doorbell, timer...) and return to normal afterwards."""
         self._overlay = (scene, now + seconds)
 
+    def hide_overlay(self, scene: Scene) -> None:
+        """End this overlay now (an overlay that replaced it in the meantime stays)."""
+        overlay = self._overlay
+        if overlay and overlay[0] is scene:
+            self._overlay = (scene, 0.0)  # expired, not None: the engine thread may be unpacking it
+
     # --- engine thread -----------------------------------------------------------
     def _rotation(self) -> list[PlaylistItem]:
         items = [i for i in self.playlist.items if i.scene in self.scenes]

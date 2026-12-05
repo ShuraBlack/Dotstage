@@ -40,18 +40,29 @@ def test_frames_show_on_the_matrix(app, client):
     import time
 
     w, h = app.display.width, app.display.height
+    red, blue = bytes([255, 0, 0]) * (w * h), bytes([0, 0, 255]) * (w * h)
     with client.websocket_connect("/api/ext/retro/stream") as ws:
         assert ws.receive_json() == {"width": w, "height": h}
-        ws.send_bytes(b"\x00" * 10)  # wrong size: ignored
-        ws.send_bytes(bytes([255, 0, 0]) * (w * h))
-        ws.send_bytes(bytes([0, 0, 255]) * (w * h))  # the latest frame wins
-        ws.send_bytes(bytes([0, 0, 255]) * (w * h))  # and a round trip, so both are processed
-    now = time.monotonic()
-    scene = app.scenes.current(now)
-    assert scene.name == "Retro"
-    scene.tick(now, app.ctx, (w, h))
-    assert scene._layer.convert("RGB").getpixel((w // 2, h // 2)) == (0, 0, 255)
-    assert app.scenes.current(now + 2).name != "Retro"  # gone shortly after the last frame
+        ws.send_bytes(b"\x00" * 10)  # wrong size: ignored, but confirmed so the page keeps sending
+        assert ws.receive_text() == "ok"
+        ws.send_bytes(red)
+        ws.send_bytes(blue)  # the latest frame wins
+        assert ws.receive_text() == ws.receive_text() == "ok"  # one answer per frame: no backlog
+        now = time.monotonic()
+        scene = app.scenes.current(now)
+        assert scene.name == "Retro"
+        scene.tick(now, app.ctx, (w, h))
+        assert scene._layer.convert("RGB").getpixel((w // 2, h // 2)) == (0, 0, 255)
+        assert app.scenes.current(now + 2).name == "Retro"  # a short hiccup doesn't flicker
+
+        ws.send_text("stop")  # paused / tab hidden: back to the playlist at once
+        ws.send_bytes(b"\x00" * 10)
+        assert ws.receive_text() == "ok"
+        assert app.scenes.current(time.monotonic()).name != "Retro"
+        ws.send_bytes(blue)  # resumed
+        assert ws.receive_text() == "ok"
+        assert app.scenes.current(time.monotonic()).name == "Retro"
+    assert app.scenes.current(time.monotonic()).name != "Retro"  # page closed: gone at once
 
 
 def test_save_games_round_trip_on_the_pi(app, client):

@@ -134,7 +134,10 @@ Ctrl = Select), a gamepad or, on phones, an on-screen gamepad; **Controller mode
 into a fullscreen landscape gamepad (big D-pad you can slide across, A/B, Start/Select, pause and
 quick save) while you watch the matrix. About 30 times a second the picture
 is scaled to the matrix (*fill*: the middle, sides cut; *whole picture*: letterboxed) and shown on
-top of the playlist until you pause or close the page. ROMs are not included and are never
+top of the playlist until you pause or close the page. **Matrix look** tunes that picture (the
+preview shows the result): zoom into the middle, brightness, contrast, depth (gamma: darker mid
+tones, against the bright blob many games become on LEDs), saturation and sharpen (keeps thin
+lines after downscaling); **LED preset** is a good start. ROMs are not included and are never
 uploaded. **Save games are stored on the Pi** (`<data>/mod-data/retro/saves/`, per ROM), so they
 work on every device: what a game saves itself (e.g. Zelda) is backed up automatically every few
 seconds and restored when the ROM is loaded again; **Quick save / Quick load** keeps one snapshot

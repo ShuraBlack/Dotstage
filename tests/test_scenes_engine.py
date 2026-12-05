@@ -202,3 +202,32 @@ def test_every_template_loads_in_both_sizes_and_languages(tmp_path):
                 app.scenes.parse_dict(tpl)  # unknown element types or fields fail here
                 names.add(name)
     assert {"pyxel/morning", "pyxel/night-clock", "effects/ambient", "textfx/party"} <= names
+
+
+def test_playlist_triggers_jump_in_and_hold(tmp_path):
+    from pyxel.scenes import Condition
+
+    data = {}
+    mgr = SceneManager(tmp_path, data)
+    for sid in ("a", "bell", "print"):
+        mgr.save(sid, Scene(duration=10))
+    mgr.save_playlist(Playlist(items=[
+        PlaylistItem(scene="welcome", duration=10), PlaylistItem(scene="a", duration=10),
+        PlaylistItem(scene="bell", duration=3, when=Condition(key="door.ring"), trigger="once"),
+        PlaylistItem(scene="print", duration=5, when=Condition(key="printer.printing"), trigger="while"),
+    ]))
+    assert mgr.current(0) is mgr.scenes["welcome"]
+    data["door.ring"] = True  # becomes true: jumps in at once, for its own duration
+    assert mgr.current(1) is mgr.scenes["bell"]
+    assert mgr.current(3.9) is mgr.scenes["bell"]
+    assert mgr.current(4) is not mgr.scenes["bell"]  # still true, but it fired already
+    data["door.ring"] = False
+    assert mgr.current(5) is not mgr.scenes["bell"]
+
+    data["printer.printing"] = True  # holds: only this scene, as long as it lasts
+    assert [mgr.current(t) for t in (6, 12, 30)] == [mgr.scenes["print"]] * 3
+    data["door.ring"] = True  # a "once" trigger still gets its turn
+    assert mgr.current(31) is mgr.scenes["bell"]
+    assert mgr.current(35) is mgr.scenes["print"]
+    data["printer.printing"] = False
+    assert mgr.current(41) in (mgr.scenes["welcome"], mgr.scenes["a"])  # back to the rotation

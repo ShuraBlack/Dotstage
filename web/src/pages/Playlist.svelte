@@ -25,6 +25,9 @@
       dataKeys = Object.keys(await api('/data')).sort()
     })()
   })
+  const MODES = [
+    { value: null, label: t('Only if') }, { value: 'once', label: t('Jump in when') }, { value: 'while', label: t('Only this while') },
+  ]
   const OPS = [
     { value: 'set', label: t('is set') }, { value: 'unset', label: t('is not set') },
     { value: '==', label: '=' }, { value: '!=', label: '≠' }, { value: '>', label: '>' }, { value: '<', label: '<' },
@@ -99,13 +102,15 @@
           {/if}
           {#if item.when}
             <div class="rule">
-              <span class="label">{t('Only if')}</span>
+              <div class="mode" title={t('Only if: skipped otherwise. Jump in when: shown at once when it becomes true. Only this while: plays alone as long as it holds.')}>
+                <Select bind:value={item.trigger} options={MODES} />
+              </div>
               <input class="input mono key" list="data-keys" placeholder="spotify.is_playing" bind:value={item.when.key} />
               <div class="op"><Select bind:value={item.when.op} options={OPS} /></div>
               {#if !['set', 'unset'].includes(item.when.op)}
                 <input class="input mono val" placeholder={t('Value')} bind:value={item.when.value} />
               {/if}
-              <button class="btn icon ghost sm" title={t('Remove condition')} onclick={() => (item.when = null)}><X size={14} /></button>
+              <button class="btn icon ghost sm" title={t('Remove condition')} onclick={() => { item.when = null; item.trigger = null }}><X size={14} /></button>
             </div>
           {/if}
         </div>
@@ -114,7 +119,7 @@
           <button class="btn icon ghost" class:on={item.window} title={t('Time window')} disabled={!!item.window}
             onclick={() => (item.window = { start: '06:00', end: '09:00', days: [] })}><Clock size={15} /></button>
           <button class="btn icon ghost" class:on={item.when} title={t('Condition')} disabled={!!item.when}
-            onclick={() => (item.when = { key: '', op: 'set', value: '' })}><Funnel size={15} /></button>
+            onclick={() => { item.when = { key: '', op: 'set', value: '' }; item.trigger = null }}><Funnel size={15} /></button>
           <button class="btn icon ghost" title={t('Remove')} onclick={() => items.splice(i, 1)}><Trash size={15} /></button>
         </div>
       </div>
@@ -148,6 +153,7 @@
   .rule > .label { min-width: 4.5rem; }
   .rule .key { flex: 1 1 12rem; min-width: 0; }
   .rule .op { width: 9.5rem; }
+  .rule .mode { width: 11.5rem; }
   .rule .val { width: 8rem; }
   .on { color: var(--amber); }
   .actions .btn:disabled { opacity: 1; cursor: default; }

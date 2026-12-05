@@ -282,7 +282,14 @@ dark. Templates: **Neon sign**, **Typewriter**, **Decode**, **Rainbow wave**, **
   `spotify.is_playing` *is set*, or `homeassistant.sensor.washer_power` `>` `5`. *Is set* means
   present and not empty, `0` or `false`; numbers are compared as numbers, text ignores case.
   Entries are checked when the scene changes and skipped otherwise. If no entry qualifies, the
-  current scene stays.
+  current scene stays. The menu in front of the condition changes what it does:
+  - *Only if* (default): as above.
+  - *Jump in when*: the moment the condition becomes true, the playlist switches to this entry
+    right away for its duration, then continues (e.g. `door.ring` *is set*). It fires again only
+    after the condition was false in between.
+  - *Only this while*: as long as the condition holds, only such entries play, in turn (e.g.
+    `printer3d.printing` *is set*, `weather_warnings.active` *is set*); afterwards the normal
+    rotation continues. A *Jump in* entry still gets its turn in between.
 - **Pinning:** from the overview page or with the editor's "show on matrix" button a scene runs
   permanently until "Playlist" is selected again.
 - **Overlays** take priority for a certain time, e.g. notifications. Afterwards the playlist

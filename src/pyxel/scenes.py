@@ -64,6 +64,9 @@ class PlaylistItem(BaseModel):
     scene: str
     duration: float | None = Field(None, gt=0)  # None = the scene's own duration
     when: Condition | None = None  # skipped while not met
+    # with `when`: "once" jumps to the scene when the condition becomes true; "while" plays only
+    # such scenes as long as it holds; None = just skipped while not met
+    trigger: Literal["once", "while"] | None = None
     window: TimeWindow | None = None  # only plays inside this time window
 
     def plays(self, data: dict[str, Any], t: time.struct_time) -> bool:
@@ -110,6 +113,8 @@ class SceneManager:
         self._index = -1
         self._switch_at = 0.0
         self._current_id: str | None = None
+        self._met: set[tuple] = set()  # "once" triggers whose condition held at the last check
+        self._oneshot = False  # a "once" trigger is playing: "while" scenes wait for it
 
     @staticmethod
     def parse(text: str) -> Scene:
@@ -186,6 +191,28 @@ class SceneManager:
                 return i
         return None
 
+    def _play(self, rotation: list[PlaylistItem], i: int, now: float) -> None:
+        self._index = i
+        self._current_id = rotation[i].scene
+        self._switch_at = now + (rotation[i].duration or self.scenes[self._current_id].duration)
+
+    def _triggers(self, rotation: list[PlaylistItem]) -> tuple[int | None, list[int]]:
+        """(a "once" item whose condition just became true, "while" items whose condition holds)."""
+        t = time.localtime()
+        fired, held, met = None, [], set()
+        for i, item in enumerate(rotation):
+            if not (item.trigger and item.when) or not item.plays(self.data, t):
+                continue
+            if item.trigger == "while":
+                held.append(i)
+                continue
+            key = (i, item.scene, item.when.key)
+            met.add(key)
+            if key not in self._met and fired is None:
+                fired = i
+        self._met = met
+        return fired, held
+
     def current(self, now: float) -> Scene | None:
         if self._overlay:
             scene, until = self._overlay
@@ -198,12 +225,23 @@ class SceneManager:
         rotation = self._rotation()
         if not rotation:
             return None
+        if any(item.trigger for item in rotation):
+            fired, held = self._triggers(rotation)
+            if fired is not None:  # just became true: show it right away
+                self._play(rotation, fired, now)
+                self._oneshot = True
+                return scenes[self._current_id]
+            if self._oneshot and now < self._switch_at and self._current_id in scenes:
+                return scenes[self._current_id]
+            self._oneshot = False
+            if held:  # only these, in turn, while their conditions hold
+                if self._index not in held or now >= self._switch_at or self._current_id not in scenes:
+                    self._play(rotation, next((i for i in held if i > self._index), held[0]), now)
+                return scenes[self._current_id]
         if now >= self._switch_at or self._current_id not in scenes:
             i = self._next(rotation)
             if i is None:  # every condition fails: keep the current scene, look again in a second
                 self._switch_at = now + 1
                 return scenes.get(self._current_id)
-            self._index = i
-            self._current_id = rotation[i].scene
-            self._switch_at = now + (rotation[i].duration or scenes[self._current_id].duration)
+            self._play(rotation, i, now)
         return scenes[self._current_id]  # looked up by id so saved edits show up immediately

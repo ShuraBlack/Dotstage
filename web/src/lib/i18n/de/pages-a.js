@@ -58,6 +58,12 @@ export default {
   'is set': 'ist gesetzt',
   'is not set': 'ist nicht gesetzt',
 
+  // playlist triggers
+  'Jump in when': 'Sofort zeigen, wenn',
+  'Only this while': 'Nur diese, solange',
+  'Only if: skipped otherwise. Jump in when: shown at once when it becomes true. Only this while: plays alone as long as it holds.':
+    'Nur wenn: sonst übersprungen. Sofort zeigen: erscheint sofort, wenn die Bedingung eintritt. Nur diese, solange: läuft allein, solange sie gilt.',
+
   // needed services (scene editor, template picker, Services)
   'Data from': 'Daten von',
   'Service is set up': 'Service ist eingerichtet',

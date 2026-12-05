@@ -189,6 +189,32 @@ def test_google_oauth_url_has_offline_access(tmp_path):
     assert q["access_type"] == ["offline"] and q["prompt"] == ["consent"]
 
 
+def test_google_calendar_merges_several_calendars(tmp_path, monkeypatch):
+    import sys
+
+    from pyxel import mods
+
+    App(tmp_path, backend="preview")
+    feeds = {
+        "primary": [{"summary": "B", "start": {"dateTime": "2099-01-02T10:00:00+01:00"}}],
+        "team%40group": [{"summary": "A", "start": {"date": "2099-01-01"}},
+                         {"summary": "C", "start": {"dateTime": "2099-01-03T09:00:00Z"}}],
+    }
+
+    async def fake_token(svc):
+        return "t"
+
+    async def fake_get_json(url, headers=None, **kw):
+        return {"items": feeds[url.split("/calendars/")[1].split("/")[0]]}
+
+    cls = SERVICE_TYPES["google_calendar"]
+    monkeypatch.setattr(sys.modules[cls.__module__], "access_token", fake_token)
+    monkeypatch.setattr(mods.ModAPI, "get_json", staticmethod(fake_get_json))
+    svc = cls(id="cal", calendar_id="primary, team@group", max_events=2)
+    out = asyncio.run(svc.fetch())
+    assert [e["title"] for e in out["_events"]] == ["A", "B"] and out["next_title"] == "A"
+
+
 def test_data_list_widget():
     scene = Scene(children=[from_dict({"type": "data_list", "key": "x._items", "format": "{title}"})])
     items = [{"when": "Heute", "title": "Zahnarzt {evil}", "color": "#ff0000"}]
@@ -198,6 +224,19 @@ def test_data_list_widget():
     widget = scene.children[0]
     assert [p.text for p in widget._parts] == ["Heute", "Zahnarzt (evil)"]  # prefix, then text
     assert (255, 0, 0) in {c for _, c in scene._layer.convert("RGB").getcolors()}
+
+
+def test_data_list_long_text_scrolls():
+    scene = Scene(children=[from_dict({"type": "data_list", "key": "x._items", "prefix": ""})])
+    ctx = Context(data={"x._items": [{"title": "Kurz"}, {"title": "Ein sehr langer Termin, der nicht passt"}]})
+    scene.tick(0, ctx, (64, 32))
+    short, long = scene.children[0]._parts
+    assert short.type == "text" and long.type == "scrolling_text"
+    xs = set()
+    for f in range(1, 20):
+        scene.tick(f / 10, ctx, (64, 32))
+        xs.add(scene.children[0]._parts[1]._parts[0].x)  # the list rebuilds once after its first data
+    assert len(xs) > 5  # it moves
 
 
 def test_templates_are_localized(tmp_path):

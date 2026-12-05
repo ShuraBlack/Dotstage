@@ -100,6 +100,6 @@
   .title .mono { font-size: 0.68rem; }
   .spacer { flex: 1; }
   .panel-body p { margin: 0; color: var(--text-2); font-size: 0.9rem; }
-  .err { color: var(--red) !important; margin-top: 0.5rem !important; }
+  p.err { color: var(--red) !important; margin-top: 0.5rem !important; }
   .foot { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem 0.5rem 1rem; border-top: 1px solid var(--line); }
 </style>

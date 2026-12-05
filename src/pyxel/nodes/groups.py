@@ -121,10 +121,10 @@ class Date(Clock):
     update_hz: float = Field(0.2, ge=0)
 
 
-def _lines(ctx: Context, font: str, rows: list[tuple[str, str, str, str, str | None]],
+def _lines(ctx: Context, font: str, rows: list[tuple[str, str, str, str, str | None]], width: int,
            prefix_font: str | None = None, stacked: bool = False) -> list:
     """One entry per row: optional color marker, prefix (e.g. time) in its own color, then text.
-    stacked puts the prefix on its own line above the text."""
+    stacked puts the prefix on its own line above the text. Text wider than the row scrolls."""
     prefix_font = font if prefix_font is None else prefix_font
     text_h, prefix_h = _text_height(ctx, font), _text_height(ctx, prefix_font)
     row_h = (prefix_h + 1 + text_h + 3) if stacked else max(text_h, prefix_h) + 2
@@ -141,7 +141,11 @@ def _lines(ctx: Context, font: str, rows: list[tuple[str, str, str, str, str | N
         elif prefix:
             out.append(Text(x=x, y=y + text_h - prefix_h, text=prefix, font=prefix_font, color=prefix_color))
             x += int(ctx.font(prefix_font).getlength(prefix + " "))
-        out.append(Text(x=x, y=ty, text=text, font=font, color=text_color))
+        if ctx.font(font).getlength(text) > width - x:
+            out.append(ScrollingText(x=x, y=ty, w=max(width - x, 1), h=text_h, text=text, font=font,
+                                     color=text_color))
+        else:
+            out.append(Text(x=x, y=ty, text=text, font=font, color=text_color))
     return out
 
 
@@ -174,7 +178,7 @@ class NotificationList(Widget):
             (item.get("time", "") if self.show_time else "", self.time_color, _safe(item.get("title", "")),
              self.color, item.get("color", "#ffffff"))
             for item in items[: self.lines]
-        ], self.time_font)
+        ], size[0], self.time_font)
 
     def update(self, now, ctx):
         items = ctx.data.get("notify._list") or []
@@ -215,7 +219,7 @@ class DataList(Widget):
             rows.append((bind(self.prefix, fields), self.prefix_color, bind(self.format, fields),
                          fields.get("color") if not self.marker and fields.get("color") else self.color,
                          marker))
-        return _lines(ctx, self.font, rows, self.prefix_font or self.font, self.stacked)
+        return _lines(ctx, self.font, rows, size[0], self.prefix_font or self.font, self.stacked)
 
     def update(self, now, ctx):
         items = ctx.data.get(self.key)

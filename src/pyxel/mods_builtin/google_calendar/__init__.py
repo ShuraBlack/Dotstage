@@ -40,10 +40,16 @@ def when(start: dict, now: dt.datetime, lang: str = "en") -> str:
     return day + clock
 
 
+def _start(start: dict, now: dt.datetime) -> dt.datetime:
+    """Comparable start time; all-day events start at local midnight."""
+    t = dt.datetime.fromisoformat(start.get("dateTime") or start["date"])
+    return t if t.tzinfo else t.replace(tzinfo=now.tzinfo)
+
+
 def setup(api) -> None:
     @api.register_service("google_calendar")
     class GoogleCalendar(api.Service):
-        """Upcoming events of one calendar."""
+        """Upcoming events of one or more calendars."""
 
         help: ClassVar = {
             "en": 'Shows your next events. You need your own (free) Google Cloud project:\n\n- In the '
@@ -56,7 +62,9 @@ def setup(api) -> None:
               ' → *Desktop app*. Enter client ID and client secret below and save.\n- Click '
               '**Connect** on the service card, log in and paste the address of the page that does '
               "not load.\n\nOther calendars: open the calendar's settings in Google Calendar → "
-              '*Integrate calendar* → **Calendar ID**. Then create a scene from the template '
+              '*Integrate calendar* → **Calendar ID**. Several calendars: enter their IDs separated '
+              'by commas, e.g. `primary, abc@group.calendar.google.com`. Then create a scene from '
+              'the template '
               '**Events**.',
             "de": 'Zeigt deine nächsten Termine. Dafür brauchst du ein eigenes (kostenloses) '
               'Google-Cloud-Projekt:\n\n- In der [Google Cloud '
@@ -70,7 +78,9 @@ def setup(api) -> None:
               '**OAuth-Client-ID** → *Desktop-App*. Client-ID und Client-Secret unten eintragen und '
               'speichern.\n- Auf der Service-Karte **Verbinden** klicken, anmelden und die Adresse der'
               ' Seite einfügen, die nicht lädt.\n\nAndere Kalender: in Google Kalender die '
-              'Einstellungen des Kalenders → *Kalender integrieren* → **Kalender-ID**. Danach eine '
+              'Einstellungen des Kalenders → *Kalender integrieren* → **Kalender-ID**. Mehrere '
+              'Kalender: IDs mit Komma trennen, z. B. `primary, abc@group.calendar.google.com`. '
+              'Danach eine '
               'Szene aus der Vorlage **Termine** anlegen.',
         }
 
@@ -83,7 +93,7 @@ def setup(api) -> None:
         )
         client_id: str = Field("", description="OAuth client ID (type: Desktop app)")
         client_secret: SecretStr = Field(SecretStr(""), description="OAuth client secret")
-        calendar_id: str = Field("primary", description="'primary' or the calendar's ID")
+        calendar_id: str = Field("primary", description="'primary' or calendar IDs, separated by commas")
         days: int = Field(7, ge=1, le=60, description="look ahead this many days")
         max_events: int = Field(10, ge=1, le=50)
         lang: Lang = Field("en", description="language of the date labels")
@@ -96,13 +106,16 @@ def setup(api) -> None:
                 "timeMin": now.isoformat(), "timeMax": (now + dt.timedelta(days=self.days)).isoformat(),
                 "singleEvents": "true", "orderBy": "startTime", "maxResults": self.max_events,
             })
-            url = (f"https://www.googleapis.com/calendar/v3/calendars/{quote(self.calendar_id, safe='')}"
-                   f"/events?{query}")
-            data = await api.get_json(url, {"Authorization": f"Bearer {token}"})
+            items = []
+            for cal in filter(None, (c.strip() for c in self.calendar_id.split(","))):
+                url = f"https://www.googleapis.com/calendar/v3/calendars/{quote(cal, safe='')}/events?{query}"
+                data = await api.get_json(url, {"Authorization": f"Bearer {token}"})
+                items += [e for e in (data or {}).get("items", []) if "start" in e]
+            items.sort(key=lambda e: _start(e["start"], now))
             events = [
                 {"title": e.get("summary") or text("untitled", self.lang), "when": when(e["start"], now, self.lang),
                  "start": e["start"].get("dateTime") or e["start"].get("date")}
-                for e in (data or {}).get("items", []) if "start" in e
+                for e in items[: self.max_events]
             ]
             first = events[0] if events else {"title": text("no_events", self.lang), "when": ""}
             return {"next_title": first["title"], "next_when": first["when"], "count": len(events),

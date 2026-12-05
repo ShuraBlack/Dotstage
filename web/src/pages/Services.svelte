@@ -6,7 +6,7 @@
   import { markdown } from '../lib/markdown.js'
   import { serviceMeta } from '../lib/meta.js'
   import { defaultsFor } from '../lib/schema.js'
-  import { attempt, catalog, confirmDialog, notify } from '../lib/state.svelte.js'
+  import { attempt, catalog, confirmDialog, copyText, notify } from '../lib/state.svelte.js'
   import Modal from '../lib/ui/Modal.svelte'
 
   let services = $state([])
@@ -95,9 +95,9 @@
     await attempt(() => api(`/services/${id}/oauth/disconnect`, { method: 'POST' }), t('Disconnected'))
     load()
   }
-  function copyKey(key) {
-    navigator.clipboard?.writeText(`{${key}}`)
-    notify(t('{name} copied', { name: `{${key}}` }))
+  async function copyKey(key) {
+    if (await copyText(`{${key}}`)) notify(t('{name} copied', { name: `{${key}}` }))
+    else notify(t('Copy failed'), true)
   }
 </script>
 
@@ -220,7 +220,7 @@
   .title strong { font: 600 1rem var(--font-display); letter-spacing: 0.03em; }
   .title .muted { font-size: 0.8rem; }
   .state { display: flex; align-items: center; gap: 0.4rem; }
-  .err { color: var(--red); font-size: 0.85rem; margin: 0 0 0.6rem; }
+  p.err { color: var(--red); font-size: 0.85rem; margin: 0 0 0.6rem; }
   .small { font-size: 0.8rem; }
   .dim.small { margin: 0 0 0.5rem; }
   .values { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.35rem; }

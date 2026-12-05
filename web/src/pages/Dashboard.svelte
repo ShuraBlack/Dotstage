@@ -146,7 +146,9 @@
   .hero .panel-body { padding: 1.2rem; }
   .switcher {
     display: flex; gap: 0.7rem; overflow-x: auto; padding: 0 1.2rem 1.2rem;
-    scroll-snap-type: x proximity;
+    scroll-snap-type: x proximity; scroll-padding-inline: 1.2rem; /* snap next to the padding, not onto the edge */
+    /* fade within the padding: scrolled cards don't get cut off hard at the panel edge */
+    mask-image: linear-gradient(90deg, transparent, #000 1.2rem, #000 calc(100% - 1.2rem), transparent);
   }
   .scene {
     flex: none; width: 8.5rem; display: grid; gap: 0.4rem; padding: 0.45rem; cursor: pointer; scroll-snap-align: start;

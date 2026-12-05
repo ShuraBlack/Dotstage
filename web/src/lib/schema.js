@@ -5,7 +5,8 @@ import { lang } from './i18n.js'
 export function defaultsFor(schema) {
   const out = {}
   for (const [key, prop] of Object.entries(schema.properties || {})) {
-    if ('default' in prop) out[key] = structuredClone(prop.default)
+    // JSON copy: schemas live in $state, and structuredClone throws on its proxies (object defaults)
+    if ('default' in prop) out[key] = JSON.parse(JSON.stringify(prop.default))
   }
   if ('lang' in (schema.properties || {})) out.lang = lang
   return out

@@ -1,10 +1,11 @@
 <script>
   import { Copy, Download, KeyRound, RefreshCw, RotateCcw, Save } from '@lucide/svelte'
   import SchemaForm from '../lib/SchemaForm.svelte'
+  import Segmented from '../lib/ui/Segmented.svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
   import { SETTINGS_FIELDS } from '../lib/meta.js'
-  import { attempt, confirmDialog, notify, session } from '../lib/state.svelte.js'
+  import { attempt, confirmDialog, copyText, notify, session } from '../lib/state.svelte.js'
 
   let settings = $state(null)
   let schema = $state(null)
@@ -52,18 +53,21 @@
     }
   }
 
-  function copy(text, what) {
-    navigator.clipboard?.writeText(text)
-    notify(t('{name} copied', { name: what }))
+  async function copy(text, what) {
+    if (await copyText(text)) notify(t('{name} copied', { name: what }))
+    else notify(t('Copy failed'), true)
   }
 
   const sections = [
     ['matrix', t('Matrix hardware')], ['display', t('Display & server')], ['notify', t('Notifications')],
     ['updates', 'Updates'], ['security', t('Security')],
   ]
-  const webhook = $derived(settings
-    ? `curl -X POST http://${location.host}/api/notify \\\n  -H "Authorization: Bearer ${settings.notify_token}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"title": "${t('Front door')}", "text": "${t('Someone rang the bell')}"}'`
-    : '')
+  let os = $state(/Win/.test(navigator.userAgent) ? 'windows' : 'linux')
+  const body = $derived(`{"title": "${t('Front door')}", "text": "${t('Someone rang the bell')}"}`)
+  const webhook = $derived(!settings ? '' : os === 'windows'
+    // UTF8 bytes: Windows PowerShell 5.1 would send a string body as Latin-1 (umlauts break)
+    ? `Invoke-RestMethod -Method Post -Uri http://${location.host}/api/notify \`\n  -Headers @{ Authorization = "Bearer ${settings.notify_token}" } \`\n  -ContentType "application/json" \`\n  -Body ([Text.Encoding]::UTF8.GetBytes('${body}'))`
+    : `curl -X POST http://${location.host}/api/notify \\\n  -H "Authorization: Bearer ${settings.notify_token}" \\\n  -H "Content-Type: application/json" \\\n  -d '${body}'`)
   const busy = $derived(update && (update.pending || ['checking', 'installing'].includes(update.state)))
 </script>
 
@@ -115,6 +119,8 @@
               <input class="input mono" readonly value={settings.notify_token} />
               <button class="btn icon" title={t('Copy token')} onclick={() => copy(settings.notify_token, 'Token')}><Copy size={15} /></button>
             </div>
+            <Segmented size="sm" bind:value={os}
+              options={[{ value: 'linux', label: 'Linux / macOS (curl)' }, { value: 'windows', label: 'Windows (PowerShell)' }]} />
             <div class="code">
               <pre class="mono">{webhook}</pre>
               <button class="btn sm ghost copy" onclick={() => copy(webhook, t('Example'))}><Copy size={13} /> {t('Copy')}</button>

@@ -8,6 +8,7 @@ export default {
   'Deleted': 'Gelöscht',
   'Copy': 'Kopieren',
   '{name} copied': '{name} kopiert',
+  'Copy failed': 'Kopieren fehlgeschlagen',
 
   // Scenes
   'Overwrite scene?': 'Szene überschreiben?',

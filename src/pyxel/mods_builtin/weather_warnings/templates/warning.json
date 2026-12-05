@@ -7,7 +7,7 @@
     {"type": "polygon", "name": "Warning sign", "points": [[6, 0], [12, 11], [0, 11]], "x": 1, "y": 1, "fill": "{weather_warnings.color}", "outline": null, "width": 0},
     {"type": "text", "text": "!", "font": "4x6", "x": 6, "y": 5, "color": "#000000"},
     {"type": "scrolling_text", "name": "Event", "text": "{weather_warnings.event}", "font": "5x7", "x": 15, "y": 1, "w": 49, "h": 8, "color": "{weather_warnings.color}", "speed": 10},
-    {"type": "text", "name": "Until", "text": "until {weather_warnings.until}", "font": "4x6", "x": 15, "y": 10, "color": "#8a96ad", "update_hz": 0.2},
+    {"type": "scrolling_text", "name": "Until", "text": "until {weather_warnings.until}", "font": "4x6", "x": 15, "y": 10, "w": 49, "h": 6, "color": "#8a96ad", "speed": 10},
     {"type": "scrolling_text", "name": "Description", "text": "{weather_warnings.description}", "font": "5x7", "x": 0, "y": 21, "w": 64, "h": 9, "color": "#ffffff", "speed": 15, "always": true}
   ],
   "i18n": {"de": {

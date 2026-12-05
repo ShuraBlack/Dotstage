@@ -7,8 +7,8 @@
     {"type": "polygon", "name": "Warning sign", "points": [[10, 0], [20, 17], [0, 17]], "x": 22, "y": 3, "fill": "{weather_warnings.color}", "outline": null, "width": 0},
     {"type": "text", "text": "!", "font": "5x7", "x": 32, "y": 10, "align": "center", "color": "#000000"},
     {"type": "scrolling_text", "name": "Event", "text": "{weather_warnings.event}", "font": "5x7", "x": 0, "y": 24, "w": 64, "h": 8, "color": "{weather_warnings.color}", "speed": 10},
-    {"type": "text", "name": "Until", "text": "until {weather_warnings.until}", "font": "4x6", "x": 32, "y": 34, "align": "center", "color": "#b8c2d6", "update_hz": 0.2},
-    {"type": "text", "name": "Place", "text": "{weather_warnings.location}", "font": "4x6", "x": 32, "y": 41, "align": "center", "color": "#8a96ad", "update_hz": 0.2},
+    {"type": "scrolling_text", "name": "Until", "text": "until {weather_warnings.until}", "font": "4x6", "x": 0, "y": 34, "w": 64, "h": 6, "color": "#b8c2d6", "speed": 10},
+    {"type": "scrolling_text", "name": "Place", "text": "{weather_warnings.location}", "font": "4x6", "x": 0, "y": 41, "w": 64, "h": 6, "color": "#8a96ad", "speed": 10},
     {"type": "scrolling_text", "name": "Description", "text": "{weather_warnings.description}", "font": "6x10", "x": 0, "y": 51, "w": 64, "h": 11, "color": "#ffffff", "speed": 18, "always": true}
   ],
   "i18n": {"de": {

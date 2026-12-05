@@ -50,7 +50,7 @@ The installer can be run any number of times (update, reconfiguration). It:
 For unattended installs the installer reads `PYXEL_*` variables from the environment or from
 `/boot/firmware/pyxel.conf` (template: [`packaging/pyxel.conf.example`](../packaging/pyxel.conf.example)).
 
-**Private repo:** while the GitHub repo is private, the installer needs a token
+**Private fork:** to install from a private repo (`--repo`), the installer needs a token
 (fine-grained, read access to *Contents*): `export GITHUB_TOKEN=...`, or it asks for one.
 It is stored readable by root only in `/etc/pyxel/github-token`; the updater uses it too.
 

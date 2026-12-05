@@ -77,7 +77,7 @@ root-owned files).
 ├── wheels/rgbmatrix-*.whl       matrix library, built once
 ├── vendor/rpi-rgb-led-matrix/   its source code (GPL)
 └── install.state                repo, previous, disabled services …
-/etc/pyxel/github-token          (root, 0600, only for a private repo)
+/etc/pyxel/github-token          (root, 0600, only for a private fork)
 /var/lib/pyxel/                  (pyxel)
 ├── settings.json                settings (matrix, port, password hash, notify_token …)
 ├── scenes/<id>.json, playlist.json

@@ -8,6 +8,7 @@ dynamic = ["version"]
 description = "Modular scene framework for HUB75 RGB LED matrices on the Raspberry Pi"
 license = "MIT"
 requires-python = ">=3.11"
+authors = [{ name = "Ronny Klotz" }]
 dependencies = [
     "pillow>=10.1",
     "pydantic>=2.5",
@@ -16,6 +17,11 @@ dependencies = [
     "websockets>=12",
     "python-multipart>=0.0.9",
 ]
+
+[project.urls]
+Homepage = "https://github.com/ShuraBlack/Pyxel"
+Documentation = "https://github.com/ShuraBlack/Pyxel/tree/main/docs"
+Issues = "https://github.com/ShuraBlack/Pyxel/issues"
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff", "httpx"]

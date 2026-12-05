@@ -1,5 +1,11 @@
 <p align="center"><img src="docs/brand/pyxel-wordmark.gif" alt="Pyxel" width="520"></p>
 
+<p align="center">
+  <a href="https://github.com/ShuraBlack/Pyxel/actions/workflows/ci.yml"><img src="https://github.com/ShuraBlack/Pyxel/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/ShuraBlack/Pyxel/releases"><img src="https://img.shields.io/github/v/release/ShuraBlack/Pyxel" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/ShuraBlack/Pyxel" alt="License: MIT"></a>
+</p>
+
 # Pyxel
 
 Modular scene framework for HUB75 RGB LED matrices on the Raspberry Pi (3, Zero 2 W, 4, 5),
@@ -8,6 +14,9 @@ built on [hzeller/rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-mat
 Scenes made of text, shapes, images, GIFs, videos and live data (weather, Spotify, calendar,
 notifications …) are put together in the browser and run as a playlist on the matrix.
 New elements and data sources are added as **mods**: a folder with a bit of Python.
+
+> **Status:** early (0.x). Developed and tested on a Raspberry Pi 3; other boards and panel
+> setups are less tested. Settings and the mod API may still change between minor versions.
 
 | | | | |
 |---|---|---|---|
@@ -84,6 +93,21 @@ Open `http://127.0.0.1:8765` and set a password on the first visit. → [docs/de
 | [Reference](docs/reference.md) | All elements and services with their fields (generated) |
 | [Architecture](docs/architecture.md) | Threads, render loop, privileges, data layout, updater, API |
 | [Development](docs/development.md) | Setup, tests, UI development, releases |
+
+## Contributing
+
+Bug reports, ideas, mods and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Security issues please report privately, see [SECURITY.md](SECURITY.md).
+
+## Credits & data sources
+
+- [hzeller/rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix) drives the panel (GPL-2.0).
+- Weather and air quality: [Open-Meteo](https://open-meteo.com) (data under CC BY 4.0, free for
+  non-commercial use).
+- Public transport: [Transitous](https://transitous.org) and [its data sources](https://transitous.org/sources/)
+  (non-commercial use; please keep the fetch interval at 2 minutes or more).
+- Spotify and Google Calendar need your own developer app; see [Services](docs/services.md).
+  Pyxel is not affiliated with Spotify, Google or any data provider.
 
 ## License
 

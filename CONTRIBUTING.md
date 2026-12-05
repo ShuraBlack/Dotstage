@@ -1,0 +1,45 @@
+# Contributing
+
+Thanks for helping! Bug reports, ideas, mods and pull requests are all welcome.
+
+## Reporting bugs
+
+Open an issue with:
+
+- Pyxel version (**System** page or `src/pyxel/__init__.py`), Pi model, OS (`cat /etc/os-release`)
+- Panel setup: rows/cols, chain, parallel, GPIO mapping
+- What happened vs. what you expected, and the log: `journalctl -u pyxel -n 100`
+
+Security problems please don't post publicly, see [SECURITY.md](SECURITY.md).
+
+## Development
+
+You don't need a matrix: the browser preview is the emulator, on Windows too.
+Setup and CLI: [docs/development.md](docs/development.md).
+
+Before you open a pull request:
+
+```sh
+pytest
+ruff check src tests examples scripts
+cd web && npm run build          # if you touched the UI
+python scripts/gen_docs.py       # if you changed elements, services or templates
+```
+
+- Keep pull requests focused: one fix or feature each.
+- New behavior gets a test (see `tests/` for rendering, API and mod examples).
+- Code, comments and docs are in English. UI texts are English in the code; German
+  translations go into `web/src/lib/i18n/de/`, template texts into the template's `i18n` block.
+- Anything that touches the render loop should stay cheap: the reference device is a Pi 3.
+- Changes that need real hardware (installer, display, OS tuning): please say what you tested on.
+
+## New elements and services
+
+Most ideas fit into a **mod**, which doesn't need a change to Pyxel itself:
+[docs/mods.md](docs/mods.md). Share it as a ZIP or its own repo. Mods that are useful to
+almost everyone and need no account can become built-in mods (`src/pyxel/mods_builtin/`);
+open an issue first so we can talk about it.
+
+## License
+
+By contributing you agree that your contribution is licensed under the [MIT License](LICENSE).

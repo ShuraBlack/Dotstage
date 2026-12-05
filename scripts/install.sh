@@ -37,7 +37,7 @@ Usage: install.sh [options]
   --local           install from the checkout containing this script
   --branch NAME     install from a branch snapshot (no prebuilt web UI)
   --repo OWNER/NAME GitHub repository (default: $PYXEL_REPO)
-                    private repo: export GITHUB_TOKEN=... (or you will be asked)
+                    private fork: export GITHUB_TOKEN=... (or you will be asked)
   --yes             unattended, accept all defaults
   --skip-os         do not change OS settings
   --reconfigure     ask for matrix settings even if settings.json exists

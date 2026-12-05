@@ -60,6 +60,22 @@ def test_spotify_example_loads_and_renders(tmp_path):
     assert img.getpixel((40, 10))[0] > 0  # background tinted by the red cover
     assert img.getpixel((63, 31)) == (0, 0, 0)
 
+    # "accent from cover": the bar takes a bright color of the cover instead of Spotify green
+    cover = Image.new("RGB", (64, 64), (20, 20, 20))
+    cover.paste((40, 60, 200), (0, 0, 40, 64))  # mostly blue
+    app.assets.put_memory("spotify_cover", cover)
+    ctx.data["spotify.track_id"] = "2"
+    scene = Scene(children=[from_dict({"type": "now_playing", "cover_accent": True})])
+    for t in (0, 0.5, 1):
+        scene.tick(t, ctx, (64, 32))
+    r, g, b = scene._layer.convert("RGB").getpixel((35 + 5, 30))
+    assert b > 200 and b > r and b > g  # blue, brightened for the LEDs
+    app.assets.put_memory("spotify_cover", Image.new("RGB", (64, 64), (128, 128, 128)))
+    ctx.data["spotify.track_id"] = "3"
+    for t in (2, 2.5):
+        scene.tick(t, ctx, (64, 32))
+    assert scene._layer.convert("RGB").getpixel((35 + 5, 30)) == (0x1E, 0xD7, 0x60)  # grey cover: own color
+
 
 def test_zip_install_enable_remove(tmp_path):
     app = App(tmp_path, backend="preview")

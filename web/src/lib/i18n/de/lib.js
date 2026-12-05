@@ -126,6 +126,8 @@ export default {
   'Time font': 'Schrift Uhrzeit',
   'Small font': 'Kleine Schrift',
   'Cover color as background': 'Cover-Farbe als Hintergrund',
+  'Accent from cover': 'Akzentfarbe aus Cover',
+  'Artist and progress bar take a bright color from the cover': 'Künstler und Fortschrittsbalken bekommen eine kräftige Farbe aus dem Cover',
   Fill: 'Füllung',
   Outline: 'Rahmen',
   'Border color': 'Rahmenfarbe',

@@ -123,6 +123,7 @@ export const FIELDS = {
   align: F('Alignment', 'Appearance'), padding: F('Padding', 'Appearance'),
   fit: F('Fit', 'Appearance', 'cover fills and crops, contain fits entirely'),
   artist_color: F('Artist color', 'Appearance'), bar_color: F('Bar color', 'Appearance'),
+  cover_accent: F('Accent from cover', 'Appearance', 'Artist and progress bar take a bright color from the cover'),
   particles: F('Particles', 'Appearance', 'Raindrops, snowflakes, stars'),
   speed: F('Speed', 'Motion', 'Text: pixels per second. Effects: 1 = normal'), gap: F('Gap', 'Motion'),
   interval: F('Interval', 'Motion', 'Seconds per image or between fetches'),

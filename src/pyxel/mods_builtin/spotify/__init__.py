@@ -11,6 +11,7 @@ Setup:
 
 from __future__ import annotations
 
+import colorsys
 import io
 import time
 from typing import ClassVar
@@ -86,6 +87,20 @@ def setup(api) -> None:
                 "track_id": item.get("id") or "",
             }
 
+    def accent_of(img: Image.Image) -> str | None:
+        """A bright, saturated color of the cover (its mean is muddy); None for grey covers."""
+        pal = img.convert("RGB").resize((24, 24)).quantize(8)
+        rgb = pal.getpalette()
+        best, score = None, 0.0
+        for count, i in pal.getcolors():
+            h, s, v = colorsys.rgb_to_hsv(*(c / 255 for c in rgb[i * 3:i * 3 + 3]))
+            if s > 0.2 and v > 0.2 and count * s * s * v > score:
+                best, score = (h, s, v), count * s * s * v
+        if best is None:
+            return None
+        r, g, b = colorsys.hsv_to_rgb(best[0], max(best[1], 0.6), max(best[2], 0.9))  # readable on LEDs
+        return f"#{int(r * 255):02x}{int(g * 255):02x}{int(b * 255):02x}"
+
     @api.register_node("now_playing")
     class NowPlaying(api.Widget):
         """Cover, title, artist, progress bar; the background takes its tint from the cover.
@@ -98,6 +113,7 @@ def setup(api) -> None:
         artist_color: str = "#1ed760"
         bar_color: str = "#1ed760"
         tint: bool = Field(True, description="background gradient in the cover's color")
+        cover_accent: bool = Field(False, description="artist and progress bar in a color from the cover")
         update_hz: float = Field(4, ge=0)
 
         _track: str = PrivateAttr("")
@@ -133,7 +149,7 @@ def setup(api) -> None:
             s, d = self.service, ctx.data
             if not self._parts:
                 return
-            bg, cover, _, _, icon, clock, _, bar = self._parts
+            bg, cover, _, artist, icon, clock, _, bar = self._parts
             track = d.get(f"{s}.track_id", "")
             if track != self._track:
                 self._track = track
@@ -142,6 +158,11 @@ def setup(api) -> None:
                 if self.tint and img is not None:
                     r, g, b = (int(v * 0.35) for v in ImageStat.Stat(img.convert("RGB")).mean[:3])
                     bg.colors = [f"#{r:02x}{g:02x}{b:02x}", "#000000"]
+                accent = (accent_of(img) if self.cover_accent and img is not None else None)
+                artist.color = accent or self.artist_color
+                bar.fill = accent or self.bar_color
+                artist.mark_dirty()
+                bar.mark_dirty()
             playing = bool(d.get(f"{s}.is_playing"))
             pos = d.get(f"{s}.progress_ms") or 0
             if playing and d.get(f"{s}._updated"):

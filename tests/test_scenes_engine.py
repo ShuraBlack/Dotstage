@@ -26,6 +26,30 @@ def test_scene_id_is_validated(tmp_path):
         SceneManager(tmp_path).save("../evil", Scene())
 
 
+def test_playlist_skips_items_whose_condition_fails(tmp_path):
+    from pyxel.scenes import Condition, Playlist, PlaylistItem
+
+    data = {"spotify.is_playing": False, "temp": 21.5, "mode": "Party"}
+    mgr = SceneManager(tmp_path, data)
+    mgr.save("music", Scene(duration=5))
+    mgr.save_playlist(Playlist(items=[
+        PlaylistItem(scene="welcome", duration=5),
+        PlaylistItem(scene="music", when=Condition(key="spotify.is_playing")),
+    ]))
+    assert [mgr.current(t) for t in (0, 5, 10)] == [mgr.scenes["welcome"]] * 3  # music skipped
+    data["spotify.is_playing"] = True
+    assert mgr.current(15) is mgr.scenes["music"]
+    assert mgr.upcoming(16)["next"] == "welcome"
+
+    for cond, ok in [({"key": "temp", "op": ">", "value": "20"}, True), ({"key": "temp", "op": "<", "value": "x"}, False),
+                     ({"key": "mode", "op": "==", "value": "party"}, True), ({"key": "temp", "op": "==", "value": "21.50"}, True),
+                     ({"key": "nope", "op": "unset"}, True), ({"key": "nope", "op": "!=", "value": "a"}, True)]:
+        assert Condition(**cond).check(data) == ok, cond
+
+    mgr.save_playlist(Playlist(items=[PlaylistItem(scene="music", when=Condition(key="nope"))]))
+    assert mgr.current(20) is mgr.scenes["music"]  # nothing qualifies: stay on the current scene
+
+
 def test_overlay_then_back(tmp_path):
     mgr = SceneManager(tmp_path)
     overlay = Scene(name="ring")

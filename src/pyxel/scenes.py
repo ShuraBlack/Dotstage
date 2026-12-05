@@ -10,6 +10,7 @@ import logging
 import os
 import re
 from pathlib import Path
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -28,9 +29,35 @@ DEFAULT_SCENE = {
 }
 
 
+def _num(x: Any) -> float | None:
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return None
+
+
+class Condition(BaseModel):
+    """Play a playlist item only if a data key (e.g. "spotify.is_playing") matches."""
+
+    key: str = Field(min_length=1)
+    op: Literal["set", "unset", "==", "!=", ">", "<"] = "set"
+    value: str = ""
+
+    def check(self, data: dict[str, Any]) -> bool:
+        v = data.get(self.key)
+        if self.op in ("set", "unset"):
+            return bool(v) == (self.op == "set")  # missing, "", 0 and False count as unset
+        a, b = _num(v), _num(self.value)
+        if self.op in (">", "<"):
+            return a is not None and b is not None and (a > b if self.op == ">" else a < b)
+        same = a == b if a is not None and b is not None else str(v).lower() == self.value.strip().lower()
+        return same == (self.op == "==")
+
+
 class PlaylistItem(BaseModel):
     scene: str
     duration: float | None = Field(None, gt=0)  # None = the scene's own duration
+    when: Condition | None = None  # skipped while not met
 
 
 class Playlist(BaseModel):
@@ -50,7 +77,8 @@ def _write_atomic(path: Path, text: str) -> None:
 
 
 class SceneManager:
-    def __init__(self, data_dir: Path):
+    def __init__(self, data_dir: Path, data: dict[str, Any] | None = None):
+        self.data = {} if data is None else data  # live data store, for playlist conditions
         self.dir = data_dir / "scenes"
         self.playlist_path = data_dir / "playlist.json"
         self.dir.mkdir(parents=True, exist_ok=True)
@@ -91,7 +119,8 @@ class SceneManager:
         if self.pinned in self.scenes:
             return {"next": None, "remaining": None, "overlay": False}
         rotation = self._rotation()
-        nxt = rotation[(self._index + 1) % len(rotation)][0] if rotation else None
+        i = self._next(rotation)
+        nxt = rotation[i][0] if i is not None else None
         return {"next": nxt, "remaining": max(0.0, self._switch_at - now), "overlay": False}
 
     def current_id(self) -> str | None:
@@ -128,9 +157,17 @@ class SceneManager:
         self._overlay = (scene, now + seconds)
 
     # --- engine thread -----------------------------------------------------------
-    def _rotation(self) -> list[tuple[str, float | None]]:
-        items = [(i.scene, i.duration) for i in self.playlist.items if i.scene in self.scenes]
-        return items or [(sid, None) for sid in self.scenes]
+    def _rotation(self) -> list[tuple[str, float | None, Condition | None]]:
+        items = [(i.scene, i.duration, i.when) for i in self.playlist.items if i.scene in self.scenes]
+        return items or [(sid, None, None) for sid in self.scenes]
+
+    def _next(self, rotation: list) -> int | None:
+        """Index of the next item whose condition holds, None if none does."""
+        for step in range(1, len(rotation) + 1):
+            i = (self._index + step) % len(rotation)
+            if rotation[i][2] is None or rotation[i][2].check(self.data):
+                return i
+        return None
 
     def current(self, now: float) -> Scene | None:
         if self._overlay:
@@ -145,7 +182,11 @@ class SceneManager:
         if not rotation:
             return None
         if now >= self._switch_at or self._current_id not in scenes:
-            self._index = (self._index + 1) % len(rotation)
-            self._current_id, duration = rotation[self._index]
+            i = self._next(rotation)
+            if i is None:  # every condition fails: keep the current scene, look again in a second
+                self._switch_at = now + 1
+                return scenes.get(self._current_id)
+            self._index = i
+            self._current_id, duration, _ = rotation[i]
             self._switch_at = now + (duration or scenes[self._current_id].duration)
         return scenes[self._current_id]  # looked up by id so saved edits show up immediately

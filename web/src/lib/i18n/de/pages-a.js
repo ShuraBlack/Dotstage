@@ -50,6 +50,11 @@ export default {
   'Drag to reorder': 'Ziehen zum Sortieren',
   'Seconds': 'Sekunden',
   'Remove': 'Entfernen',
+  'Condition': 'Bedingung',
+  'Remove condition': 'Bedingung entfernen',
+  'Only if': 'Nur wenn',
+  'is set': 'ist gesetzt',
+  'is not set': 'ist nicht gesetzt',
 
   // Mods
   '{name} installed': '{name} installiert',

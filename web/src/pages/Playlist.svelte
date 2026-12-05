@@ -1,5 +1,5 @@
 <script>
-  import { GripVertical, Plus, Save, Timer, Trash } from '@lucide/svelte'
+  import { Funnel, FunnelX, GripVertical, Plus, Save, Timer, Trash } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
   import { attempt } from '../lib/state.svelte.js'
@@ -9,6 +9,7 @@
 
   let items = $state([])
   let scenes = $state({})
+  let dataKeys = $state([])
   let saved = $state('')
   let dragIndex = $state(null)
   let overIndex = $state(null)
@@ -19,8 +20,13 @@
       scenes = await api('/scenes')
       items = (await api('/playlist')).items
       saved = JSON.stringify(items)
+      dataKeys = Object.keys(await api('/data')).sort()
     })()
   })
+  const OPS = [
+    { value: 'set', label: t('is set') }, { value: 'unset', label: t('is not set') },
+    { value: '==', label: '=' }, { value: '!=', label: '≠' }, { value: '>', label: '>' }, { value: '<', label: '<' },
+  ]
 
   const dirty = $derived(JSON.stringify(items) !== saved)
   const sceneOptions = $derived(Object.entries(scenes).map(([id, s]) => ({ value: id, label: s.name || id, hint: id })))
@@ -76,16 +82,31 @@
           <NumberInput bind:value={item.duration} min={1} nullable placeholder={`${scenes[item.scene]?.duration ?? '?'} s`} />
           <span class="label">{t('Seconds')}</span>
         </div>
+        <button class="btn icon ghost" class:on={item.when} title={item.when ? t('Remove condition') : t('Condition')}
+          onclick={() => (item.when = item.when ? null : { key: '', op: 'set', value: '' })}>
+          {#if item.when}<FunnelX size={15} />{:else}<Funnel size={15} />{/if}
+        </button>
         <button class="btn icon ghost" title={t('Remove')} onclick={() => items.splice(i, 1)}><Trash size={15} /></button>
+        {#if item.when}
+          <div class="cond">
+            <span class="label">{t('Only if')}</span>
+            <input class="input mono key" list="data-keys" placeholder="spotify.is_playing" bind:value={item.when.key} />
+            <div class="op"><Select bind:value={item.when.op} options={OPS} /></div>
+            {#if !['set', 'unset'].includes(item.when.op)}
+              <input class="input mono val" placeholder={t('Value')} bind:value={item.when.value} />
+            {/if}
+          </div>
+        {/if}
       </div>
     {/each}
   </div>
+  <datalist id="data-keys">{#each dataKeys as k (k)}<option value={k}></option>{/each}</datalist>
 </div>
 
 <style>
   .list { display: grid; gap: 0.6rem; }
   .item {
-    display: grid; grid-template-columns: auto auto 7rem minmax(0, 1fr) 11rem auto; align-items: center; gap: 0.9rem;
+    display: grid; grid-template-columns: auto auto 7rem minmax(0, 1fr) 11rem auto auto; align-items: center; gap: 0.9rem;
     padding: 0.6rem 0.8rem; transition: border-color 0.15s, opacity 0.15s;
   }
   .item.over { border-color: var(--amber); box-shadow: var(--glow); }
@@ -94,8 +115,14 @@
   .pos { color: var(--amber); font-size: 0.85rem; }
   .dur { display: grid; gap: 0.2rem; }
   .dur .label { font-size: 0.6rem; text-align: center; }
+  .on { color: var(--amber); }
+  .cond { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; padding-left: 2.2rem; }
+  .cond .key { flex: 1 1 14rem; }
+  .cond .op { width: 10rem; }
+  .cond .val { width: 9rem; }
   @media (max-width: 760px) {
-    .item { grid-template-columns: auto 5rem 1fr auto; }
+    .item { grid-template-columns: auto 5rem 1fr auto auto; }
+    .cond { padding-left: 0; }
     .pos { display: none; }
     .scene { grid-column: 3; }
     .dur { grid-column: 2 / 4; }

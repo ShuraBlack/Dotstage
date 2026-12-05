@@ -1,0 +1,11 @@
+{
+  "type": "scene",
+  "name": "Lava lamp",
+  "duration": 20,
+  "children": [
+    {"type": "lava_lamp", "palette": "sunset"}
+  ],
+  "i18n": {"de": {
+    "Lava lamp": "Lavalampe"
+  }}
+}

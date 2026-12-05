@@ -145,3 +145,16 @@ def test_service_types_carry_help(client):
     services = client.get("/api/types").json()["services"]
     assert "open-meteo.com" in services["weather"]["x-help"]["en"]
     assert services["weather"]["x-help"]["de"]
+
+
+def test_vars_webhook(app, client):
+    from pyxel.web.api import var_value
+
+    assert var_value("+25m", 1000) == 1000 + 1500 and var_value("hello", 0) == "hello"
+    anon = TestClient(create_api(app))
+    assert anon.post("/api/vars", json={"x": 1}).status_code == 401
+    r = anon.post(f"/api/vars?token={app.settings.notify_token}", json={"mood": "happy", "end": "+1h"})
+    assert r.status_code == 200 and app.ctx.data["var.mood"] == "happy" and app.ctx.data["var.end"] > 0
+    assert client.post("/api/vars", json={"bad name!": 1}).status_code == 400
+    client.post("/api/vars", json={"mood": None})
+    assert "var.mood" not in app.ctx.data and client.get("/api/vars").json() == {"end": app.ctx.data["var.end"]}

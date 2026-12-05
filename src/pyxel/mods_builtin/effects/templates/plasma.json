@@ -1,0 +1,8 @@
+{
+  "type": "scene",
+  "name": "Plasma",
+  "duration": 20,
+  "children": [
+    {"type": "plasma", "palette": "rainbow"}
+  ]
+}

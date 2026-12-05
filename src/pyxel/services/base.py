@@ -73,13 +73,14 @@ def service_from_dict(data: dict[str, Any]) -> Service:
     return cls.model_validate(data)
 
 
-def _get(url: str, headers: dict[str, str], timeout: float, data: bytes | None = None) -> bytes:
+def _get(url: str, headers: dict[str, str], timeout: float, data: bytes | None = None,
+         limit: int = MAX_RESPONSE) -> bytes:
     req = urllib.request.Request(
         url, data=data, headers={"User-Agent": f"Pyxel/{__version__}", **headers})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        body = resp.read(MAX_RESPONSE + 1)
-    if len(body) > MAX_RESPONSE:
-        raise ValueError(f"response from {url} is larger than {MAX_RESPONSE} bytes")
+        body = resp.read(limit + 1)
+    if len(body) > limit:
+        raise ValueError(f"response from {url} is larger than {limit} bytes")
     return body
 
 
@@ -89,8 +90,10 @@ async def get_json(url: str, headers: dict[str, str] | None = None, timeout: flo
     return json.loads(body) if body.strip() else None
 
 
-async def get_bytes(url: str, headers: dict[str, str] | None = None, timeout: float = 10) -> bytes:
-    return await asyncio.to_thread(_get, url, headers or {}, timeout)
+async def get_bytes(url: str, headers: dict[str, str] | None = None, timeout: float = 10,
+                    limit: int = MAX_RESPONSE) -> bytes:
+    """GET raw bytes; limit = maximum size (raise it only for sources that need it)."""
+    return await asyncio.to_thread(_get, url, headers or {}, timeout, None, limit)
 
 
 async def post_form(url: str, data: dict[str, str], headers: dict[str, str] | None = None,

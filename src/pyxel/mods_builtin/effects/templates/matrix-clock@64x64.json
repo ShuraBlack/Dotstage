@@ -1,0 +1,18 @@
+{
+  "type": "scene",
+  "name": "Matrix clock",
+  "duration": 20,
+  "children": [
+    {"type": "matrix_rain"},
+    {"type": "gradient", "name": "Darken", "colors": ["#00000000", "#000000e0", "#000000e0", "#00000000"], "y": 10, "h": 44},
+    {"type": "text", "name": "Title", "text": "WAKE UP", "font": "5x7", "color": "#00ff46", "shadow": "#000000", "align": "center", "x": 32, "y": 15},
+    {"type": "clock", "format": "%H:%M", "font": "6x10", "scale": 2, "color": "#d8ffe0", "color2": "#00e04a", "shadow": "#000000", "blink": true, "update_hz": 2, "y": 24, "h": 21},
+    {"type": "date", "format": "%a %d", "font": "5x7", "color": "#00c03a", "shadow": "#000000", "y": 45, "h": 7}
+  ],
+  "i18n": {"de": {
+    "Matrix clock": "Matrix-Uhr",
+    "Darken": "Abdunklung",
+    "Title": "Titel",
+    "WAKE UP": "AUFWACHEN"
+  }}
+}

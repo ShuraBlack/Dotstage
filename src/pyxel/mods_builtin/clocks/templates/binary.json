@@ -1,0 +1,11 @@
+{
+  "type": "scene",
+  "name": "Binary clock",
+  "duration": 15,
+  "children": [
+    {"type": "binary_clock"}
+  ],
+  "i18n": {"de": {
+    "Binary clock": "Binäruhr"
+  }}
+}

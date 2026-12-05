@@ -1,0 +1,11 @@
+{
+  "type": "scene",
+  "name": "Starfield",
+  "duration": 20,
+  "children": [
+    {"type": "starfield", "speed": 1.5}
+  ],
+  "i18n": {"de": {
+    "Starfield": "Sternenfeld"
+  }}
+}

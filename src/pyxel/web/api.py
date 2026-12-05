@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import hmac
 import logging
+import re
 import struct
 import time
 from importlib.resources import files
@@ -27,6 +28,18 @@ from ..scenes import Playlist, check_id
 from ..services import SERVICE_TYPES, dump_with_secrets, service_from_dict
 from ..transitions import TRANSITIONS
 from .auth import COOKIE, Sessions, hash_password, verify_password
+
+VAR_NAME = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
+MAX_VARS = 100
+_RELATIVE = re.compile(r"^\+(\d+(?:\.\d+)?)([smhd])$")
+
+
+def var_value(value: str | float | bool, now: float) -> str | float | bool:
+    """"+90s", "+25m", "+2h", "+1d" -> Unix time that far from now; anything else unchanged."""
+    m = _RELATIVE.match(value) if isinstance(value, str) else None
+    if not m:
+        return value
+    return round(now + float(m.group(1)) * {"s": 1, "m": 60, "h": 3600, "d": 86400}[m.group(2)])
 
 if TYPE_CHECKING:
     from ..app import App
@@ -305,18 +318,43 @@ def create_api(app: App) -> FastAPI:
     async def data() -> dict[str, Any]:
         return dict(app.ctx.data)
 
-    # --- notifications ---------------------------------------------------------------------
-    @api.post("/api/notify")
-    async def notify(note: Notification, request: Request) -> dict[str, bool]:
-        """Webhook: session cookie, or the notify token as "Authorization: Bearer <token>" / ?token=."""
+    # --- webhooks: notifications and variables ---------------------------------------------
+    def webhook_auth(request: Request) -> None:
+        """Session cookie, or the notify token as "Authorization: Bearer <token>" / ?token=."""
         token = request.query_params.get("token") or request.headers.get(
             "authorization", "").removeprefix("Bearer ").strip()
         expected = app.settings.notify_token
         if not logged_in(request.cookies.get(COOKIE)) and not (
                 expected and hmac.compare_digest(token.encode(), expected.encode())):
             raise HTTPException(401, "login or notify token required")
+
+    @api.post("/api/notify")
+    async def notify(note: Notification, request: Request) -> dict[str, bool]:
+        webhook_auth(request)
         app.notifications.push(note)
         return {"ok": True}
+
+    @api.post("/api/vars")
+    async def set_vars(body: dict[str, str | float | bool | None], request: Request) -> dict[str, Any]:
+        """Set variables {name: value} -> placeholders {var.name}. "+25m" becomes the Unix time
+        25 minutes from now (for timers/countdowns); null deletes a variable."""
+        webhook_auth(request)
+        current = {k for k in app.ctx.data if k.startswith("var.")}
+        for name, value in body.items():
+            if not VAR_NAME.match(name) or (isinstance(value, str) and len(value) > 500):
+                raise HTTPException(400, f"invalid variable {name!r}")
+            if value is None:
+                app.ctx.data.pop(f"var.{name}", None)
+            elif f"var.{name}" not in current and len(current) >= MAX_VARS:
+                raise HTTPException(400, "too many variables")
+            else:
+                app.ctx.data[f"var.{name}"] = var_value(value, time.time())
+                current.add(f"var.{name}")
+        return {k.removeprefix("var."): v for k, v in app.ctx.data.items() if k.startswith("var.")}
+
+    @api.get("/api/vars", dependencies=auth)
+    async def get_vars() -> dict[str, Any]:
+        return {k.removeprefix("var."): v for k, v in app.ctx.data.items() if k.startswith("var.")}
 
     @api.get("/api/notifications", dependencies=auth)
     async def notifications() -> list[dict[str, Any]]:

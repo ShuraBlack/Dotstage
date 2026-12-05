@@ -22,6 +22,15 @@ New elements and data sources are added as **mods**: a folder with a bit of Pyth
 |---|---|---|---|
 | ![Clock 64×64](docs/img/pyxel_clock-date_64x64.png) | ![Weather 64×64](docs/img/pyxel_weather_64x64.png) | ![Dashboard 64×64](docs/img/pyxel_dashboard_64x64.png) | ![Calendar 64×64](docs/img/google_calendar_agenda_64x64.png) |
 
+Built-in mods add clocks, effects and more data sources:
+
+| | | | |
+|---|---|---|---|
+| ![Word clock](docs/img/clocks_word-clock_64x64.png) | ![Nixie](docs/img/clocks_nixie_64x64.png) | ![Plasma clock](docs/img/effects_plasma-clock_64x64.png) | ![Fireplace](docs/img/effects_fireplace_64x64.png) |
+| Word clock | Nixie tubes | Plasma clock | Fireplace |
+| ![Forecast](docs/img/pyxel_forecast_64x64.png) | ![Departures](docs/img/transit_departures_64x64.png) | ![Air quality](docs/img/air_air_64x64.png) | ![System](docs/img/pyxel_system_64x64.png) |
+| Forecast | Departures (Transitous) | Air quality & pollen | System monitor |
+
 ## Features
 
 - **Web interface** (runs on the Pi): live preview, scene editor, playlist, services,

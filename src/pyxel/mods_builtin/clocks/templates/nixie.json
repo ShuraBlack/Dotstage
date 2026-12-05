@@ -1,0 +1,11 @@
+{
+  "type": "scene",
+  "name": "Nixie clock",
+  "duration": 15,
+  "children": [
+    {"type": "nixie_clock"}
+  ],
+  "i18n": {"de": {
+    "Nixie clock": "Nixie-Uhr"
+  }}
+}

@@ -1,0 +1,21 @@
+{
+  "type": "scene",
+  "name": "Next event",
+  "duration": 12,
+  "children": [
+    {"type": "gradient", "name": "Glow in the event's color", "colors": ["{calendar.next_color}60", "#00000000", "#00000000"]},
+    {"type": "icon", "icon": "calendar", "x": 3, "y": 3, "color": "{calendar.next_color}"},
+    {"type": "text", "text": "NEXT", "font": "4x6", "x": 14, "y": 4, "color": "#b8c2d6"},
+    {"type": "scrolling_text", "text": "{calendar.next_title}", "font": "5x7", "x": 2, "y": 14, "w": 60, "h": 8, "color": "#ffffff", "speed": 14},
+    {"type": "scrolling_text", "text": "{calendar.next_when}", "font": "4x6", "x": 2, "y": 23, "w": 60, "h": 6, "color": "#b8c2d6", "speed": 12},
+    {"type": "event_countdown", "service": "calendar", "font": "6x10", "color": "#ffffff", "color2": "{calendar.next_color}", "x": 0, "y": 32, "w": 64, "h": 10},
+    {"type": "gradient", "name": "Divider", "colors": ["#00000000", "#3a4a70", "#00000000"], "direction": "horizontal", "y": 46, "h": 1},
+    {"type": "data_list", "key": "calendar._later", "prefix": "{short}", "prefix_font": "4x6", "prefix_color": "#8a96ad", "format": "{title}", "font": "5x7", "marker": "#5b9bff", "lines": 2, "x": 1, "y": 48, "w": 63, "h": 16, "empty_text": ""}
+  ],
+  "i18n": {"de": {
+    "Next event": "Nächster Termin",
+    "Glow in the event's color": "Schein in der Farbe des Termins",
+    "NEXT": "ALS NÄCHSTES",
+    "Divider": "Trennlinie"
+  }}
+}

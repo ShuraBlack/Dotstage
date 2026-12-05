@@ -1,0 +1,20 @@
+{
+  "type": "scene",
+  "name": "Fireplace",
+  "duration": 20,
+  "children": [
+    {"type": "fire", "name": "Flames", "intensity": 0.95, "x": 2, "y": 0, "w": 60, "h": 29},
+    {"type": "rect", "name": "Log", "x": 4, "y": 27, "w": 56, "h": 4, "radius": 2, "fill": "#3b1e0c", "outline": "#6b3a17", "width": 1},
+    {"type": "circle", "name": "Log end", "x": 6, "y": 29, "r": 2, "fill": "#b07a40", "outline": "#6b3a17", "width": 1},
+    {"type": "rect", "name": "Log", "x": 16, "y": 24, "w": 34, "h": 4, "radius": 2, "fill": "#4a2610", "outline": "#7a4520", "width": 1},
+    {"type": "circle", "name": "Log end", "x": 48, "y": 26, "r": 2, "fill": "#c08850", "outline": "#7a4520", "width": 1},
+    {"type": "rect", "name": "Hearth", "x": 0, "y": 31, "w": 64, "h": 1, "fill": "#24140a", "outline": null, "width": 0}
+  ],
+  "i18n": {"de": {
+    "Fireplace": "Kamin",
+    "Flames": "Flammen",
+    "Log": "Holzscheit",
+    "Log end": "Schnittfläche",
+    "Hearth": "Herd"
+  }}
+}

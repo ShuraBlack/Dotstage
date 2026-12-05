@@ -31,6 +31,56 @@ Any JSON API. `url`, optional `headers` and `fields`: name → path in the JSON.
 
 gives `{btc.price}`. List indices work too: `items.0.name`.
 
+### Forecast (weather service)
+Besides the current values, `weather` publishes two lists. `weather._daily` has one entry per day,
+today first (**Days ahead**, default 4): `{day, date, code, min, max, precip}`. `day` is
+"Today"/"Heute" or the short weekday in the service's language, `code` is the WMO weather code and
+`precip` is the chance of rain in %. `weather._hourly` covers the next 24 hours from the current
+hour: `{hour, temp, code, precip}`, with `hour` like `"14"`. The `forecast` element draws `_daily`
+as columns; a `graph` with data source `weather._hourly` and field `temp` draws the temperature
+curve. Template: **Forecast**.
+
+### System (additions)
+Besides `cpu_temp`, `load`, `ip`, `hostname` and `uptime_h`, the service reports `cpu` (usage in %),
+`ram` (memory used in %) and `disk` (root file system used in %). It keeps the last 60 values of CPU,
+temperature and RAM as `system._history_cpu`, `_history_temp` and `_history_ram` (10 minutes at the
+default interval), so a `graph` element has data as soon as its scene appears. On Windows/macOS only
+the available values are reported. Template: **System**.
+
+### Public transport (`transit`, built-in mod)
+Live departures of a stop, with delays and cancellations, from [Transitous](https://transitous.org)
+(free, no key, Germany and many other countries; data: [Transitous and its sources](https://transitous.org/sources/)
+incl. OpenStreetMap; non-commercial use only). **Station ID:** open
+`https://api.transitous.org/api/v1/geocode?text=<your stop>&type=STOP` and copy the `id` of the
+right entry, e.g. `de-DELFI_de:11000:900100003`. **Walking time** hides departures you can't reach.
+The product switches (bus, tram, U-Bahn, S-Bahn, regional, long-distance incl. coaches) filter the
+list. The interval is at least 2 minutes, since Transitous is run by volunteers; the board counts
+down by itself in between. **Server** can also be a transport.rest address such as
+`https://v6.vbb.transport.rest` (Berlin/Brandenburg; IDs via `/locations?query=…`). Data:
+`transit.station`, `transit.count`, `transit.next_line`, `transit.next_direction`,
+`transit.next_minutes`, and `transit._departures` with
+`{line, direction, minutes, delay, product, platform, cancelled, when, color, text_color}`
+(`minutes` includes the delay; `color` is the official line color if the data has one). Element
+`departure_board`, template **Departures**.
+
+### iCal calendar (`ical`, built-in mod)
+Upcoming events from any iCal/ICS address – Google Calendar ("Secret address in iCal format"),
+Nextcloud ("Copy subscription link"), Outlook/Microsoft 365 ("Publish a calendar" → ICS link) or
+iCloud ("Public Calendar"); `webcal://` works too. No sign-in. Under **Calendars** enter one address
+per row, optionally with a marker color such as `#ff7a59`. Recurring events (daily, weekly incl.
+weekdays, monthly incl. "2nd Tuesday" or "last day", yearly), all-day events, time zones and excluded
+dates are supported. With the ID `calendar` the keys match the Google Calendar service
+(`next_title`, `next_when`, `count`, `_events`), so the templates **Upcoming**, **Next event** and
+**Events** all work.
+
+### Air quality & pollen (`air`, built-in mod)
+Air quality from [open-meteo.com](https://open-meteo.com/en/docs/air-quality-api), no API key: `aqi`
+with `aqi_text` and `aqi_color` on the European (0–100+) or US (0–500) scale, `pm2_5`, `pm10`,
+`no2`, `ozone`, `uv`, and pollen (alder, birch, grass, mugwort, olive, ragweed; Europe only):
+`pollen` (strongest type), `pollen_text`, `pollen_color` and the list `_pollen`. Data changes
+hourly; an interval of 30–60 minutes is enough. Elements: `aqi_gauge`, `pollen_bars`. Templates:
+**Air quality**, **Pollen**.
+
 ## Notifications
 
 Notifications appear as an overlay (10 s by default) and in the list
@@ -66,6 +116,20 @@ Data: `notify.count`, `notify.last_title`, `notify.last_text`, `notify.last_colo
 `notify.last_time`, `notify._list`. **Custom overlay:** create a scene with the id `notification`;
 it is then shown instead of the built-in overlay (which has its own layouts for wide and for
 square matrices).
+
+## Variables
+
+Small values you set from outside, e.g. from Home Assistant, a script or a button: they appear as
+placeholders `{var.<name>}`. Same token as for notifications:
+
+```sh
+curl -X POST "http://pyxel.local/api/vars?token=<notify_token>" -H "Content-Type: application/json"   -d '{"mood": "focus", "timer_end": "+25m"}'
+```
+
+- Values are text, numbers or true/false; `null` deletes a variable. Names: letters, digits, `-`, `_`.
+- `"+90s"`, `"+25m"`, `"+2h"`, `"+1d"` are turned into the Unix time that far from now, which is what
+  timers and countdowns need (`{var.timer_end}`).
+- Variables live in memory: after a restart they are gone. `GET /api/vars` lists them (login).
 
 ## Services with login (OAuth)
 

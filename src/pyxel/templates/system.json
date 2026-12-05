@@ -1,0 +1,34 @@
+{
+  "type": "scene",
+  "name": "System",
+  "duration": 15,
+  "children": [
+    {"type": "rect", "name": "Rack unit CPU", "x": 0, "y": 0, "w": 64, "h": 7, "fill": "#0b1220", "outline": null, "width": 0},
+    {"type": "rect", "name": "Rack unit temperature", "x": 0, "y": 8, "w": 64, "h": 7, "fill": "#0b1220", "outline": null, "width": 0},
+    {"type": "rect", "name": "Rack unit memory", "x": 0, "y": 16, "w": 64, "h": 7, "fill": "#0b1220", "outline": null, "width": 0},
+    {"type": "rect", "name": "Rack unit disk", "x": 0, "y": 24, "w": 64, "h": 7, "fill": "#0b1220", "outline": null, "width": 0},
+    {"type": "rect", "name": "Status LED", "x": 1, "y": 2, "w": 2, "h": 3, "fill": "#4dd8e8", "outline": null, "width": 0},
+    {"type": "rect", "name": "Status LED", "x": 1, "y": 10, "w": 2, "h": 3, "fill": "#ff8c42", "outline": null, "width": 0},
+    {"type": "rect", "name": "Status LED", "x": 1, "y": 18, "w": 2, "h": 3, "fill": "#c77dff", "outline": null, "width": 0},
+    {"type": "rect", "name": "Status LED", "x": 1, "y": 26, "w": 2, "h": 3, "fill": "#ffd166", "outline": null, "width": 0},
+    {"type": "text", "text": "CPU", "font": "4x6", "x": 5, "y": 1, "color": "#8a96ad"},
+    {"type": "text", "text": "TMP", "font": "4x6", "x": 5, "y": 9, "color": "#8a96ad"},
+    {"type": "text", "text": "RAM", "font": "4x6", "x": 5, "y": 17, "color": "#8a96ad"},
+    {"type": "text", "text": "SD", "font": "4x6", "x": 5, "y": 25, "color": "#8a96ad"},
+    {"type": "text", "text": "{system.cpu:.0f}%", "font": "4x6", "x": 34, "y": 1, "align": "right", "color": "#ffffff", "update_hz": 0.5},
+    {"type": "text", "text": "{system.cpu_temp:.0f}°", "font": "4x6", "x": 34, "y": 9, "align": "right", "color": "#ffffff", "update_hz": 0.5},
+    {"type": "text", "text": "{system.ram:.0f}%", "font": "4x6", "x": 34, "y": 17, "align": "right", "color": "#ffffff", "update_hz": 0.5},
+    {"type": "text", "text": "{system.disk:.0f}%", "font": "4x6", "x": 34, "y": 25, "align": "right", "color": "#ffffff", "update_hz": 0.2},
+    {"type": "graph", "key": "system._history_cpu", "points": 60, "x": 36, "y": 1, "w": 27, "h": 5, "style": "area", "color": "#4dd8e8", "min": 0, "max": 100},
+    {"type": "graph", "key": "system._history_temp", "points": 60, "x": 36, "y": 9, "w": 27, "h": 5, "style": "area", "color": "#ff8c42", "min": 30, "max": 85},
+    {"type": "progress", "value": "{system.ram}", "min": 0, "max": 100, "x": 36, "y": 18, "w": 27, "h": 3, "color": "#7a4dff", "color2": "#c77dff", "track": "#1c2233"},
+    {"type": "progress", "value": "{system.disk}", "min": 0, "max": 100, "x": 36, "y": 26, "w": 27, "h": 3, "color": "#ff9f43", "color2": "#ffd166", "track": "#1c2233", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "Rack unit CPU": "Einschub CPU",
+    "Rack unit temperature": "Einschub Temperatur",
+    "Rack unit memory": "Einschub Arbeitsspeicher",
+    "Rack unit disk": "Einschub Speicher",
+    "Status LED": "Status-LED"
+  }}
+}

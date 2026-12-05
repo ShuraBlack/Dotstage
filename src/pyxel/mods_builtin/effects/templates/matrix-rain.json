@@ -1,0 +1,11 @@
+{
+  "type": "scene",
+  "name": "Matrix rain",
+  "duration": 20,
+  "children": [
+    {"type": "matrix_rain"}
+  ],
+  "i18n": {"de": {
+    "Matrix rain": "Matrix-Regen"
+  }}
+}

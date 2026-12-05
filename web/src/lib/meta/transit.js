@@ -1,0 +1,23 @@
+// UI metadata for the built-in "transit" mod (format: see the end of lib/meta.js)
+import { TrainFront, TramFront } from '@lucide/svelte'
+
+export default {
+  nodes: {
+    departure_board: { label: 'Departure board', icon: TramFront, cat: 'Time & data', desc: 'Next buses and trains with line, destination and minutes' },
+  },
+  services: {
+    transit: { label: 'Public transport', icon: TrainFront, desc: 'Live departures of a stop via Transitous, no API key' },
+  },
+  fields: {
+    station: ['Station ID', 'Location', 'ID from the stop search, see the help above'],
+    server: ['Server', 'Fetching', 'transitous, or a transport.rest address such as https://v6.vbb.transport.rest'],
+    results: ['Max. departures', 'Fetching'],
+    walk: ['Walking time', 'Location', 'Minutes to the stop; departures you cannot reach are hidden'],
+    bus: ['Bus', 'Fetching'], tram: ['Tram', 'Fetching'], subway: ['U-Bahn (subway)', 'Fetching'],
+    suburban: ['S-Bahn (suburban)', 'Fetching'], regional: ['Regional trains', 'Fetching'],
+    national: ['Long-distance', 'Fetching', 'ICE, IC, EC and coaches such as Flixbus'],
+    rows: ['Rows', 'Content', '0 = as many as fit'],
+    delay_color: ['Delay color', 'Appearance'],
+    line_colors: ['Line colors', 'Appearance', 'Official line colors when the data has them, else by product'],
+  },
+}

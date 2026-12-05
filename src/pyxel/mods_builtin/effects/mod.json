@@ -1,0 +1,6 @@
+{
+  "name": "effects",
+  "version": "1.0.0",
+  "description": "Animated effects: plasma, lava lamp, fire, matrix rain, Game of Life, starfield + scene templates",
+  "min_pyxel": "0.1.0"
+}

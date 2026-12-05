@@ -8,13 +8,14 @@ from __future__ import annotations
 import math
 import random
 import time
+from functools import cache
 from itertools import pairwise
 from typing import Any
 
 from PIL import Image, ImageDraw
 from pydantic import Field, PrivateAttr
 
-from .base import Context, Node, register
+from .base import Container, Context, Node, register
 
 
 def condition(code: Any) -> str:
@@ -330,3 +331,113 @@ class Sky(Node):
             for i in range(4):
                 y = int(h * (0.3 + 0.15 * i))
                 draw.line((0, y, w, y), fill=_mix(bottom, (200, 205, 215), 0.5))
+
+
+# ---- 12x12 pixel-art icons for forecasts, hand-drawn (scaling the 16x16 ones loses detail) ----
+_SMALL_COLORS = {
+    "Y": (255, 196, 30), "y": (255, 236, 140), "d": (240, 130, 20), "o": (255, 160, 20),
+    "W": (232, 238, 246), "w": (255, 255, 255), "s": (150, 164, 186), "G": (150, 158, 172),
+    "g": (196, 202, 212), "k": (96, 104, 122), "D": (92, 98, 116), "K": (58, 62, 78),
+    "B": (70, 150, 255), "b": (150, 205, 255), "*": (255, 255, 255), "+": (150, 190, 255),
+    "Z": (255, 214, 40), "z": (255, 248, 180), "F": (205, 211, 222), "f": (130, 138, 156),
+}
+_SMALL: dict[str, list[str]] = {
+    "clear": [
+        ".....oo.....", "..o......o..", "....yyyy....", "...yYYYYY...",
+        "..yYYYYYYd..", "o.yYYYYYYd.o", "o.YYYYYYYd.o", "..YYYYYYdd..",
+        "...YYYYdd...", "....dddd....", "..o......o..", ".....oo.....",
+    ],
+    "partly": [
+        ".o..o.......", "...yyy......", "o.yYYYY.o...", "..YYYYww....",
+        ".oYYYwWWw...", "...wwWWWWw..", "..wWWWWWWWw.", ".wWWWWWWWWWw",
+        "wWWWWWWWWWWW", "WWWWWWWWWWWs", ".ssssssssss.", "............",
+    ],
+    "cloudy": [
+        "............", "......ggg...", "....gGGGGg..", "...gGwwwGGg.",
+        "..gwWWWWwkGk", ".wWWWWWWWWk.", "wWWWWWWWWWWw", "WWWWWWWWWWWW",
+        "WWWWWWWWWWWs", ".ssssssssss.", "............", "............",
+    ],
+    "fog": [
+        "............", "..gggggggg..", "............", "FFFFFFFFFF..",
+        "............", "..FFFFFFFFFF", "............", "FFFFFFFFF...",
+        "............", "..ffffffff..", "............", "............",
+    ],
+    "rain": [
+        "....ggg.....", "..ggGGGgg...", ".gGGGGGGGg..", "gGGGGGGGGGg.",
+        "GGGGGGGGGGGk", ".kkkkkkkkkk.", "............", "..b...b...b.",
+        "..B..B...B..", ".B...B..B...", ".B..B...B...", "............",
+    ],
+    "snow": [
+        "....ggg.....", "..ggGGGgg...", ".gGGGGGGGg..", "gGGGGGGGGGg.",
+        "GGGGGGGGGGGk", ".kkkkkkkkkk.", "............", "..+.....+...",
+        ".+*+...+*+..", "..+..+..+...", ".....*+.....", "......+.....",
+    ],
+    "storm": [
+        "....DDD.....", "..DDDDDDD...", ".DDDDDDDDD..", "DDDDDDDDDDD.",
+        "DDDDDDDzzzDK", ".KKKKKzZZKK.", ".....zZZ....", "....zZZZZZ..",
+        "..B...ZZZ...", ".B...ZZ...B.", "....ZZ...B..", "....Z.......",
+    ],
+}
+
+
+@cache
+def small_icon(kind: str) -> Image.Image:
+    """12x12 icon for condition() kinds; drawn on daytime."""
+    img = Image.new("RGBA", (12, 12))
+    for y, row in enumerate(_SMALL.get(kind, _SMALL["clear"])):
+        for x, ch in enumerate(row):
+            if ch in _SMALL_COLORS:
+                img.putpixel((x, y), (*_SMALL_COLORS[ch], 255))
+    return img
+
+
+def _deg(value: Any) -> str:
+    return f"{round(value)}°" if isinstance(value, int | float) else "--"
+
+
+@register("forecast")
+class Forecast(Container):
+    """Daily forecast from the weather service's _daily list: one column per day with weekday,
+    icon, high and low, plus the chance of rain when there is room below. w/h of 0 = parent size."""
+
+    service: str = "weather"
+    days: int = Field(3, ge=1, le=8, description="columns")
+    start: int = Field(0, ge=0, le=15, description="first day: 0 = today, 1 = tomorrow")
+    font: str = "4x6"
+    color: str = "#ffffff"
+    min_color: str = "#6fb4ff"
+    label_color: str = "#9fb0c8"
+    today_color: str = "#ffc34d"
+    update_hz: float = Field(1, ge=0)
+
+    _seen: Any = PrivateAttr(None)
+
+    def update(self, now: float, ctx: Context) -> None:
+        items = ctx.data.get(f"{self.service}._daily")
+        if items is not self._seen:  # the service publishes a new list on every fetch
+            self._seen = items
+            self.mark_dirty()
+
+    def draw_background(self, img, draw, ctx):
+        items = self._seen if isinstance(self._seen, list) else []
+        font = ctx.font(self.font)
+        th = font.getbbox("Ag")[3]
+        w, h = img.size
+        for i, item in enumerate(items[self.start: self.start + self.days]):
+            if not isinstance(item, dict):
+                continue
+            x0, x1 = w * i // self.days, w * (i + 1) // self.days
+            cx = (x0 + x1) // 2
+
+            def center(text: str, y: int, fill: str, cx=cx) -> None:
+                draw.text((cx - int(font.getlength(text)) // 2, y), text, fill=fill, font=font)
+
+            today = self.start + i == 0
+            center(str(item.get("day") or ""), 0, self.today_color if today else self.label_color)
+            img.alpha_composite(small_icon(condition(item.get("code"))), (cx - 6, th))
+            y = th + 13  # the label's descender row and the icon's empty bottom row act as gaps
+            center(_deg(item.get("max")), y, self.color)
+            center(_deg(item.get("min")), y + th, self.min_color)
+            precip = item.get("precip")
+            if y + 3 * th <= h and isinstance(precip, int | float) and precip >= 10:
+                center(f"{round(precip)}%", y + 2 * th, "#4f8fe0")

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import shutil
 import socket
 import time
 from pathlib import Path
@@ -11,7 +12,7 @@ from typing import Any, ClassVar
 
 from pydantic import Field
 
-from ..i18n import Lang
+from ..i18n import Lang, strftime, text
 from .base import Service, get_json, pick, register_service
 
 
@@ -24,20 +25,47 @@ def _local_ip() -> str:
             return ""
 
 
+PROC = Path("/proc")  # Linux only; tests point it at fake files
+HISTORY = 60  # samples kept for graphs: 10 minutes at the default interval
+
+
+def _cpu_times(stat: str) -> tuple[int, int]:
+    """(busy, total) jiffies from the first line of /proc/stat."""
+    v = [int(x) for x in stat.split("\n", 1)[0].split()[1:9]]  # without guest: already in user/nice
+    idle = v[3] + (v[4] if len(v) > 4 else 0)  # idle + iowait
+    return sum(v) - idle, sum(v)
+
+
+def _ram_percent(meminfo: str) -> float:
+    kb = {k: int(v.split()[0]) for k, _, v in (line.partition(":") for line in meminfo.splitlines()) if v.strip()}
+    return 100 * (1 - kb["MemAvailable"] / kb["MemTotal"])
+
+
 @register_service("system")
 class SystemService(Service):
-    """cpu_temp (°C), load, ip, hostname, uptime_h."""
+    """cpu_temp (°C), cpu, ram, disk (% used), load, ip, hostname, uptime_h; _history_cpu,
+    _history_temp, _history_ram: the last 60 samples for graphs."""
 
     help: ClassVar = {
-        "en": 'Values of the Pi itself, no setup needed: `cpu_temp` (°C), `load` (1-minute load '
-          'average), `ip`, `hostname`, `uptime_h`, `time`.\n\nUse them like '
-          '`{system.cpu_temp:.0f}°C`.',
-        "de": 'Werte des Pi selbst, ohne Einrichtung: `cpu_temp` (°C), `load` (Last der letzten '
-          'Minute), `ip`, `hostname`, `uptime_h`, `time`.\n\nVerwendung z. B. '
-          '`{system.cpu_temp:.0f}°C`.',
+        "en": 'Values of the Pi itself, no setup needed: `cpu_temp` (°C), `cpu` (CPU usage in %), '
+          '`ram` (memory used in %), `disk` (SD card used in %), `load` (1-minute load average), '
+          '`ip`, `hostname`, `uptime_h`, `time`.\n\nUse them like `{system.cpu_temp:.0f}°C` or '
+          '`{system.ram:.0f}%`. The lists `system._history_cpu`, `system._history_temp` and '
+          '`system._history_ram` hold the last 60 values (10 minutes at an interval of 10 s) for the'
+          ' **Graph** element, even while the scene is not shown. Template: **System**.',
+        "de": 'Werte des Pi selbst, ohne Einrichtung: `cpu_temp` (°C), `cpu` (CPU-Auslastung in %), '
+          '`ram` (belegter Arbeitsspeicher in %), `disk` (belegte SD-Karte in %), `load` (Last der '
+          'letzten Minute), `ip`, `hostname`, `uptime_h`, `time`.\n\nVerwendung z. B. '
+          '`{system.cpu_temp:.0f}°C` oder `{system.ram:.0f}%`. Die Listen `system._history_cpu`, '
+          '`system._history_temp` und `system._history_ram` enthalten die letzten 60 Werte (10 '
+          'Minuten bei 10 s Intervall) für das Element **Diagramm**, auch solange die Szene nicht '
+          'läuft. Vorlage: **System**.',
     }
 
     interval: float = Field(10, ge=1)
+
+    _cpu: tuple[int, int] = (0, 0)  # busy/total jiffies at the last fetch; first value = since boot
+    _history: dict[str, list[float]] = {}
 
     async def fetch(self) -> dict[str, Any]:
         out: dict[str, Any] = {"hostname": socket.gethostname()}
@@ -47,9 +75,22 @@ class SystemService(Service):
             out["cpu_temp"] = int(temp.read_text()) / 1000
         if hasattr(os, "getloadavg"):
             out["load"] = os.getloadavg()[0]
-        uptime = Path("/proc/uptime")
-        if uptime.exists():
-            out["uptime_h"] = float(uptime.read_text().split()[0]) / 3600
+        if (PROC / "uptime").exists():
+            out["uptime_h"] = float((PROC / "uptime").read_text().split()[0]) / 3600
+        if (PROC / "stat").exists():
+            busy, total = _cpu_times((PROC / "stat").read_text())
+            if total > self._cpu[1]:
+                out["cpu"] = 100 * (busy - self._cpu[0]) / (total - self._cpu[1])
+            self._cpu = (busy, total)
+        if (PROC / "meminfo").exists():
+            out["ram"] = _ram_percent((PROC / "meminfo").read_text())
+        disk = shutil.disk_usage("/")  # Windows: the current drive
+        out["disk"] = 100 * disk.used / disk.total
+        for name, key in (("cpu", "cpu"), ("temp", "cpu_temp"), ("ram", "ram")):
+            if key in out:  # a new list object each time: graphs and lists notice the change
+                values = [*self._history.get(name, []), round(out[key], 1)][-HISTORY:]
+                self._history = {**self._history, name: values}
+                out[f"_history_{name}"] = values
         out["time"] = time.time()
         return out
 
@@ -101,7 +142,9 @@ WMO = {
 @register_service("weather")
 class WeatherService(Service):
     """Current weather from open-meteo.com (no API key): temp, feels_like, humidity, wind,
-    code, text, is_day, today_min, today_max, sunrise, sunset (HH:MM), sunrise_h, sunset_h."""
+    code, text, is_day, today_min, today_max, sunrise, sunset (HH:MM), sunrise_h, sunset_h.
+    Forecast lists: _daily ({day, date, code, min, max, precip} per day, today first) and _hourly
+    ({hour, temp, code, precip} for the next 24 hours); precip = chance of rain in %."""
 
     help: ClassVar = {
         "en": 'Current weather from [open-meteo.com](https://open-meteo.com), free and without an API'
@@ -110,21 +153,29 @@ class WeatherService(Service):
           'and copies them with one click. Or search on [latlong.net](https://www.latlong.net). '
           'Dot or comma both work as decimal separator, e.g. `52.52` and `13.41` for '
           'Berlin.\n\nopen-meteo updates about every 15 minutes, so a shorter interval brings no '
-          'new data. The elements `sky` and `weather_icon` use this service automatically when '
-          'its ID is `weather`.',
+          'new data. The elements `sky`, `weather_icon` and `forecast` use this service '
+          'automatically when its ID is `weather`.\n\n**Forecast:** `_daily` holds one entry per '
+          'day (today first, **Days ahead** in total) and `_hourly` the next 24 hours. The element '
+          '`forecast` shows the days; a `graph` with data source `weather._hourly` and field '
+          '`temp` draws the temperature curve. Templates: **Forecast**.',
         "de": 'Aktuelles Wetter von [open-meteo.com](https://open-meteo.com), kostenlos und ohne '
           'API-Key.\n\n**Koordinaten finden:** In [Google Maps](https://www.google.com/maps) mit '
           'der rechten Maustaste auf deinen Ort klicken; der erste Eintrag zeigt Breiten- und '
           'Längengrad und kopiert sie mit einem Klick. Oder auf '
           '[latlong.net](https://www.latlong.net) suchen. Punkt und Komma gehen beide als '
           'Dezimaltrenner, z. B. `52.52` und `13.41` für Berlin.\n\nopen-meteo aktualisiert etwa '
-          'alle 15 Minuten, ein kürzeres Intervall bringt keine neuen Daten. Die Elemente `sky` '
-          'und `weather_icon` nutzen diesen Service automatisch, wenn seine ID `weather` ist.',
+          'alle 15 Minuten, ein kürzeres Intervall bringt keine neuen Daten. Die Elemente `sky`, '
+          '`weather_icon` und `forecast` nutzen diesen Service automatisch, wenn seine ID '
+          '`weather` ist.\n\n**Vorhersage:** `_daily` enthält einen Eintrag pro Tag (heute zuerst, '
+          'insgesamt **Tage voraus**) und `_hourly` die nächsten 24 Stunden. Das Element '
+          '`forecast` zeigt die Tage; ein `graph` mit Datenquelle `weather._hourly` und Feld `temp` zeichnet die '
+          'Temperaturkurve. Vorlagen: **Vorhersage**.',
     }
 
     latitude: float = Field(52.52, ge=-90, le=90)
     longitude: float = Field(13.41, ge=-180, le=180)
     lang: Lang = Field("en", description="language of text")
+    days: int = Field(4, ge=1, le=16, description="days in the forecast list _daily, today included")
     interval: float = Field(900, ge=60)
 
     async def fetch(self) -> dict[str, Any]:
@@ -133,7 +184,10 @@ class WeatherService(Service):
             f"?latitude={self.latitude}&longitude={self.longitude}"
             "&current=temperature_2m,apparent_temperature,relative_humidity_2m,"
             "wind_speed_10m,weather_code,is_day"
-            "&daily=temperature_2m_min,temperature_2m_max,sunrise,sunset&forecast_days=1&timezone=auto"
+            "&daily=temperature_2m_min,temperature_2m_max,sunrise,sunset,weather_code,"
+            f"precipitation_probability_max&forecast_days={self.days}"
+            "&hourly=temperature_2m,weather_code,precipitation_probability&forecast_hours=24"
+            "&timezone=auto"
         )
         data = await get_json(url)
         cur = data["current"]
@@ -149,7 +203,36 @@ class WeatherService(Service):
             "today_max": pick(data, "daily.temperature_2m_max.0"),
             **_sun("sunrise", pick(data, "daily.sunrise.0")),
             **_sun("sunset", pick(data, "daily.sunset.0")),
+            "_daily": _daily(data.get("daily") or {}, self.lang),
+            "_hourly": _hourly(data.get("hourly") or {}),
         }
+
+
+def _column(block: dict, key: str, i: int) -> Any:
+    values = block.get(key) or []
+    return values[i] if i < len(values) else None
+
+
+def _daily(block: dict, lang: str) -> list[dict[str, Any]]:
+    """open-meteo "daily" columns -> rows; day = "Today" / short weekday in lang."""
+    out = []
+    for i, date in enumerate(block.get("time") or []):
+        try:
+            day = text("today", lang) if i == 0 else strftime("%a", lang, time.strptime(date, "%Y-%m-%d"))
+        except (TypeError, ValueError):
+            continue
+        out.append({"day": day, "date": date, "code": _column(block, "weather_code", i),
+                    "min": _column(block, "temperature_2m_min", i),
+                    "max": _column(block, "temperature_2m_max", i),
+                    "precip": _column(block, "precipitation_probability_max", i)})
+    return out
+
+
+def _hourly(block: dict) -> list[dict[str, Any]]:
+    """open-meteo "hourly" columns (from the current hour) -> rows with hour = "14"."""
+    return [{"hour": str(t)[11:13], "temp": _column(block, "temperature_2m", i),
+             "code": _column(block, "weather_code", i), "precip": _column(block, "precipitation_probability", i)}
+            for i, t in enumerate(block.get("time") or [])]
 
 
 def _sun(key: str, iso: Any) -> dict[str, Any]:

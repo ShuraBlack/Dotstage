@@ -1,0 +1,13 @@
+{
+  "air.aqi": 34, "air.aqi_level": 1, "air.aqi_text": "fair", "air.aqi_color": "#50ccaa", "air.aqi_index": "european",
+  "air.european_aqi": 34, "air.us_aqi": 52, "air.pm2_5": 8.4, "air.pm10": 14.2, "air.no2": 18.5, "air.ozone": 61, "air.uv": 2.1,
+  "air.pollen": "Birch", "air.pollen_level": 3, "air.pollen_text": "high", "air.pollen_color": "#ff8c42", "air.pollen_value": 72,
+  "air._pollen": [
+    {"name": "Birch", "value": 72, "level": 3, "text": "high", "color": "#ff8c42"},
+    {"name": "Grass", "value": 12, "level": 2, "text": "moderate", "color": "#ffd166"},
+    {"name": "Alder", "value": 4, "level": 1, "text": "low", "color": "#3ddc97"},
+    {"name": "Mugwort", "value": 0, "level": 0, "text": "none", "color": "#3a3f4a"},
+    {"name": "Ragweed", "value": 0, "level": 0, "text": "none", "color": "#3a3f4a"},
+    {"name": "Olive", "value": 0, "level": 0, "text": "none", "color": "#3a3f4a"}
+  ]
+}

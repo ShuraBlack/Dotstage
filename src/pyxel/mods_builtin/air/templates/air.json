@@ -1,0 +1,19 @@
+{
+  "type": "scene",
+  "name": "Air quality",
+  "duration": 12,
+  "children": [
+    {"type": "gradient", "name": "Glow in the level's color", "colors": ["{air.aqi_color}38", "#00000000"], "direction": "diagonal"},
+    {"type": "text", "name": "AQI", "text": "{air.aqi:.0f}", "font": "5x7", "scale": 2, "color": "{air.aqi_color}", "x": 2, "y": 2, "update_hz": 0.2},
+    {"type": "text", "text": "AQI", "font": "4x6", "x": 35, "y": 2, "color": "#8a96ad"},
+    {"type": "scrolling_text", "text": "{air.aqi_text}", "font": "5x7", "x": 35, "y": 9, "w": 29, "h": 8, "color": "#ffffff", "speed": 12, "always": false},
+    {"type": "aqi_gauge", "x": 2, "y": 18, "w": 60, "h": 5},
+    {"type": "text", "text": "PM2.5 {air.pm2_5:.0f}", "font": "4x6", "x": 2, "y": 25, "color": "#8a96ad", "update_hz": 0.2},
+    {"type": "text", "name": "Strongest pollen", "text": "{air.pollen}", "font": "4x6", "x": 62, "y": 25, "align": "right", "color": "{air.pollen_color}", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "Air quality": "Luftqualität",
+    "Glow in the level's color": "Schein in der Farbe der Stufe",
+    "Strongest pollen": "Stärkste Pollen"
+  }}
+}

@@ -6,8 +6,12 @@
 
 from __future__ import annotations
 
+import json
+import math
+import random
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -87,6 +91,18 @@ def demo_data(app: App) -> Context:
         "weather.today_min": 14, "weather.today_max": 23, "weather.sunrise_h": 6, "weather.sunset_h": 21,
         "weather.sunrise": "06:12", "weather.sunset": "20:48", "weather.humidity": 64, "weather.wind": 12.4,
         "weather.feels_like": 20.1,
+        "weather._daily": [
+            {"day": "Today", "date": "2026-06-13", "code": 2, "min": 14.2, "max": 23.1, "precip": 10},
+            {"day": "Sun", "date": "2026-06-14", "code": 61, "min": 12.8, "max": 18.6, "precip": 70},
+            {"day": "Mon", "date": "2026-06-15", "code": 3, "min": 11.5, "max": 17.9, "precip": 20},
+            {"day": "Tue", "date": "2026-06-16", "code": 0, "min": 13.9, "max": 25.4, "precip": 0},
+        ],
+        "weather._hourly": [
+            {"hour": f"{(14 + i) % 24:02d}", "temp": t, "code": 2 if i < 6 else 61 if 14 < i < 20 else 3,
+             "precip": 60 if 14 < i < 20 else 5}
+            for i, t in enumerate((21.3, 22.4, 23.0, 22.6, 21.5, 19.8, 18.1, 16.9, 16.0, 15.4, 15.0, 14.6,
+                                   14.3, 14.1, 14.0, 14.2, 14.9, 15.8, 16.9, 17.8, 18.6, 19.1, 19.4, 19.3))
+        ],
         "spotify.title": "Neon Nights", "spotify.artist": "Pixel Band", "spotify.track_id": "x",
         "spotify.progress_ms": 60000, "spotify.duration_ms": 180000, "spotify.is_playing": False,
         "calendar.next_title": "Dentist", "calendar.next_when": "Today 14:30",
@@ -96,6 +112,22 @@ def demo_data(app: App) -> Context:
                              {"title": "Grandma's birthday", "when": "Sat 12/12"},
                              {"title": "Team meeting", "when": "Mon 12/14 09:00"}],
         "dice.value": 4,
+    })
+    for mod in app.mods.mods.values():  # mods bring sample data for their previews: demo.json
+        if (mod.path / "demo.json").is_file():
+            data.update(json.loads((mod.path / "demo.json").read_text(encoding="utf-8")))
+    now = time.time()
+    for i, e in enumerate(data.get("calendar._events", [])):  # countdowns need real times
+        e.setdefault("ts", now + [8130, 108000, 604800, 777600][i % 4])
+        e.setdefault("end_ts", e["ts"] + 3600)
+    rnd = random.Random(3)
+    cpu = [max(2, min(98, 25 + 20 * math.sin(i / 6) + rnd.uniform(-12, 12) + (40 if 38 < i < 46 else 0)))
+           for i in range(60)]
+    data.update({
+        "system.cpu": cpu[-1], "system.cpu_temp": 52.4, "system.ram": 46.0, "system.disk": 37.4,
+        "system.load": 0.42, "system.hostname": "pyxel", "system.ip": "192.168.1.42", "system.uptime_h": 52.3,
+        "system._history_cpu": cpu, "system._history_temp": [48 + c / 6 for c in cpu],
+        "system._history_ram": [41 + i / 12 for i in range(60)],
     })
     return Context(data=data, assets=app.assets)
 

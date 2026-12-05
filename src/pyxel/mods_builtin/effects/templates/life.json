@@ -1,0 +1,11 @@
+{
+  "type": "scene",
+  "name": "Game of Life",
+  "duration": 30,
+  "children": [
+    {"type": "life"}
+  ],
+  "i18n": {"de": {
+    "Game of Life": "Spiel des Lebens"
+  }}
+}

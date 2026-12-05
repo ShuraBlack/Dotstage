@@ -1,0 +1,16 @@
+{
+  "transit.station": "Alexanderplatz",
+  "transit.count": 7,
+  "transit.next_line": "U2",
+  "transit.next_direction": "Pankow",
+  "transit.next_minutes": 0,
+  "transit._departures": [
+    {"line": "U2", "direction": "Pankow", "minutes": 0, "delay": 0, "product": "subway", "platform": "1", "cancelled": false, "color": "#da421e", "text_color": "#ffffff"},
+    {"line": "S5", "direction": "Westkreuz", "minutes": 2, "delay": 0, "product": "suburban", "platform": "2", "cancelled": false, "color": "#eb7405", "text_color": "#ffffff"},
+    {"line": "M4", "direction": "Hackescher Markt", "minutes": 4, "delay": 2, "product": "tram", "platform": "", "cancelled": false, "color": null, "text_color": null},
+    {"line": "100", "direction": "Zoologischer Garten", "minutes": 6, "delay": 0, "product": "bus", "platform": "", "cancelled": false, "color": null, "text_color": null},
+    {"line": "RE1", "direction": "Magdeburg Hbf", "minutes": 9, "delay": 0, "product": "regional", "platform": "4", "cancelled": true, "color": null, "text_color": null},
+    {"line": "U8", "direction": "Wittenau", "minutes": 12, "delay": 0, "product": "subway", "platform": "2", "cancelled": false, "color": "#224f86", "text_color": "#ffffff"},
+    {"line": "ICE", "direction": "München Hbf", "minutes": 17, "delay": 5, "product": "national", "platform": "13", "cancelled": false, "color": null, "text_color": null}
+  ]
+}

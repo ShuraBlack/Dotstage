@@ -1,0 +1,30 @@
+{
+  "type": "scene",
+  "name": "System",
+  "duration": 15,
+  "children": [
+    {"type": "gradient", "name": "Header", "colors": ["#1b2a4a", "#0b1220"], "h": 16},
+    {"type": "rect", "name": "Status LED", "x": 2, "y": 3, "w": 2, "h": 3, "fill": "#3ddc97", "outline": null, "width": 0},
+    {"type": "text", "text": "{system.hostname}", "font": "5x7", "x": 6, "y": 1, "color": "#ffffff", "update_hz": 0.1},
+    {"type": "text", "text": "{system.ip}", "font": "4x6", "x": 2, "y": 9, "color": "#8a96ad", "update_hz": 0.1},
+    {"type": "text", "text": "{system.uptime_h:.0f}h", "font": "4x6", "x": 62, "y": 2, "align": "right", "color": "#8a96ad", "update_hz": 0.1},
+    {"type": "text", "text": "CPU", "font": "4x6", "x": 2, "y": 18, "color": "#4dd8e8"},
+    {"type": "text", "text": "{system.cpu:.0f}%", "font": "4x6", "x": 62, "y": 18, "align": "right", "color": "#ffffff", "update_hz": 0.5},
+    {"type": "rect", "name": "Graph frame", "x": 1, "y": 24, "w": 62, "h": 12, "fill": "#0b1220", "outline": null, "width": 0},
+    {"type": "graph", "key": "system._history_cpu", "points": 60, "x": 2, "y": 25, "w": 60, "h": 10, "style": "area", "color": "#4dd8e8", "min": 0, "max": 100},
+    {"type": "text", "text": "TEMP", "font": "4x6", "x": 2, "y": 38, "color": "#ff8c42"},
+    {"type": "graph", "key": "system._history_temp", "points": 60, "x": 20, "y": 38, "w": 24, "h": 5, "style": "line", "color": "#ff8c42", "min": 30, "max": 85},
+    {"type": "text", "text": "{system.cpu_temp:.0f}°C", "font": "4x6", "x": 62, "y": 38, "align": "right", "color": "#ffffff", "update_hz": 0.5},
+    {"type": "text", "text": "RAM", "font": "4x6", "x": 2, "y": 46, "color": "#c77dff"},
+    {"type": "progress", "value": "{system.ram}", "min": 0, "max": 100, "x": 16, "y": 47, "w": 28, "h": 4, "color": "#7a4dff", "color2": "#c77dff", "track": "#1c2233"},
+    {"type": "text", "text": "{system.ram:.0f}%", "font": "4x6", "x": 62, "y": 46, "align": "right", "color": "#ffffff", "update_hz": 0.5},
+    {"type": "text", "text": "SD", "font": "4x6", "x": 2, "y": 54, "color": "#ffd166"},
+    {"type": "progress", "value": "{system.disk}", "min": 0, "max": 100, "x": 16, "y": 55, "w": 28, "h": 4, "color": "#ff9f43", "color2": "#ffd166", "track": "#1c2233", "update_hz": 0.2},
+    {"type": "text", "text": "{system.disk:.0f}%", "font": "4x6", "x": 62, "y": 54, "align": "right", "color": "#ffffff", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "Header": "Kopfzeile",
+    "Status LED": "Status-LED",
+    "Graph frame": "Diagrammrahmen"
+  }}
+}

@@ -1,0 +1,12 @@
+{
+  "type": "scene",
+  "name": "Departures",
+  "duration": 15,
+  "children": [
+    {"type": "departure_board", "name": "Departure board"}
+  ],
+  "i18n": {"de": {
+    "Departures": "Abfahrten",
+    "Departure board": "Abfahrtstafel"
+  }}
+}

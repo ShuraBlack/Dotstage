@@ -1,0 +1,16 @@
+{
+  "type": "scene",
+  "name": "Pollen",
+  "duration": 15,
+  "children": [
+    {"type": "gradient", "name": "Header", "colors": ["#1f5a34", "#0b2414"], "h": 12},
+    {"type": "text", "text": "POLLEN", "font": "5x7", "x": 2, "y": 3, "color": "#ffffff"},
+    {"type": "text", "name": "Level of the strongest", "text": "{air.pollen_text}", "font": "4x6", "x": 62, "y": 4, "align": "right", "color": "{air.pollen_color}", "update_hz": 0.2},
+    {"type": "pollen_bars", "x": 2, "y": 15, "w": 60, "lines": 6, "empty_text": "No pollen data"}
+  ],
+  "i18n": {"de": {
+    "Header": "Kopfzeile",
+    "Level of the strongest": "Stufe der stärksten",
+    "No pollen data": "Keine Daten"
+  }}
+}

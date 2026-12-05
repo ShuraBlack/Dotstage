@@ -1,0 +1,13 @@
+{
+  "type": "scene",
+  "name": "Binary clock",
+  "duration": 15,
+  "children": [
+    {"type": "date", "format": "%a %d %b", "font": "5x7", "color": "#8fb8ff", "y": 3, "h": 7},
+    {"type": "binary_clock", "y": 13, "h": 51}
+  ],
+  "i18n": {"de": {
+    "Binary clock": "Binäruhr",
+    "%a %d %b": "%a %d. %b"
+  }}
+}

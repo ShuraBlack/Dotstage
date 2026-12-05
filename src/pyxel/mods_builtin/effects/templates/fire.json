@@ -1,0 +1,11 @@
+{
+  "type": "scene",
+  "name": "Fire",
+  "duration": 20,
+  "children": [
+    {"type": "fire", "intensity": 0.9}
+  ],
+  "i18n": {"de": {
+    "Fire": "Feuer"
+  }}
+}

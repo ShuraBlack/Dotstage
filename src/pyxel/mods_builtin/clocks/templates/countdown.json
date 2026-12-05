@@ -1,0 +1,14 @@
+{
+  "type": "scene",
+  "name": "Countdown",
+  "duration": 15,
+  "children": [
+    {"type": "gradient", "name": "Glow", "colors": ["#000000", "#06140a"]},
+    {"type": "countdown", "target": "12-24", "title": "Christmas", "done_text": "Merry Christmas!", "title_color": "#ff6b6b"}
+  ],
+  "i18n": {"de": {
+    "Glow": "Leuchten",
+    "Christmas": "Weihnachten",
+    "Merry Christmas!": "Frohe Weihnachten!"
+  }}
+}

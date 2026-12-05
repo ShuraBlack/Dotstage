@@ -1,0 +1,17 @@
+{
+  "type": "scene",
+  "name": "Next event",
+  "duration": 12,
+  "children": [
+    {"type": "gradient", "name": "Glow in the event's color", "colors": ["{calendar.next_color}50", "#00000000"], "direction": "diagonal"},
+    {"type": "rect", "name": "Color bar", "w": 2, "h": 32, "fill": "{calendar.next_color}", "outline": null, "width": 0},
+    {"type": "scrolling_text", "text": "{calendar.next_when}", "font": "4x6", "x": 5, "y": 2, "w": 58, "h": 6, "color": "#b8c2d6", "speed": 12},
+    {"type": "scrolling_text", "text": "{calendar.next_title}", "font": "5x7", "x": 5, "y": 10, "w": 58, "h": 8, "color": "#ffffff", "speed": 14},
+    {"type": "event_countdown", "service": "calendar", "font": "5x7", "color": "{calendar.next_color}", "x": 5, "y": 22, "w": 58, "h": 8}
+  ],
+  "i18n": {"de": {
+    "Next event": "Nächster Termin",
+    "Glow in the event's color": "Schein in der Farbe des Termins",
+    "Color bar": "Farbbalken"
+  }}
+}

@@ -27,7 +27,7 @@
   const ENUM_LABELS = {
     left: t('Left'), center: t('Center'), right: t('Right'), none: t('Original'), stretch: t('Stretch'), cover: t('Cover'),
     contain: t('Contain'), vertical: t('Vertical'), horizontal: t('Horizontal'), diagonal: t('Diagonal'), de: t('German'), en: t('English'), off: t('Off'), check: t('Check only'), install: t('Install'), auto: t('Auto'),
-    rgbmatrix: t('Matrix'), preview: t('Preview only'),
+    rgbmatrix: t('Matrix'), preview: t('Preview only'), area: t('Area'), line: t('Line'), bars: t('Bars'),
   }
 
   const resolve = (s) => (s?.$ref ? defs[s.$ref.split('/').pop()] : s)

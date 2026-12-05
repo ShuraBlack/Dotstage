@@ -2,7 +2,7 @@
 import {
   AudioLines, Bell, Calendar, CalendarDays, Circle, Clock, CloudSun, Cpu, Dice5, Film, Folder,
   Image, Images, Link, List, Minus, Pentagon, Puzzle, ScrollText, Sparkles, Square, Sun, Tag,
-  Type, Zap, Blend, Shapes, Gauge,
+  Type, Zap, Blend, Shapes, Gauge, ChartArea,
 } from '@lucide/svelte'
 import { t } from './i18n.js'
 
@@ -19,6 +19,7 @@ export const NODE_META = {
   notification_list: { label: t('Messages'), icon: Bell, cat: DATA, desc: t('The latest notifications') },
   icon: { label: t('Icon'), icon: Shapes, cat: SHAPES, desc: t('Small pixel icon: bell, note, calendar, arrows …') },
   gradient: { label: t('Gradient'), icon: Blend, cat: SHAPES, desc: t('Color gradient, also transparent – e.g. to darken behind text') },
+  graph: { label: t('Graph'), icon: ChartArea, cat: DATA, desc: t('Line, area or bar chart of a list or of a value over time') },
   progress: { label: t('Bar'), icon: Gauge, cat: DATA, desc: t('Progress of a value, e.g. seconds (%S) or {system.load}') },
   weather_icon: { label: t('Weather icon'), icon: CloudSun, cat: DATA, desc: t('Animated symbol for the current weather') },
   sky: { label: t('Sky'), icon: Sun, cat: MEDIA, desc: t('Animated background depending on time of day and weather') },
@@ -59,6 +60,10 @@ export function serviceMeta(type, schema) {
 // Group names are matching keys for GROUP_ORDER/COLLAPSED_GROUPS and pages' groupOrder: compare t() results.
 const F = (label, group, help = '') => ({ label: t(label), group: t(group), help: help && t(help) })
 export const FIELDS = {
+  field: F('Field', 'Content', 'For lists of objects: which value, e.g. temp'),
+  every: F('Sample every', 'Content', 'Seconds between two points'),
+  points: F('Points', 'Content', 'How many of the newest values are shown'),
+  style: F('Style', 'Appearance'),
   name: F('Name', 'General', 'Only for you, shown in the layer list'),
   visible: F('Visible', 'General'),
   x: F('X', 'Position'), y: F('Y', 'Position'),
@@ -96,7 +101,7 @@ export const FIELDS = {
   fit: F('Fit', 'Appearance', 'cover fills and crops, contain fits entirely'),
   artist_color: F('Artist color', 'Appearance'), bar_color: F('Bar color', 'Appearance'),
   particles: F('Particles', 'Appearance', 'Raindrops, snowflakes, stars'),
-  speed: F('Speed', 'Motion', 'Pixels per second'), gap: F('Gap', 'Motion'),
+  speed: F('Speed', 'Motion', 'Text: pixels per second. Effects: 1 = normal'), gap: F('Gap', 'Motion'),
   interval: F('Interval', 'Motion', 'Seconds per image or between fetches'),
   fade: F('Crossfade', 'Motion', 'Seconds'), fps: F('Frames/s', 'Motion'),
   loop: F('Loop', 'Motion'), duration: F('Duration', 'General', 'Seconds in the playlist'),
@@ -135,4 +140,23 @@ export const SETTINGS_FIELDS = {
   backend: F('Output', 'Display', 'auto uses the matrix if available'), fps: F('Frame rate', 'Display'),
   web_host: F('Web address', 'Server'), web_port: F('Web port', 'Server'),
   auto_update: F('Automatic updates', 'Updates'), notify_token: F('Webhook token', 'Notifications'),
+}
+
+// Extensions (built-in mods): lib/meta/<name>.js -> export default {
+//   categories: ['Clocks'],                       new palette categories (English)
+//   nodes: { type: { label, icon, cat, desc } },   English strings, translated here
+//   services: { type: { label, icon, desc } },
+//   fields: { key: [label, group, help?] },
+// } with German texts in lib/i18n/de/<name>.js. Plain data only: these files must not import meta.js.
+for (const ext of Object.values(import.meta.glob('./meta/*.js', { eager: true, import: 'default' }))) {
+  for (const c of ext.categories ?? []) {
+    if (!NODE_CATEGORIES.includes(t(c))) NODE_CATEGORIES.splice(NODE_CATEGORIES.indexOf(MODS), 0, t(c))
+  }
+  for (const [type, m] of Object.entries(ext.nodes ?? {})) {
+    NODE_META[type] = { ...m, label: t(m.label), cat: t(m.cat ?? 'Mods'), desc: t(m.desc ?? '') }
+  }
+  for (const [type, m] of Object.entries(ext.services ?? {})) {
+    SERVICE_META[type] = { ...m, label: t(m.label), desc: t(m.desc ?? '') }
+  }
+  for (const [key, f] of Object.entries(ext.fields ?? {})) FIELDS[key] ??= F(...f)
 }

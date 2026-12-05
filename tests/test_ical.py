@@ -1,0 +1,178 @@
+import asyncio
+import datetime as dt
+
+import pytest
+
+from pyxel.app import App
+from pyxel.mods_builtin import ical
+from pyxel.nodes import Context, Scene, from_dict
+from pyxel.services import SERVICE_TYPES
+
+UTC = dt.UTC
+NOW = dt.datetime(2026, 12, 5, 12, 0).astimezone()  # Saturday noon, local time
+
+ICS = """BEGIN:VCALENDAR\r
+VERSION:2.0\r
+BEGIN:VEVENT\r
+UID:weekly\r
+DTSTART;TZID=Europe/Berlin:20261207T100000\r
+DTEND;TZID=Europe/Berlin:20261207T110000\r
+SUMMARY:Team\\, weekly sync with a long title that is fol\r
+ ded\r
+RRULE:FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20261216T235959Z\r
+EXDATE;TZID=Europe/Berlin:20261209T100000\r
+BEGIN:VALARM\r
+SUMMARY:not the title\r
+END:VALARM\r
+END:VEVENT\r
+BEGIN:VEVENT\r
+UID:weekly\r
+RECURRENCE-ID;TZID=Europe/Berlin:20261214T100000\r
+DTSTART;TZID=Europe/Berlin:20261214T150000\r
+DTEND;TZID=Europe/Berlin:20261214T160000\r
+SUMMARY:Sync (moved)\r
+END:VEVENT\r
+BEGIN:VEVENT\r
+UID:bday\r
+DTSTART;VALUE=DATE:19900107\r
+DTEND;VALUE=DATE:19900108\r
+SUMMARY:Grandma's birthday\r
+RRULE:FREQ=YEARLY\r
+END:VEVENT\r
+BEGIN:VEVENT\r
+UID:now\r
+DTSTART:20261205T100000\r
+DTEND:20261205T130000\r
+SUMMARY:Running\r
+END:VEVENT\r
+BEGIN:VEVENT\r
+UID:past\r
+DTSTART:20261204T100000\r
+DTEND:20261204T110000\r
+SUMMARY:Over\r
+END:VEVENT\r
+BEGIN:VEVENT\r
+UID:cancelled\r
+DTSTART:20261206T100000\r
+SUMMARY:Cancelled\r
+STATUS:CANCELLED\r
+END:VEVENT\r
+BEGIN:VEVENT\r
+UID:utc\r
+DTSTART:20261206T080000Z\r
+DURATION:PT1H30M\r
+SUMMARY:Call\r
+END:VEVENT\r
+END:VCALENDAR\r
+"""
+
+
+@pytest.fixture(autouse=True)
+def berlin(monkeypatch):
+    # fixed UTC+1 instead of zoneinfo: Windows has no tz database without the tzdata package
+    monkeypatch.setattr(ical, "_zone", lambda name: dt.timezone(dt.timedelta(hours=1)))
+
+
+def test_line_helpers():
+    assert ical.unfold("A:1\r\n 2\nB:3") == ["A:12", "B:3"]
+    assert ical.parse_line('ATTENDEE;CN="Doe: John";ROLE=X:mailto:a@b') == (
+        "ATTENDEE", {"CN": "Doe: John", "ROLE": "X"}, "mailto:a@b")
+    assert ical.unescape(r"Lunch\, then\nwalk\; ok\\") == "Lunch, then walk; ok\\"
+    assert ical.parse_duration("PT1H30M") == dt.timedelta(minutes=90)
+    assert ical.parse_duration("P1W2D") == dt.timedelta(days=9)
+
+
+def test_upcoming_events():
+    events = ical.upcoming(ICS, NOW, 40, "#ff0000")
+    titles = [e["title"] for e in events]
+    assert titles == ["Running", "Call", "Team, weekly sync with a long title that is folded",
+                      "Sync (moved)", "Team, weekly sync with a long title that is folded",
+                      "Grandma's birthday"]
+    running, call, mon, moved, wed, bday = events
+    assert running["when"] == "Today 10:00" and running["short"] == "10:00"  # ongoing counts as current
+    assert call["ts"] == dt.datetime(2026, 12, 6, 8, tzinfo=UTC).timestamp()
+    assert call["end_ts"] - call["ts"] == 5400
+    # TZID: 10:00 at UTC+1 = 09:00 UTC; Wed 9th is an EXDATE, Mon 14th moved, Wed 16th last (UNTIL)
+    assert mon["ts"] == dt.datetime(2026, 12, 7, 9, tzinfo=UTC).timestamp()
+    assert moved["ts"] == dt.datetime(2026, 12, 14, 14, tzinfo=UTC).timestamp()
+    assert wed["ts"] == dt.datetime(2026, 12, 16, 9, tzinfo=UTC).timestamp()
+    assert bday["all_day"] and bday["start"].startswith("2027-01-07") and bday["when"] == "Thu 01/07"
+    assert bday["short"] == "01/07" and bday["color"] == "#ff0000"
+    assert ical.upcoming(ICS, NOW, 40, lang="de")[-1]["when"] == "Do 07.01."
+
+
+def test_rrule_variants():
+    start = dt.datetime(2026, 1, 13, 9, 0)  # a Tuesday, floating time
+    limit = dt.datetime(2027, 1, 1).astimezone()
+
+    def days(rule, s=start):
+        return [t.strftime("%m-%d") for t in ical.occurrences(s, rule, limit)]
+
+    assert days("FREQ=MONTHLY;BYDAY=2TU;COUNT=3") == ["01-13", "02-10", "03-10"]
+    assert days("FREQ=MONTHLY;BYMONTHDAY=-1;COUNT=2") == ["01-31", "02-28"]
+    assert days("FREQ=DAILY;INTERVAL=10;COUNT=3") == ["01-13", "01-23", "02-02"]
+    assert days("FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,FR;UNTIL=20260131") == ["01-13", "01-16", "01-27", "01-30"]
+    assert days("FREQ=YEARLY;BYMONTH=5;BYDAY=2SU") == ["05-10"]  # Mother's day
+    assert days("FREQ=YEARLY", dt.datetime(2024, 2, 29)) == ["02-29"]  # only 2024: no Feb 29th in 2025/26
+    assert days("FREQ=HOURLY") == ["01-13"]  # unsupported: first date only
+
+
+def test_countdown_labels():
+    t0 = NOW.timestamp()
+    ev = [{"ts": t0 - 600, "end_ts": t0 - 60}, {"ts": t0 + 2 * 3600 + 15 * 60, "end_ts": t0 + 3 * 3600}]
+    assert ical.countdown(ev, t0) == "in 2h 15m"  # the first one is over
+    assert ical.countdown(ev, t0 + 3600 * 2) == "in 15 min"
+    assert ical.countdown(ev, t0 + 3600 * 2, "de") == "in 15 Min."
+    assert ical.countdown(ev, t0 + 3600 * 2.5) == "now"
+    assert ical.countdown([{"ts": t0 + 3 * 86400, "end_ts": t0 + 4 * 86400, "all_day": True}], t0, "de") == "in 3 Tagen"
+    assert ical.countdown([{"ts": t0 + 86400, "end_ts": t0 + 86400}], t0) == "Tomorrow"
+    assert ical.countdown([], t0) == ""
+
+
+def test_service_fetch_and_validation(tmp_path, monkeypatch):
+    App(tmp_path, backend="preview")  # registers the mod's service
+    cls = SERVICE_TYPES["ical"]
+    with pytest.raises(ValueError):
+        cls(id="calendar", calendars={"file:///etc/passwd": ""})
+    with pytest.raises(ValueError):
+        cls(id="calendar", calendars={"https://x/a.ics": "notacolor"})
+    svc = cls(id="calendar", calendars={"webcal://x/a.ics": "", "https://x/b.ics": "#00ff00"}, days=60)
+    assert list(svc.calendars) == ["https://x/a.ics", "https://x/b.ics"]
+    later = dt.datetime.now() + dt.timedelta(days=1)
+    one = f"BEGIN:VEVENT\nDTSTART:{later:%Y%m%dT%H%M%S}\nSUMMARY:{{title}}\nEND:VEVENT\n"
+    feeds = {"https://x/a.ics": one.replace("{title}", "A"), "https://x/b.ics": one.replace("{title}", "B")}
+
+    async def fake_get_bytes(url, headers=None, timeout=10, limit=None):
+        return feeds[url].encode()
+
+    from pyxel import mods
+    monkeypatch.setattr(mods.ModAPI, "get_bytes", staticmethod(fake_get_bytes))
+    out = asyncio.run(svc.fetch())
+    assert out["count"] == 2 and out["next_title"] in ("A", "B")
+    assert {e["color"] for e in out["_events"]} == {"#5b9bff", "#00ff00"}
+    assert out["_later"] == out["_events"][1:]
+    empty = asyncio.run(cls(id="calendar").fetch())
+    assert empty["count"] == 0 and empty["next_title"] == "No events"
+
+
+def test_templates_and_countdown_render(tmp_path):
+    app = App(tmp_path, backend="preview")
+    assert app.mods.mods["ical"].loaded, app.mods.mods["ical"].error
+    t0 = dt.datetime.now().timestamp()
+    events = [{"title": "Dentist", "when": "Today 14:30", "short": "14:30", "color": "#ff7a59",
+               "ts": t0 + 5400, "end_ts": t0 + 9000, "all_day": False}]
+    ctx = Context(data={"calendar._events": events, "calendar._later": [], "calendar.next_title": "Dentist",
+                        "calendar.next_color": "#ff7a59", "calendar.next_when": "Today 14:30"})
+    for size in ((64, 32), (64, 64)):
+        for lang in ("en", "de"):
+            tpls = app.templates_for(size, lang)
+            names = [n for n in tpls if n.startswith("ical/")]
+            assert len(names) >= 2
+            for name in names:
+                scene = app.scenes.parse_dict(tpls[name])
+                for f in range(3):
+                    scene.tick(f / 10, ctx, size)
+                assert scene._layer.convert("RGB").getbbox()  # something is drawn
+    scene = Scene(children=[from_dict({"type": "event_countdown", "lang": "de"})])
+    scene.tick(0, ctx, (64, 32))
+    assert scene.children[0]._parts[0].text in ("in 1h 30m", "in 1h 29m")

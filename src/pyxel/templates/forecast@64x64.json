@@ -1,0 +1,26 @@
+{
+  "type": "scene",
+  "name": "Forecast",
+  "duration": 15,
+  "children": [
+    {"type": "group", "name": "Now", "h": 20, "children": [
+      {"type": "gradient", "name": "Header", "colors": ["#1c2c58", "#0a1024"]},
+      {"type": "weather_icon", "size": 16, "x": 1, "y": 2},
+      {"type": "text", "name": "Temperature", "text": "{weather.temp:.0f}°", "font": "6x10", "x": 19, "y": 2, "update_hz": 0.2},
+      {"type": "scrolling_text", "text": "{weather.text}", "font": "4x6", "x": 19, "y": 12, "w": 25, "h": 6, "color": "#e6ecf5", "shadow": "#000000", "speed": 10},
+      {"type": "icon", "icon": "up", "x": 45, "y": 3, "color": "#ff9a6b"},
+      {"type": "text", "text": "{weather.today_max:.0f}°", "font": "4x6", "x": 51, "y": 3, "shadow": "#000000", "update_hz": 0.2},
+      {"type": "icon", "icon": "down", "x": 45, "y": 11, "color": "#7cc4ff"},
+      {"type": "text", "text": "{weather.today_min:.0f}°", "font": "4x6", "x": 51, "y": 11, "shadow": "#000000", "update_hz": 0.2}
+    ]},
+    {"type": "graph", "name": "Next 24 hours", "key": "weather._hourly", "field": "temp", "points": 24, "x": 0, "y": 22, "h": 10, "style": "area", "color": "#ffc34d", "color2": "#ff7a3d99"},
+    {"type": "forecast", "days": 3, "start": 1, "y": 34, "h": 30}
+  ],
+  "i18n": {"de": {
+    "Forecast": "Vorhersage",
+    "Now": "Jetzt",
+    "Header": "Kopfzeile",
+    "Temperature": "Temperatur",
+    "Next 24 hours": "Nächste 24 Stunden"
+  }}
+}

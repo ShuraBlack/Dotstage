@@ -1,0 +1,13 @@
+{
+  "type": "scene",
+  "name": "Analog clock",
+  "duration": 15,
+  "children": [
+    {"type": "gradient", "name": "Glow", "colors": ["#000000", "#0b0f1c", "#000000"], "direction": "diagonal"},
+    {"type": "analog_clock"}
+  ],
+  "i18n": {"de": {
+    "Analog clock": "Analoguhr",
+    "Glow": "Leuchten"
+  }}
+}

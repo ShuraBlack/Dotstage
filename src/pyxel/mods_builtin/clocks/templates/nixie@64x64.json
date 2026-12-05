@@ -1,0 +1,17 @@
+{
+  "type": "scene",
+  "name": "Nixie clock",
+  "duration": 15,
+  "children": [
+    {"type": "gradient", "name": "Glow", "colors": ["#000000", "#000000", "#170800"], "y": 30, "h": 34},
+    {"type": "nixie_clock", "y": 3, "h": 40},
+    {"type": "date", "format": "%a %d %b", "font": "5x7", "color": "#ffb35c", "y": 47, "h": 7},
+    {"type": "progress", "name": "Seconds", "value": "%S", "max": 59, "x": 6, "y": 58, "w": 52, "h": 1, "color": "#ff5a00", "color2": "#ffc46b", "track": "#1c0d04"}
+  ],
+  "i18n": {"de": {
+    "Nixie clock": "Nixie-Uhr",
+    "Glow": "Leuchten",
+    "Seconds": "Sekunden",
+    "%a %d %b": "%a %d. %b"
+  }}
+}

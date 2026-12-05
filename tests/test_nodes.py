@@ -110,3 +110,20 @@ def test_scaled_gradient_text_and_decor():
     assert scene.children[1].bounds(ctx, (64, 16))[3] > ctx.font("").getbbox("Ag")[3]  # scaled
     t = time.struct_time((2026, 12, 4, 10, 0, 0, 4, 338, 0))
     assert strftime("%A %d. %B", "de", t) == "Freitag 04. Dezember"
+
+
+def test_graph_from_list_and_history():
+    scene = Scene(children=[
+        from_dict({"type": "graph", "key": "x._list", "field": "t", "h": 8, "style": "bars", "color": "#ff0000"}),
+        from_dict({"type": "graph", "value": "{v}", "every": 1, "y": 10, "h": 6, "style": "area", "color": "#00ff00"}),
+    ])
+    ctx = Context(data={"x._list": [{"t": 1}, {"t": 5}, {"t": "bad"}, {"t": 3}], "v": 1})
+    for i in range(4):
+        ctx.data["v"] = i * 2
+        scene.tick(i * 1.0, ctx, (32, 16))
+    bars, hist = scene.children
+    assert bars._series == (1.0, 5.0, 3.0) and hist._series == (0.0, 2.0, 4.0, 6.0)
+    img = scene._layer.convert("RGB")
+    assert img.getpixel((15, 0)) == (255, 0, 0)  # middle bar is the highest
+    assert img.getpixel((0, 0)) == (0, 0, 0)  # first bar is low
+    assert (0, 255, 0) in {c for _, c in img.crop((0, 10, 32, 16)).getcolors()}  # line of the history

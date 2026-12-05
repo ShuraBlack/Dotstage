@@ -1,0 +1,13 @@
+{
+  "type": "scene",
+  "name": "Plasma clock",
+  "duration": 20,
+  "children": [
+    {"type": "plasma", "palette": "neon", "speed": 0.8},
+    {"type": "gradient", "name": "Darken", "colors": ["#00000000", "#000000c8", "#000000c8", "#00000000"], "y": 4, "h": 24},
+    {"type": "clock", "format": "%H:%M", "font": "5x7", "scale": 2, "color": "#ffffff", "color2": "#ffd0f0", "shadow": "#000000", "blink": true, "update_hz": 2, "y": 9, "h": 15}
+  ],
+  "i18n": {"de": {
+    "Darken": "Abdunklung"
+  }}
+}

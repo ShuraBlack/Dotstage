@@ -1,0 +1,15 @@
+{
+  "type": "scene",
+  "name": "Timer",
+  "duration": 15,
+  "children": [
+    {"type": "gradient", "name": "Glow", "colors": ["#000000", "#140900"], "y": 32, "h": 32},
+    {"type": "icon", "icon": "clock", "x": 28, "y": 4, "color": "#8fb8ff"},
+    {"type": "countdown", "target": "{var.timer_end}", "title": "Timer", "done_text": "Time's up!", "bar_color": "#ff7a18", "y": 14, "h": 42},
+    {"type": "clock", "format": "%H:%M", "font": "4x6", "color": "#5d6470", "y": 57, "h": 6}
+  ],
+  "i18n": {"de": {
+    "Glow": "Leuchten",
+    "Time's up!": "Zeit ist um!"
+  }}
+}

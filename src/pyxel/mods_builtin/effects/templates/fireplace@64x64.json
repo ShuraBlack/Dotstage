@@ -1,0 +1,23 @@
+{
+  "type": "scene",
+  "name": "Fireplace",
+  "duration": 20,
+  "children": [
+    {"type": "rect", "name": "Mantel", "x": 0, "y": 12, "w": 64, "h": 4, "fill": "#4a2610", "outline": "#6b3a17", "width": 1},
+    {"type": "fire", "name": "Flames", "intensity": 1.0, "x": 5, "y": 18, "w": 54, "h": 40},
+    {"type": "rect", "name": "Log", "x": 7, "y": 54, "w": 50, "h": 5, "radius": 2, "fill": "#3b1e0c", "outline": "#6b3a17", "width": 1},
+    {"type": "circle", "name": "Log end", "x": 9, "y": 56, "r": 2, "fill": "#b07a40", "outline": "#6b3a17", "width": 1},
+    {"type": "rect", "name": "Log", "x": 15, "y": 50, "w": 34, "h": 5, "radius": 2, "fill": "#4a2610", "outline": "#7a4520", "width": 1},
+    {"type": "circle", "name": "Log end", "x": 46, "y": 52, "r": 2, "fill": "#c08850", "outline": "#7a4520", "width": 1},
+    {"type": "rect", "name": "Hearth", "x": 0, "y": 59, "w": 64, "h": 5, "fill": "#24140a", "outline": null, "width": 0},
+    {"type": "clock", "format": "%H:%M", "font": "6x10", "color": "#ffcf8a", "color2": "#ff8a3d", "blink": true, "update_hz": 2, "y": 1, "h": 10}
+  ],
+  "i18n": {"de": {
+    "Fireplace": "Kamin",
+    "Flames": "Flammen",
+    "Log": "Holzscheit",
+    "Log end": "Schnittfläche",
+    "Mantel": "Kaminsims",
+    "Hearth": "Herd"
+  }}
+}

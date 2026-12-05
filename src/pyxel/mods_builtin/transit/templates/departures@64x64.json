@@ -1,0 +1,17 @@
+{
+  "type": "scene",
+  "name": "Departures",
+  "duration": 20,
+  "children": [
+    {"type": "gradient", "name": "Header", "colors": ["#1d2f5c", "#0b1226"], "h": 9},
+    {"type": "scrolling_text", "name": "Station", "text": "{transit.station}", "font": "4x6", "x": 1, "y": 1, "w": 39, "h": 6, "color": "#ffffff", "speed": 10},
+    {"type": "clock", "format": "%H:%M", "font": "4x6", "color": "#ffd27a", "align": "right", "x": 43, "y": 1, "w": 21, "h": 6},
+    {"type": "departure_board", "name": "Departure board", "y": 10, "h": 54}
+  ],
+  "i18n": {"de": {
+    "Departures": "Abfahrten",
+    "Header": "Kopfzeile",
+    "Station": "Haltestelle",
+    "Departure board": "Abfahrtstafel"
+  }}
+}

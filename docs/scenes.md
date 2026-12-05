@@ -101,6 +101,7 @@ Bitmap fonts support Latin-1 (ä, ö, ü, ß, ° …).
 | **Gradient** | `gradient` with 1–6 `colors`, `vertical`/`horizontal`/`diagonal`. Colors with alpha (`#000000b0` → `#00000000`) darken photos behind text. |
 | **Icons** | `icon`: small pixel icons (`bell`, `music`, `calendar`, `clock`, `home`, `mail`, `heart`, `thermo`, `drop`, `wind`, `sun`, `moon`, `cloud`, `up`, `down`, `play`, `pause`, `dot`), single color or with `color2`. |
 | **Bars** | `progress`: `value` is a placeholder (`{system.load}`) or a time format (`%S` = seconds), plus `min`/`max`. |
+| **Graphs** | `graph` draws a list from a service (`key` `weather._hourly`, `field` `temp`) or a single value over time (`value` `{system.cpu_temp}`, sampled every `every` seconds while the scene is shown) as `area`, `line` or `bars`; `min`/`max` empty = automatic. |
 | **Clock** | `blink` makes the colon blink (use `update_hz` 2). `%a %A %b %B` are written in the element's `lang`, regardless of the system locale. |
 | **Scrolling text** | stays centered when it fits its box (`always` forces scrolling). |
 | **Lists** | `data_list` and `notification_list` draw a colored marker and the prefix (time) in its own color and font; `stacked` puts it above the text. |
@@ -150,6 +151,61 @@ While Pyxel starts (loading mods, scenes and services takes a few seconds on a P
 plays the Pyxel logo. `boot_animation` in the settings: `pyxel` (built-in), the name of any uploaded
 image or GIF, or empty for off. The built-in animation is also available as the image asset
 `pyxel-boot`, e.g. for a `gif` element.
+
+## Clocks (built-in mod `clocks`)
+
+Five clock faces, each with templates for 64x32 and 64x64 (`clocks/word-clock`, `clocks/analog`,
+`clocks/binary`, `clocks/nixie`, `clocks/countdown`, `clocks/timer`):
+
+- `word_clock`: the time in words in 5-minute steps ("IT IS HALF PAST TWO", with `lang: "de"`
+  "ES IST HALB DREI"); corner dots count the minutes in between. From 64x64 it shows the classic
+  letter grid with dim unlit letters, smaller areas show only the lit words.
+- `analog_clock`: dial with hour marks, smooth hands and a seconds dot running around the rim.
+- `binary_clock`: one column per digit of HH MM SS (bits 8-4-2-1), optionally with the digits below.
+- `nixie_clock`: glowing digits in glass tubes; `format` is strftime, e.g. `%H:%M:%S`.
+- `countdown`: days/hours/minutes/seconds until `target`: `"2026-12-24 18:00"`, a yearly date
+  `"12-24"` (next occurrence) or a placeholder with Unix time or ISO. Shows `done_text` when the time
+  is up (blinking for a minute); `bar_color` adds a bar of the time left.
+
+Timer from anywhere (phone shortcut, Home Assistant …): the `clocks/timer` template counts down to
+`{var.timer_end}`, which the [variables webhook](services.md#variables) sets to "now + 25 minutes":
+
+    curl -X POST "http://pyxel.local/api/vars?token=<notify_token>" \
+         -H 'Content-Type: application/json' -d '{"timer_end": "+25m"}'
+
+`+90s`, `+2h` and `+1d` work too; `null` clears the timer.
+
+## Effects (built-in mod `effects`)
+
+Animated, procedural elements. They work as a whole scene or as a background under other elements:
+put them first in the layer list; `w`/`h` 0 fills the parent.
+
+| Element | What it does | Main fields |
+|---|---|---|
+| `plasma` | Flowing demo-scene plasma | `palette`, `speed` |
+| `lava_lamp` | Wax blobs rise, merge and sink | `palette`, `speed`, `blobs` |
+| `fire` | Flickering flames | `palette`, `intensity` (flame height), `speed` |
+| `matrix_rain` | Falling glyph trails with bright heads | `color`, `head_color`, `density`, `speed`, `trail` |
+| `life` | Conway's Game of Life with color aging and trails; starts over when stuck | `palette`, `cell`, `density`, `trail` |
+| `starfield` | Flight through the stars; `speed` 5+ is warp | `color`, `speed`, `stars` |
+
+Palettes: `rainbow`, `sunset`, `ocean`, `neon`, `ember`, `aurora`. `update_hz` sets the frame rate
+(25 by default, 10 for Life). All effects are built from whole-image Pillow operations, so a Pi 3
+keeps up. For text on top, add a `gradient` with transparent colors (e.g.
+`["#00000000", "#000000c8", "#000000c8", "#00000000"]`) as a darkened band, as the templates
+`effects/plasma-clock`, `effects/matrix-clock` and `effects/fireplace` do.
+
+## More data elements
+
+- `forecast`: daily forecast columns from `weather._daily`. `days` sets the number of columns and
+  `start` the first day (0 = today). Each column has a weekday, a 12 px pixel icon, the high and the
+  low, plus the chance of rain if there is room. Template `pyxel/forecast`.
+- `departure_board` (mod `transit`): one row per departure with a colored line badge (official line
+  colors when available, `line_colors`), the destination (long ones scroll) and the minutes. Late
+  departures are red and cancelled ones are struck through. `rows` 0 = as many as fit.
+- `event_countdown` (mod `ical`): time until the next calendar event ("in 2h 15m", "now").
+- `aqi_gauge` and `pollen_bars` (mod `air`): air quality on the official color scale, pollen levels.
+- The `pyxel/system` template shows CPU, temperature, RAM and SD card with `graph` and `progress`.
 
 ## Playlist, pinning, overlays
 

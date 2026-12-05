@@ -1,0 +1,6 @@
+{
+  "name": "ical",
+  "version": "1.0.0",
+  "description": "iCal/ICS calendars (Google, Nextcloud, Outlook, iCloud) without sign-in: upcoming events, countdown + scene templates",
+  "min_pyxel": "0.1.0"
+}

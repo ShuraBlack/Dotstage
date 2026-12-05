@@ -1,0 +1,13 @@
+{
+  "type": "scene",
+  "name": "Upcoming",
+  "duration": 15,
+  "children": [
+    {"type": "gradient", "colors": ["#101a33", "#000000", "#000000"], "direction": "diagonal"},
+    {"type": "data_list", "key": "calendar._events", "prefix": "{short}", "prefix_font": "4x6", "prefix_color": "#8a96ad", "format": "{title}", "font": "5x7", "marker": "#5b9bff", "lines": 3, "x": 1, "y": 2, "w": 63, "h": 30, "empty_text": "No events"}
+  ],
+  "i18n": {"de": {
+    "Upcoming": "Demnächst",
+    "No events": "Keine Termine"
+  }}
+}

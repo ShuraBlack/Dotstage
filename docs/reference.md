@@ -73,6 +73,23 @@ Lines from a list in the data store, e.g. key "calendar._events" with prefix "{w
 | `align` | `left` \| `center` \| `right` | `center` |  |
 | `shadow` | str \| None | `None` | 1px shadow color for text on images |
 
+### `forecast`
+
+Daily forecast from the weather service's _daily list: one column per day with weekday, icon, high and low, plus the chance of rain when there is room below. w/h of 0 = parent size.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `service` | str | `weather` |  |
+| `days` | int | `3` | columns |
+| `start` | int | `0` | first day: 0 = today, 1 = tomorrow |
+| `font` | str | `4x6` |  |
+| `color` | str | `#ffffff` |  |
+| `min_color` | str | `#6fb4ff` |  |
+| `label_color` | str | `#9fb0c8` |  |
+| `today_color` | str | `#ffc34d` |  |
+
 ### `gif`
 
 Animated GIF/WebP; frame timing comes from the file.
@@ -94,6 +111,25 @@ Color gradient over w x h (0 = to the parent's edge). Colors may be transparent,
 | `h` | int | `0` |  |
 | `colors` | list[str] |  |  |
 | `direction` | `vertical` \| `horizontal` \| `diagonal` | `vertical` |  |
+
+### `graph`
+
+Chart of a list from the data store (key, e.g. "weather._hourly", with field "temp" for lists of objects) or of a single value over time (value, e.g. "{system.cpu_temp}", sampled every `every` seconds while the scene is shown). w of 0 = to the parent's edge.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `key` | str |  |  |
+| `field` | str |  |  |
+| `value` | str |  |  |
+| `every` | float | `10` | seconds between samples of value |
+| `points` | int | `32` | most recent points shown |
+| `w` | int | `0` |  |
+| `h` | int | `12` |  |
+| `style` | `area` \| `line` \| `bars` | `area` |  |
+| `color` | str | `#ffb224` |  |
+| `color2` | str \| None | `None` | bars: gradient to this color at the bottom; area: fill color |
+| `min` | float \| None | `None` | empty = lowest value |
+| `max` | float \| None | `None` | empty = highest value |
 
 ### `group`
 
@@ -314,6 +350,46 @@ Animated icon for the current weather. size 0 = height of the parent.
 
 ## Elements from mods
 
+### `analog_clock`
+
+Analog clock: dial with hour marks, smooth (anti-aliased) hands and a seconds dot running around the rim. Round in the largest square that fits, centered.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `color` | str | `#f4eee4` | hands |
+| `mark_color` | str | `#ffb224` | hour marks |
+| `second_color` | str | `#ff4d3d` | seconds dot and center |
+| `dim_color` | str | `#2b2622` | minute marks |
+| `seconds` | bool | `True` |  |
+
+### `aqi_gauge`
+
+Air quality index on the official color scale (six levels) with a marker at the current value. w of 0 = to the parent's edge.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `service` | str | `air` |  |
+| `w` | int | `0` |  |
+| `h` | int | `6` |  |
+| `dim` | float | `0.3` | brightness of the other levels |
+| `marker_color` | str | `#ffffff` |  |
+
+### `binary_clock`
+
+Binary clock: one column per digit of HH MM SS, bits 8-4-2-1 from top to bottom.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `color` | str | `#ffb224` |  |
+| `color2` | str \| None | `#ff4f6d` | gradient from left to right |
+| `dim_color` | str | `#1a1a20` | bits that are off |
+| `seconds` | bool | `True` |  |
+| `digits` | bool | `True` | the digits under the columns |
+
 ### `bouncing_text`
 
 Text bouncing around its area (DVD-logo style).
@@ -326,6 +402,123 @@ Text bouncing around its area (DVD-logo style).
 | `font` | str |  |  |
 | `color` | str | `#ffffff` |  |
 | `speed` | float | `12` | pixels per second |
+
+### `countdown`
+
+Days/hours/minutes/seconds until target: a date and time "2026-12-24 18:00", a yearly date "12-24" (next occurrence) or a placeholder with Unix time or ISO, e.g. "{var.timer_end}" (see the timer template). Shows done_text when the time is up (blinking for a minute).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `target` | str | `12-24` | "2026-12-24 18:00", yearly "12-24" or "{var.timer_end}" |
+| `title` | str |  | shown above, e.g. Christmas |
+| `done_text` | str |  | shown when the time is up; empty = 'Done!' in lang |
+| `lang` | `en` \| `de` | `en` |  |
+| `color` | str | `#ffe08a` |  |
+| `color2` | str \| None | `#ff7a18` | second color: gradient from top to bottom |
+| `title_color` | str | `#8fb8ff` |  |
+| `bar_color` | str \| None | `None` | bar with the time left since the countdown was first shown |
+| `track` | str | `#1c1308` |  |
+
+### `departure_board`
+
+Departure board for the transit service: colored line badge, destination (long ones scroll gently), minutes until departure on the right (red when delayed), cancelled trips struck through. Counts down between fetches. w/h of 0 = parent size.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `service` | str | `transit` |  |
+| `rows` | int | `0` | 0 = as many as fit |
+| `font` | str | `4x6` |  |
+| `color` | str | `#ffd27a` |  |
+| `time_color` | str | `#ffffff` |  |
+| `delay_color` | str | `#ff4040` |  |
+| `speed` | float | `10` | pixels per second for long destinations |
+| `lang` | `en` \| `de` | `en` |  |
+| `line_colors` | bool | `True` | official line colors when the data has them |
+
+### `event_countdown`
+
+Time until the next event of a calendar service: "in 2h 15m", "Tomorrow", "in 3 days", "now" while it runs. Counts live between fetches.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `service` | str | `calendar` |  |
+| `font` | str | `5x7` |  |
+| `color` | str | `#ffffff` |  |
+| `color2` | str \| None | `None` | second color: gradient from top to bottom |
+| `scale` | int | `1` | enlarge the font; smoothed (EPX) |
+| `align` | `left` \| `center` \| `right` | `center` |  |
+| `shadow` | str \| None | `None` | 1px shadow color for text on images |
+| `lang` | `en` \| `de` | `en` |  |
+
+### `fire`
+
+Flames: a heat gradient from below, carved into tongues by two layers of tall noise that scroll upward at different speeds (like a shader fire, but in whole-image operations).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` | `ember` |  |
+| `intensity` | float | `0.75` | how high the flames reach |
+| `speed` | float | `1` | 1 = normal |
+
+### `lava_lamp`
+
+Soft metaballs that rise, merge and sink again, lit from below.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` | `sunset` |  |
+| `speed` | float | `1` | 1 = normal |
+| `blobs` | int | `6` |  |
+
+### `life`
+
+Conway's Game of Life on a wrapping grid. Cells change color as they age, dead cells leave fading trails, and a stuck or empty board is seeded anew.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` | `neon` |  |
+| `cell` | int | `2` | pixels per cell |
+| `density` | float | `0.35` | share of living cells when seeding |
+| `trail` | float | `0.6` | how long dead cells keep glowing |
+
+### `matrix_rain`
+
+Falling glyph trails with bright heads; the trails fade out behind them.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `color` | str | `#00ff46` |  |
+| `head_color` | str | `#d8ffe0` |  |
+| `density` | float | `0.4` | how many drops fall at once |
+| `speed` | float | `1` | 1 = normal |
+| `trail` | float | `0.4` | how long trails keep glowing |
+
+### `nixie_clock`
+
+Nixie tubes: glowing digits in glass tubes with a mesh, ":" as neon dots. format is strftime, e.g. "%H:%M" or "%H:%M:%S" (each character gets a tube).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `format` | str | `%H:%M` |  |
+| `color` | str | `#ffc46b` |  |
+| `color2` | str \| None | `#ff5a00` | second color: gradient from top to bottom |
+| `blink` | bool | `True` | colon blinks every second |
 
 ### `now_playing`
 
@@ -343,9 +536,71 @@ Cover, title, artist, progress bar; the background takes its tint from the cover
 | `bar_color` | str | `#1ed760` |  |
 | `tint` | bool | `True` | background gradient in the cover's color |
 
+### `plasma`
+
+Demo-scene plasma: three sine fields drift against each other, the palette cycles.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` | `rainbow` |  |
+| `speed` | float | `1` | 1 = normal |
+
+### `pollen_bars`
+
+Pollen types, strongest first: name and a four-step bar that lights up green, yellow, orange and red with the level. w of 0 = to the parent's edge.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `service` | str | `air` |  |
+| `font` | str | `4x6` |  |
+| `lines` | int | `3` |  |
+| `w` | int | `0` |  |
+| `color` | str | `#c8d0dc` |  |
+| `track` | str | `#1e222b` |  |
+| `empty_text` | str | `No pollen data` | outside Europe there is no pollen data |
+
+### `starfield`
+
+Flying through stars; at high speed they stretch into warp streaks.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `color` | str | `#ffffff` |  |
+| `speed` | float | `1` | 1 = cruise, 5+ = warp |
+| `stars` | int | `110` |  |
+
+### `word_clock`
+
+Word clock: the words of the time light up in 5-minute steps ("IT IS HALF PAST TWO" / "ES IST HALB DREI"), dots in the corners count the minutes in between. From 55x59 pixels (e.g. 64x64) it shows the classic letter grid, smaller areas show the lit words only.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `lang` | `en` \| `de` | `en` |  |
+| `color` | str | `#fff1d6` |  |
+| `color2` | str \| None | `#ff9a3c` | second color: gradient from top to bottom |
+| `dim_color` | str | `#1c1814` | unlit letters and dots |
+
 ## Services
 
 Shared fields: `id` (prefix of the data keys), `enabled`, `interval` (seconds).
+
+### `air` (Mod)
+
+Air quality index, particulate matter, ozone, UV and pollen for one place.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `1800` |  |
+| `latitude` | float | `52.52` |  |
+| `longitude` | float | `13.41` |  |
+| `aqi_index` | `european` \| `us` | `european` | scale of aqi and its levels |
+| `lang` | `en` \| `de` | `en` | language of the level texts |
 
 ### `dice` (Mod)
 
@@ -381,6 +636,18 @@ Fetch JSON and expose selected fields, e.g. fields={"price": "data.0.price"}.
 | `headers` | dict | `{}` |  |
 | `fields` | dict | `{}` |  |
 
+### `ical` (Mod)
+
+Upcoming events of one or more iCal/ICS calendars (Google, Nextcloud, Outlook, iCloud ...).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `600` |  |
+| `calendars` | dict |  | iCal address -> marker color (empty = automatic) |
+| `days` | int | `14` | look ahead this many days |
+| `max_events` | int | `10` |  |
+| `lang` | `en` \| `de` | `en` | language of the date labels |
+
 ### `spotify` (Mod)
 
 Current track: title, artist, album, is_playing, progress_ms, duration_ms, track_id. The cover is available as image asset "<id>_cover".
@@ -392,15 +659,34 @@ Current track: title, artist, album, is_playing, progress_ms, duration_ms, track
 
 ### `system`
 
-cpu_temp (°C), load, ip, hostname, uptime_h.
+cpu_temp (°C), cpu, ram, disk (% used), load, ip, hostname, uptime_h; _history_cpu, _history_temp, _history_ram: the last 60 samples for graphs.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `interval` | float | `10` |  |
 
+### `transit` (Mod)
+
+Next departures of one stop: station, count, next_line, next_direction, next_minutes and _departures (list of {line, direction, minutes, delay, product, platform, cancelled, when, color, text_color}); minutes include the delay, delay is in minutes.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `120` |  |
+| `station` | str | `de-DELFI_de:11000:900100003` | station ID (see help) |
+| `server` | str | `transitous` | "transitous" or the address of a transport.rest server |
+| `results` | int | `8` | most departures listed |
+| `walk` | int | `0` | minutes to the stop; earlier departures are hidden |
+| `bus` | bool | `True` |  |
+| `tram` | bool | `True` |  |
+| `subway` | bool | `True` |  |
+| `suburban` | bool | `True` |  |
+| `regional` | bool | `True` |  |
+| `national` | bool | `True` |  |
+| `lang` | `en` \| `de` | `en` | language of the API texts |
+
 ### `weather`
 
-Current weather from open-meteo.com (no API key): temp, feels_like, humidity, wind, code, text, is_day, today_min, today_max, sunrise, sunset (HH:MM), sunrise_h, sunset_h.
+Current weather from open-meteo.com (no API key): temp, feels_like, humidity, wind, code, text, is_day, today_min, today_max, sunrise, sunset (HH:MM), sunrise_h, sunset_h. Forecast lists: _daily ({day, date, code, min, max, precip} per day, today first) and _hourly ({hour, temp, code, precip} for the next 24 hours); precip = chance of rain in %.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
@@ -408,3 +694,4 @@ Current weather from open-meteo.com (no API key): temp, feels_like, humidity, wi
 | `latitude` | float | `52.52` |  |
 | `longitude` | float | `13.41` |  |
 | `lang` | `en` \| `de` | `en` | language of text |
+| `days` | int | `4` | days in the forecast list _daily, today included |

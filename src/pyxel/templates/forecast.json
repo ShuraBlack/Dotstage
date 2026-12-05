@@ -1,0 +1,13 @@
+{
+  "type": "scene",
+  "name": "Forecast",
+  "duration": 12,
+  "children": [
+    {"type": "gradient", "name": "Background", "colors": ["#0d1a33", "#000000"]},
+    {"type": "forecast", "days": 3, "y": 1}
+  ],
+  "i18n": {"de": {
+    "Forecast": "Vorhersage",
+    "Background": "Hintergrund"
+  }}
+}

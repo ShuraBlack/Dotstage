@@ -1,0 +1,13 @@
+{
+  "type": "scene",
+  "name": "Word clock",
+  "duration": 15,
+  "children": [
+    {"type": "gradient", "name": "Glow", "colors": ["#000000", "#140900"]},
+    {"type": "word_clock"}
+  ],
+  "i18n": {"de": {
+    "Word clock": "Wortuhr",
+    "Glow": "Leuchten"
+  }}
+}

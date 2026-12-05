@@ -1,0 +1,15 @@
+{
+  "type": "scene",
+  "name": "Analog clock",
+  "duration": 15,
+  "children": [
+    {"type": "analog_clock", "w": 32, "h": 32},
+    {"type": "clock", "format": "%H:%M", "font": "5x7", "color": "#ffe08a", "color2": "#ff7a18", "x": 33, "y": 4, "w": 31, "h": 7},
+    {"type": "date", "format": "%a %d", "font": "5x7", "color": "#8fb8ff", "x": 33, "y": 14, "w": 31, "h": 7},
+    {"type": "date", "format": "%b %Y", "font": "4x6", "color": "#5d6470", "x": 33, "y": 24, "w": 31, "h": 6}
+  ],
+  "i18n": {"de": {
+    "Analog clock": "Analoguhr",
+    "%a %d": "%a %d."
+  }}
+}

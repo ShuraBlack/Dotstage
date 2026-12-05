@@ -1,0 +1,28 @@
+{
+  "type": "scene",
+  "name": "Gold shine",
+  "background": "#000000",
+  "duration": 15,
+  "children": [
+    {
+      "type": "animated_text",
+      "text": "GOLD",
+      "font": "6x10",
+      "scale": 2,
+      "align": "center",
+      "x": 32,
+      "color": "#e0a526",
+      "accent": "#fff6c8",
+      "shadow": "#3a2400",
+      "animation": "drop",
+      "color_fx": "shine",
+      "hold": 6,
+      "y": 22
+    }
+  ],
+  "i18n": {
+    "de": {
+      "Gold shine": "Goldglanz"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "type": "scene",
+  "name": "Neon sign",
+  "background": "#0a0010",
+  "duration": 15,
+  "children": [
+    {
+      "type": "animated_text",
+      "text": "OPEN",
+      "font": "6x10",
+      "scale": 2,
+      "align": "center",
+      "x": 32,
+      "color": "#ff3ca6",
+      "shadow": "#5a0035",
+      "animation": "none",
+      "color_fx": "flicker",
+      "y": 6
+    }
+  ],
+  "i18n": {
+    "de": {
+      "Neon sign": "Neonschild"
+    }
+  }
+}

@@ -373,6 +373,24 @@ Analog clock: dial with hour marks, smooth (anti-aliased) hands and a seconds do
 | `dim_color` | str | `#2b2622` | minute marks |
 | `seconds` | bool | `True` |  |
 
+### `animated_text`
+
+Text with an animation and a color effect. Intro animations (typewriter, decode, drop, fade) repeat after `hold` seconds; 0 = they play once each time the scene comes on.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `text` | str | `Pyxel` |  |
+| `font` | str |  |  |
+| `scale` | int | `1` | enlarge the font; smoothed (EPX) |
+| `align` | `left` \| `center` \| `right` | `left` |  |
+| `color` | str | `#ffffff` |  |
+| `accent` | str | `#ffb224` | cursor, scrambled characters and shine |
+| `shadow` | str \| None | `None` | 1px shadow color, keeps text readable on images |
+| `animation` | `none` \| `typewriter` \| `decode` \| `drop` \| `fade` \| `wave` \| `glitch` | `typewriter` |  |
+| `color_fx` | `solid` \| `rainbow` \| `pulse` \| `flicker` \| `shine` | `solid` |  |
+| `speed` | float | `1` | 1 = normal |
+| `hold` | float | `4` | seconds the finished text stays before the intro repeats |
+
 ### `aqi_gauge`
 
 Air quality index on the official color scale (six levels) with a marker at the current value. w of 0 = to the parent's edge.

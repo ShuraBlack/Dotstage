@@ -47,7 +47,7 @@ export function nodeMeta(type, schema) {
 // Categories of the "new scene" and "add service" pickers (English t() keys, in this order)
 export const PICK_CATEGORIES = [
   'Clocks', 'Weather & environment', 'Calendar', 'Smart home & system', 'Finance & energy',
-  'Travel & deliveries', 'Media & news', 'Effects', 'Other',
+  'Travel & deliveries', 'Media & news', 'Effects', 'Text effects', 'Other',
 ]
 // per mod; built-in mods with a lib/meta file set `cat` there
 const MOD_CAT = { spotify: 'Media & news', google_calendar: 'Calendar' }

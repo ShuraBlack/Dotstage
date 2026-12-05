@@ -1,0 +1,25 @@
+{
+  "type": "scene",
+  "name": "Typewriter",
+  "background": "#000000",
+  "duration": 15,
+  "children": [
+    {
+      "type": "animated_text",
+      "text": "Welcome",
+      "font": "6x10",
+      "align": "center",
+      "x": 32,
+      "accent": "#ffb224",
+      "animation": "typewriter",
+      "hold": 5,
+      "y": 27
+    }
+  ],
+  "i18n": {
+    "de": {
+      "Typewriter": "Schreibmaschine",
+      "Welcome": "Willkommen"
+    }
+  }
+}

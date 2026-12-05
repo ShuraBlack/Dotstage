@@ -1,0 +1,6 @@
+{
+  "name": "textfx",
+  "version": "1.0.0",
+  "description": "Animated text: typewriter, decode, drop, fade, wave, glitch with rainbow, pulse, neon flicker or shine + scene templates",
+  "min_pyxel": "0.1.0"
+}

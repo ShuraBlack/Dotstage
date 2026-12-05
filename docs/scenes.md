@@ -201,6 +201,25 @@ keeps up. For text on top, add a `gradient` with transparent colors (e.g.
 `["#00000000", "#000000c8", "#000000c8", "#00000000"]`) as a darkened band, as the templates
 `effects/plasma-clock`, `effects/matrix-clock` and `effects/fireplace` do.
 
+## Animated text (built-in mod `textfx`)
+
+`animated_text` is text (with placeholders, `font`, `scale`, `align`, `shadow`) plus two settings
+that combine freely:
+
+| `animation` | | `color_fx` | |
+|---|---|---|---|
+| `typewriter` | letters appear one by one with a cursor | `solid` | plain `color` |
+| `decode` | scrambled characters resolve into the text | `rainbow` | colors run through the letters |
+| `drop` | letters fall in and bounce | `pulse` | brightness breathes |
+| `fade` | fades in, holds, fades out | `flicker` | neon sign with short dips |
+| `wave` | letters bob on a wave | `shine` | a highlight sweeps across |
+| `glitch` | slices jump sideways, color fringes | | |
+
+`typewriter`, `decode`, `drop` and `fade` are intros: they start when the scene comes on and repeat
+after `hold` seconds (0 = once). `accent` colors the cursor, the scrambled characters and the shine;
+`speed` 1 = normal. Dimming works through transparency, so text fades over images instead of turning
+dark. Templates: **Neon sign**, **Typewriter**, **Decode**, **Rainbow wave**, **Gold shine**, **Glitch**.
+
 ## More data elements
 
 - `forecast`: daily forecast columns from `weather._daily`. `days` sets the number of columns and

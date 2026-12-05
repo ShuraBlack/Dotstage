@@ -1,0 +1,24 @@
+{
+  "type": "scene",
+  "name": "Rainbow wave",
+  "background": "#000000",
+  "duration": 15,
+  "children": [
+    {
+      "type": "animated_text",
+      "text": "Pyxel",
+      "font": "6x10",
+      "scale": 2,
+      "align": "center",
+      "x": 32,
+      "animation": "wave",
+      "color_fx": "rainbow",
+      "y": 22
+    }
+  ],
+  "i18n": {
+    "de": {
+      "Rainbow wave": "Regenbogenwelle"
+    }
+  }
+}

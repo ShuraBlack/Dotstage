@@ -1,0 +1,21 @@
+{
+  "type": "scene",
+  "name": "Glitch",
+  "background": "#05000a",
+  "duration": 15,
+  "children": [
+    {
+      "type": "animated_text",
+      "text": "ERROR",
+      "font": "6x10",
+      "scale": 2,
+      "align": "center",
+      "x": 32,
+      "color": "#ff4d6d",
+      "shadow": "#2a0010",
+      "animation": "glitch",
+      "color_fx": "pulse",
+      "y": 22
+    }
+  ]
+}

@@ -53,6 +53,8 @@ export default {
   'Condition': 'Bedingung',
   'Remove condition': 'Bedingung entfernen',
   'Only if': 'Nur wenn',
+  'Time': 'Zeit',
+  'Remove time window': 'Zeitfenster entfernen',
   'is set': 'ist gesetzt',
   'is not set': 'ist nicht gesetzt',
 

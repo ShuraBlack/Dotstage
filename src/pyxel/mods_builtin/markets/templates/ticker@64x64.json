@@ -1,0 +1,23 @@
+{
+  "type": "scene",
+  "name": "Ticker",
+  "duration": 15,
+  "children": [
+    {"type": "gradient", "name": "Glow in the trend's color", "colors": ["{markets.s1_color}30", "#00000000"], "h": 32},
+    {"type": "text", "text": "{markets.s1_name}", "font": "5x7", "x": 2, "y": 2, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "name": "Change", "text": "{markets.s1_change_pct:+.1f}%", "font": "4x6", "x": 62, "y": 3, "align": "right", "color": "{markets.s1_color}", "update_hz": 0.2},
+    {"type": "text", "name": "Price", "text": "{markets.s1_price:.6g}", "font": "5x7", "x": 2, "y": 11, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "graph", "name": "Sparkline", "key": "markets._s1", "field": "price", "x": 2, "y": 20, "w": 60, "h": 10, "style": "area", "color": "{markets.s1_color}", "color2": "{markets.s1_color}40"},
+    {"type": "gradient", "name": "Divider", "colors": ["#00000000", "#3a4a70", "#00000000"], "direction": "horizontal", "y": 32, "h": 1},
+    {"type": "text", "text": "{markets.s2_name}", "font": "5x7", "x": 2, "y": 35, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "name": "Change", "text": "{markets.s2_change_pct:+.1f}%", "font": "4x6", "x": 62, "y": 36, "align": "right", "color": "{markets.s2_color}", "update_hz": 0.2},
+    {"type": "text", "name": "Price", "text": "{markets.s2_price:.6g}", "font": "5x7", "x": 2, "y": 44, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "graph", "name": "Sparkline", "key": "markets._s2", "field": "price", "x": 2, "y": 53, "w": 60, "h": 10, "style": "area", "color": "{markets.s2_color}", "color2": "{markets.s2_color}40"}
+  ],
+  "i18n": {"de": {
+    "Glow in the trend's color": "Schein in der Farbe des Trends",
+    "Change": "Änderung",
+    "Price": "Kurs",
+    "Divider": "Trennlinie"
+  }}
+}

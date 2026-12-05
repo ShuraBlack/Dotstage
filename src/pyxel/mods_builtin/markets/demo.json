@@ -1,0 +1,23 @@
+{
+  "markets.count": 2,
+  "markets.s1_name": "BTC",
+  "markets.s1_price": 84215.4,
+  "markets.s1_change_pct": 1.87,
+  "markets.s1_color": "#3ddc97",
+  "markets._s1": [{"price": 82660.0}, {"price": 83211.7}, {"price": 83050.1}, {"price": 82506.9}, {"price": 82472.8}, {"price": 83092.7}, {"price": 83553.4}, {"price": 83274.9}, {"price": 82760.2}, {"price": 82858.3}, {"price": 83520.4}, {"price": 83871.5}, {"price": 83492.1}, {"price": 83033.0}, {"price": 83261.7}, {"price": 83938.1}, {"price": 84166.2}, {"price": 83706.8}, {"price": 83327.9}, {"price": 83679.5}, {"price": 84341.5}, {"price": 84439.0}, {"price": 83924.1}, {"price": 83646.1}, {"price": 84107.1}],
+  "markets.bitcoin_name": "BTC",
+  "markets.bitcoin_price": 84215.4,
+  "markets.bitcoin_change_pct": 1.87,
+  "markets.bitcoin_color": "#3ddc97",
+  "markets._bitcoin": [{"price": 82660.0}, {"price": 83211.7}, {"price": 83050.1}, {"price": 82506.9}, {"price": 82472.8}, {"price": 83092.7}, {"price": 83553.4}, {"price": 83274.9}, {"price": 82760.2}, {"price": 82858.3}, {"price": 83520.4}, {"price": 83871.5}, {"price": 83492.1}, {"price": 83033.0}, {"price": 83261.7}, {"price": 83938.1}, {"price": 84166.2}, {"price": 83706.8}, {"price": 83327.9}, {"price": 83679.5}, {"price": 84341.5}, {"price": 84439.0}, {"price": 83924.1}, {"price": 83646.1}, {"price": 84107.1}],
+  "markets.s2_name": "ETH",
+  "markets.s2_price": 2731.12,
+  "markets.s2_change_pct": -2.43,
+  "markets.s2_color": "#ff4d4d",
+  "markets._s2": [{"price": 2799.0}, {"price": 2812.0}, {"price": 2801.8}, {"price": 2779.2}, {"price": 2773.2}, {"price": 2788.4}, {"price": 2798.4}, {"price": 2784.4}, {"price": 2762.8}, {"price": 2761.1}, {"price": 2777.6}, {"price": 2784.1}, {"price": 2766.8}, {"price": 2747.0}, {"price": 2749.5}, {"price": 2766.5}, {"price": 2769.0}, {"price": 2749.1}, {"price": 2731.9}, {"price": 2738.4}, {"price": 2754.9}, {"price": 2753.2}, {"price": 2731.5}, {"price": 2717.6}, {"price": 2727.6}],
+  "markets.ethereum_name": "ETH",
+  "markets.ethereum_price": 2731.12,
+  "markets.ethereum_change_pct": -2.43,
+  "markets.ethereum_color": "#ff4d4d",
+  "markets._ethereum": [{"price": 2799.0}, {"price": 2812.0}, {"price": 2801.8}, {"price": 2779.2}, {"price": 2773.2}, {"price": 2788.4}, {"price": 2798.4}, {"price": 2784.4}, {"price": 2762.8}, {"price": 2761.1}, {"price": 2777.6}, {"price": 2784.1}, {"price": 2766.8}, {"price": 2747.0}, {"price": 2749.5}, {"price": 2766.5}, {"price": 2769.0}, {"price": 2749.1}, {"price": 2731.9}, {"price": 2738.4}, {"price": 2754.9}, {"price": 2753.2}, {"price": 2731.5}, {"price": 2717.6}, {"price": 2727.6}]
+}

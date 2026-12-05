@@ -50,6 +50,25 @@ def test_playlist_skips_items_whose_condition_fails(tmp_path):
     assert mgr.current(20) is mgr.scenes["music"]  # nothing qualifies: stay on the current scene
 
 
+def test_playlist_time_windows(tmp_path, monkeypatch):
+    import time
+
+    from pyxel.config import TimeWindow
+    from pyxel.scenes import Playlist, PlaylistItem
+
+    mgr = SceneManager(tmp_path)
+    mgr.save("morning", Scene(duration=5))
+    mgr.save_playlist(Playlist(items=[
+        PlaylistItem(scene="welcome", duration=5),
+        PlaylistItem(scene="morning", window=TimeWindow(start="06:00", end="09:00", days=[0, 1, 2, 3, 4])),
+    ]))
+    clock = time.strptime("2026-12-07 07:30", "%Y-%m-%d %H:%M")  # Monday
+    monkeypatch.setattr(time, "localtime", lambda *a: clock)
+    assert [mgr.current(t) for t in (0, 5)] == [mgr.scenes["welcome"], mgr.scenes["morning"]]
+    clock = time.strptime("2026-12-12 07:30", "%Y-%m-%d %H:%M")  # Saturday: weekdays only
+    assert [mgr.current(t) for t in (10, 15)] == [mgr.scenes["welcome"]] * 2
+
+
 def test_overlay_then_back(tmp_path):
     mgr = SceneManager(tmp_path)
     overlay = Scene(name="ring")

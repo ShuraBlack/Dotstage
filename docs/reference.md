@@ -194,6 +194,15 @@ Text in a box with optional background and border. w/h of 0 = parent size.
 | `color` | str | `#ffffff` |  |
 | `width` | int | `1` |  |
 
+### `moon`
+
+Current moon phase from the weather service (moon_phase) as a lit disc. size 0 = height of the parent.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `service` | str | `weather` |  |
+| `size` | int | `0` |  |
+
 ### `notification_list`
 
 Latest notifications, one per line: marker in the notification's color, time, title.
@@ -573,6 +582,25 @@ Flying through stars; at high speed they stretch into warp streaks.
 | `speed` | float | `1` | 1 = cruise, 5+ = warp |
 | `stars` | int | `110` |  |
 
+### `waste_pickup`
+
+Next waste collections from an iCal service with the town's pickup calendar: a bin in the type's color, the title and Today / Tomorrow / weekday + date. Tomorrow is highlighted.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `service` | str | `waste` |  |
+| `lines` | int | `2` | pickups shown |
+| `types` | dict |  | word in the event title -> bin color, checked before the built-in German types |
+| `font` | str | `5x7` |  |
+| `small_font` | str | `4x6` |  |
+| `color` | str | `#ffffff` |  |
+| `label_color` | str | `#9fb0c8` |  |
+| `highlight_color` | str | `#ffc34d` |  |
+| `empty_text` | str | `No pickups` |  |
+| `lang` | `en` \| `de` | `en` |  |
+
 ### `word_clock`
 
 Word clock: the words of the time light up in 5-minute steps ("IT IS HALF PAST TWO" / "ES IST HALB DREI"), dots in the corners count the minutes in between. From 55x59 pixels (e.g. 64x64) it shows the classic letter grid, smaller areas show the lit words only.
@@ -611,19 +639,51 @@ Rolls a die.
 | `interval` | float | `5` |  |
 | `sides` | int | `6` |  |
 
+### `energy` (Mod)
+
+Electricity price now, min/max and cheapest hour of the coming 24 h, see the module docstring for the keys.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `900` |  |
+| `country` | `de` \| `at` | `de` |  |
+| `surcharge` | float | `0` | ct/kWh, net, added to the exchange price |
+| `vat` | float | `0` | % on top, e.g. 19 |
+
+### `github` (Mod)
+
+Status of one repository: repo, ci, ci_color, ci_name, open_prs, open_issues, stars.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `300` |  |
+| `repo` | str | `ShuraBlack/Pyxel` | owner/name |
+| `token` | str |  | optional, for private repositories |
+
 ### `google_calendar` (Mod)
 
-Upcoming events of one calendar.
+Upcoming events of one or more calendars.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `interval` | float | `300` |  |
 | `client_id` | str |  | OAuth client ID (type: Desktop app) |
 | `client_secret` | str |  | OAuth client secret |
-| `calendar_id` | str | `primary` | 'primary' or the calendar's ID |
+| `calendar_id` | str | `primary` | 'primary' or calendar IDs, separated by commas |
 | `days` | int | `7` | look ahead this many days |
 | `max_events` | int | `10` |  |
 | `lang` | `en` \| `de` | `en` | language of the date labels |
+
+### `homeassistant` (Mod)
+
+States of the listed entities: <entity_id> (number or text), <entity_id>.unit and <entity_id>.name, e.g. {homeassistant.sensor.outdoor_temperature}.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `30` |  |
+| `base_url` | str | `http://homeassistant.local:8123` | address of Home Assistant |
+| `token` | str |  | long-lived access token |
+| `entities` | list[str] |  | one per line, e.g. sensor.outdoor_temperature |
 
 ### `http_json`
 
@@ -647,6 +707,38 @@ Upcoming events of one or more iCal/ICS calendars (Google, Nextcloud, Outlook, i
 | `days` | int | `14` | look ahead this many days |
 | `max_events` | int | `10` |  |
 | `lang` | `en` \| `de` | `en` | language of the date labels |
+
+### `markets` (Mod)
+
+Prices with change and a sparkline per symbol; see the module docstring for the keys.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `300` |  |
+| `source` | `crypto` \| `stock` | `crypto` | crypto: CoinGecko ids, stock: Yahoo symbols |
+| `symbols` | str | `bitcoin,ethereum` | comma-separated |
+| `currency` | str | `eur` | crypto only, e.g. eur, usd |
+
+### `parcels` (Mod)
+
+Status of DHL parcels: count, delivered_count, next, _items.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `1800` |  |
+| `api_key` | str |  | from developer.dhl.com (see help) |
+| `parcels` | dict |  | tracking number -> name (optional) |
+| `lang` | `en` \| `de` | `en` | language of the status texts |
+
+### `rss` (Mod)
+
+Headlines of one or more RSS/Atom feeds: headlines, title, source, count, _items.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `900` |  |
+| `feeds` | list[str] |  | RSS/Atom addresses |
+| `max_items` | int | `10` |  |
 
 ### `spotify` (Mod)
 
@@ -686,7 +778,7 @@ Next departures of one stop: station, count, next_line, next_direction, next_min
 
 ### `weather`
 
-Current weather from open-meteo.com (no API key): temp, feels_like, humidity, wind, code, text, is_day, today_min, today_max, sunrise, sunset (HH:MM), sunrise_h, sunset_h. Forecast lists: _daily ({day, date, code, min, max, precip} per day, today first) and _hourly ({hour, temp, code, precip} for the next 24 hours); precip = chance of rain in %.
+Current weather from open-meteo.com (no API key): temp, feels_like, humidity, wind, code, text, is_day, today_min, today_max, sunrise, sunset (HH:MM), sunrise_h, sunset_h, moon_phase (0 = new, 0.5 = full), moon_illumination (%), moon_name. Forecast lists: _daily ({day, date, code, min, max, precip} per day, today first) and _hourly ({hour, temp, code, precip} for the next 24 hours); precip = chance of rain in %.
 
 | Field | Type | Default | Description |
 |---|---|---|---|

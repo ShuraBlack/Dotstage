@@ -215,6 +215,8 @@ export default {
   German: 'Deutsch',
   English: 'Englisch',
   Off: 'Aus',
+  Mon: 'Mo', Tue: 'Di', Wed: 'Mi', Thu: 'Do', Fri: 'Fr', Sat: 'Sa', Sun: 'So',
+  Days: 'Tage',
   On: 'An',
   'Check only': 'Nur prüfen',
   Install: 'Installieren',

@@ -176,3 +176,35 @@ def test_templates_and_countdown_render(tmp_path):
     scene = Scene(children=[from_dict({"type": "event_countdown", "lang": "de"})])
     scene.tick(0, ctx, (64, 32))
     assert scene.children[0]._parts[0].text in ("in 1h 30m", "in 1h 29m")
+
+
+def test_waste_rows_and_colors():
+    t0 = NOW.timestamp()
+    day = lambda d, title, color="#123456": {"title": title, "ts": t0 + d * 86400, "end_ts": t0 + d * 86400 + 3600,
+                                             "color": color}
+    events = [day(-1, "Over"), day(0, "Restmülltonne"), day(1, "Biotonne"), day(3, "Gelber Sack"),
+              day(9, "Altpapier"), day(10, "Altglas"), day(11, "Sperrmüll"), "junk", {"title": "no ts"}]
+    rows = ical.waste_rows(events, NOW, {}, "de")
+    assert [(r[0], r[2], r[3]) for r in rows] == [
+        ("Restmülltonne", "#8c939e", 0), ("Biotonne", "#a0612b", 1), ("Gelber Sack", "#ffd21f", 3),
+        ("Altpapier", "#2f74ff", 9), ("Altglas", "#2fbf4f", 10), ("Sperrmüll", "#123456", 11)]  # unknown: calendar color
+    assert [r[1] for r in rows[:3]] == ["Heute", "Morgen", "Di 08.12."]
+    assert ical.waste_rows(events, NOW, {}, "en")[1][1] == "Tomorrow"
+    assert ical.bin_color("Biotonne", {"BIO": "#00ff00", " ": "#ff0000"}, "") == "#00ff00"  # custom types first
+    assert ical.bin_icon("#ff0000", 2).size == (14, 14)
+
+
+def test_waste_pickup_renders(tmp_path):
+    App(tmp_path, backend="preview")  # registers the mod's node
+    t0 = dt.datetime.now().timestamp()
+    events = [{"title": "Biotonne", "ts": t0 + 86400, "end_ts": t0 + 2 * 86400, "color": "#5b9bff"},
+              {"title": "Papier", "ts": t0 + 3 * 86400, "end_ts": t0 + 4 * 86400, "color": "#5b9bff"}]
+    for size in ((64, 32), (64, 16)):  # two lines per row, and one line with the date on the right
+        scene = Scene(children=[from_dict({"type": "waste_pickup", "highlight_color": "#ff0000"})])
+        scene.tick(0, Context(data={"waste._events": events}), size)
+        img = scene._layer.convert("RGB")
+        assert (0xa0, 0x61, 0x2b) in {c for _, c in img.getcolors(4096)}  # brown bin for Bio
+        assert img.getpixel((size[0] - 1, 0))[0] > 0  # tomorrow: highlighted row
+    scene = Scene(children=[from_dict({"type": "waste_pickup"})])
+    scene.tick(0, Context(data={}), (64, 32))
+    assert scene._layer.getbbox()  # "No pickups"

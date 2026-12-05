@@ -1,0 +1,14 @@
+{
+  "type": "scene",
+  "name": "Bin day",
+  "duration": 10,
+  "children": [
+    {"type": "gradient", "name": "Background", "colors": ["#14241c", "#000000"], "direction": "diagonal"},
+    {"type": "waste_pickup", "service": "waste", "lines": 2, "y": 1, "h": 31, "empty_text": "No pickups"}
+  ],
+  "i18n": {"de": {
+    "Bin day": "Müllabfuhr",
+    "Background": "Hintergrund",
+    "No pickups": "Keine Abholung"
+  }}
+}

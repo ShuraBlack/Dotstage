@@ -1,0 +1,12 @@
+{
+  "energy.now": 28.4, "energy.min": 7.9, "energy.max": 32.4, "energy.level": "expensive", "energy.color": "#ff4d4d",
+  "energy.cheapest_at": "03:00",
+  "energy._hours": [
+    {"hour": "14", "price": 24.8}, {"hour": "15", "price": 27.2}, {"hour": "16", "price": 30.3}, {"hour": "17", "price": 32.4},
+    {"hour": "18", "price": 31.1}, {"hour": "19", "price": 27.9}, {"hour": "20", "price": 22.6}, {"hour": "21", "price": 18.4},
+    {"hour": "22", "price": 15.1}, {"hour": "23", "price": 12.7}, {"hour": "00", "price": 10.2}, {"hour": "01", "price": 9.1},
+    {"hour": "02", "price": 8.4}, {"hour": "03", "price": 7.9}, {"hour": "04", "price": 8.2}, {"hour": "05", "price": 9.6},
+    {"hour": "06", "price": 13.8}, {"hour": "07", "price": 17.5}, {"hour": "08", "price": 16.2}, {"hour": "09", "price": 12.9},
+    {"hour": "10", "price": 10.4}, {"hour": "11", "price": 9.8}, {"hour": "12", "price": 10.6}, {"hour": "13", "price": 13.3}
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "type": "scene",
+  "name": "Electricity price",
+  "duration": 15,
+  "children": [
+    {"type": "gradient", "name": "Glow in the level's color", "colors": ["{energy.color}38", "#00000000", "#00000000"]},
+    {"type": "text", "text": "POWER PRICE", "font": "4x6", "x": 2, "y": 2, "color": "#b8c2d6"},
+    {"type": "text", "name": "Price now", "text": "{energy.now:.1f}", "font": "5x7", "scale": 2, "x": 2, "y": 10, "color": "{energy.color}", "update_hz": 0.2},
+    {"type": "text", "text": "ct/kWh", "font": "4x6", "x": 62, "y": 25, "align": "right", "color": "#8a96ad"},
+    {"type": "text", "text": "{energy.min:.0f}-{energy.max:.0f}", "font": "4x6", "x": 2, "y": 25, "color": "#8a96ad", "update_hz": 0.2},
+    {"type": "graph", "name": "Next hours", "key": "energy._hours", "field": "price", "points": 24, "x": 2, "y": 33, "w": 60, "h": 18, "style": "bars", "color": "#ffd166", "color2": "#3ddc97"},
+    {"type": "text", "name": "Cheapest hour", "text": "Cheapest {energy.cheapest_at}", "font": "4x6", "x": 2, "y": 55, "color": "#3ddc97", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "Electricity price": "Strompreis",
+    "Glow in the level's color": "Schein in der Farbe der Stufe",
+    "POWER PRICE": "STROMPREIS",
+    "Price now": "Preis jetzt",
+    "Next hours": "Nächste Stunden",
+    "Cheapest hour": "Günstigste Stunde",
+    "Cheapest {energy.cheapest_at}": "Bestpreis {energy.cheapest_at}"
+  }}
+}

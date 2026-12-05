@@ -1,0 +1,23 @@
+{
+  "type": "scene",
+  "name": "Home Assistant",
+  "duration": 10,
+  "children": [
+    {"type": "icon", "icon": "home", "x": 1, "y": 0, "color": "#41bdf5"},
+    {"type": "text", "text": "HOME", "font": "4x6", "x": 12, "y": 1, "color": "#41bdf5"},
+    {"type": "text", "text": "Outside", "font": "4x6", "x": 1, "y": 10, "color": "#8a96ad"},
+    {"type": "text", "name": "sensor.outdoor_temperature (example id, adjust)", "text": "{homeassistant.sensor.outdoor_temperature:.1f}{homeassistant.sensor.outdoor_temperature.unit}", "font": "4x6", "x": 63, "y": 10, "align": "right", "update_hz": 0.2},
+    {"type": "text", "text": "Humidity", "font": "4x6", "x": 1, "y": 17, "color": "#8a96ad"},
+    {"type": "text", "name": "sensor.living_room_humidity (example id, adjust)", "text": "{homeassistant.sensor.living_room_humidity:.0f}%", "font": "4x6", "x": 63, "y": 17, "align": "right", "update_hz": 0.2},
+    {"type": "text", "text": "Light", "font": "4x6", "x": 1, "y": 24, "color": "#8a96ad"},
+    {"type": "text", "name": "light.living_room (example id, adjust)", "text": "{homeassistant.light.living_room}", "font": "4x6", "x": 63, "y": 24, "align": "right", "color": "#ffd27a", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "Outside": "Außen",
+    "Humidity": "Feuchte",
+    "Light": "Licht",
+    "sensor.outdoor_temperature (example id, adjust)": "sensor.outdoor_temperature (Beispiel-ID, anpassen)",
+    "sensor.living_room_humidity (example id, adjust)": "sensor.living_room_humidity (Beispiel-ID, anpassen)",
+    "light.living_room (example id, adjust)": "light.living_room (Beispiel-ID, anpassen)"
+  }}
+}

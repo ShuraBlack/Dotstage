@@ -56,6 +56,7 @@
       else kind = 'string'
     } else if (s.type === 'array' && key === 'assets') kind = 'assets'
     else if (s.type === 'array' && key === 'colors') kind = 'colors'
+    else if (s.type === 'array' && resolve(s.items)?.type === 'string') kind = 'lines'
     else if (s.type === 'object' && s.properties) kind = 'object'
     else if (s.type === 'object' && s.additionalProperties?.type === 'string') kind = 'kv'
     const meta = fields[key] ?? {}
@@ -208,6 +209,10 @@
       class="input" value={value[f.key] ?? ''} placeholder={f.optional ? t('Default') : ''}
       oninput={(e) => set(f.key, e.target.value === '' && f.optional ? null : e.target.value)}
     />
+  {:else if f.kind === 'lines'}
+    <!-- one entry per line; applied on blur so new lines can be typed -->
+    <textarea class="input mono" rows={Math.max(2, (value[f.key]?.length ?? 0) + 1)} value={(value[f.key] ?? []).join('\n')}
+      onchange={(e) => set(f.key, e.target.value.split('\n').map((l) => l.trim()).filter(Boolean))}></textarea>
   {:else if f.kind === 'kv'}
     <KeyValue value={value[f.key]} onchange={(v) => set(f.key, v)} />
   {:else}

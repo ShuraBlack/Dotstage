@@ -3,6 +3,7 @@
 Data (the same keys as google_calendar, so its "Events" template works with the ID "calendar"):
 next_title, next_when, next_color, count, _events (list of {title, when, short, start, color,
 ts, end_ts, all_day}) and _later (the events after the next one).
+Element waste_pickup: the next waste collections of a city's pickup calendar, read from _events.
 """
 
 from __future__ import annotations
@@ -18,11 +19,12 @@ import zoneinfo
 from collections.abc import Iterator
 from typing import Any, ClassVar, Literal
 
-from PIL import ImageColor
-from pydantic import Field, field_validator
+from PIL import Image, ImageColor
+from pydantic import Field, PrivateAttr, field_validator
 
 from pyxel.i18n import Lang, strftime, text
 from pyxel.mods_builtin.google_calendar import when
+from pyxel.nodes.decor import rgba
 from pyxel.nodes.primitives import Text
 
 COLORS = ["#5b9bff", "#ff7a59", "#3ddc97", "#c77dff", "#ffd166", "#4dd8e8"]  # calendars without a color
@@ -177,6 +179,50 @@ def occurrences(start: dt.datetime, rule: str, limit: dt.datetime) -> Iterator[d
             return  # e.g. BYMONTHDAY=30 with BYMONTH=2 never happens
 
 
+# ---- waste collection ------------------------------------------------------------------------
+# word in the event title (lower case) -> bin color; black bins are grey so they show on the LEDs
+WASTE = {"rest": "#8c939e", "schwarz": "#8c939e", "bio": "#a0612b", "braun": "#a0612b",
+         "papier": "#2f74ff", "pappe": "#2f74ff", "blau": "#2f74ff", "gelb": "#ffd21f",
+         "wertstoff": "#ffd21f", "verpackung": "#ffd21f", "glas": "#2fbf4f", "grün": "#2fbf4f"}
+BIN = ["..lll..", "lllllll", ".#####.", ".#d#d#.", ".#d#d#.", ".#d#d#.", ".#####."]
+
+
+def bin_color(title: str, types: dict[str, str], fallback: str) -> str:
+    """Color of the first word found in the title: custom types first, then the German defaults."""
+    low = title.lower()
+    return next((c for k, c in [*types.items(), *WASTE.items()] if k.strip() and k.strip().lower() in low), fallback)
+
+
+@functools.lru_cache(maxsize=32)
+def bin_icon(color: str, k: int) -> Image.Image:
+    """7x7 wheelie bin in color (light lid, dark grooves), enlarged k times in whole pixels."""
+    c = rgba(color)
+    shade = {"#": c, "l": (*(v + (255 - v) * 2 // 5 for v in c[:3]), 255), "d": (*(v * 11 // 20 for v in c[:3]), 255)}
+    img = Image.new("RGBA", (7, 7))
+    for y, row in enumerate(BIN):
+        for x, ch in enumerate(row):
+            if ch in shade:
+                img.putpixel((x, y), shade[ch])
+    return img.resize((7 * k, 7 * k), Image.Resampling.NEAREST)
+
+
+def waste_rows(events: Any, now: dt.datetime, types: dict[str, str], lang: str) -> list[tuple[str, str, str, int]]:
+    """Pickups not over yet as (title, "Today"/"Tomorrow"/"Fri 01/09", bin color, days ahead)."""
+    out = []
+    for e in events if isinstance(events, list) else []:
+        try:
+            start, end = float(e["ts"]), float(e.get("end_ts", e["ts"]))
+        except (TypeError, KeyError, ValueError, AttributeError):
+            continue
+        if end <= now.timestamp():
+            continue  # over since the last fetch
+        day = max(dt.datetime.fromtimestamp(start).date(), now.date())
+        title = str(e.get("title") or "")
+        out.append((title, when({"date": day.isoformat()}, now, lang),
+                    bin_color(title, types, str(e.get("color") or COLORS[0])), (day - now.date()).days))
+    return out
+
+
 # ---- events ------------------------------------------------------------------------------------
 def short_label(s: dt.datetime, all_day: bool, now: dt.datetime, lang: str) -> str:
     """At most 5 characters for list prefixes: "14:30", "Today", "Sat", "12/24" (de "24.12.")."""
@@ -277,7 +323,9 @@ def setup(api) -> None:
               'Anyone with such an address can read the calendar, so keep it private. Calendars often'
               ' update their feed only every few hours. Give the service the ID `calendar` to use '
               'the templates **Upcoming**, **Next event** and **Events**. Values: `{calendar.next_title}`,'
-              ' `{calendar.next_when}`, the list `calendar._events`.',
+              ' `{calendar.next_when}`, the list `calendar._events`.\n\n**Waste collection:** most '
+              'towns offer their pickup dates as an iCal address. Add it as a second iCal service '
+              'with the ID `waste` and use the template **Bin day**.',
             "de": 'Zeigt die nächsten Termine aus jedem Kalender mit **iCal-Adresse** (endet auf '
               '`.ics` oder beginnt mit `webcal://`). Keine Anmeldung nötig. Unter **Kalender** pro '
               'Zeile eine Adresse eintragen, optional mit einer Farbe wie `#ff7a59` für die '
@@ -297,7 +345,10 @@ def setup(api) -> None:
               'Wer die Adresse kennt, kann den Kalender lesen, also geheim halten. Viele Kalender '
               'aktualisieren ihren Feed nur alle paar Stunden. Mit der ID `calendar` passen die '
               'Vorlagen **Demnächst**, **Nächster Termin** und **Termine**. Werte: '
-              '`{calendar.next_title}`, `{calendar.next_when}`, die Liste `calendar._events`.',
+              '`{calendar.next_title}`, `{calendar.next_when}`, die Liste `calendar._events`.\n\n'
+              '**Müllabfuhr:** Die meisten Städte bieten ihren Abfuhrkalender als iCal-Adresse an. '
+              'Als zweiten iCal-Service mit der ID `waste` anlegen und die Vorlage **Müllabfuhr** '
+              'nutzen.',
         }
 
         calendars: dict[str, str] = Field(
@@ -359,3 +410,58 @@ def setup(api) -> None:
             label = countdown(ctx.data.get(f"{self.service}._events") or [], time.time(), self.lang)
             if self._parts and self._parts[0].text != label:
                 self._parts[0].text = label
+
+    @api.register_node("waste_pickup")
+    class WastePickup(api.Widget):
+        """Next waste collections from an iCal service with the town's pickup calendar: a bin in
+        the type's color, the title and Today / Tomorrow / weekday + date. Tomorrow is highlighted."""
+
+        service: str = "waste"
+        lines: int = Field(2, ge=1, le=6, description="pickups shown")
+        types: dict[str, str] = Field(default_factory=dict, description=(
+            "word in the event title -> bin color, checked before the built-in German types"))
+        font: str = "5x7"
+        small_font: str = "4x6"
+        color: str = "#ffffff"
+        label_color: str = "#9fb0c8"
+        highlight_color: str = "#ffc34d"
+        empty_text: str = "No pickups"
+        lang: Lang = "en"
+        update_hz: float = Field(1, ge=0)
+
+        _rows: list = PrivateAttr(default_factory=list)
+
+        def update(self, now, ctx):
+            rows = waste_rows(ctx.data.get(f"{self.service}._events"), dt.datetime.now().astimezone(),
+                              self.types, self.lang)[: self.lines]
+            if rows != self._rows:  # new data, a field change or midnight
+                self._rows = rows
+                self.mark_dirty()
+
+        def draw_background(self, img, draw, ctx):
+            font, small = ctx.font(self.font), ctx.font(self.small_font)
+            th, sh = font.getbbox("Ag")[3], small.getbbox("Ag")[3]
+            w, h = img.size
+            if not self._rows:
+                draw.text((0, max(0, (h - th) // 2)), self.empty_text, font=font, fill=self.label_color)
+                return
+            rh = h // self.lines
+            k = 2 if rh >= 18 else 1
+            x = 7 * k + 2
+            for i, (title, label, color, days) in enumerate(self._rows):
+                y = i * rh
+                if days == 1:  # put the bin out this evening
+                    draw.rectangle((0, y, w - 1, y + rh - 2), fill=(*rgba(self.highlight_color)[:3], 70))
+                img.alpha_composite(bin_icon(color, k), (0, y + (rh - 1 - 7 * k) // 2))
+                fill = self.highlight_color if days == 1 else self.label_color
+                two_lines = rh >= th + sh + 2
+                lw = 0 if two_lines else int(small.getlength(label)) + 2
+                while title and font.getbbox(title)[2] > w - x - lw:
+                    title = title[:-1]  # shortcut: cut instead of scrolling; fine for "Restmüll", "Bio"
+                if two_lines:
+                    ty = y + (rh - 1 - th - sh - 1) // 2
+                    draw.text((x, ty), title, font=font, fill=self.color)
+                    draw.text((x, ty + th + 1), label, font=small, fill=fill)
+                else:
+                    draw.text((x, y + (rh - 1 - th) // 2), title, font=font, fill=self.color)
+                    draw.text((w - lw + 2, y + (rh - 1 - sh) // 2), label, font=small, fill=fill)

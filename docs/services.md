@@ -81,6 +81,59 @@ with `aqi_text` and `aqi_color` on the European (0–100+) or US (0–500) scale
 hourly; an interval of 30–60 minutes is enough. Elements: `aqi_gauge`, `pollen_bars`. Templates:
 **Air quality**, **Pollen**.
 
+### Bin day (`ical`, built-in mod)
+Most cities publish their waste collection calendar as an iCal address. Add a second `ical` service
+with the id `waste` and use the template **Bin day** or the element `waste_pickup`: the next
+pickups with a bin in the matching color (residual, organic, paper, packaging, glass, detected from
+words like "Rest", "Bio", "Papier", "Gelber Sack", "Glas") and "today", "tomorrow" or weekday and
+date. A pickup tomorrow is highlighted. Own words and colors go into **Bin types**.
+
+### Sun & moon (weather service)
+Besides `sunrise` and `sunset`, the weather service publishes the moon phase, computed from the date
+(no extra API): `moon_phase` (0 = new moon, 0.5 = full moon), `moon_illumination` in percent and
+`moon_name` (e.g. "waxing crescent"). The element `moon` draws the current phase; the template
+**Sun & moon** shows it together with sunrise and sunset.
+
+### Home Assistant (`homeassistant`, built-in mod)
+States of selected [Home Assistant](https://www.home-assistant.io) entities via the REST API.
+Needs the address (e.g. `http://homeassistant.local:8123`), a long-lived access token (HA profile →
+Security) and the entity ids, one per line. Values: `{homeassistant.sensor.outdoor_temperature}`
+(numbers stay numbers, so they can be formatted and compared in playlist conditions; `on`/`off`
+as text), plus `….unit` and `….name`. The template **Home Assistant** uses example ids that you
+adjust in the editor.
+
+### GitHub (`github`, built-in mod)
+Status of a repository (`owner/name`): the latest Actions run on the default branch as `ci`
+(`success`, `failure`, `running`) with `ci_color` and the workflow name `ci_name`, plus `open_prs`,
+`open_issues` (without pull requests) and `stars`. Public repositories work without a token.
+Without a token GitHub allows 60 requests per hour and one fetch needs three, so the interval
+defaults to 5 minutes. Template: **GitHub**.
+
+### Stocks & crypto (`markets`, built-in mod)
+Prices of cryptocurrencies from CoinGecko or of stocks, ETFs and indices from Yahoo Finance, free
+and without an API key. Per service choose the `source` (`crypto` or `stock`) and comma-separated
+symbols, e.g. `bitcoin,ethereum` or `AAPL,SAP.DE,^GDAXI`; for both, create two services. Each
+symbol gives the price, the change in percent, a color (green/red) and a history list for a
+`graph`. The template **Ticker** shows the first two symbols.
+
+### Electricity price (`energy`, built-in mod)
+Hourly day-ahead electricity prices for Germany or Austria from aWATTar, free and without an API
+key, in ct/kWh. With a surcharge (grid fees, taxes) and VAT you get close to the real price of a
+dynamic tariff. Values: `now`, `min`, `max`, `cheapest_at`, `level` (cheap/normal/expensive),
+`color` and the list `_hours` for a bar chart. Template: **Electricity price**.
+
+### RSS (`rss`, built-in mod)
+Headlines from any RSS or Atom feeds (one address per line), no API key; several feeds are merged
+by date. Values: `headlines` (all titles, for a scrolling ticker), `title`, `source`, `count` and
+the list `_items` with `{title, source, time}`. Template: **News ticker**.
+
+### DHL parcels (`parcels`, built-in mod)
+Tracks DHL shipments with the "Shipment Tracking - Unified" API; the free API key comes from
+[developer.dhl.com](https://developer.dhl.com) (My Apps → create app). One tracking number per row
+with an optional name. The free plan allows 250 requests a day, i.e. up to 5 parcels at the default
+interval of 30 minutes. Values: `count`, `delivered_count`, `next` and the list `_items` with
+`{label, status, status_code, eta, color}`. Template: **Parcels**.
+
 ## Notifications
 
 Notifications appear as an overlay (10 s by default) and in the list

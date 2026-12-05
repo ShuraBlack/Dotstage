@@ -223,6 +223,50 @@ class WeatherIcon(Node):
         img.alpha_composite(draw_icon(self._key[0], self._key[1], s, self._key[2]), (self.x, self.y))
 
 
+def moon_disc(s: int, phase: float) -> Image.Image:
+    """s x s moon for phase 0..1 (0 = new, 0.5 = full; waxing lit on the right as seen from the
+    north). Hard pixel edge, one mid-tone pixel along the terminator, faint earthshine on the dark side."""
+    img = Image.new("RGBA", (s, s))
+    px = img.load()
+    r, k = s / 2, math.cos(2 * math.pi * phase)
+    for y in range(s):
+        for x in range(s):
+            nx, ny = (x + 0.5 - r) / r, (y + 0.5 - r) / r
+            if nx * nx + ny * ny > 1:
+                continue
+            edge = math.sqrt(1 - ny * ny) * k  # terminator x at this row
+            lit = (nx - edge if phase < 0.5 else -edge - nx) * r  # pixels into the lit side
+            px[x, y] = ((236, 234, 218, 255) if lit >= 0.5 else (150, 150, 145, 255) if lit > -0.5
+                        else (36, 40, 58, 255))
+    return img
+
+
+@register("moon")
+class Moon(Node):
+    """Current moon phase from the weather service (moon_phase) as a lit disc. size 0 = height of
+    the parent."""
+
+    service: str = "weather"
+    size: int = Field(0, ge=0)
+    update_hz: float = Field(0.1, ge=0)
+
+    _phase: Any = PrivateAttr(None)
+
+    def update(self, now: float, ctx: Context) -> None:
+        phase = ctx.data.get(f"{self.service}.moon_phase")
+        if phase != self._phase:
+            self._phase = phase
+            self.mark_dirty()
+
+    def bounds(self, ctx, parent):
+        s = self.size or parent[1]
+        return (self.x, self.y, s, s)
+
+    def draw(self, img, draw, ctx):
+        if isinstance(self._phase, int | float):
+            img.alpha_composite(moon_disc(self.size or img.height, self._phase), (self.x, self.y))
+
+
 # sky colors (top, bottom) over the day
 _SKY = {
     "night": ((2, 3, 12), (12, 18, 52)),

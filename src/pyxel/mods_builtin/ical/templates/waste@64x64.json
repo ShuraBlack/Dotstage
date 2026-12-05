@@ -1,0 +1,16 @@
+{
+  "type": "scene",
+  "name": "Bin day",
+  "duration": 12,
+  "children": [
+    {"type": "gradient", "name": "Header", "colors": ["#2c6a3f", "#12301d"], "h": 12},
+    {"type": "text", "text": "Bin day", "font": "5x7", "x": 32, "y": 3, "align": "center", "color": "#ffffff"},
+    {"type": "gradient", "colors": ["#0a1a10", "#000000"], "y": 12},
+    {"type": "waste_pickup", "service": "waste", "lines": 3, "y": 14, "h": 50, "empty_text": "No pickups"}
+  ],
+  "i18n": {"de": {
+    "Bin day": "Müllabfuhr",
+    "Header": "Kopfzeile",
+    "No pickups": "Keine Abholung"
+  }}
+}

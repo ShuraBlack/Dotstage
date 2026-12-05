@@ -82,7 +82,7 @@ class App:
         manual) rendering and service fetching pause."""
         applied = None
         while True:
-            target = self.settings.brightness_at(time.strftime("%H:%M"))
+            target = self.settings.brightness_at(time.localtime())
             if target != applied:
                 self.display.set_brightness(target)
                 applied = target

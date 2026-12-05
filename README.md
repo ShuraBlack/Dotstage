@@ -54,8 +54,11 @@ Built-in mods add clocks, effects and more data sources:
 <img width="603" height="360" alt="Scene" src="https://github.com/user-attachments/assets/67d8ca29-c8d5-4556-aa24-c1782358301a" />
   
 - **Live data** via placeholders: `{weather.temp:.0f}°C`, `{spotify.title}`, `{calendar.next_when}` …
-- **Services:** system, any JSON API, weather (open-meteo, no key), Spotify and Google
-  Calendar (OAuth), notifications via webhook (e.g. from Home Assistant).
+- **Services:** system, any JSON API, weather with sun & moon (open-meteo, no key), Home Assistant,
+  public transport, iCal incl. bin days, air quality, stocks & crypto, electricity prices, RSS,
+  DHL parcels, GitHub, Spotify and Google Calendar (OAuth), notifications via webhook.
+- **Playlist with rules:** time windows per weekday and data conditions (e.g. only while music
+  plays); **schedule** for brightness, display off at night pauses rendering.
 - **Mods:** your own elements, services, scene templates and assets; install as a ZIP from the UI.
 - **Installer** with OS tuning, systemd service, **auto-updater** with rollback, and a script
   that builds a **ready-to-flash SD card image**.

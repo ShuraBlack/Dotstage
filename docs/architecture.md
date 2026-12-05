@@ -54,6 +54,13 @@ Hardware options (`rows`, `chain_length`, `hardware_mapping` …) can only be se
 because the library drops root privileges afterwards. Changing them therefore needs a restart
 (the UI says so). Brightness changes live.
 
+**Schedule** (System → Schedule): time windows with their own brightness, e.g. 23:00–08:00 at 0 %.
+The app applies it when a window starts or ends; manual changes in between stay until then.
+At brightness 0 (scheduled or manual) the engine stops rendering and all services stop fetching;
+when the display comes back the scene is redrawn and every service fetches right away. While an
+update installs, the app shows the boot animation with "Updating" (the root updater has no access
+to the matrix).
+
 ## Privileges
 
 | Step | User |

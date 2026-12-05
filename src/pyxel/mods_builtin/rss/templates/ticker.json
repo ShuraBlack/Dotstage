@@ -1,0 +1,17 @@
+{
+  "type": "scene",
+  "name": "News ticker",
+  "duration": 20,
+  "children": [
+    {"type": "gradient", "name": "Header", "colors": ["#7a1020", "#2a0610"], "h": 9},
+    {"type": "scrolling_text", "name": "Source", "text": "{rss.source}", "font": "4x6", "x": 1, "y": 1, "w": 40, "h": 6, "color": "#ffffff", "speed": 10},
+    {"type": "clock", "format": "%H:%M", "font": "4x6", "color": "#ffd27a", "align": "right", "x": 43, "y": 1, "w": 21, "h": 6},
+    {"type": "scrolling_text", "name": "Headlines", "text": "{rss.headlines}", "font": "7x13", "x": 0, "y": 13, "w": 64, "h": 13, "color": "#ffffff", "speed": 25, "always": true}
+  ],
+  "i18n": {"de": {
+    "News ticker": "Nachrichtenticker",
+    "Header": "Kopfzeile",
+    "Source": "Quelle",
+    "Headlines": "Schlagzeilen"
+  }}
+}

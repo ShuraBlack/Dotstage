@@ -1,0 +1,5 @@
+{
+  "homeassistant.sensor.outdoor_temperature": 7.4, "homeassistant.sensor.outdoor_temperature.unit": "°C", "homeassistant.sensor.outdoor_temperature.name": "Outdoor temperature",
+  "homeassistant.sensor.living_room_humidity": 48, "homeassistant.sensor.living_room_humidity.unit": "%", "homeassistant.sensor.living_room_humidity.name": "Living room humidity",
+  "homeassistant.light.living_room": "on", "homeassistant.light.living_room.name": "Living room"
+}

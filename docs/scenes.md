@@ -211,6 +211,14 @@ keeps up. For text on top, add a `gradient` with transparent colors (e.g.
 
 - **Playlist** (its own page): scenes in order, each with its own or an overridden duration.
   Empty playlist = all scenes alphabetically.
+- **Time window** (clock button): an entry only plays between two times, optionally on certain
+  weekdays, e.g. a commute scene Mon–Fri 06:00–09:00. Windows over midnight count for the day of
+  the evening.
+- **Condition** (funnel button): an entry only plays if a data key matches, e.g.
+  `spotify.is_playing` *is set*, or `homeassistant.sensor.washer_power` `>` `5`. *Is set* means
+  present and not empty, `0` or `false`; numbers are compared as numbers, text ignores case.
+  Entries are checked when the scene changes and skipped otherwise. If no entry qualifies, the
+  current scene stays.
 - **Pinning:** from the overview page or with the editor's "show on matrix" button a scene runs
   permanently until "Playlist" is selected again.
 - **Overlays** take priority for a certain time, e.g. notifications. Afterwards the playlist

@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -47,15 +48,27 @@ class MatrixConfig(BaseModel):
 HHMM = r"^([01]\d|2[0-3]):[0-5]\d$"
 
 
-class ScheduleRule(BaseModel):
-    start: str = Field("23:00", pattern=HHMM)
-    end: str = Field("08:00", pattern=HHMM)  # before start = over midnight
-    brightness: int = Field(0, ge=0, le=100, description="0 = off")
+class TimeWindow(BaseModel):
+    """Daily time window in local time; end before start = over midnight."""
 
-    def active(self, hhmm: str) -> bool:
+    start: str = Field("23:00", pattern=HHMM)
+    end: str = Field("08:00", pattern=HHMM)
+    days: list[Annotated[int, Field(ge=0, le=6)]] = Field([], description="0 = Monday; empty = every day")
+
+    def active(self, t: time.struct_time) -> bool:
+        hhmm = f"{t.tm_hour:02d}:{t.tm_min:02d}"
         if self.start <= self.end:
-            return self.start <= hhmm < self.end
-        return hhmm >= self.start or hhmm < self.end
+            return self.start <= hhmm < self.end and self._day(t.tm_wday)
+        if hhmm >= self.start:
+            return self._day(t.tm_wday)
+        return hhmm < self.end and self._day((t.tm_wday - 1) % 7)  # after midnight: day of the evening before
+
+    def _day(self, weekday: int) -> bool:
+        return not self.days or weekday in self.days
+
+
+class ScheduleRule(TimeWindow):
+    brightness: int = Field(0, ge=0, le=100, description="0 = off")
 
 
 class Settings(BaseModel):
@@ -76,9 +89,9 @@ class Settings(BaseModel):
         "check", description="daily: off, only check, or check and install new releases")
     schedule: list[ScheduleRule] = Field([], description="brightness by time of day; first match wins")
 
-    def brightness_at(self, hhmm: str) -> int:
-        """Brightness the schedule asks for at local time "HH:MM", else the matrix setting."""
-        return next((r.brightness for r in self.schedule if r.active(hhmm)), self.matrix.brightness)
+    def brightness_at(self, t: time.struct_time) -> int:
+        """Brightness the schedule asks for at local time t, else the matrix setting."""
+        return next((r.brightness for r in self.schedule if r.active(t)), self.matrix.brightness)
 
 
 def default_data_dir() -> Path:

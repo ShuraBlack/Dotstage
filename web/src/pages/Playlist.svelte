@@ -1,11 +1,12 @@
 <script>
-  import { Funnel, FunnelX, GripVertical, Plus, Save, Timer, Trash } from '@lucide/svelte'
+  import { Clock, Funnel, GripVertical, Plus, Save, Timer, Trash, X } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
   import { attempt } from '../lib/state.svelte.js'
   import NumberInput from '../lib/ui/NumberInput.svelte'
   import Select from '../lib/ui/Select.svelte'
   import Thumb from '../lib/ui/Thumb.svelte'
+  import TimeWindow from '../lib/ui/TimeWindow.svelte'
 
   let items = $state([])
   let scenes = $state({})
@@ -13,6 +14,7 @@
   let saved = $state('')
   let dragIndex = $state(null)
   let overIndex = $state(null)
+  let armed = $state(null) // row whose grip is pressed: only then is it draggable, so inputs stay selectable
   const stamp = Date.now()
 
   $effect(() => {
@@ -49,6 +51,8 @@
   const fmtTime = (s) => (s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`)
 </script>
 
+<svelte:window onpointerup={() => (armed = null)} />
+
 <div class="page">
   <div class="page-head">
     <div class="grow">
@@ -70,33 +74,49 @@
     {#each items as item, i (i + item.scene)}
       <div
         class="item panel" class:over={overIndex === i} class:dragging={dragIndex === i}
-        draggable="true" role="listitem"
-        ondragstart={() => (dragIndex = i)} ondragend={() => (dragIndex = overIndex = null)}
+        draggable={armed === i} role="listitem"
+        ondragstart={() => (dragIndex = i)} ondragend={() => (dragIndex = overIndex = armed = null)}
         ondragover={(e) => { e.preventDefault(); overIndex = i }} ondrop={() => drop(i)}
       >
-        <span class="grip" title={t('Drag to reorder')}><GripVertical size={18} /></span>
+        <span class="grip" title={t('Drag to reorder')} onpointerdown={() => (armed = i)}><GripVertical size={18} /></span>
         <span class="pos mono">{String(i + 1).padStart(2, '0')}</span>
         <div class="thumb"><Thumb src={item.scene ? `/api/scenes/${encodeURIComponent(item.scene)}/thumb.png?v=${stamp}` : ''} /></div>
-        <div class="scene"><Select bind:value={item.scene} options={sceneOptions} /></div>
-        <div class="dur">
-          <NumberInput bind:value={item.duration} min={1} nullable placeholder={`${scenes[item.scene]?.duration ?? '?'} s`} />
-          <span class="label">{t('Seconds')}</span>
-        </div>
-        <button class="btn icon ghost" class:on={item.when} title={item.when ? t('Remove condition') : t('Condition')}
-          onclick={() => (item.when = item.when ? null : { key: '', op: 'set', value: '' })}>
-          {#if item.when}<FunnelX size={15} />{:else}<Funnel size={15} />{/if}
-        </button>
-        <button class="btn icon ghost" title={t('Remove')} onclick={() => items.splice(i, 1)}><Trash size={15} /></button>
-        {#if item.when}
-          <div class="cond">
-            <span class="label">{t('Only if')}</span>
-            <input class="input mono key" list="data-keys" placeholder="spotify.is_playing" bind:value={item.when.key} />
-            <div class="op"><Select bind:value={item.when.op} options={OPS} /></div>
-            {#if !['set', 'unset'].includes(item.when.op)}
-              <input class="input mono val" placeholder={t('Value')} bind:value={item.when.value} />
-            {/if}
+
+        <div class="body">
+          <div class="top">
+            <div class="scene"><Select bind:value={item.scene} options={sceneOptions} /></div>
+            <div class="dur" title={t('Seconds')}>
+              <NumberInput bind:value={item.duration} min={1} nullable placeholder={`${scenes[item.scene]?.duration ?? '?'}`} />
+              <span class="unit">s</span>
+            </div>
           </div>
-        {/if}
+          {#if item.window}
+            <div class="rule">
+              <span class="label">{t('Time')}</span>
+              <TimeWindow bind:value={item.window} />
+              <button class="btn icon ghost sm" title={t('Remove time window')} onclick={() => (item.window = null)}><X size={14} /></button>
+            </div>
+          {/if}
+          {#if item.when}
+            <div class="rule">
+              <span class="label">{t('Only if')}</span>
+              <input class="input mono key" list="data-keys" placeholder="spotify.is_playing" bind:value={item.when.key} />
+              <div class="op"><Select bind:value={item.when.op} options={OPS} /></div>
+              {#if !['set', 'unset'].includes(item.when.op)}
+                <input class="input mono val" placeholder={t('Value')} bind:value={item.when.value} />
+              {/if}
+              <button class="btn icon ghost sm" title={t('Remove condition')} onclick={() => (item.when = null)}><X size={14} /></button>
+            </div>
+          {/if}
+        </div>
+
+        <div class="actions">
+          <button class="btn icon ghost" class:on={item.window} title={t('Time window')} disabled={!!item.window}
+            onclick={() => (item.window = { start: '06:00', end: '09:00', days: [] })}><Clock size={15} /></button>
+          <button class="btn icon ghost" class:on={item.when} title={t('Condition')} disabled={!!item.when}
+            onclick={() => (item.when = { key: '', op: 'set', value: '' })}><Funnel size={15} /></button>
+          <button class="btn icon ghost" title={t('Remove')} onclick={() => items.splice(i, 1)}><Trash size={15} /></button>
+        </div>
       </div>
     {/each}
   </div>
@@ -106,25 +126,37 @@
 <style>
   .list { display: grid; gap: 0.6rem; }
   .item {
-    display: grid; grid-template-columns: auto auto 7rem minmax(0, 1fr) 11rem auto auto; align-items: center; gap: 0.9rem;
+    display: grid; grid-template-columns: auto auto 6.5rem minmax(0, 1fr) auto;
+    grid-template-areas: 'grip pos thumb body actions'; align-items: center; gap: 0.9rem;
     padding: 0.6rem 0.8rem; transition: border-color 0.15s, opacity 0.15s;
   }
   .item.over { border-color: var(--amber); box-shadow: var(--glow); }
   .item.dragging { opacity: 0.4; }
-  .grip { color: var(--muted); cursor: grab; display: grid; }
-  .pos { color: var(--amber); font-size: 0.85rem; }
-  .dur { display: grid; gap: 0.2rem; }
-  .dur .label { font-size: 0.6rem; text-align: center; }
+  .grip { grid-area: grip; color: var(--muted); cursor: grab; display: grid; touch-action: none; }
+  .pos { grid-area: pos; color: var(--amber); font-size: 0.85rem; }
+  .thumb { grid-area: thumb; }
+  .body { grid-area: body; min-width: 0; display: grid; gap: 0.5rem; }
+  .actions { grid-area: actions; display: flex; gap: 0.1rem; }
+  .top { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+  .scene { flex: 1 1 12rem; min-width: 0; }
+  .dur { display: flex; align-items: center; gap: 0.35rem; width: 9.5rem; }
+  .unit { color: var(--muted); font-size: 0.8rem; }
+  .rule {
+    display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
+    padding-top: 0.5rem; border-top: 1px dashed var(--line);
+  }
+  .rule > .label { min-width: 4.5rem; }
+  .rule .key { flex: 1 1 12rem; min-width: 0; }
+  .rule .op { width: 9.5rem; }
+  .rule .val { width: 8rem; }
   .on { color: var(--amber); }
-  .cond { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; padding-left: 2.2rem; }
-  .cond .key { flex: 1 1 14rem; }
-  .cond .op { width: 10rem; }
-  .cond .val { width: 9rem; }
+  .actions .btn:disabled { opacity: 1; cursor: default; }
   @media (max-width: 760px) {
-    .item { grid-template-columns: auto 5rem 1fr auto auto; }
-    .cond { padding-left: 0; }
+    .item {
+      grid-template-columns: auto 5rem minmax(0, 1fr) auto;
+      grid-template-areas: 'grip thumb . actions' 'body body body body'; gap: 0.6rem;
+    }
     .pos { display: none; }
-    .scene { grid-column: 3; }
-    .dur { grid-column: 2 / 4; }
+    .rule > .label { min-width: 0; width: 100%; }
   }
 </style>

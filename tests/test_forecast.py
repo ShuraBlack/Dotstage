@@ -37,6 +37,7 @@ def _fetch(monkeypatch, lang):
 def test_weather_service_publishes_forecast(monkeypatch):
     out = _fetch(monkeypatch, "en")
     assert out["temp"] == 21.3 and out["today_max"] == 23.1 and out["sunrise"] == "08:05"  # unchanged keys
+    assert 0 <= out["moon_phase"] < 1 and 0 <= out["moon_illumination"] <= 100 and out["moon_name"]
     assert [d["day"] for d in out["_daily"]] == ["Today", "Sun", "Mon", "Tue"]
     assert out["_daily"][1] == {"day": "Sun", "date": "2026-12-06", "code": 61, "min": 12.8, "max": 18.6,
                                 "precip": 70}
@@ -79,9 +80,10 @@ def test_forecast_templates_in_both_languages(tmp_path, monkeypatch):
     data = {f"weather.{k}": v for k, v in out.items()}
     for size in ((64, 32), (64, 64)):
         for lang in ("en", "de"):
-            tpl = app.templates_for(size, lang)["pyxel/forecast"]
-            scene = app.scenes.parse_dict(tpl)
-            for f in range(3):
-                scene.tick(f / 10, Context(data=data), size)
-            assert scene._layer.convert("RGB").getbbox()
+            for name in ("pyxel/forecast", "pyxel/sun-moon"):
+                scene = app.scenes.parse_dict(app.templates_for(size, lang)[name])
+                for f in range(3):
+                    scene.tick(f / 10, Context(data=data), size)
+                assert scene._layer.convert("RGB").getbbox()
     assert app.templates_for((64, 64), "de")["pyxel/forecast"]["name"] == "Vorhersage"
+    assert app.templates_for((64, 32), "de")["pyxel/sun-moon"]["name"] == "Sonne & Mond"

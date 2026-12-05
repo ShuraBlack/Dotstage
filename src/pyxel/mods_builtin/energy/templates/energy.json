@@ -1,0 +1,19 @@
+{
+  "type": "scene",
+  "name": "Electricity price",
+  "duration": 12,
+  "children": [
+    {"type": "text", "name": "Price now", "text": "{energy.now:.1f}", "font": "5x7", "scale": 2, "x": 1, "y": 1, "color": "{energy.color}", "update_hz": 0.2},
+    {"type": "text", "text": "ct", "font": "4x6", "x": 63, "y": 1, "align": "right", "color": "#8a96ad"},
+    {"type": "text", "text": "kWh", "font": "4x6", "x": 63, "y": 8, "align": "right", "color": "#8a96ad"},
+    {"type": "graph", "name": "Next hours", "key": "energy._hours", "field": "price", "points": 24, "x": 1, "y": 17, "w": 62, "h": 8, "style": "bars", "color": "#ffd166", "color2": "#3ddc97"},
+    {"type": "text", "name": "Cheapest hour", "text": "Cheapest {energy.cheapest_at}", "font": "4x6", "x": 1, "y": 26, "color": "#8a96ad", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "Electricity price": "Strompreis",
+    "Price now": "Preis jetzt",
+    "Next hours": "Nächste Stunden",
+    "Cheapest hour": "Günstigste Stunde",
+    "Cheapest {energy.cheapest_at}": "Bestpreis {energy.cheapest_at}"
+  }}
+}

@@ -1,0 +1,19 @@
+{
+  "type": "scene",
+  "name": "GitHub",
+  "duration": 10,
+  "children": [
+    {"type": "scrolling_text", "name": "Repository", "text": "{github.repo}", "font": "4x6", "x": 1, "y": 1, "w": 62, "h": 6, "color": "#ffffff", "speed": 10, "always": false},
+    {"type": "icon", "name": "CI status dot", "icon": "dot", "x": 1, "y": 10, "color": "{github.ci_color}"},
+    {"type": "text", "name": "CI status", "text": "{github.ci}", "font": "4x6", "x": 8, "y": 9, "color": "{github.ci_color}", "update_hz": 0.2},
+    {"type": "text", "text": "PRs", "font": "4x6", "x": 1, "y": 17, "color": "#8a96ad"},
+    {"type": "text", "text": "{github.open_prs}", "font": "4x6", "x": 63, "y": 17, "align": "right", "update_hz": 0.2},
+    {"type": "text", "text": "Issues", "font": "4x6", "x": 1, "y": 24, "color": "#8a96ad"},
+    {"type": "text", "text": "{github.open_issues}", "font": "4x6", "x": 63, "y": 24, "align": "right", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "Repository": "Repository",
+    "CI status dot": "CI-Statuspunkt",
+    "CI status": "CI-Status"
+  }}
+}

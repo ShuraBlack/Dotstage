@@ -1,0 +1,11 @@
+{
+  "parcels.count": 3,
+  "parcels.delivered_count": 1,
+  "parcels.next": "Lamp: Problem",
+  "parcels._items": [
+    {"label": "Lamp", "status": "Problem", "status_code": "failure", "eta": "", "color": "#ff5a5a"},
+    {"label": "Shoes", "status": "On the way", "status_code": "transit", "eta": "Tue 12/08", "color": "#ffb224"},
+    {"label": "Books", "status": "Announced", "status_code": "pre-transit", "eta": "", "color": "#5b9bff"},
+    {"label": "Coffee", "status": "Delivered", "status_code": "delivered", "eta": "", "color": "#3ddc97"}
+  ]
+}

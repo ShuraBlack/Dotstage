@@ -9,11 +9,13 @@ import json
 import logging
 import os
 import re
+import time
 from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from .config import TimeWindow
 from .nodes import Scene, from_dict
 
 log = logging.getLogger(__name__)
@@ -58,6 +60,10 @@ class PlaylistItem(BaseModel):
     scene: str
     duration: float | None = Field(None, gt=0)  # None = the scene's own duration
     when: Condition | None = None  # skipped while not met
+    window: TimeWindow | None = None  # only plays inside this time window
+
+    def plays(self, data: dict[str, Any], t: time.struct_time) -> bool:
+        return (self.window is None or self.window.active(t)) and (self.when is None or self.when.check(data))
 
 
 class Playlist(BaseModel):
@@ -120,7 +126,7 @@ class SceneManager:
             return {"next": None, "remaining": None, "overlay": False}
         rotation = self._rotation()
         i = self._next(rotation)
-        nxt = rotation[i][0] if i is not None else None
+        nxt = rotation[i].scene if i is not None else None
         return {"next": nxt, "remaining": max(0.0, self._switch_at - now), "overlay": False}
 
     def current_id(self) -> str | None:
@@ -157,15 +163,16 @@ class SceneManager:
         self._overlay = (scene, now + seconds)
 
     # --- engine thread -----------------------------------------------------------
-    def _rotation(self) -> list[tuple[str, float | None, Condition | None]]:
-        items = [(i.scene, i.duration, i.when) for i in self.playlist.items if i.scene in self.scenes]
-        return items or [(sid, None, None) for sid in self.scenes]
+    def _rotation(self) -> list[PlaylistItem]:
+        items = [i for i in self.playlist.items if i.scene in self.scenes]
+        return items or [PlaylistItem(scene=sid) for sid in self.scenes]
 
-    def _next(self, rotation: list) -> int | None:
-        """Index of the next item whose condition holds, None if none does."""
+    def _next(self, rotation: list[PlaylistItem]) -> int | None:
+        """Index of the next item whose time window and condition hold, None if none does."""
+        t = time.localtime()
         for step in range(1, len(rotation) + 1):
             i = (self._index + step) % len(rotation)
-            if rotation[i][2] is None or rotation[i][2].check(self.data):
+            if rotation[i].plays(self.data, t):
                 return i
         return None
 
@@ -187,6 +194,6 @@ class SceneManager:
                 self._switch_at = now + 1
                 return scenes.get(self._current_id)
             self._index = i
-            self._current_id, duration, _ = rotation[i]
-            self._switch_at = now + (duration or scenes[self._current_id].duration)
+            self._current_id = rotation[i].scene
+            self._switch_at = now + (rotation[i].duration or scenes[self._current_id].duration)
         return scenes[self._current_id]  # looked up by id so saved edits show up immediately

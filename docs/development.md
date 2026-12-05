@@ -38,7 +38,7 @@ exists, otherwise `./data`.
 ## Tests & quality
 
 ```sh
-pytest                    # ~125 tests: rendering, scheduler, API, mods, OAuth, updater, video
+pytest                    # ~180 tests: rendering, scheduler, API, mods, OAuth, updater, video
 ruff check src tests examples
 python scripts/gen_docs.py   # regenerates docs/reference.md + docs/img/*.png
 ```

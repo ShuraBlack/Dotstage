@@ -1,0 +1,22 @@
+{
+  "type": "scene",
+  "name": "Sun & moon",
+  "duration": 12,
+  "children": [
+    {"type": "gradient", "name": "Background", "colors": ["#0b1230", "#000000"], "direction": "diagonal"},
+    {"type": "moon", "size": 28, "x": 2, "y": 2},
+    {"type": "icon", "name": "Sunrise", "icon": "up", "x": 33, "y": 3, "color": "#ffc34d"},
+    {"type": "text", "text": "{weather.sunrise}", "font": "5x7", "x": 39, "y": 2, "color": "#ffd88a", "update_hz": 0.2},
+    {"type": "icon", "name": "Sunset", "icon": "down", "x": 33, "y": 12, "color": "#ff7a4d"},
+    {"type": "text", "text": "{weather.sunset}", "font": "5x7", "x": 39, "y": 11, "color": "#ffb08a", "update_hz": 0.2},
+    {"type": "text", "name": "Moon illumination", "text": "{weather.moon_illumination}%", "font": "4x6", "x": 33, "y": 20, "color": "#b8c2d6", "update_hz": 0.2},
+    {"type": "scrolling_text", "text": "{weather.moon_name}", "font": "4x6", "x": 33, "y": 26, "w": 31, "h": 6, "color": "#e6ecf5", "speed": 12}
+  ],
+  "i18n": {"de": {
+    "Sun & moon": "Sonne & Mond",
+    "Background": "Hintergrund",
+    "Sunrise": "Sonnenaufgang",
+    "Sunset": "Sonnenuntergang",
+    "Moon illumination": "Mondbeleuchtung"
+  }}
+}

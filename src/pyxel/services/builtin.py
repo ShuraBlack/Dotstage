@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import math
 import os
 import shutil
 import socket
@@ -124,6 +125,25 @@ class HttpJsonService(Service):
         return {key: pick(data, path) for key, path in self.fields.items()}
 
 
+MOON = [("new moon", "Neumond"), ("waxing crescent", "zunehmende Sichel"),
+        ("first quarter", "erstes Viertel"), ("waxing gibbous", "zunehmender Mond"),
+        ("full moon", "Vollmond"), ("waning gibbous", "abnehmender Mond"),
+        ("last quarter", "letztes Viertel"), ("waning crescent", "abnehmende Sichel")]
+
+
+def moon_phase(t: float) -> float:
+    """Moon age as a fraction of the synodic month for a Unix time: 0 = new, 0.5 = full moon."""
+    # shortcut: mean lunation from the new moon of 2000-01-06 18:14 UTC, off by up to ~half a day
+    # (phase +-0.02); add the periodic terms (Meeus ch. 49) if exact dates matter.
+    return (t / 86400 - 10962.6) / 29.530588853 % 1
+
+
+def _moon(t: float, lang: str) -> dict[str, Any]:
+    phase = moon_phase(t)
+    return {"moon_phase": round(phase, 3), "moon_illumination": round(50 * (1 - math.cos(2 * math.pi * phase))),
+            "moon_name": MOON[round(phase * 8) % 8][1 if lang == "de" else 0]}
+
+
 # WMO weather codes (open-meteo) -> short text that fits a small matrix, per language
 WMO = {
     0: ("clear", "klar"), 1: ("mostly clear", "heiter"), 2: ("partly cloudy", "wolkig"),
@@ -142,7 +162,8 @@ WMO = {
 @register_service("weather")
 class WeatherService(Service):
     """Current weather from open-meteo.com (no API key): temp, feels_like, humidity, wind,
-    code, text, is_day, today_min, today_max, sunrise, sunset (HH:MM), sunrise_h, sunset_h.
+    code, text, is_day, today_min, today_max, sunrise, sunset (HH:MM), sunrise_h, sunset_h,
+    moon_phase (0 = new, 0.5 = full), moon_illumination (%), moon_name.
     Forecast lists: _daily ({day, date, code, min, max, precip} per day, today first) and _hourly
     ({hour, temp, code, precip} for the next 24 hours); precip = chance of rain in %."""
 
@@ -157,7 +178,9 @@ class WeatherService(Service):
           'automatically when its ID is `weather`.\n\n**Forecast:** `_daily` holds one entry per '
           'day (today first, **Days ahead** in total) and `_hourly` the next 24 hours. The element '
           '`forecast` shows the days; a `graph` with data source `weather._hourly` and field '
-          '`temp` draws the temperature curve. Templates: **Forecast**.',
+          '`temp` draws the temperature curve. Templates: **Forecast**.\n\n**Sun and moon:** `sunrise`, '
+          '`sunset` (HH:MM), `moon_phase` (0 = new moon, 0.5 = full moon), `moon_illumination` (%) '
+          'and `moon_name`. The element `moon` draws the phase. Template: **Sun & moon**.',
         "de": 'Aktuelles Wetter von [open-meteo.com](https://open-meteo.com), kostenlos und ohne '
           'API-Key.\n\n**Koordinaten finden:** In [Google Maps](https://www.google.com/maps) mit '
           'der rechten Maustaste auf deinen Ort klicken; der erste Eintrag zeigt Breiten- und '
@@ -169,7 +192,9 @@ class WeatherService(Service):
           '`weather` ist.\n\n**Vorhersage:** `_daily` enthält einen Eintrag pro Tag (heute zuerst, '
           'insgesamt **Tage voraus**) und `_hourly` die nächsten 24 Stunden. Das Element '
           '`forecast` zeigt die Tage; ein `graph` mit Datenquelle `weather._hourly` und Feld `temp` zeichnet die '
-          'Temperaturkurve. Vorlagen: **Vorhersage**.',
+          'Temperaturkurve. Vorlagen: **Vorhersage**.\n\n**Sonne und Mond:** `sunrise`, `sunset` '
+          '(HH:MM), `moon_phase` (0 = Neumond, 0,5 = Vollmond), `moon_illumination` (%) und '
+          '`moon_name`. Das Element `moon` zeichnet die Mondphase. Vorlage: **Sonne & Mond**.',
     }
 
     latitude: float = Field(52.52, ge=-90, le=90)
@@ -205,6 +230,7 @@ class WeatherService(Service):
             **_sun("sunset", pick(data, "daily.sunset.0")),
             "_daily": _daily(data.get("daily") or {}, self.lang),
             "_hourly": _hourly(data.get("hourly") or {}),
+            **_moon(time.time(), self.lang),
         }
 
 

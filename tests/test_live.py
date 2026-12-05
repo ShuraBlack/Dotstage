@@ -28,6 +28,9 @@ def test_pages_are_served_and_listed(client):
                          ("games", "games.js")):
         html = client.get(f"/ext/live/{page}.html")
         assert html.status_code == 200 and "live.js" in html.text and script in html.text, page
+    games = client.get("/ext/live/games.html").text
+    for name in ("snake", "duel", "stack", "dash", "blocks"):  # the picker; games.js has the same GAMES keys
+        assert f'data-game="{name}"' in games, name
     for f in ("live.js", "live.css", "mirror.js", "draw.js", "visualizer.js", "games.js"):
         assert client.get(f"/ext/live/{f}").status_code == 200, f
     mods = {m["name"]: m for m in client.get("/api/mods").json()}

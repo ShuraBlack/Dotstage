@@ -176,3 +176,15 @@ def test_boot_caption_decodes_left_to_right():
     assert [s for _, s in half] == [True] * 5 + [False] * 3  # settles from the left
     assert "".join(c for c, _ in decode_text("Updating", 2.0, rng)) == "Updating"  # then it holds
     assert decode_text("Up date", 0.0, rng)[2] == (" ", True)  # spaces never scramble
+
+
+def test_fresh_install_types_welcome(monkeypatch):
+    from pyxel.nodes.base import REGISTRY
+    from pyxel.scenes import default_scene
+
+    monkeypatch.setitem(REGISTRY, "animated_text", object)
+    text = default_scene((64, 64))["children"][0]
+    assert (text["type"], text["text"], text["animation"]) == ("animated_text", "Welcome", "typewriter")
+    assert (text["x"], text["y"]) == (32, 27)  # centered on the matrix
+    monkeypatch.delitem(REGISTRY, "animated_text")
+    assert default_scene((64, 32))["children"][0]["type"] == "clock"  # textfx mod off: still loads

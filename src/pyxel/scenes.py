@@ -17,18 +17,22 @@ from pydantic import BaseModel, Field
 
 from .config import TimeWindow
 from .nodes import Scene, from_dict
+from .nodes.base import REGISTRY
 
 log = logging.getLogger(__name__)
 
 SCENE_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
-DEFAULT_SCENE = {
-    "type": "scene",
-    "name": "Welcome",
-    "children": [
-        {"type": "clock", "format": "%H:%M:%S", "color": "#ffaa00"},
-    ],
-}
+def default_scene(size: tuple[int, int]) -> dict:
+    """First scene of a fresh install, right after the boot logo: "Welcome" typed out
+    (a clock if the textfx mod is off, so the scene always loads)."""
+    if "animated_text" not in REGISTRY:
+        return {"type": "scene", "name": "Welcome",
+                "children": [{"type": "clock", "format": "%H:%M:%S", "color": "#ffaa00"}]}
+    return {"type": "scene", "name": "Welcome", "children": [{
+        "type": "animated_text", "text": "Welcome", "font": "6x10", "align": "center",
+        "x": size[0] // 2, "y": (size[1] - 10) // 2, "accent": "#ffb224", "animation": "typewriter", "hold": 5,
+    }]}
 
 
 def _num(x: Any) -> float | None:
@@ -83,13 +87,13 @@ def _write_atomic(path: Path, text: str) -> None:
 
 
 class SceneManager:
-    def __init__(self, data_dir: Path, data: dict[str, Any] | None = None):
+    def __init__(self, data_dir: Path, data: dict[str, Any] | None = None, size: tuple[int, int] = (64, 32)):
         self.data = {} if data is None else data  # live data store, for playlist conditions
         self.dir = data_dir / "scenes"
         self.playlist_path = data_dir / "playlist.json"
         self.dir.mkdir(parents=True, exist_ok=True)
         if not any(self.dir.glob("*.json")):
-            _write_atomic(self.dir / "welcome.json", json.dumps(DEFAULT_SCENE, indent=2))
+            _write_atomic(self.dir / "welcome.json", json.dumps(default_scene(size), indent=2))
         self.scenes: dict[str, Scene] = {}
         for path in sorted(self.dir.glob("*.json")):
             try:

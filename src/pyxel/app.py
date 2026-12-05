@@ -47,7 +47,7 @@ class App:
         # mods before scenes and services: those may use node/service types from mods
         self.mods = ModManager(self, data_dir, mod_paths)
         self.mods.load_all()
-        self.scenes = SceneManager(data_dir, self.ctx.data)
+        self.scenes = SceneManager(data_dir, self.ctx.data, (self.display.width, self.display.height))
         self.notifications = NotificationCenter(self)
         if not self.settings.notify_token:
             self.settings.notify_token = secrets.token_urlsafe(24)

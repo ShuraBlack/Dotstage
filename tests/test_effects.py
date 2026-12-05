@@ -6,7 +6,8 @@ from PIL import Image
 from pyxel.app import App
 from pyxel.nodes import REGISTRY, Context, Scene, from_dict
 
-EFFECTS = ("plasma", "lava_lamp", "fire", "matrix_rain", "life", "starfield")
+EFFECTS = ("plasma", "lava_lamp", "fire", "matrix_rain", "life", "starfield",
+           "fireworks", "aurora", "ripples", "tunnel", "sparkle", "equalizer")
 
 
 @pytest.fixture(scope="module")
@@ -56,7 +57,7 @@ def test_templates_valid_in_both_languages(app):
     for size in ((64, 32), (64, 64)):
         for lang in ("en", "de"):
             tpls = {k: v for k, v in app.templates_for(size, lang).items() if k.startswith("effects/")}
-            assert len(tpls) == 9
+            assert len(tpls) == 15
             for tpl in tpls.values():
                 app.scenes.parse_dict(tpl)
     assert app.templates_for((64, 64), "de")["effects/fireplace"]["name"] == "Kamin"

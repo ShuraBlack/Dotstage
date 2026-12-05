@@ -188,8 +188,14 @@ put them first in the layer list; `w`/`h` 0 fills the parent.
 | `matrix_rain` | Falling glyph trails with bright heads | `color`, `head_color`, `density`, `speed`, `trail` |
 | `life` | Conway's Game of Life with color aging and trails; starts over when stuck | `palette`, `cell`, `density`, `trail` |
 | `starfield` | Flight through the stars; `speed` 5+ is warp | `color`, `speed`, `stars` |
+| `fireworks` | Rockets burst into falling, fading sparks | `rate`, `trail` |
+| `aurora` | Northern lights swaying over a starry sky | `palette`, `speed` |
+| `ripples` | Raindrops on water with spreading rings | `palette`, `rate` |
+| `tunnel` | Flight through a striped, twisting tunnel | `palette`, `speed`, `twist` |
+| `sparkle` | Pixels flash up and fade out | `color`, `density`, `trail` |
+| `equalizer` | Dancing spectrum bars with falling peaks (random, not real audio) | `palette`, `bars`, `speed` |
 
-Palettes: `rainbow`, `sunset`, `ocean`, `neon`, `ember`, `aurora`. `update_hz` sets the frame rate
+Palettes: `rainbow`, `sunset`, `ocean`, `neon`, `ember`, `aurora`, `vu`. `update_hz` sets the frame rate
 (25 by default, 10 for Life). All effects are built from whole-image Pillow operations, so a Pi 3
 keeps up. For text on top, add a `gradient` with transparent colors (e.g.
 `["#00000000", "#000000c8", "#000000c8", "#00000000"]`) as a darkened band, as the templates

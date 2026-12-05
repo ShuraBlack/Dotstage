@@ -1,0 +1,15 @@
+{
+  "type": "scene",
+  "name": "Sparkle",
+  "duration": 20,
+  "children": [
+    {
+      "type": "sparkle"
+    }
+  ],
+  "i18n": {
+    "de": {
+      "Sparkle": "Glitzer"
+    }
+  }
+}

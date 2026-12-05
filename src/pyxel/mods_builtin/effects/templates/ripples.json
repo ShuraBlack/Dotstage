@@ -1,0 +1,15 @@
+{
+  "type": "scene",
+  "name": "Raindrops",
+  "duration": 20,
+  "children": [
+    {
+      "type": "ripples"
+    }
+  ],
+  "i18n": {
+    "de": {
+      "Raindrops": "Regentropfen"
+    }
+  }
+}

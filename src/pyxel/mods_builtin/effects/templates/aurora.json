@@ -1,0 +1,15 @@
+{
+  "type": "scene",
+  "name": "Aurora",
+  "duration": 20,
+  "children": [
+    {
+      "type": "aurora"
+    }
+  ],
+  "i18n": {
+    "de": {
+      "Aurora": "Polarlicht"
+    }
+  }
+}

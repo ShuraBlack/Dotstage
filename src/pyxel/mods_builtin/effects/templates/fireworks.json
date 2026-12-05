@@ -1,0 +1,15 @@
+{
+  "type": "scene",
+  "name": "Fireworks",
+  "duration": 20,
+  "children": [
+    {
+      "type": "fireworks"
+    }
+  ],
+  "i18n": {
+    "de": {
+      "Fireworks": "Feuerwerk"
+    }
+  }
+}

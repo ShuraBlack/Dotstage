@@ -385,6 +385,17 @@ Air quality index on the official color scale (six levels) with a marker at the 
 | `dim` | float | `0.3` | brightness of the other levels |
 | `marker_color` | str | `#ffffff` |  |
 
+### `aurora`
+
+Northern lights: glowing curtains that sway and ripple over a starry sky.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `aurora` |  |
+| `speed` | float | `1` | 1 = normal |
+
 ### `binary_clock`
 
 Binary clock: one column per digit of HH MM SS, bits 8-4-2-1 from top to bottom.
@@ -448,6 +459,18 @@ Departure board for the transit service: colored line badge, destination (long o
 | `lang` | `en` \| `de` | `en` |  |
 | `line_colors` | bool | `True` | official line colors when the data has them |
 
+### `equalizer`
+
+Spectrum bars that dance like a music visualizer (random, not real audio).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `vu` |  |
+| `bars` | int | `16` |  |
+| `speed` | float | `1` | 1 = normal |
+
 ### `event_countdown`
 
 Time until the next event of a calendar service: "in 2h 15m", "Tomorrow", "in 3 days", "now" while it runs. Counts live between fetches.
@@ -473,9 +496,20 @@ Flames: a heat gradient from below, carved into tongues by two layers of tall no
 |---|---|---|---|
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
-| `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` | `ember` |  |
+| `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `ember` |  |
 | `intensity` | float | `0.75` | how high the flames reach |
 | `speed` | float | `1` | 1 = normal |
+
+### `fireworks`
+
+Rockets rise and burst into falling sparks that fade out.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `rate` | float | `1.2` | rockets per second |
+| `trail` | float | `0.5` | how long sparks keep glowing |
 
 ### `lava_lamp`
 
@@ -485,7 +519,7 @@ Soft metaballs that rise, merge and sink again, lit from below.
 |---|---|---|---|
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
-| `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` | `sunset` |  |
+| `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `sunset` |  |
 | `speed` | float | `1` | 1 = normal |
 | `blobs` | int | `6` |  |
 
@@ -497,7 +531,7 @@ Conway's Game of Life on a wrapping grid. Cells change color as they age, dead c
 |---|---|---|---|
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
-| `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` | `neon` |  |
+| `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `neon` |  |
 | `cell` | int | `2` | pixels per cell |
 | `density` | float | `0.35` | share of living cells when seeding |
 | `trail` | float | `0.6` | how long dead cells keep glowing |
@@ -553,7 +587,7 @@ Demo-scene plasma: three sine fields drift against each other, the palette cycle
 |---|---|---|---|
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
-| `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` | `rainbow` |  |
+| `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `rainbow` |  |
 | `speed` | float | `1` | 1 = normal |
 
 ### `pollen_bars`
@@ -570,6 +604,29 @@ Pollen types, strongest first: name and a four-step bar that lights up green, ye
 | `track` | str | `#1e222b` |  |
 | `empty_text` | str | `No pollen data` | outside Europe there is no pollen data |
 
+### `ripples`
+
+Raindrops on water: rings spread out and fade.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `ocean` |  |
+| `rate` | float | `3` | drops per second |
+
+### `sparkle`
+
+Glitter: pixels flash up and fade out, like starlight or snow in the sun.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `color` | str | `#9fd8ff` |  |
+| `density` | float | `0.4` | how many pixels sparkle |
+| `trail` | float | `0.5` | how long sparkles keep glowing |
+
 ### `starfield`
 
 Flying through stars; at high speed they stretch into warp streaks.
@@ -581,6 +638,18 @@ Flying through stars; at high speed they stretch into warp streaks.
 | `color` | str | `#ffffff` |  |
 | `speed` | float | `1` | 1 = cruise, 5+ = warp |
 | `stars` | int | `110` |  |
+
+### `tunnel`
+
+Flight through a striped, twisting tunnel (demo-scene classic).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `neon` |  |
+| `speed` | float | `1` | 1 = normal |
+| `twist` | float | `1` | how much the walls spiral |
 
 ### `waste_pickup`
 

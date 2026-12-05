@@ -1,0 +1,10 @@
+{
+  "type": "scene",
+  "name": "Equalizer",
+  "duration": 20,
+  "children": [
+    {
+      "type": "equalizer"
+    }
+  ]
+}

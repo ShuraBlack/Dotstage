@@ -1,4 +1,5 @@
-"""Animated procedural effects: plasma, lava lamp, fire, matrix rain, Game of Life, starfield.
+"""Animated procedural effects: plasma, lava lamp, fire, matrix rain, Game of Life, starfield,
+fireworks, aurora, ripples, tunnel, sparkle, equalizer.
 
 They work as full scenes and as backgrounds under other elements (w/h 0 = parent size). A Pi 3
 has no time for per-pixel Python loops, so every effect is built from whole-image Pillow
@@ -26,6 +27,7 @@ PALETTES = {
     "neon": ["#0d0026", "#7000ff", "#ff00a0", "#00e5ff", "#00ff90"],
     "ember": ["#0a0000", "#7a0000", "#e02000", "#ff7a00", "#ffd040", "#fff8d0"],
     "aurora": ["#00121a", "#005f73", "#00b37a", "#7dff9a", "#b56cff"],
+    "vu": ["#00c853", "#76ff03", "#ffd600", "#ff6d00", "#ff1744"],
 }
 Palette = Literal[tuple(PALETTES)]  # type: ignore[valid-type]
 
@@ -476,7 +478,272 @@ class Starfield(Effect):
         return out
 
 
+BURST = ((255, 70, 70), (255, 200, 60), (90, 255, 120), (80, 220, 255), (170, 110, 255), (255, 120, 220),
+         (255, 255, 255))
+
+
+class Fireworks(Effect):
+    """Rockets rise and burst into falling sparks that fade out."""
+
+    rate: float = Field(1.2, gt=0, le=5, description="rockets per second")
+    trail: float = Field(0.5, ge=0, le=1, description="how long sparks keep glowing")
+
+    _buf: Image.Image | None = PrivateAttr(None)
+    _fade: list = PrivateAttr(default_factory=list)
+    _rockets: list = PrivateAttr(default_factory=list)
+    _sparks: list = PrivateAttr(default_factory=list)
+    _rnd: random.Random = PrivateAttr(default_factory=random.Random)
+
+    def _launch(self, w: int, h: int) -> None:
+        rnd = self._rnd  # x, y, vy, burst height, color
+        self._rockets.append([rnd.uniform(w * 0.15, w * 0.85), h - 1.0, -h * rnd.uniform(1.15, 1.45),
+                              rnd.uniform(h * 0.12, h * 0.45), rnd.choice(BURST)])
+
+    def setup(self, size):
+        self._buf = Image.new("RGB", size)
+        keep = math.exp(-self.dt / (0.08 + 0.5 * self.trail)) if self.dt else 0.0
+        self._fade = [int(v * keep) for v in range(256)] * 3
+        self._rockets, self._sparks = [], []
+        self._launch(*size)  # something to see right away
+
+    def render(self, size, t):
+        w, h = size
+        rnd, dt, g = self._rnd, self.dt, h * 0.9  # gravity in px/s²
+        buf = self._buf.point(self._fade)
+        d = ImageDraw.Draw(buf)
+        if rnd.random() < self.rate * dt:
+            self._launch(w, h)
+        rockets = []
+        for r in self._rockets:
+            r[1] += r[2] * dt
+            r[2] += g * dt
+            if r[1] > r[3] and r[2] < -h * 0.15:
+                d.point((r[0], r[1]), fill=(255, 220, 170))
+                rockets.append(r)
+                continue
+            n = rnd.randint(22, 38)  # burst: sparks in a ring with some spread
+            for k in range(n):
+                a, v = 2 * math.pi * k / n + rnd.uniform(-0.1, 0.1), h * rnd.uniform(0.35, 0.6)
+                self._sparks.append([r[0], r[1], v * math.cos(a), v * math.sin(a), rnd.uniform(0.9, 1.6),
+                                     r[4] if rnd.random() < 0.85 else (255, 255, 255)])
+        self._rockets = rockets
+        drag = math.exp(-1.6 * dt)
+        sparks = []
+        for s in self._sparks[-400:]:
+            s[2] *= drag
+            s[3] = s[3] * drag + g * 0.35 * dt
+            s[0] += s[2] * dt
+            s[1] += s[3] * dt
+            s[4] -= dt
+            if s[4] > 0 and 0 <= s[0] < w and s[1] < h:
+                k = min(1.0, s[4] / 0.5)  # fade out over the last half second
+                d.point((s[0], s[1]), fill=tuple(int(c * k) for c in s[5]))
+                sparks.append(s)
+        self._sparks = sparks
+        self._buf = buf
+        return buf
+
+
+class Aurora(Effect):
+    """Northern lights: glowing curtains that sway and ripple over a starry sky."""
+
+    palette: Palette = "aurora"
+    speed: float = Field(1, gt=0, le=5, description="1 = normal")
+
+    _sky: Image.Image | None = PrivateAttr(None)
+    _pal: list = PrivateAttr(default_factory=list)
+
+    def setup(self, size):
+        w, h = size
+        self._sky = Image.new("RGB", size)
+        rnd = random.Random(7)  # fixed: the same sky every time
+        for _ in range(w * h // 70):
+            v = rnd.randint(35, 110)
+            self._sky.putpixel((rnd.randrange(w), rnd.randrange(h)), (v, v, v + 15))
+        self._pal = ramp(["#000000", *PALETTES[self.palette][1:]])
+
+    def render(self, size, t):
+        w, h = size
+        t *= self.speed
+        lum = Image.new("L", size)
+        d = ImageDraw.Draw(lum)
+        for x in range(w):
+            u = x / w
+            top = h * (0.16 + 0.12 * math.sin(u * 5.0 + t * 0.7) + 0.05 * math.sin(u * 13 - t * 1.3))
+            length = h * (0.34 + 0.14 * math.sin(u * 3.1 - t * 0.5))
+            v = 255 * max(0.1, 0.55 + 0.45 * math.sin(u * 9 + t * 1.7) * math.sin(u * 4.3 - t * 0.9))
+            # curtain: faint at the top, bright at the lower edge
+            for a, b, k in ((0, 0.5, 0.3), (0.5, 0.85, 0.6), (0.85, 1, 1)):
+                d.line((x, top + length * a, x, top + length * b), fill=int(v * k))
+        lum = lum.filter(ImageFilter.GaussianBlur(1.2))
+        return ImageChops.lighter(self._sky, _colorize(lum, self._pal))
+
+
+class Ripples(Effect):
+    """Raindrops on water: rings spread out and fade."""
+
+    palette: Palette = "ocean"
+    rate: float = Field(3, gt=0, le=10, description="drops per second")
+
+    _rings: list = PrivateAttr(default_factory=list)
+    _pal: list = PrivateAttr(default_factory=list)
+    _rnd: random.Random = PrivateAttr(default_factory=random.Random)
+
+    def setup(self, size):
+        self._pal = ramp(PALETTES[self.palette])
+        self._rings = [[size[0] / 2, size[1] / 2, 0.0]]  # x, y, age
+
+    def render(self, size, t):
+        w, h = size
+        rnd, dt = self._rnd, self.dt
+        if rnd.random() < self.rate * dt:
+            self._rings.append([rnd.uniform(0, w), rnd.uniform(0, h), 0.0])
+        life, speed = 2.2, max(w, h) * 0.32
+        lum = Image.new("L", size, 30)  # calm water
+        d = ImageDraw.Draw(lum)
+        for ring in self._rings:
+            ring[2] += dt
+            x, y, age = ring
+            k = 1 - age / life
+            if age < 0.15:
+                d.point((x, y), fill=255)  # the splash
+            for offset, gain in ((0, 1.0), (-3.5, 0.5)):  # leading wave and a smaller one behind it
+                r = age * speed + offset
+                if r > 0.5:
+                    d.ellipse((x - r, y - r, x + r, y + r), outline=int(30 + 210 * k * gain))
+        self._rings = [r for r in self._rings if r[2] < life]
+        return _colorize(lum.filter(ImageFilter.GaussianBlur(0.6)), self._pal)
+
+
+class Tunnel(Effect):
+    """Flight through a striped, twisting tunnel (demo-scene classic)."""
+
+    palette: Palette = "neon"
+    speed: float = Field(1, gt=0, le=5, description="1 = normal")
+    twist: float = Field(1, ge=0, le=4, description="how much the walls spiral")
+
+    _index: Image.Image | None = PrivateAttr(None)
+    _shade: Image.Image | None = PrivateAttr(None)
+    _pal: bytes = PrivateAttr(b"")
+
+    def setup(self, size):
+        w, h = size
+        cx, cy, span = (w - 1) / 2, (h - 1) / 2, max(w, h)
+        idx, shade = [], []
+        for y in range(h):
+            for x in range(w):
+                r = math.hypot(x - cx, y - cy) + 0.5
+                depth = span * 24 / r
+                idx.append(int(depth) & 255)
+                # walls: 8 light/dark segments per turn (a whole number, so no seam), twisting with depth
+                segment = math.floor(math.atan2(y - cy, x - cx) / (2 * math.pi) * 8 + depth / 64 * self.twist)
+                light = 255 if segment % 2 else 150
+                shade.append(min(255, int(2.2 * r / span * light)))  # the far end is dark
+        self._index = Image.new("L", size)
+        self._index.putdata(idx)
+        self._shade = Image.new("L", size)
+        self._shade.putdata(shade)
+        self._shade = Image.merge("RGB", (self._shade,) * 3)
+        stops = PALETTES[self.palette]
+        pal = ramp([*stops, stops[0]])
+        # bands: every other 16 steps darker, so the walls show rings moving towards you
+        self._pal = bytes(v if (i // 3 // 16) % 2 else v * 2 // 7 for i, v in enumerate(pal))
+
+    def render(self, size, t):
+        shift = 3 * (int(-t * self.speed * 90) % 256)
+        rgb = _colorize(self._index.copy(), self._pal[shift:] + self._pal[:shift])
+        return ImageChops.multiply(rgb, self._shade)
+
+
+class Sparkle(Effect):
+    """Glitter: pixels flash up and fade out, like starlight or snow in the sun."""
+
+    color: str = "#9fd8ff"
+    density: float = Field(0.4, ge=0.05, le=1, description="how many pixels sparkle")
+    trail: float = Field(0.5, ge=0, le=1, description="how long sparkles keep glowing")
+
+    _buf: Image.Image | None = PrivateAttr(None)
+    _fade: list = PrivateAttr(default_factory=list)
+    _pal: list = PrivateAttr(default_factory=list)
+    _rnd: random.Random = PrivateAttr(default_factory=random.Random)
+
+    def setup(self, size):
+        self._buf = Image.new("L", size)
+        keep = math.exp(-self.dt / (0.1 + 0.6 * self.trail)) if self.dt else 0.0
+        self._fade = [int(v * keep) for v in range(256)]
+        self._pal = ramp(["#000000", self.color, "#ffffff"])
+
+    def render(self, size, t):
+        w, h = size
+        rnd = self._rnd
+        buf = self._buf.point(self._fade)
+        expected = self.density * w * h * self.dt * 0.1
+        for _ in range(int(expected) + (rnd.random() < expected % 1)):
+            x, y, v = rnd.randrange(w), rnd.randrange(h), rnd.randint(150, 255)
+            buf.putpixel((x, y), v)
+            if v > 235:  # the brightest get a small cross
+                for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                    if 0 <= nx < w and 0 <= ny < h:
+                        buf.putpixel((nx, ny), max(buf.getpixel((nx, ny)), v // 3))
+        self._buf = buf
+        return _colorize(buf.copy(), self._pal)
+
+
+class Equalizer(Effect):
+    """Spectrum bars that dance like a music visualizer (random, not real audio)."""
+
+    palette: Palette = "vu"
+    bars: int = Field(16, ge=2, le=64)
+    speed: float = Field(1, gt=0, le=5, description="1 = normal")
+
+    _levels: list = PrivateAttr(default_factory=list)
+    _targets: list = PrivateAttr(default_factory=list)
+    _peaks: list = PrivateAttr(default_factory=list)
+    _grad: Image.Image | None = PrivateAttr(None)
+    _rows: Image.Image | None = PrivateAttr(None)
+    _rnd: random.Random = PrivateAttr(default_factory=random.Random)
+
+    def setup(self, size):
+        w, h = size
+        column = Image.new("L", (1, h))
+        column.putdata([int(255 * (h - 1 - y) / max(1, h - 1)) for y in range(h)])  # bottom 0, top 255
+        self._grad = _colorize(column, ramp(PALETTES[self.palette])).resize(size)
+        # LED segments: every third row stays dark on bigger displays
+        self._rows = Image.new("L", size, 255)
+        if h >= 24:
+            d = ImageDraw.Draw(self._rows)
+            for y in range(h - 3, -1, -3):
+                d.line((0, y, w, y), fill=0)
+        self._levels = [0.0] * self.bars
+        self._targets = [0.0] * self.bars
+        self._peaks = [0.0] * self.bars
+
+    def render(self, size, t):
+        w, h = size
+        rnd, dt, n = self._rnd, self.dt * self.speed, self.bars
+        bw = w / n
+        mask = Image.new("L", size)
+        d = ImageDraw.Draw(mask)
+        for i in range(n):
+            if rnd.random() < 7 * dt:  # new beat for this band; low bands are louder
+                self._targets[i] = rnd.random() ** 1.4 * (1 - 0.45 * i / n)
+            level = self._levels[i] + (self._targets[i] - self._levels[i]) * min(1.0, 14 * dt)
+            self._levels[i] = level
+            self._peaks[i] = max(level, self._peaks[i] - 0.45 * dt)
+            x0 = int(i * bw)
+            x1 = max(x0, int((i + 1) * bw) - 1 - (bw >= 3))  # 1 px gap between wide bars
+            top = h - 1 - int(level * (h - 1))
+            d.rectangle((x0, top, x1, h - 1), fill=255)
+            py = h - 1 - int(self._peaks[i] * (h - 1))
+            d.line((x0, py, x1, py), fill=255)
+        out = Image.new("RGB", size)
+        out.paste(self._grad, (0, 0), ImageChops.multiply(mask, self._rows))
+        return out
+
+
 def setup(api) -> None:
     for name, cls in (("plasma", Plasma), ("lava_lamp", LavaLamp), ("fire", Fire),
-                      ("matrix_rain", MatrixRain), ("life", Life), ("starfield", Starfield)):
+                      ("matrix_rain", MatrixRain), ("life", Life), ("starfield", Starfield),
+                      ("fireworks", Fireworks), ("aurora", Aurora), ("ripples", Ripples), ("tunnel", Tunnel),
+                      ("sparkle", Sparkle), ("equalizer", Equalizer)):
         api.register_node(name)(cls)

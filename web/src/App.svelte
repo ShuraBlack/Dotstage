@@ -274,7 +274,7 @@
     nav a.active::before { display: none; }
     .bar { padding: 0.5rem 1rem; gap: 0.7rem; }
     .next { display: none; }
-    main { padding: 1.2rem 1rem 6rem; }
+    main, main.full { padding: 1.2rem 1rem 6rem; }
     .restart { margin: 0.8rem 1rem 0; }
     .toasts { bottom: 4.8rem; }
   }

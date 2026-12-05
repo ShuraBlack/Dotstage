@@ -17,7 +17,7 @@ from collections import Counter
 from typing import Any, ClassVar
 from urllib.parse import quote, urlencode
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageColor, ImageDraw
 from pydantic import Field, PrivateAttr
 
 from pyxel import __version__
@@ -58,6 +58,18 @@ BADGE = {
 NOW = {"en": "now", "de": "jetzt"}
 GAP = 12  # pixels between the end and the start of a scrolling destination
 PAUSE = 2.5  # seconds a long destination rests at its start
+
+
+def readable(fg: str, bg: str) -> str:
+    """fg, or black/white when it is too close in brightness to bg to read on LEDs."""
+    try:
+        lum = [sum(c * k for c, k in zip(ImageColor.getrgb(x)[:3], (0.299, 0.587, 0.114), strict=True)) / 255
+               for x in (fg, bg)]
+    except ValueError:
+        return fg
+    if abs(lum[0] - lum[1]) >= 0.4:
+        return fg
+    return "#000000" if lum[1] > 0.5 else "#ffffff"
 
 
 def short_line(name: str, product: str) -> str:
@@ -293,6 +305,7 @@ def setup(api) -> None:
         speed: float = Field(10, gt=0, description="pixels per second for long destinations")
         lang: Lang = "en"
         line_colors: bool = Field(True, description="official line colors when the data has them")
+        number_color: str | None = Field(None, description="color of the line number; empty = automatic (readable)")
         update_hz: float = Field(10, ge=0)
 
         _size: tuple[int, int] = PrivateAttr((64, 32))
@@ -351,6 +364,7 @@ def setup(api) -> None:
                 bg, fg = BADGE.get(str(r.get("product")), ("#5a616c", "#ffffff"))
                 if self.line_colors and r.get("color"):
                     bg, fg = r["color"], r.get("text_color") or "#ffffff"
+                fg = self.number_color or readable(fg, bg)
                 if gone:
                     bg, fg = "#34373c", "#86898f"
                 draw.rounded_rectangle((0, y, badge, y + th), radius=1, fill=bg)

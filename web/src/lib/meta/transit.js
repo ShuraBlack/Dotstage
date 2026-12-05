@@ -20,5 +20,6 @@ export default {
     rows: ['Rows', 'Content', '0 = as many as fit'],
     delay_color: ['Delay color', 'Appearance'],
     line_colors: ['Line colors', 'Appearance', 'Official line colors when the data has them, else by product'],
+    number_color: ['Line number color', 'Appearance', 'Empty = automatic: the official color, black or white where that is hard to read'],
   },
 }

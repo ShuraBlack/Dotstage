@@ -1,5 +1,7 @@
 // German for lib/meta/transit.js
 export default {
+  'Line number color': 'Farbe der Liniennummer',
+  'Empty = automatic: the official color, black or white where that is hard to read': 'Leer = automatisch: offizielle Farbe, Schwarz oder Weiß, wo sie schlecht lesbar ist',
   'Departure board': 'Abfahrtstafel',
   'Next buses and trains with line, destination and minutes': 'Nächste Busse und Bahnen mit Linie, Ziel und Minuten',
   'Public transport': 'Nahverkehr',

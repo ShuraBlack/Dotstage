@@ -222,3 +222,13 @@ def test_board_counts_down_and_drops_departed(app, monkeypatch):
     clock[0] = t + 60
     board.tick(5.1, ctx, (64, 64))
     assert [r[0]["line"] for r in board._rows] == ["S5", "M4"]  # U2 has left
+
+
+def test_line_number_stays_readable():
+    from pyxel.mods_builtin.transit import readable
+
+    assert readable("#ffffff", "#1d5fc4") == "#ffffff"  # fine as it is
+    assert readable("#000000", "#ffdc01") == "#000000"
+    assert readable("#ffffff", "#ffdc01") == "#000000"  # white on yellow: unreadable -> black
+    assert readable("#202020", "#1a1a1a") == "#ffffff"  # dark on dark -> white
+    assert readable("nonsense", "#000000") == "nonsense"  # unknown colors are left alone

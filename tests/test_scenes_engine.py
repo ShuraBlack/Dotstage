@@ -159,5 +159,20 @@ def test_boot_screen_plays_builtin_animation(tmp_path):
     boot = BootScreen.start(Display(), "pyxel", tmp_path, "Updating", AssetManager(tmp_path).font(""))
     boot.finish(max_wait=0.2)
     assert shown[0].crop((0, 50, 64, 64)).getbbox()  # caption drawn below the animation
+    later = boot.captioned(boot.frames[0][0], 2.0, __import__("random").Random(1))
+    assert later.crop((0, 50, 64, 64)).getbbox()
     assert BootScreen.start(Display(), "", tmp_path) is None
     assert BootScreen.start(Display(), "missing", tmp_path) is None
+
+
+def test_boot_caption_decodes_left_to_right():
+    import random
+
+    from pyxel.boot import decode_text
+
+    rng = random.Random(1)
+    assert not any(settled for _, settled in decode_text("Updating", 0.0, rng))  # all scrambled
+    half = decode_text("Updating", 0.4 + 0.08 * 4, rng)
+    assert [s for _, s in half] == [True] * 5 + [False] * 3  # settles from the left
+    assert "".join(c for c, _ in decode_text("Updating", 2.0, rng)) == "Updating"  # then it holds
+    assert decode_text("Up date", 0.0, rng)[2] == (" ", True)  # spaces never scramble

@@ -2,12 +2,14 @@
 
 The display is ready long before mods, scenes and services are loaded (a few seconds on a Pi 3),
 so a thread plays a GIF in the meantime. Setting `boot_animation`: "pyxel" (built-in), the name of
-an image/GIF in the assets, or "" for off.
+an image/GIF in the assets, or "" for off. A caption (e.g. "Updating") decodes itself in a loop:
+random glyphs settle into the text from left to right.
 """
 
 from __future__ import annotations
 
 import logging
+import random
 import threading
 import time
 from importlib.resources import files
@@ -20,6 +22,17 @@ from .nodes.primitives import fit_image
 log = logging.getLogger(__name__)
 BUILTIN = Path(str(files("pyxel") / "assets_builtin" / "images" / "pyxel-boot.gif"))
 SUFFIXES = (".gif", ".webp", ".png", ".jpg", ".jpeg")
+GLYPHS = "ABCDEFGHJKLMNPRSTUVWXYZ0123456789#%&*+?"
+AMBER, DIM = "#ffb224", "#6b4a10"  # settled / still scrambling
+DECODE_START, DECODE_STEP, HOLD = 0.4, 0.08, 3.0  # seconds: all scrambled, per letter, text stays
+TICK = 1 / 20  # caption redraws per second while scrambling
+
+
+def decode_text(text: str, t: float, rng: random.Random) -> list[tuple[str, bool]]:
+    """Each letter as (shown char, settled) t seconds into the loop."""
+    t %= DECODE_START + DECODE_STEP * len(text) + HOLD
+    return [(c, True) if c == " " or t >= DECODE_START + i * DECODE_STEP else (rng.choice(GLYPHS), False)
+            for i, c in enumerate(text)]
 
 
 def find(name: str, assets_dir: Path) -> Path | None:
@@ -33,10 +46,10 @@ def find(name: str, assets_dir: Path) -> Path | None:
 
 
 def load_frames(path: Path, size: tuple[int, int], caption: str = "",
-                font=None) -> list[tuple[Image.Image, float]]:
+                font=None) -> tuple[list[tuple[Image.Image, float]], tuple[int, int]]:
     """Frames fitted into size (centered, pixel art enlarged in whole pixels) with their durations,
-    optionally with a caption line below the animation."""
-    box = size
+    leaving room for a caption line below; and where the caption goes."""
+    box, text_xy = size, (0, 0)
     if caption:
         left, top, right, bottom = font.getbbox(caption)
         box = (size[0], size[1] - (bottom - top) - 3)
@@ -48,16 +61,18 @@ def load_frames(path: Path, size: tuple[int, int], caption: str = "",
             fitted = fit_image(frame.convert("RGBA"), box, "contain")
             canvas = Image.new("RGB", size)
             canvas.paste(fitted, (0, 0), fitted)
-            if caption:
-                ImageDraw.Draw(canvas).text(text_xy, caption, fill="#ffb224", font=font)
             out.append((canvas, seconds))
-    return out
+    return out, text_xy
 
 
 class BootScreen:
-    def __init__(self, display, frames: list[tuple[Image.Image, float]]):
+    def __init__(self, display, frames: list[tuple[Image.Image, float]], caption: str = "",
+                 font=None, text_xy: tuple[int, int] = (0, 0)):
         self.display = display
         self.frames = frames
+        self.caption, self.font, self.text_xy = caption, font, text_xy
+        # fixed letter positions, so scrambled glyphs of other widths don't shake the line
+        self._xs = [text_xy[0] + round(font.getlength(caption[:i])) for i in range(len(caption))] if caption else []
         self.loop_time = sum(s for _, s in frames)
         self._stop = threading.Event()
         self._started = time.monotonic()
@@ -72,15 +87,36 @@ class BootScreen:
                 log.warning("boot animation %r not found", name)
             return None
         try:
-            frames = load_frames(path, (display.width, display.height), caption, font)
+            frames, text_xy = load_frames(path, (display.width, display.height), caption, font)
         except OSError:
             log.exception("cannot load boot animation %s", path)
             return None
-        boot = cls(display, frames)
+        boot = cls(display, frames, caption, font, text_xy)
         boot._thread.start()
         return boot
 
+    def _frame_at(self, t: float) -> Image.Image:
+        for frame, seconds in self.frames:
+            if t < seconds:
+                return frame
+            t -= seconds
+        return self.frames[-1][0]
+
+    def captioned(self, frame: Image.Image, t: float, rng: random.Random) -> Image.Image:
+        frame = frame.copy()
+        draw = ImageDraw.Draw(frame)
+        for x, (char, settled) in zip(self._xs, decode_text(self.caption, t, rng), strict=True):
+            draw.text((x, self.text_xy[1]), char, fill=AMBER if settled else DIM, font=self.font)
+        return frame
+
     def _run(self) -> None:
+        if self.caption:  # time-based: the GIF keeps its own pace, the caption ticks faster
+            start, rng = time.monotonic(), random.Random()
+            while not self._stop.is_set():
+                t = time.monotonic() - start
+                self.display.show(self.captioned(self._frame_at(t % self.loop_time), t, rng))
+                self._stop.wait(TICK)
+            return
         while not self._stop.is_set():
             for frame, seconds in self.frames:
                 if self._stop.is_set():

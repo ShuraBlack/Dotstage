@@ -509,6 +509,7 @@ def create_api(app: App) -> FastAPI:
             "repo": state.get("repo", ""),
             "previous": Path(state["previous"]).name if state.get("previous") else "",
             "pending": (app.data_dir / updater.REQUEST).exists(),
+            "log": updater.read_log(app.data_dir),
         }
 
     @api.post("/api/update/{action}", dependencies=auth)

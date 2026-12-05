@@ -18,12 +18,13 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import time
 import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 from . import __version__, config
 
@@ -33,6 +34,8 @@ PREFIX = Path("/opt/pyxel")
 TOKEN_FILE = Path("/etc/pyxel/github-token")
 REQUEST = "update-request"
 STATUS = "update-status.json"
+LOG = "update.log"  # console output of the last run, shown in the UI
+MAX_LOG = 20_000
 MAX_DOWNLOAD = 100 * 1024 * 1024
 
 
@@ -94,6 +97,11 @@ def _status(data_dir: Path, **values: Any) -> None:
     os.replace(tmp, data_dir / STATUS)
 
 
+def read_log(data_dir: Path) -> str:
+    path = data_dir / LOG
+    return path.read_text(errors="replace")[-MAX_LOG:] if path.exists() else ""
+
+
 def request(data_dir: Path, action: str) -> None:
     """Called by the app (unprivileged)."""
     if action not in ("check", "apply", "rollback"):
@@ -111,6 +119,15 @@ class Updater:
         self.token = TOKEN_FILE.read_text().strip() if TOKEN_FILE.exists() else ""
         current = (prefix / "current")
         self.current = os.readlink(current) if current.is_symlink() else ""
+        self.out: IO[str] = sys.stderr  # run() swaps in <data>/update.log
+
+    def say(self, msg: str) -> None:
+        self.out.write(f"{time.strftime('%H:%M:%S')} {msg}\n")
+        self.out.flush()
+
+    def sh(self, *cmd: str) -> None:
+        self.say("$ " + " ".join(cmd))
+        subprocess.run(cmd, check=True, stdout=self.out, stderr=subprocess.STDOUT)
 
     def current_version(self) -> str:
         return Path(self.current).name if self.current else __version__
@@ -118,9 +135,11 @@ class Updater:
     def check(self) -> dict[str, Any] | None:
         if not self.repo:
             raise ValueError("no repo in install.state (installed without install.sh?)")
+        self.say(f"checking {self.repo} for the latest release")
         rel = latest_release(self.repo, self.token)
+        self.say(f"installed {self.current_version()}, latest {rel['version']}")
         available = parse_version(rel["version"]) > parse_version(self.current_version())
-        _status(self.data_dir, state="idle", message="", current=self.current_version(),
+        _status(self.data_dir, message="", current=self.current_version(),
                 latest=rel["version"], available=available, notes=rel["notes"][:4000],
                 checked_at=time.time())
         return rel if available else None
@@ -128,32 +147,35 @@ class Updater:
     def apply(self) -> bool:
         rel = self.check()
         if rel is None:
+            _status(self.data_dir, state="idle")
             return False
         _status(self.data_dir, state="installing", message=f"installing {rel['version']}")
         target = self.prefix / "releases" / rel["version"]
         with tempfile.TemporaryDirectory() as tmp:
+            self.say(f"downloading pyxel-{rel['version']}.tar.gz")
             tarball = _get(rel["url"], self.token, "application/octet-stream")
             expected = _get(rel["sha_url"], self.token, "application/octet-stream").split()[0].decode()
             if hashlib.sha256(tarball).hexdigest() != expected:
                 raise ValueError("checksum mismatch, update aborted")
+            self.say("checksum ok, extracting")
             archive = Path(tmp) / "pyxel.tar.gz"
             archive.write_bytes(tarball)
             shutil.rmtree(target, ignore_errors=True)
             safe_extract(archive, target / "src")
         self.install_venv(target)
+        self.say(f"switching to {target}")
         self.switch(target)
+        self.restart()  # before "done": the app keeps its update screen until it is stopped
         _status(self.data_dir, state="done", message=f"installed {rel['version']}", available=False,
                 current=rel["version"])
-        self.restart()
         return True
 
     def install_venv(self, target: Path) -> None:
         venv = target / "venv"
         # system Pillow (python3-pil): the rgbmatrix wheel was compiled against its Imaging.h
-        subprocess.run(["python3", "-m", "venv", "--system-site-packages", str(venv)], check=True)
+        self.sh("python3", "-m", "venv", "--system-site-packages", str(venv))
         wheels = sorted(str(p) for p in (self.prefix / "wheels").glob("rgbmatrix-*.whl"))
-        subprocess.run([str(venv / "bin" / "pip"), "install", "-q", *wheels, str(target / "src")],
-                       check=True)
+        self.sh(str(venv / "bin" / "pip"), "install", "--progress-bar", "off", *wheels, str(target / "src"))
 
     def switch(self, target: Path) -> None:
         """Point current at target atomically; keep the old one as previous, drop the rest."""
@@ -173,13 +195,14 @@ class Updater:
         previous = read_state(self.prefix).get("previous", "")
         if not previous or not Path(previous).is_dir():
             raise ValueError("no previous version to roll back to")
+        self.say(f"rolling back to {previous}")
         self.switch(Path(previous))
+        self.restart()
         _status(self.data_dir, state="done", message=f"rolled back to {Path(previous).name}",
                 current=Path(previous).name)
-        self.restart()
 
-    @staticmethod
-    def restart() -> None:
+    def restart(self) -> None:
+        self.say("restarting pyxel.service")
         if shutil.which("systemctl"):
             subprocess.run(["systemctl", "restart", "--no-block", "pyxel.service"], check=False)
 
@@ -195,15 +218,23 @@ class Updater:
             action = {"check": "check", "install": "apply"}.get(config.load(self.data_dir).auto_update)
         if not action:
             return
-        try:
-            _status(self.data_dir, state="checking" if action == "check" else "installing", message="")
-            getattr(self, action)()
-            if action == "check":
-                _status(self.data_dir, state="idle")
-        except Exception as exc:
-            log.exception("update %s failed", action)
-            _status(self.data_dir, state="error", message=f"{type(exc).__name__}: {exc}")
-            raise
+        # root writes into the pyxel user's dir: never follow a planted symlink
+        flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
+        fd = os.open(self.data_dir / LOG, flags, 0o644)
+        with os.fdopen(fd, "w", buffering=1) as self.out:
+            try:
+                _status(self.data_dir, state="checking" if action == "check" else "installing", message="")
+                getattr(self, action)()
+                if action == "check":
+                    _status(self.data_dir, state="idle")
+                self.say("done")
+            except Exception as exc:
+                log.exception("update %s failed", action)
+                self.say(f"error: {type(exc).__name__}: {exc}")
+                _status(self.data_dir, state="error", message=f"{type(exc).__name__}: {exc}")
+                raise
+            finally:
+                self.out = sys.stderr
 
 
 def safe_extract(archive: Path, dest: Path) -> None:

@@ -13,7 +13,7 @@ import time
 from importlib.resources import files
 from pathlib import Path
 
-from PIL import Image, ImageSequence
+from PIL import Image, ImageDraw, ImageSequence
 
 from .nodes.primitives import fit_image
 
@@ -32,15 +32,24 @@ def find(name: str, assets_dir: Path) -> Path | None:
     return None
 
 
-def load_frames(path: Path, size: tuple[int, int]) -> list[tuple[Image.Image, float]]:
-    """Frames fitted into size (centered, pixel art enlarged in whole pixels) with their durations."""
+def load_frames(path: Path, size: tuple[int, int], caption: str = "",
+                font=None) -> list[tuple[Image.Image, float]]:
+    """Frames fitted into size (centered, pixel art enlarged in whole pixels) with their durations,
+    optionally with a caption line below the animation."""
+    box = size
+    if caption:
+        left, top, right, bottom = font.getbbox(caption)
+        box = (size[0], size[1] - (bottom - top) - 3)
+        text_xy = ((size[0] - (right - left)) // 2 - left, box[1] + 1 - top)
     out = []
     with Image.open(path) as img:
         for frame in ImageSequence.Iterator(img):
             seconds = max(0.02, frame.info.get("duration", 100) / 1000)
-            fitted = fit_image(frame.convert("RGBA"), size, "contain")
+            fitted = fit_image(frame.convert("RGBA"), box, "contain")
             canvas = Image.new("RGB", size)
             canvas.paste(fitted, (0, 0), fitted)
+            if caption:
+                ImageDraw.Draw(canvas).text(text_xy, caption, fill="#ffb224", font=font)
             out.append((canvas, seconds))
     return out
 
@@ -55,14 +64,15 @@ class BootScreen:
         self._thread = threading.Thread(target=self._run, name="pyxel-boot", daemon=True)
 
     @classmethod
-    def start(cls, display, name: str, assets_dir: Path) -> BootScreen | None:
+    def start(cls, display, name: str, assets_dir: Path, caption: str = "",
+              font=None) -> BootScreen | None:
         path = find(name, assets_dir) if name else None
         if path is None:
             if name:
                 log.warning("boot animation %r not found", name)
             return None
         try:
-            frames = load_frames(path, (display.width, display.height))
+            frames = load_frames(path, (display.width, display.height), caption, font)
         except OSError:
             log.exception("cannot load boot animation %s", path)
             return None

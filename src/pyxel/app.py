@@ -7,10 +7,11 @@ import json
 import logging
 import os
 import secrets
+import time
 from importlib.resources import files
 from pathlib import Path
 
-from . import config, display
+from . import config, display, updater
 from .assets import AssetManager
 from .boot import BootScreen
 from .editor import EditorPreview
@@ -75,6 +76,30 @@ class App:
         if self._server:
             self._server.should_exit = True
 
+    async def _update_screen(self) -> None:
+        """Boot animation + "Updating" on the matrix while the root updater installs; it restarts
+        Pyxel when done, otherwise (error) the scenes come back."""
+        screen = None
+        while True:
+            try:
+                status = updater.read_status(self.data_dir)
+            except (OSError, ValueError):
+                status = {}
+            # shortcut: a run killed mid-install leaves "installing" behind, so trust it for 30 min only
+            installing = (status.get("state") == "installing"
+                          and time.time() - status.get("updated_at", 0) < 1800)
+            if installing and screen is None:
+                screen = await asyncio.to_thread(
+                    BootScreen.start, self.display, self.settings.boot_animation or "pyxel",
+                    self.data_dir / "assets", "Updating", self.assets.font(""))
+                self.engine.hold = screen is not None
+            elif not installing and screen is not None:
+                await asyncio.to_thread(screen.finish, 0)
+                screen = None
+                self.engine.hold = False
+                self.display.show(self.engine.frame)
+            await asyncio.sleep(1)
+
     async def run(self) -> None:
         log.info("display %s %dx%d", self.display.name, self.display.width, self.display.height)
         import uvicorn
@@ -92,8 +117,10 @@ class App:
         )
         self._server = uvicorn.Server(server_config)
         log.info("web UI on http://%s:%d", self.settings.web_host, self.settings.web_port)
+        watcher = asyncio.create_task(self._update_screen())
         try:
             await self._server.serve()
         finally:
+            watcher.cancel()
             await self.services.stop()
             self.engine.stop()

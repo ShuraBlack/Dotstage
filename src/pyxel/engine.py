@@ -29,6 +29,7 @@ class Engine:
         self._scene: Scene | None = None
         self.transition = transition  # () -> (default name, seconds), read live from the settings
         self._trans: tuple | None = None  # (function, frozen old frame, start, seconds)
+        self.hold = False  # True while the update screen owns the display
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, name="pyxel-engine", daemon=True)
 
@@ -75,7 +76,8 @@ class Engine:
         self._trans = (fn, self.frame.copy(), now, seconds) if fn and seconds > 0 else None
 
     def _show(self, frame: Image.Image) -> None:
-        self.display.show(frame)
+        if not self.hold:
+            self.display.show(frame)
         self.frame = frame
         self.frame_id += 1
 

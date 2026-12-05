@@ -25,7 +25,7 @@
   $effect(() => {
     load()
     loadUpdate()
-    const t = setInterval(loadUpdate, 4000)
+    const t = setInterval(loadUpdate, 2000)
     return () => clearInterval(t)
   })
 
@@ -152,6 +152,10 @@
                     <button class="btn danger" disabled={busy} onclick={() => updateAction('rollback', t('Roll back to {version}?', { version: update.previous }))}><RotateCcw size={14} /> {t('Roll back to {version}', { version: update.previous })}</button>
                   {/if}
                 </div>
+                {#if update.log && (busy || update.state !== 'idle')}
+                  <span class="label">{t('Console')}</span>
+                  <pre class="notes console" {@attach (el) => { update.log; el.scrollTop = el.scrollHeight }}>{update.log}</pre>
+                {/if}
                 {#if update.available && update.notes}<pre class="notes">{update.notes}</pre>{/if}
               {/if}
               <SchemaForm {schema} value={settings} fields={SETTINGS_FIELDS} skip={Object.keys(schema.properties).filter((k) => k !== 'auto_update')} collapsed={[]} />
@@ -197,6 +201,7 @@
   .err { color: var(--red); margin: 0; }
   .dim { margin: 0; display: flex; align-items: center; gap: 0.5rem; }
   .notes { max-height: 14rem; overflow: auto; }
+  .console { font: 0.72rem/1.5 var(--font-mono); }
   .pw { display: grid; gap: 0.5rem; max-width: 24rem; }
   .pw .btn { justify-self: start; }
   .pw .note { margin: 0; }

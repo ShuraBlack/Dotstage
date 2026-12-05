@@ -88,5 +88,11 @@ def test_boot_screen_plays_builtin_animation(tmp_path):
     boot = BootScreen.start(Display(), "pyxel", tmp_path)
     boot.finish(max_wait=0.2)
     assert shown and shown[0].size == (64, 64)
+    from pyxel.assets import AssetManager
+
+    shown.clear()
+    boot = BootScreen.start(Display(), "pyxel", tmp_path, "Updating", AssetManager(tmp_path).font(""))
+    boot.finish(max_wait=0.2)
+    assert shown[0].crop((0, 50, 64, 64)).getbbox()  # caption drawn below the animation
     assert BootScreen.start(Display(), "", tmp_path) is None
     assert BootScreen.start(Display(), "missing", tmp_path) is None

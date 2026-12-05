@@ -67,13 +67,14 @@ def test_apply_and_rollback(tmp_path, monkeypatch):
         "version": "0.2.0", "notes": "n", "url": "T", "sha_url": "S"})
     monkeypatch.setattr(updater, "_get", lambda url, token, accept="": files[url])
     monkeypatch.setattr(Updater, "install_venv", lambda self, target: None)
-    monkeypatch.setattr(Updater, "restart", staticmethod(lambda: None))
+    monkeypatch.setattr(Updater, "restart", lambda self: None)
 
     updater.request(data, "apply")
     Updater(data, prefix).run()
     assert os.readlink(prefix / "current").endswith("0.2.0")
     assert not (data / updater.REQUEST).exists()
     assert updater.read_status(data)["state"] == "done"
+    assert "downloading pyxel-0.2.0.tar.gz" in updater.read_log(data)
 
     updater.request(data, "rollback")
     Updater(data, prefix).run()

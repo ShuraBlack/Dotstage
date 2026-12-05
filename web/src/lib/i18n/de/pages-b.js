@@ -129,6 +129,7 @@ export default {
   'The updater is set up by the installer (systemd). Not available in this environment.':
     'Der Updater wird vom Installer eingerichtet (systemd). In dieser Umgebung nicht verfügbar.',
   'Installing…': 'Installiere…',
+  'Console': 'Konsole',
   'Checking…': 'Prüfe…',
   'Check for updates': 'Nach Updates suchen',
   'Update to v{version}? Pyxel will restart afterwards.': 'Auf v{version} aktualisieren? Pyxel startet danach neu.',

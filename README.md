@@ -1,9 +1,9 @@
 <p align="center"><img src="docs/brand/pyxel-wordmark.gif" alt="Pyxel" width="520"></p>
 
 <p align="center">
-  <a href="https://github.com/ShuraBlack/Pyxel/actions/workflows/ci.yml"><img src="https://github.com/ShuraBlack/Pyxel/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/ShuraBlack/Pyxel/releases"><img src="https://img.shields.io/github/v/release/ShuraBlack/Pyxel" alt="Release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/ShuraBlack/Pyxel" alt="License: MIT"></a>
+  <a href="https://github.com/ShuraBlack/Pyxel/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ShuraBlack/Pyxel/ci.yml?style=for-the-badge&logo=github" alt="CI"></a>
+  <a href="https://github.com/ShuraBlack/Pyxel/releases"><img src="https://img.shields.io/github/v/release/ShuraBlack/Pyxel?style=for-the-badge" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/ShuraBlack/Pyxel?style=for-the-badge" alt="License: MIT"></a>
 </p>
 
 # Pyxel

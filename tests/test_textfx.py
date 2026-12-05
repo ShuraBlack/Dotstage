@@ -16,6 +16,7 @@ def app(tmp_path_factory):
 
 def frames(node: dict, times, size=(64, 32)):
     scene, ctx, out = Scene(children=[from_dict({"type": "animated_text", "font": "6x10", **node})]), Context(), []
+    scene.children[0]._rnd.seed(1)  # flicker and glitch are random: same frames on every run
     f = 0
     for t in times:
         while f / 25 <= t:

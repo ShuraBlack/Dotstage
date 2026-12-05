@@ -44,9 +44,15 @@ Built-in mods add clocks, effects and more data sources:
 
 - **Web interface** (runs on the Pi): live preview, scene editor, playlist, services,
   assets, mods, settings, updates. Login with an admin password.
+  
+<img width="664" height="360" alt="Overview" src="https://github.com/user-attachments/assets/7bd33ac8-90f2-4b5d-aa9b-08425c4f7879" />
+  
 - **Scene tree:** primitives (text, line, rectangle, circle, polygon, image) → widgets
   (label, scrolling text, clock, date, weather icon, slideshow, video, lists …) → groups → scene.
   Every element has its own **update and render rates**; only what changes is redrawn.
+
+<img width="603" height="360" alt="Scene" src="https://github.com/user-attachments/assets/67d8ca29-c8d5-4556-aa24-c1782358301a" />
+  
 - **Live data** via placeholders: `{weather.temp:.0f}°C`, `{spotify.title}`, `{calendar.next_when}` …
 - **Services:** system, any JSON API, weather (open-meteo, no key), Spotify and Google
   Calendar (OAuth), notifications via webhook (e.g. from Home Assistant).

@@ -136,4 +136,8 @@ def test_service_manager(tmp_path):
         mgr.delete("f")
         assert "f.value" not in data
 
+        data["g.old"] = "stale"  # e.g. a value from an option that was switched off since
+        await mgr._fetch_once(mgr.services["g"])
+        assert "g.old" not in data and data["g.value"] == 42 and "g._updated" in data
+
     asyncio.run(run())

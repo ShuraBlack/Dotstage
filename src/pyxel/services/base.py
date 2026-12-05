@@ -208,8 +208,11 @@ class ServiceManager:
     async def _fetch_once(self, svc: Service) -> None:
         prefix = svc.id + "."
         try:
-            values = await svc.fetch()
-            self.data.update({prefix + k: v for k, v in values.items()})
+            values = {prefix + k: v for k, v in (await svc.fetch()).items()}
+            keep = (prefix + "_error", prefix + "_updated")
+            for key in [k for k in self.data if k.startswith(prefix) and k not in values and k not in keep]:
+                self.data.pop(key, None)  # no longer reported (e.g. an option was removed): no stale values
+            self.data.update(values)
             self.data[prefix + "_error"] = ""
             self.data[prefix + "_updated"] = time.time()
         except asyncio.CancelledError:

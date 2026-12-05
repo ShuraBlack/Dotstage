@@ -44,16 +44,38 @@ export function nodeMeta(type, schema) {
   }
 }
 
+// Categories of the "new scene" and "add service" pickers (English t() keys, in this order)
+export const PICK_CATEGORIES = [
+  'Clocks', 'Weather & environment', 'Calendar', 'Smart home & system', 'Finance & energy',
+  'Travel & deliveries', 'Media & news', 'Effects', 'Other',
+]
+// per mod; built-in mods with a lib/meta file set `cat` there
+const MOD_CAT = { spotify: 'Media & news', google_calendar: 'Calendar' }
+const PYXEL_TEMPLATE_CAT = {
+  'clock-date': 'Clocks', weather: 'Weather & environment', forecast: 'Weather & environment',
+  'sun-moon': 'Weather & environment', system: 'Smart home & system', dashboard: 'Smart home & system',
+}
+
 export const SERVICE_META = {
-  weather: { label: t('Weather'), icon: CloudSun, desc: t('Current weather from open-meteo.com, no API key') },
-  system: { label: t('System'), icon: Cpu, desc: t('Temperature, load, IP address and uptime of the Pi') },
-  http_json: { label: t('JSON API'), icon: Link, desc: t('Values from any JSON API') },
-  spotify: { label: t('Spotify'), icon: AudioLines, desc: t("What's playing right now (sign-in required)") },
-  google_calendar: { label: t('Google Calendar'), icon: Calendar, desc: t('Upcoming events (sign-in required)') },
+  weather: { label: t('Weather'), icon: CloudSun, cat: 'Weather & environment', desc: t('Current weather from open-meteo.com, no API key') },
+  system: { label: t('System'), icon: Cpu, cat: 'Smart home & system', desc: t('Temperature, load, IP address and uptime of the Pi') },
+  http_json: { label: t('JSON API'), icon: Link, cat: 'Smart home & system', desc: t('Values from any JSON API') },
+  spotify: { label: t('Spotify'), icon: AudioLines, cat: 'Media & news', desc: t("What's playing right now (sign-in required)") },
+  google_calendar: { label: t('Google Calendar'), icon: Calendar, cat: 'Calendar', desc: t('Upcoming events (sign-in required)') },
   dice: { label: t('Dice'), icon: Dice5, desc: t('Example mod: rolls dice regularly') },
 }
 export function serviceMeta(type, schema) {
   return SERVICE_META[type] ?? { label: schema?.title ?? type, icon: Zap, desc: schema?.description ?? '' }
+}
+export const serviceCat = (type) => SERVICE_META[type]?.cat ?? MOD_CAT[type] ?? 'Other'
+export function templateCat(name) {
+  const [mod, rest] = name.split('/')
+  return (mod === 'pyxel' ? PYXEL_TEMPLATE_CAT[rest] ?? 'Media & news' : MOD_CAT[mod]) ?? 'Other'
+}
+/** [[category, names], …] in PICK_CATEGORIES order; categories of third-party mods go before "Other". */
+export function byCategory(names, catOf) {
+  const cats = [...new Set([...PICK_CATEGORIES.slice(0, -1), ...names.map(catOf), 'Other'])]
+  return cats.map((c) => [c, names.filter((n) => catOf(n) === c)]).filter(([, list]) => list.length)
 }
 
 // field label, group and help text (English keys, translated here); unknown fields fall back to the schema title.
@@ -143,12 +165,14 @@ export const SETTINGS_FIELDS = {
 }
 
 // Extensions (built-in mods): lib/meta/<name>.js -> export default {
+//   cat: 'Clocks',                                picker category of the mod's services and templates
 //   categories: ['Clocks'],                       new palette categories (English)
 //   nodes: { type: { label, icon, cat, desc } },   English strings, translated here
 //   services: { type: { label, icon, desc } },
 //   fields: { key: [label, group, help?] },
 // } with German texts in lib/i18n/de/<name>.js. Plain data only: these files must not import meta.js.
-for (const ext of Object.values(import.meta.glob('./meta/*.js', { eager: true, import: 'default' }))) {
+for (const [path, ext] of Object.entries(import.meta.glob('./meta/*.js', { eager: true, import: 'default' }))) {
+  if (ext.cat) MOD_CAT[path.slice(7, -3)] = ext.cat // './meta/<mod>.js'
   for (const c of ext.categories ?? []) {
     if (!NODE_CATEGORIES.includes(t(c))) NODE_CATEGORIES.splice(NODE_CATEGORIES.indexOf(MODS), 0, t(c))
   }
@@ -156,7 +180,7 @@ for (const ext of Object.values(import.meta.glob('./meta/*.js', { eager: true, i
     NODE_META[type] = { ...m, label: t(m.label), cat: t(m.cat ?? 'Mods'), desc: t(m.desc ?? '') }
   }
   for (const [type, m] of Object.entries(ext.services ?? {})) {
-    SERVICE_META[type] = { ...m, label: t(m.label), desc: t(m.desc ?? '') }
+    SERVICE_META[type] = { cat: ext.cat, ...m, label: t(m.label), desc: t(m.desc ?? '') }
   }
   for (const [key, f] of Object.entries(ext.fields ?? {})) FIELDS[key] ??= F(...f)
 }

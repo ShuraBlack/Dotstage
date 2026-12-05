@@ -2,6 +2,7 @@
 import { TrainFront, TramFront } from '@lucide/svelte'
 
 export default {
+  cat: 'Travel & deliveries',
   nodes: {
     departure_board: { label: 'Departure board', icon: TramFront, cat: 'Time & data', desc: 'Next buses and trains with line, destination and minutes' },
   },

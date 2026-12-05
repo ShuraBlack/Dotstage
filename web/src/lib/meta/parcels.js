@@ -2,6 +2,7 @@
 import { Package } from '@lucide/svelte'
 
 export default {
+  cat: 'Travel & deliveries',
   services: {
     parcels: { label: 'DHL parcels', icon: Package, desc: 'Status of your DHL parcels; free API key from developer.dhl.com' },
   },

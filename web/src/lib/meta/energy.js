@@ -2,6 +2,7 @@
 import { PlugZap } from '@lucide/svelte'
 
 export default {
+  cat: 'Finance & energy',
   services: {
     energy: { label: 'Electricity price', icon: PlugZap, desc: 'Hourly day-ahead prices for Germany and Austria from aWATTar, no API key' },
   },

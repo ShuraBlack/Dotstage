@@ -2,6 +2,7 @@
 import { Rss } from '@lucide/svelte'
 
 export default {
+  cat: 'Media & news',
   services: {
     rss: { label: 'News feed (RSS)', icon: Rss, desc: 'Headlines from RSS and Atom feeds for a news ticker, no API key' },
   },

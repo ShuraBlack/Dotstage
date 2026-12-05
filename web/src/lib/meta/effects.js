@@ -2,6 +2,7 @@
 import { Binary, Flame, Grid3x3, Lamp, Rainbow, Rocket } from '@lucide/svelte'
 
 export default {
+  cat: 'Effects',
   categories: ['Effects'],
   nodes: {
     plasma: { label: 'Plasma', icon: Rainbow, cat: 'Effects', desc: 'Flowing color plasma, also as a background' },

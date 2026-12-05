@@ -4,7 +4,7 @@
   import { api } from '../lib/api.js'
   import { lang, t } from '../lib/i18n.js'
   import { markdown } from '../lib/markdown.js'
-  import { serviceMeta } from '../lib/meta.js'
+  import { byCategory, serviceCat, serviceMeta } from '../lib/meta.js'
   import { defaultsFor } from '../lib/schema.js'
   import { attempt, catalog, confirmDialog, copyText, notify } from '../lib/state.svelte.js'
   import Modal from '../lib/ui/Modal.svelte'
@@ -163,15 +163,18 @@
 </div>
 
 <Modal bind:open={adding} title={t('Add service')} width="44rem">
-  <div class="types">
-    {#each Object.keys(catalog.types.services) as type (type)}
-      {@const m = serviceMeta(type, schemaOf(type))}
-      <button class="type" onclick={() => startAdd(type)}>
-        <span class="ico"><m.icon size={18} /></span>
-        <span><strong>{m.label}</strong><small>{m.desc}</small></span>
-      </button>
-    {/each}
-  </div>
+  {#each byCategory(Object.keys(catalog.types.services), serviceCat) as [cat, types], i (cat)}
+    <h4 class="cat" class:first={i === 0}>{t(cat)}</h4>
+    <div class="types">
+      {#each types as type (type)}
+        {@const m = serviceMeta(type, schemaOf(type))}
+        <button class="type" onclick={() => startAdd(type)}>
+          <span class="ico"><m.icon size={18} /></span>
+          <span><strong>{m.label}</strong><small>{m.desc}</small></span>
+        </button>
+      {/each}
+    </div>
+  {/each}
 </Modal>
 
 <Modal open={!!editing} title={editing ? t(isNew ? 'Create {name}' : 'Edit {name}', { name: serviceMeta(editing.type).label }) : ''} width="36rem" onclose={() => (editing = null)}>
@@ -233,6 +236,8 @@
   .v { color: var(--amber); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .foot { display: flex; align-items: center; gap: 0.2rem; padding: 0.4rem 0.6rem 0.5rem 1rem; border-top: 1px solid var(--line); }
   .spacer { flex: 1; }
+  .cat { margin: 1.2rem 0 0.5rem; color: var(--text-2); font: 600 0.8rem var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
+  .cat.first { margin-top: 0; }
   .types { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: 0.5rem; }
   .type {
     display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.7rem; text-align: left; cursor: pointer;

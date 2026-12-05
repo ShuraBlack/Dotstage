@@ -2,6 +2,7 @@
 import { HouseWifi } from '@lucide/svelte'
 
 export default {
+  cat: 'Smart home & system',
   services: {
     homeassistant: { label: 'Home Assistant', icon: HouseWifi, desc: 'States of your Home Assistant entities, e.g. temperatures or lights' },
   },

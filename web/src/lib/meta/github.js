@@ -2,6 +2,7 @@
 import { GitBranch } from '@lucide/svelte'
 
 export default {
+  cat: 'Smart home & system',
   services: {
     github: { label: 'GitHub', icon: GitBranch, desc: 'CI status, open pull requests and issues, stars of a repository' },
   },

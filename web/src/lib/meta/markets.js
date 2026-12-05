@@ -2,6 +2,7 @@
 import { ChartCandlestick } from '@lucide/svelte'
 
 export default {
+  cat: 'Finance & energy',
   services: {
     markets: { label: 'Stocks & crypto', icon: ChartCandlestick, desc: 'Prices, daily change and sparkline from CoinGecko or Yahoo Finance, no API key' },
   },

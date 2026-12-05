@@ -2,6 +2,7 @@
 import { Flower2, Gauge, Leaf } from '@lucide/svelte'
 
 export default {
+  cat: 'Weather & environment',
   nodes: {
     aqi_gauge: { label: 'Air quality gauge', icon: Gauge, cat: 'Time & data', desc: 'Air quality index on its color scale with a marker' },
     pollen_bars: { label: 'Pollen bars', icon: Flower2, cat: 'Time & data', desc: 'Pollen types with a bar per level, strongest first' },

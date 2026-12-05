@@ -2,6 +2,7 @@
   import { Copy, Layers, Lock, MonitorPlay, Plus, Trash } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { lang, t } from '../lib/i18n.js'
+  import { byCategory, templateCat } from '../lib/meta.js'
   import { attempt, confirmDialog, promptDialog, session } from '../lib/state.svelte.js'
   import Modal from '../lib/ui/Modal.svelte'
   import Thumb from '../lib/ui/Thumb.svelte'
@@ -142,14 +143,19 @@
       <div class="blank" style:aspect-ratio="{st?.display.width ?? 64} / {st?.display.height ?? 32}"><Plus size={22} /></div>
       <span>{t('Empty scene')}</span>
     </button>
-    {#each shownTemplates as name (name)}
-      <button class="tpl" class:on={chosen === name} onclick={() => { chosen = name; if (!newName) newName = templates[name].name ?? '' }}>
-        <Thumb src={previews[name]} />
-        <span>{templates[name].name ?? tplLabel(name)}</span>
-        <small class="mono muted">{name.split('/')[0]}</small>
-      </button>
-    {/each}
   </div>
+  {#each byCategory(shownTemplates, templateCat) as [cat, names] (cat)}
+    <h4 class="cat">{t(cat)}</h4>
+    <div class="templates">
+      {#each names as name (name)}
+        <button class="tpl" class:on={chosen === name} onclick={() => { chosen = name; if (!newName) newName = templates[name].name ?? '' }}>
+          <Thumb src={previews[name]} />
+          <span>{templates[name].name ?? tplLabel(name)}</span>
+          <small class="mono muted">{name.split('/')[0]}</small>
+        </button>
+      {/each}
+    </div>
+  {/each}
   {#snippet footer()}
     <button class="btn ghost" onclick={() => (creating = false)}>{t('Cancel')}</button>
     <button class="btn primary" disabled={!ID_OK.test(slug(newName))} onclick={create}>{t('Create')}</button>
@@ -169,6 +175,7 @@
   .spacer { flex: 1; }
   .namefield { display: grid; gap: 0.35rem; margin-bottom: 1.1rem; }
   .templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 0.7rem; margin-top: 0.5rem; }
+  .cat { margin: 1.2rem 0 0; color: var(--text-2); font: 600 0.8rem var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
   .tplhead { display: flex; align-items: center; gap: 0.8rem; }
   .tplhead .search { margin-left: auto; width: 14rem; }
   .tpl {

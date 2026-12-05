@@ -2,6 +2,7 @@
 import { Binary, Clock3, Hourglass, Lightbulb, WholeWord } from '@lucide/svelte'
 
 export default {
+  cat: 'Clocks',
   categories: ['Clocks'],
   nodes: {
     word_clock: { label: 'Word clock', icon: WholeWord, cat: 'Clocks', desc: 'The time in words, e.g. IT IS HALF PAST TWO – letter grid on 64×64' },

@@ -22,3 +22,14 @@ def test_password_hash():
     assert verify_password("secret123", stored)
     assert not verify_password("wrong", stored)
     assert not verify_password("secret123", "garbage")
+
+
+def test_schedule_brightness_windows():
+    s = config.Settings.model_validate({"matrix": {"brightness": 80}, "schedule": [
+        {"start": "23:00", "end": "08:00", "brightness": 0},
+        {"start": "18:00", "end": "23:00", "brightness": 30},
+    ]})
+    times = ("22:59", "23:00", "03:00", "07:59", "08:00", "12:00", "18:00")
+    assert [s.brightness_at(t) for t in times] == [30, 0, 0, 0, 80, 80, 30]
+    with pytest.raises(ValidationError):
+        config.Settings.model_validate({"schedule": [{"start": "24:00"}]})

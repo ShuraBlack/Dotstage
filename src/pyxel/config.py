@@ -44,6 +44,20 @@ class MatrixConfig(BaseModel):
     drop_priv_group: str | None = "pyxel"
 
 
+HHMM = r"^([01]\d|2[0-3]):[0-5]\d$"
+
+
+class ScheduleRule(BaseModel):
+    start: str = Field("23:00", pattern=HHMM)
+    end: str = Field("08:00", pattern=HHMM)  # before start = over midnight
+    brightness: int = Field(0, ge=0, le=100, description="0 = off")
+
+    def active(self, hhmm: str) -> bool:
+        if self.start <= self.end:
+            return self.start <= hhmm < self.end
+        return hhmm >= self.start or hhmm < self.end
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(extra="ignore")  # old settings files with removed keys still load
 
@@ -60,6 +74,11 @@ class Settings(BaseModel):
         "pyxel", description="shown while Pyxel starts: 'pyxel', the name of an image/GIF asset, or empty = off")
     auto_update: Literal["off", "check", "install"] = Field(
         "check", description="daily: off, only check, or check and install new releases")
+    schedule: list[ScheduleRule] = Field([], description="brightness by time of day; first match wins")
+
+    def brightness_at(self, hhmm: str) -> int:
+        """Brightness the schedule asks for at local time "HH:MM", else the matrix setting."""
+        return next((r.brightness for r in self.schedule if r.active(hhmm)), self.matrix.brightness)
 
 
 def default_data_dir() -> Path:

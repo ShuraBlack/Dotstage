@@ -30,6 +30,7 @@ class Engine:
         self.transition = transition  # () -> (default name, seconds), read live from the settings
         self._trans: tuple | None = None  # (function, frozen old frame, start, seconds)
         self.hold = False  # True while the update screen owns the display
+        self.paused = False  # display off: no ticks at all
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, name="pyxel-engine", daemon=True)
 
@@ -83,6 +84,10 @@ class Engine:
 
     def _run(self) -> None:
         while not self._stop.is_set():
+            if self.paused:
+                self._scene = None  # full redraw without a transition once it resumes
+                self._stop.wait(0.5)
+                continue
             start = time.monotonic()
             try:
                 self.step(start)

@@ -68,6 +68,28 @@ def test_engine_only_pushes_changed_frames(tmp_path):
     assert engine.frame.size == (8, 8)
 
 
+def test_paused_engine_shows_nothing_then_redraws(tmp_path):
+    import time
+
+    shown = []
+    display = PreviewDisplay(MatrixConfig(rows=8, cols=8))
+    display.show = shown.append
+    mgr = SceneManager(tmp_path)
+    mgr.save("static", Scene(children=[]))
+    mgr.pin("static")
+    engine = Engine(display, mgr, Context(), fps=100)
+    engine.start()
+    time.sleep(0.1)
+    assert len(shown) == 1  # static scene: drawn once
+    engine.paused = True
+    time.sleep(0.6)
+    shown.clear()
+    engine.paused = False
+    time.sleep(0.7)
+    engine.stop()
+    assert len(shown) == 1  # redrawn after the pause although nothing changed
+
+
 def test_transitions_start_and_end_on_the_scenes():
     from PIL import Image
 

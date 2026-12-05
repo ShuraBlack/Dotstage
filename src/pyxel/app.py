@@ -76,6 +76,26 @@ class App:
         if self._server:
             self._server.should_exit = True
 
+    async def _schedule(self) -> None:
+        """Applies settings.schedule when its target changes (window start/end, edits); manual
+        brightness changes in between stay until the next change. At brightness 0 (scheduled or
+        manual) rendering and service fetching pause."""
+        applied = None
+        while True:
+            target = self.settings.brightness_at(time.strftime("%H:%M"))
+            if target != applied:
+                self.display.set_brightness(target)
+                applied = target
+            off = self.display.brightness == 0
+            if off != self.engine.paused:
+                log.info("display %s", "off: pausing rendering and services" if off else "on: resuming")
+                self.engine.paused = off
+                if off:
+                    await self.services.pause()
+                else:
+                    self.services.resume()
+            await asyncio.sleep(2)
+
     async def _update_screen(self) -> None:
         """Boot animation + "Updating" on the matrix while the root updater installs; it restarts
         Pyxel when done, otherwise (error) the scenes come back."""
@@ -117,10 +137,11 @@ class App:
         )
         self._server = uvicorn.Server(server_config)
         log.info("web UI on http://%s:%d", self.settings.web_host, self.settings.web_port)
-        watcher = asyncio.create_task(self._update_screen())
+        tasks = [asyncio.create_task(self._update_screen()), asyncio.create_task(self._schedule())]
         try:
             await self._server.serve()
         finally:
-            watcher.cancel()
+            for task in tasks:
+                task.cancel()
             await self.services.stop()
             self.engine.stop()

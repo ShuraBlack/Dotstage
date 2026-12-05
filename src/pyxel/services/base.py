@@ -137,6 +137,7 @@ class ServiceManager:
         self.secrets = secrets
         self.services: dict[str, Service] = {}
         self._tasks: dict[str, asyncio.Task] = {}
+        self.paused = False  # display off: no fetching
         raw = _LIST.validate_json(self.path.read_bytes()) if self.path.exists() else []
         for item in raw:
             try:
@@ -153,6 +154,15 @@ class ServiceManager:
     async def stop(self) -> None:
         for sid in list(self._tasks):
             await self._stop(sid)
+
+    async def pause(self) -> None:
+        self.paused = True
+        await self.stop()
+
+    def resume(self) -> None:
+        """Restart every loop, so each fetches fresh data right away."""
+        self.paused = False
+        self.start()
 
     def put(self, svc: Service) -> None:
         """Add or replace a service (web thread runs in the same event loop)."""
@@ -181,7 +191,7 @@ class ServiceManager:
         os.replace(tmp, self.path)
 
     def _start(self, svc: Service) -> None:
-        if svc.enabled:
+        if svc.enabled and not self.paused:
             self._tasks[svc.id] = asyncio.create_task(self._loop(svc), name=f"service-{svc.id}")
 
     def _stop_nowait(self, sid: str) -> None:

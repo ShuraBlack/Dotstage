@@ -1,6 +1,7 @@
 <script>
-  import { Copy, Download, KeyRound, RefreshCw, RotateCcw, Save } from '@lucide/svelte'
+  import { Copy, Download, KeyRound, Plus, RefreshCw, RotateCcw, Save, Trash } from '@lucide/svelte'
   import SchemaForm from '../lib/SchemaForm.svelte'
+  import NumberInput from '../lib/ui/NumberInput.svelte'
   import Segmented from '../lib/ui/Segmented.svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
@@ -59,7 +60,7 @@
   }
 
   const sections = [
-    ['matrix', t('Matrix hardware')], ['display', t('Display & server')], ['notify', t('Notifications')],
+    ['matrix', t('Matrix hardware')], ['display', t('Display & server')], ['schedule', t('Schedule')], ['notify', t('Notifications')],
     ['updates', 'Updates'], ['security', t('Security')],
   ]
   let os = $state(/Win/.test(navigator.userAgent) ? 'windows' : 'linux')
@@ -105,9 +106,29 @@
           <div class="panel-body">
             <SchemaForm
               {schema} value={settings} fields={SETTINGS_FIELDS}
-              skip={['matrix', 'password_hash', 'notify_token', 'auto_update']}
+              skip={['matrix', 'password_hash', 'notify_token', 'auto_update', 'schedule']}
               groupOrder={['Display', 'Server'].map((g) => t(g))} collapsed={[]}
             />
+          </div>
+        </section>
+
+        <section class="panel" id="schedule">
+          <div class="panel-head">
+            <span class="label">{t('Schedule')}</span><span class="spacer"></span>
+            <button class="btn sm" onclick={() => settings.schedule.push({ start: '23:00', end: '08:00', brightness: 0 })}><Plus size={13} /> {t('Time window')}</button>
+          </div>
+          <div class="panel-body grid">
+            <p class="note">{t('Brightness by time of day, e.g. off at night (0 %). Outside the windows the brightness from the matrix settings applies.')}</p>
+            {#each settings.schedule as rule, i (i)}
+              <div class="rule">
+                <input class="input mono" type="time" required bind:value={rule.start} aria-label={t('From')} />
+                <span class="dim">–</span>
+                <input class="input mono" type="time" required bind:value={rule.end} aria-label={t('To')} />
+                <div class="bright"><NumberInput bind:value={rule.brightness} min={0} max={100} step={5} /></div>
+                <span class="label">{rule.brightness === 0 ? t('Off') : '%'}</span>
+                <button class="btn icon ghost" title={t('Remove')} onclick={() => settings.schedule.splice(i, 1)}><Trash size={15} /></button>
+              </div>
+            {/each}
           </div>
         </section>
 
@@ -190,6 +211,9 @@
   .grid { display: grid; gap: 0.8rem; }
   .grid .note { margin: 0; }
   .token { display: flex; gap: 0.4rem; }
+  .rule { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+  .rule input { width: 7.5rem; }
+  .bright { width: 9rem; }
   .code { position: relative; }
   pre { margin: 0; padding: 0.8rem; white-space: pre-wrap; word-break: break-all; background: var(--inset); border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--text-2); }
   .copy { position: absolute; top: 0.4rem; right: 0.4rem; }

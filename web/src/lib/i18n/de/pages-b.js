@@ -112,6 +112,12 @@ export default {
   'Display & server': 'Anzeige & Server',
   'Notifications': 'Benachrichtigungen',
   'Security': 'Sicherheit',
+  'Schedule': 'Zeitplan',
+  'Time window': 'Zeitfenster',
+  'Brightness by time of day, e.g. off at night (0 %). Outside the windows the brightness from the matrix settings applies.':
+    'Helligkeit nach Uhrzeit, z. B. nachts aus (0 %). Außerhalb der Zeitfenster gilt die Helligkeit aus den Matrix-Einstellungen.',
+  'From': 'Von',
+  'To': 'Bis',
   'Front door': 'Haustür',
   'Someone rang the bell': 'Es hat geklingelt',
   'Hardware, server, updates and access.': 'Hardware, Server, Updates und Zugang.',

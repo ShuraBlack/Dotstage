@@ -123,8 +123,16 @@ def test_service_manager(tmp_path):
         await asyncio.sleep(0.05)
         assert data["f.value"] == 42 and data["f._error"] == ""
         assert data["bad._error"] == "boom"
+        await mgr.pause()
+        data.clear()
+        mgr.put(svc({"type": "fake", "id": "g"}))
+        await asyncio.sleep(0.05)
+        assert not data and not mgr._tasks  # paused: nothing fetches
+        mgr.resume()
+        await asyncio.sleep(0.05)
+        assert data["f.value"] == data["g.value"] == 42  # fresh data right away
         await mgr.stop()
-        assert set(ServiceManager(tmp_path, {}).services) == {"f", "bad"}  # persisted
+        assert set(ServiceManager(tmp_path, {}).services) == {"f", "bad", "g"}  # persisted
         mgr.delete("f")
         assert "f.value" not in data
 

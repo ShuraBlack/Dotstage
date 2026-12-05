@@ -89,6 +89,15 @@ sudo /opt/pyxel/current/venv/bin/python -m pyxel --data /var/lib/pyxel set-passw
 
 After `config`/`set-password` as root: `sudo chown -R pyxel: /var/lib/pyxel`.
 
+## On the phone as an app
+
+The web UI is a PWA. **iPhone (Safari):** Share → *Add to Home Screen*; it opens fullscreen
+like an app (log in once, it keeps its own cookies). **Android (Chrome):** menu → *Add to Home
+screen*. Chrome only installs a real app (own window, no address bar) over HTTPS; over plain
+`http://` in the home network it adds a shortcut that opens in a browser tab. A workaround for
+your own phone: `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, enter
+the Pi's address exactly as you open it (e.g. `http://pyxel.local`), restart Chrome, then add it.
+
 ## Updates
 
 - **System → Updates** in the UI: check, install, go back to the previous version.

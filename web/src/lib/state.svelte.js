@@ -68,3 +68,17 @@ export function promptDialog({ title, text = '', value = '', placeholder = '', c
     open: true, kind: 'prompt', title, text, value, placeholder, confirm, pattern, danger: false, resolve,
   }))
 }
+
+// api passed in like loadCatalog (api.js imports this module)
+export async function restartPyxel(api) {
+  if (!(await attempt(() => api('/restart', { method: 'POST' })))) return
+  session.status = { ...session.status, restart_required: false }
+  for (let i = 0; i < 40; i++) {
+    await new Promise((r) => setTimeout(r, 2000))
+    try {
+      if ((await fetch('/api/status')).ok) return location.reload()
+    } catch {
+      /* still down */
+    }
+  }
+}

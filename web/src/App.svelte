@@ -4,7 +4,7 @@
   } from '@lucide/svelte'
   import { fly } from 'svelte/transition'
   import { api } from './lib/api.js'
-  import { attempt, catalog, dialog, loadCatalog, session, toasts } from './lib/state.svelte.js'
+  import { attempt, catalog, dialog, loadCatalog, restartPyxel, session, toasts } from './lib/state.svelte.js'
   import Modal from './lib/ui/Modal.svelte'
   import Popover from './lib/ui/Popover.svelte'
   import Segmented from './lib/ui/Segmented.svelte'
@@ -73,19 +73,6 @@
   function setBrightness(v) {
     clearTimeout(pending)
     pending = setTimeout(() => attempt(() => api('/brightness', { method: 'POST', body: { value: v } })), 120)
-  }
-
-  async function restart() {
-    await attempt(() => api('/restart', { method: 'POST' }))
-    session.status = { ...session.status, restart_required: false }
-    for (let i = 0; i < 40; i++) {
-      await new Promise((r) => setTimeout(r, 2000))
-      try {
-        if ((await fetch('/api/status')).ok) return location.reload()
-      } catch {
-        /* still down */
-      }
-    }
   }
 
   function closeDialog(result) {
@@ -166,7 +153,7 @@
         <div class="banner restart" transition:fly={{ y: -6 }}>
           <RotateCw size={16} />
           <span class="grow">{t('Some changes (hardware, server, mods) only take effect after a restart.')}</span>
-          <button class="btn primary sm" onclick={restart}>{t('Restart now')}</button>
+          <button class="btn primary sm" onclick={() => restartPyxel(api)}>{t('Restart now')}</button>
         </div>
       {/if}
 

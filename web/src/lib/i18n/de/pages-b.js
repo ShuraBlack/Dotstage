@@ -113,6 +113,9 @@ export default {
   'Notifications': 'Benachrichtigungen',
   'Security': 'Sicherheit',
   'Schedule': 'Zeitplan',
+  'Restart': 'Neu starten',
+  'Restart Pyxel?': 'Pyxel neu starten?',
+  'The display and the web interface are unavailable for a few seconds.': 'Display und Weboberfläche sind für ein paar Sekunden nicht erreichbar.',
   'Time window': 'Zeitfenster',
   'Brightness by time of day, e.g. off at night (0 %). Outside the windows the brightness from the matrix settings applies.':
     'Helligkeit nach Uhrzeit, z. B. nachts aus (0 %). Außerhalb der Zeitfenster gilt die Helligkeit aus den Matrix-Einstellungen.',

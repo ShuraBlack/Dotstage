@@ -1,12 +1,12 @@
 <script>
-  import { Copy, Download, KeyRound, Plus, RefreshCw, RotateCcw, Save, Trash } from '@lucide/svelte'
+  import { Copy, Download, KeyRound, Plus, RefreshCw, RotateCcw, RotateCw, Save, Trash } from '@lucide/svelte'
   import SchemaForm from '../lib/SchemaForm.svelte'
   import NumberInput from '../lib/ui/NumberInput.svelte'
   import Segmented from '../lib/ui/Segmented.svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
   import { SETTINGS_FIELDS } from '../lib/meta.js'
-  import { attempt, confirmDialog, copyText, notify, session } from '../lib/state.svelte.js'
+  import { attempt, confirmDialog, copyText, notify, restartPyxel, session } from '../lib/state.svelte.js'
 
   let settings = $state(null)
   let schema = $state(null)
@@ -78,6 +78,9 @@
       <h1>System</h1>
       <p>{t('Hardware, server, updates and access.')}</p>
     </div>
+    <button class="btn" onclick={async () => (await confirmDialog({ title: t('Restart Pyxel?'), text: t('The display and the web interface are unavailable for a few seconds.'), confirm: t('Restart') })) && restartPyxel(api)}>
+      <RotateCw size={15} /> {t('Restart')}
+    </button>
     <button class="btn primary" disabled={!dirty} onclick={save}><Save size={15} /> {t('Save')}</button>
   </div>
 

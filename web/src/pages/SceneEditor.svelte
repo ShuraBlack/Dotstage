@@ -3,12 +3,13 @@
     ArrowLeft, ChevronDown, ChevronUp, Code, Copy, Eye, EyeOff, Grid3x3, MonitorPlay, Plus, Redo2, Save,
     SquareDashed, Trash, Undo2,
   } from '@lucide/svelte'
+  import { neededServices, typeForId } from '../lib/needs.js'
   import SchemaForm from '../lib/SchemaForm.svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
   import { NODE_CATEGORIES, nodeMeta } from '../lib/meta.js'
   import { defaultsFor } from '../lib/schema.js'
-  import { attempt, catalog, session } from '../lib/state.svelte.js'
+  import { attempt, catalog, confirmDialog, session } from '../lib/state.svelte.js'
   import Matrix from '../lib/ui/Matrix.svelte'
   import Modal from '../lib/ui/Modal.svelte'
 
@@ -29,6 +30,20 @@
   let lastSnap = ''
 
   const url = $derived(`/scenes/${encodeURIComponent(id)}`)
+  let services = $state([])
+  $effect(() => { api('/services').then((s) => (services = s)) })
+  const needs = $derived(scene ? neededServices(scene, catalog.types.nodes) : [])
+  const svcById = $derived(Object.fromEntries(services.map((s) => [s.id, s])))
+
+  async function addService(sid) {
+    if (dirty) {
+      if (!(await confirmDialog({ title: t('Save the scene first?'), text: t('It is saved before you go to Services; afterwards you come back here.'), confirm: t('Save and continue') }))) return
+      await save()
+      if (dirty) return // saving failed
+    }
+    session.addService = { id: sid, type: typeForId(sid, catalog.types.services), back: `#/scenes/${encodeURIComponent(id)}` }
+    location.hash = '#/services'
+  }
   const snap = $derived(scene ? JSON.stringify(scene) : '')
   const dirty = $derived(scene && snap !== saved)
 
@@ -273,6 +288,24 @@
     <button class="btn primary" onclick={() => save()} disabled={!dirty}><Save size={15} /> {t('Save')}</button>
   </header>
 
+  {#if scene && needs.length}
+    <div class="needs">
+      <span class="label">{t('Data from')}</span>
+      {#each needs as sid (sid)}
+        {@const s = svcById[sid]}
+        {#if s}
+          <a class="need" href="#/services" title={s.enabled ? t('Service is set up') : t('Service is switched off')}>
+            <span class="led-dot" class:on={s.enabled}></span><span class="mono">{sid}</span>{#if !s.enabled}<small>{t('off')}</small>{/if}
+          </a>
+        {:else}
+          <button class="need missing" onclick={() => addService(sid)} title={t('Not set up yet: placeholders show "--". Click to create it.')}>
+            <span class="led-dot warn"></span><span class="mono">{sid}</span><small><Plus size={12} /> {t('set up')}</small>
+          </button>
+        {/if}
+      {/each}
+    </div>
+  {/if}
+
   {#if scene && jsonMode}
     <textarea class="input json mono" bind:value={jsonText} spellcheck="false"></textarea>
   {:else if scene}
@@ -380,6 +413,17 @@
 <style>
   .editor { display: flex; flex-direction: column; gap: 0.9rem; height: calc(100vh - 5.5rem); min-height: 34rem; }
   .ehead { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+  .needs { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin-top: -0.3rem; }
+  .needs .label { margin-right: 0.2rem; }
+  .need {
+    display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.6rem; font-size: 0.85rem; cursor: pointer;
+    background: var(--inset); border: 1px solid var(--line); border-radius: 99px; color: var(--text-2);
+  }
+  .need:hover { border-color: var(--line-2); color: var(--text); }
+  .need small { display: inline-flex; align-items: center; gap: 0.15rem; color: var(--muted); font-size: 0.75rem; }
+  .need.missing { border-color: rgba(255, 178, 36, 0.45); color: var(--text); }
+  .need.missing small { color: var(--amber); }
+  .need.missing:hover { box-shadow: var(--glow); }
   .title {
     min-width: 8rem; max-width: 22rem; padding: 0.2rem 0.4rem; border: 1px solid transparent; border-radius: 6px;
     background: none; color: var(--text); font: 600 1.35rem var(--font-display); letter-spacing: 0.02em;

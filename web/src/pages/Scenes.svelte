@@ -3,7 +3,8 @@
   import { api } from '../lib/api.js'
   import { lang, t } from '../lib/i18n.js'
   import { byCategory, templateCat } from '../lib/meta.js'
-  import { attempt, confirmDialog, promptDialog, session } from '../lib/state.svelte.js'
+  import { neededServices } from '../lib/needs.js'
+  import { attempt, catalog, confirmDialog, promptDialog, session } from '../lib/state.svelte.js'
   import Modal from '../lib/ui/Modal.svelte'
   import Thumb from '../lib/ui/Thumb.svelte'
 
@@ -15,6 +16,7 @@
   let chosen = $state('')
   let newName = $state('')
   let query = $state('')
+  let serviceIds = $state(new Set())
 
   const ID_OK = /^[A-Za-z0-9_-]{1,64}$/
   const slug = (s) =>
@@ -32,6 +34,7 @@
     chosen = ''
     newName = ''
     query = ''
+    serviceIds = new Set((await api('/services')).map((s) => s.id))
     if (Object.keys(templates).length) return
     templates = await api(`/templates?lang=${lang}`)
     for (const [name, tpl] of Object.entries(templates)) {
@@ -79,6 +82,7 @@
 
   const st = $derived(session.status)
   const tplLabel = (n) => n.split('/').pop().replace(/[-_]/g, ' ')
+  const missingFor = (name) => neededServices(templates[name], catalog.types.nodes).filter((id) => !serviceIds.has(id))
   const shownTemplates = $derived(Object.keys(templates).filter((n) =>
     `${templates[n].name ?? ''} ${n}`.toLowerCase().includes(query.trim().toLowerCase())))
 </script>
@@ -152,6 +156,9 @@
           <Thumb src={previews[name]} />
           <span>{templates[name].name ?? tplLabel(name)}</span>
           <small class="mono muted">{name.split('/')[0]}</small>
+          {#if missingFor(name).length}
+            <small class="missing" title={t('Set these services up for live data; the scene editor helps with it.')}>{t('needs')} {missingFor(name).join(', ')}</small>
+          {/if}
         </button>
       {/each}
     </div>
@@ -185,5 +192,6 @@
   }
   .tpl:hover { border-color: var(--line-2); color: var(--text); }
   .tpl.on { border-color: var(--amber); color: var(--amber); box-shadow: var(--glow); }
+  .missing { color: var(--amber); font: 500 0.72rem var(--font-body); }
   .blank { display: grid; place-items: center; border: 1px dashed var(--line-2); border-radius: 4px; color: var(--muted); }
 </style>

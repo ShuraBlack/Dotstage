@@ -1,5 +1,6 @@
 // Shared app state (Svelte 5 runes in a module).
-export const session = $state({ loggedIn: false, setupNeeded: false, status: null })
+// addService: { id, type, back } – a page asks the Services page to open its create dialog
+export const session = $state({ loggedIn: false, setupNeeded: false, status: null, addService: null })
 export const toasts = $state([])
 
 let toastId = 0

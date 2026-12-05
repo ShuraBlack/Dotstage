@@ -58,6 +58,19 @@ export default {
   'is set': 'ist gesetzt',
   'is not set': 'ist nicht gesetzt',
 
+  // needed services (scene editor, template picker, Services)
+  'Data from': 'Daten von',
+  'Service is set up': 'Service ist eingerichtet',
+  'Service is switched off': 'Service ist ausgeschaltet',
+  'Not set up yet: placeholders show "--". Click to create it.': 'Noch nicht eingerichtet: Platzhalter zeigen „--“. Klicken zum Anlegen.',
+  'set up': 'anlegen',
+  'Save the scene first?': 'Szene zuerst speichern?',
+  'It is saved before you go to Services; afterwards you come back here.': 'Sie wird gespeichert, bevor es zu den Services geht; danach kommst du hierher zurück.',
+  'Save and continue': 'Speichern und weiter',
+  'Which kind of service is "{id}"? It gets this ID so the scene finds it.': 'Welche Art Service ist „{id}“? Er bekommt diese ID, damit die Szene ihn findet.',
+  'needs': 'braucht',
+  'Set these services up for live data; the scene editor helps with it.': 'Diese Services für echte Daten einrichten; der Szenen-Editor hilft dabei.',
+
   // Mods
   '{name} installed': '{name} installiert',
   'Delete mod?': 'Mod löschen?',

@@ -1,12 +1,13 @@
 <script>
   import { Braces, CircleHelp, ExternalLink, Link, LinkOff, Pencil, Plus, RefreshCw, Trash } from '@lucide/svelte'
+  import { untrack } from 'svelte'
   import SchemaForm from '../lib/SchemaForm.svelte'
   import { api } from '../lib/api.js'
   import { lang, t } from '../lib/i18n.js'
   import { markdown } from '../lib/markdown.js'
   import { byCategory, serviceCat, serviceMeta } from '../lib/meta.js'
   import { defaultsFor } from '../lib/schema.js'
-  import { attempt, catalog, confirmDialog, copyText, notify } from '../lib/state.svelte.js'
+  import { attempt, catalog, confirmDialog, copyText, notify, session } from '../lib/state.svelte.js'
   import Modal from '../lib/ui/Modal.svelte'
 
   let services = $state([])
@@ -17,12 +18,21 @@
   let connecting = $state(null) // { id, redirect }
   let pasted = $state('')
   let now = $state(Date.now())
+  let wanted = $state(null) // { id, type, back } from another page (e.g. the scene editor)
 
   async function load() {
     ;[services, data] = await Promise.all([api('/services'), api('/data')])
   }
   $effect(() => {
-    load()
+    untrack(() => { // taken once on arrival; must not re-run this effect
+      wanted = session.addService
+      session.addService = null
+    })
+    load().then(() => {
+      if (!wanted) return
+      if (wanted.type) startAdd(wanted.type)
+      else adding = true // unknown type: pick one; the ID is preset when it opens
+    })
     const t = setInterval(async () => { data = await api('/data'); now = Date.now() }, 4000)
     return () => clearInterval(t)
   })
@@ -50,7 +60,7 @@
 
   function startAdd(type) {
     const used = new Set(services.map((s) => s.id))
-    let id = type === 'google_calendar' ? 'calendar' : type
+    let id = wanted?.id ?? (type === 'google_calendar' ? 'calendar' : type) // the ID the scene uses
     for (let n = 2; used.has(id); n++) id = `${type}${n}`
     editing = { ...defaultsFor(schemaOf(type)), type, id }
     isNew = true
@@ -62,7 +72,9 @@
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(svc.id)) return notify(t('ID: only letters, digits, - and _'), true)
     if (await attempt(() => api(`/services/${encodeURIComponent(svc.id)}`, { method: 'PUT', body: svc }), t('Saved'))) {
       editing = null
-      setTimeout(load, 1200)
+      if (wanted?.back && svc.id === wanted.id) location.hash = wanted.back // back to the scene
+      else setTimeout(load, 1200)
+      wanted = null
     }
   }
 
@@ -107,7 +119,7 @@
       <h1>Services</h1>
       <p>{t('Data sources for scenes. Placeholders like')} <span class="mono amber">{'{weather.temp}'}</span> {t('show their values.')}</p>
     </div>
-    <button class="btn primary" onclick={() => (adding = true)}><Plus size={16} /> Service</button>
+    <button class="btn primary" onclick={() => { wanted = null; adding = true }}><Plus size={16} /> Service</button>
   </div>
 
   {#if services.length}
@@ -157,12 +169,15 @@
       <Braces size={22} />
       <strong>{t('No data sources yet')}</strong>
       {t('Weather and System are a good start, neither needs an account.')}
-      <button class="btn primary" onclick={() => (adding = true)}><Plus size={16} /> Service</button>
+      <button class="btn primary" onclick={() => { wanted = null; adding = true }}><Plus size={16} /> Service</button>
     </div>
   {/if}
 </div>
 
 <Modal bind:open={adding} title={t('Add service')} width="44rem">
+  {#if wanted && !wanted.type}
+    <p class="dim small want">{t('Which kind of service is "{id}"? It gets this ID so the scene finds it.', { id: wanted.id })}</p>
+  {/if}
   {#each byCategory(Object.keys(catalog.types.services), serviceCat) as [cat, types], i (cat)}
     <h4 class="cat" class:first={i === 0}>{t(cat)}</h4>
     <div class="types">
@@ -177,7 +192,7 @@
   {/each}
 </Modal>
 
-<Modal open={!!editing} title={editing ? t(isNew ? 'Create {name}' : 'Edit {name}', { name: serviceMeta(editing.type).label }) : ''} width="36rem" onclose={() => (editing = null)}>
+<Modal open={!!editing} title={editing ? t(isNew ? 'Create {name}' : 'Edit {name}', { name: serviceMeta(editing.type).label }) : ''} width="36rem" onclose={() => { editing = null; wanted = null }}>
   {#if editing}
     {#if helpOf(editing.type)}
       <details class="help" open={isNew}>
@@ -193,7 +208,7 @@
     <SchemaForm schema={schemaOf(editing.type)} value={editing} skip={['type', 'id', '_oauth']} />
   {/if}
   {#snippet footer()}
-    <button class="btn ghost" onclick={() => (editing = null)}>{t('Cancel')}</button>
+    <button class="btn ghost" onclick={() => { editing = null; wanted = null }}>{t('Cancel')}</button>
     <button class="btn primary" onclick={save}>{t('Save')}</button>
   {/snippet}
 </Modal>
@@ -226,6 +241,7 @@
   p.err { color: var(--red); font-size: 0.85rem; margin: 0 0 0.6rem; }
   .small { font-size: 0.8rem; }
   .dim.small { margin: 0 0 0.5rem; }
+  .want { margin-bottom: 1rem !important; }
   .values { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.35rem; }
   .value {
     display: grid; gap: 0.1rem; padding: 0.4rem 0.55rem; text-align: left; cursor: copy;

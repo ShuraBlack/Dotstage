@@ -4,6 +4,10 @@ Services fetch data in the background and put it into the **data store** as flat
 `<service-id>.<field>`, e.g. `weather.temp`. Scenes read them via [placeholders](scenes.md#placeholders).
 
 - Create them on the **Services** page: pick a type, give it an id (it becomes the prefix), fill in the fields.
+- The scene editor lists the services a scene reads from under **Data from** (placeholders, `service`
+  fields, list keys): green = set up; a missing one has **set up**, which saves the scene, opens the
+  create dialog with the right type and id and comes back to the scene afterwards. The template
+  picker shows what a template still needs.
 - `interval`: seconds between two fetches. "Fetch now" fetches immediately.
 - Errors are shown on the service (`<id>._error`). The display keeps running with the last values.
 - Configuration: `<data>/services.json`. Secret fields (passwords, client secrets) are only shown

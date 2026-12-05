@@ -71,6 +71,16 @@ export default {
   'needs': 'braucht',
   'Set these services up for live data; the scene editor helps with it.': 'Diese Services für echte Daten einrichten; der Szenen-Editor hilft dabei.',
 
+  // Services list
+  Problems: 'Probleme',
+  'No services match.': 'Keine passenden Services.',
+  'No scene uses it yet': 'Noch in keiner Szene verwendet',
+  scene: 'Szene',
+  scenes: 'Szenen',
+  'All values': 'Alle Werte',
+  'Switched on': 'Eingeschaltet',
+  'Switched off': 'Ausgeschaltet',
+
   // Mods
   '{name} installed': '{name} installiert',
   'Delete mod?': 'Mod löschen?',

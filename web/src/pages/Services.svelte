@@ -1,14 +1,17 @@
 <script>
-  import { Braces, CircleHelp, ExternalLink, Link, LinkOff, Pencil, Plus, RefreshCw, Trash } from '@lucide/svelte'
+  import { Braces, ChevronDown, Layers, CircleHelp, ExternalLink, Link, LinkOff, Pencil, Plus, RefreshCw, Trash } from '@lucide/svelte'
   import { untrack } from 'svelte'
   import SchemaForm from '../lib/SchemaForm.svelte'
   import { api } from '../lib/api.js'
   import { lang, t } from '../lib/i18n.js'
   import { markdown } from '../lib/markdown.js'
   import { byCategory, serviceCat, serviceMeta } from '../lib/meta.js'
+  import { neededServices } from '../lib/needs.js'
   import { defaultsFor } from '../lib/schema.js'
   import { attempt, catalog, confirmDialog, copyText, notify, session } from '../lib/state.svelte.js'
   import Modal from '../lib/ui/Modal.svelte'
+  import Segmented from '../lib/ui/Segmented.svelte'
+  import Toggle from '../lib/ui/Toggle.svelte'
 
   let services = $state([])
   let data = $state({})
@@ -19,9 +22,13 @@
   let pasted = $state('')
   let now = $state(Date.now())
   let wanted = $state(null) // { id, type, back } from another page (e.g. the scene editor)
+  let scenes = $state({})
+  let query = $state('')
+  let show = $state('all')
+  let open = $state(new Set())
 
   async function load() {
-    ;[services, data] = await Promise.all([api('/services'), api('/data')])
+    ;[services, data, scenes] = await Promise.all([api('/services'), api('/data'), api('/scenes')])
   }
   $effect(() => {
     untrack(() => { // taken once on arrival; must not re-run this effect
@@ -56,6 +63,35 @@
     if (data[svc.id + '._error']) return ['err', t('error')]
     if (data[svc.id + '._updated']) return ['on', 'ok']
     return ['warn', t('waiting')]
+  }
+
+  const problem = (s) => s.enabled && (!!data[s.id + '._error'] || (s._oauth && !s._oauth.connected))
+  const byId = $derived(Object.fromEntries(services.map((s) => [s.id, s])))
+  const shown = $derived(services.filter((s) => {
+    if (show === 'problem' ? !problem(s) : show === 'off' ? s.enabled : false) return false
+    const q = query.trim().toLowerCase()
+    return !q || [s.id, s.type, serviceMeta(s.type).label].some((x) => x?.toLowerCase().includes(q))
+  }))
+  // scene names per service id, from what the scenes read
+  const usedBy = $derived.by(() => {
+    const out = {}
+    for (const [sid, sc] of Object.entries(scenes)) {
+      for (const id of neededServices(sc, catalog.types.nodes)) (out[id] ??= []).push(sc.name || sid)
+    }
+    return out
+  })
+  // the first few plain values, as a one-line summary
+  const summary = (id) => valuesOf(id)
+    .filter(([k, v]) => v !== '' && v !== null && typeof v !== 'object' && !/^#[0-9a-f]{3,8}$/i.test(String(v)) && !k.endsWith('color'))
+    .slice(0, 3).map(([k, v]) => [k.slice(id.length + 1), v])
+  function toggleOpen(id) {
+    const next = new Set(open)
+    next.has(id) ? next.delete(id) : next.add(id)
+    open = next
+  }
+  async function setEnabled(svc, on) {
+    const body = { ...$state.snapshot(svc), enabled: on }
+    if (await attempt(() => api(`/services/${encodeURIComponent(svc.id)}`, { method: 'PUT', body }), on ? t('Switched on') : t('Switched off'))) load()
   }
 
   function startAdd(type) {
@@ -123,47 +159,73 @@
   </div>
 
   {#if services.length}
-    <div class="grid stagger">
-      {#each services as svc (svc.id)}
-        {@const meta = serviceMeta(svc.type, schemaOf(svc.type))}
-        {@const [led, text] = stateOf(svc)}
-        <article class="panel card">
-          <div class="panel-head">
-            <span class="ico"><meta.icon size={17} /></span>
-            <div class="title">
-              <strong>{svc.id}</strong>
-              <span class="muted">{meta.label}</span>
-            </div>
-            <span class="spacer"></span>
-            <span class="state"><span class="led-dot {led}" class:pulse={led === 'on'}></span><span class="label">{text}</span></span>
-          </div>
-          <div class="panel-body">
-            {#if data[svc.id + '._error']}<p class="err">{data[svc.id + '._error']}</p>{/if}
-            {#if svc._oauth && !svc._oauth.connected}
-              <p class="dim small">{t('This source needs you to sign in with the provider.')}</p>
-              <button class="btn primary sm" onclick={() => connect(svc)}><Link size={14} /> {t('Connect')}</button>
-            {/if}
-            <div class="values">
-              {#each valuesOf(svc.id) as [k, v] (k)}
-                <button class="value" onclick={() => copyKey(k)} title={t('Copy placeholder')}>
-                  <span class="k">{k.slice(svc.id.length + 1)}</span><span class="v mono">{fmt(v)}</span>
-                </button>
-              {/each}
-            </div>
-          </div>
-          <div class="foot">
-            <span class="muted small">{data[svc.id + '._updated'] ? ago(data[svc.id + '._updated']) : t('no data yet')}</span>
-            <span class="spacer"></span>
-            {#if svc._oauth?.connected}
-              <button class="btn icon sm ghost" title={t('Disconnect account')} onclick={() => disconnect(svc.id)}><LinkOff size={15} /></button>
-            {/if}
-            <button class="btn icon sm ghost" title={t('Fetch now')} onclick={() => refresh(svc.id)}><RefreshCw size={15} /></button>
-            <button class="btn icon sm ghost" title={t('Edit')} onclick={() => { editing = structuredClone($state.snapshot(svc)); isNew = false }}><Pencil size={15} /></button>
-            <button class="btn icon sm ghost" title={t('Delete')} onclick={() => remove(svc)}><Trash size={15} /></button>
-          </div>
-        </article>
-      {/each}
+    <div class="tools">
+      <input class="input search" type="search" bind:value={query} placeholder={t('Search…')} aria-label={t('Search…')} />
+      <Segmented size="sm" bind:value={show} options={[
+        { value: 'all', label: `${t('All')} ${services.length}` },
+        { value: 'problem', label: `${t('Problems')} ${services.filter(problem).length}` },
+        { value: 'off', label: `${t('Off')} ${services.filter((s) => !s.enabled).length}` },
+      ]} />
     </div>
+
+    {#each byCategory(shown.map((s) => s.id), (id) => serviceCat(byId[id].type)) as [cat, ids] (cat)}
+      <h4 class="cat">{t(cat)}</h4>
+      <div class="panel list">
+        {#each ids as id (id)}
+          {@const svc = byId[id]}
+          {@const meta = serviceMeta(svc.type, schemaOf(svc.type))}
+          {@const [led, text] = stateOf(svc)}
+          {@const err = data[svc.id + '._error']}
+          {@const users = usedBy[svc.id] ?? []}
+          <div class="svc" class:off={!svc.enabled}>
+            <div class="row">
+              <span class="ico"><meta.icon size={17} /></span>
+              <button class="info" onclick={() => toggleOpen(svc.id)} aria-expanded={open.has(svc.id)}>
+                <span class="title"><strong>{svc.id}</strong><span class="muted">{meta.label}</span></span>
+                {#if err}
+                  <span class="err">{err}</span>
+                {:else if summary(svc.id).length}
+                  <span class="sum">{#each summary(svc.id) as [k, v], i}{#if i}<span class="sep">·</span>{/if}<span class="k">{k}</span><span class="mono">{fmt(v)}</span>{/each}</span>
+                {/if}
+              </button>
+              <span class="state" title={data[svc.id + '._updated'] ? ago(data[svc.id + '._updated']) : t('no data yet')}>
+                <span class="led-dot {led}" class:pulse={led === 'on'}></span><span class="label">{text}</span>
+                <small class="muted">{data[svc.id + '._updated'] ? ago(data[svc.id + '._updated']) : ''}</small>
+              </span>
+              <span class="used chip" class:unused={!users.length} title={users.join(', ') || t('No scene uses it yet')}>
+                <Layers size={12} /><span class="n">{users.length}</span><span class="word">{users.length === 1 ? t('scene') : t('scenes')}</span>
+              </span>
+              <span class="acts">
+                {#if svc._oauth && !svc._oauth.connected}
+                  <button class="btn primary sm" onclick={() => connect(svc)}><Link size={14} /> {t('Connect')}</button>
+                {/if}
+                {#if svc._oauth?.connected}
+                  <button class="btn icon sm ghost" title={t('Disconnect account')} onclick={() => disconnect(svc.id)}><LinkOff size={15} /></button>
+                {/if}
+                <button class="btn icon sm ghost" title={t('Fetch now')} onclick={() => refresh(svc.id)}><RefreshCw size={15} /></button>
+                <button class="btn icon sm ghost" title={t('Edit')} onclick={() => { editing = structuredClone($state.snapshot(svc)); isNew = false }}><Pencil size={15} /></button>
+                <button class="btn icon sm ghost" title={t('Delete')} onclick={() => remove(svc)}><Trash size={15} /></button>
+                <Toggle checked={svc.enabled} onchange={(on) => setEnabled(svc, on)} label={t('Active')} />
+                <button class="btn icon sm ghost chev" class:up={open.has(svc.id)} title={t('All values')} onclick={() => toggleOpen(svc.id)}><ChevronDown size={16} /></button>
+              </span>
+            </div>
+            {#if open.has(svc.id)}
+              <div class="values">
+                {#each valuesOf(svc.id) as [k, v] (k)}
+                  <button class="value" onclick={() => copyKey(k)} title={t('Copy placeholder')}>
+                    <span class="k">{k.slice(svc.id.length + 1)}</span><span class="v mono">{fmt(v)}</span>
+                  </button>
+                {:else}
+                  <span class="muted small">{t('no data yet')}</span>
+                {/each}
+              </div>
+            {/if}
+          </div>
+        {/each}
+      </div>
+    {:else}
+      <p class="muted">{t('No services match.')}</p>
+    {/each}
   {:else}
     <div class="empty">
       <Braces size={22} />
@@ -231,13 +293,35 @@
 
 <style>
   .amber { color: var(--amber); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); gap: 1rem; align-items: start; }
-  .card { display: flex; flex-direction: column; }
+  .tools { display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; margin-bottom: 0.4rem; }
+  .search { width: 16rem; max-width: 100%; }
+  .list { padding: 0; overflow: hidden; }
+  .svc + .svc { border-top: 1px solid var(--line); }
+  .svc.off .ico, .svc.off .info { opacity: 0.55; }
+  .row { display: flex; align-items: center; gap: 0.9rem; padding: 0.7rem 0.8rem 0.7rem 1rem; }
+  .info {
+    flex: 1; min-width: 0; display: grid; gap: 0.15rem; padding: 0; text-align: left; cursor: pointer;
+    background: none; border: 0; color: inherit; font: inherit;
+  }
+  .info .title { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; }
+  .sum, .info .err { font-size: 0.84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sum { color: var(--text-2); }
+  .sum .k { color: var(--muted); margin-right: 0.3rem; }
+  .sum .sep { margin: 0 0.45rem; color: var(--line-2); }
+  .sum .mono { color: var(--amber); }
+  .info .err { color: var(--red); }
+  .state { display: flex; align-items: center; gap: 0.4rem; width: 9.5rem; flex: none; }
+  .state small { font-size: 0.75rem; }
+  .used { flex: none; display: inline-flex; align-items: center; gap: 0.3rem; min-width: 6.2rem; justify-content: center; }
+  .used.unused { opacity: 0.5; }
+  .acts { display: flex; align-items: center; gap: 0.2rem; flex: none; }
+  .chev :global(svg) { transition: transform 0.15s; }
+  .chev.up :global(svg) { transform: rotate(180deg); }
+  .svc .values { padding: 0 1rem 0.9rem 4.1rem; }
   .ico { display: grid; place-items: center; width: 2rem; height: 2rem; flex: none; border-radius: 6px; background: var(--amber-dim); color: var(--amber); }
   .title { display: grid; line-height: 1.2; }
   .title strong { font: 600 1rem var(--font-display); letter-spacing: 0.03em; }
   .title .muted { font-size: 0.8rem; }
-  .state { display: flex; align-items: center; gap: 0.4rem; }
   p.err { color: var(--red); font-size: 0.85rem; margin: 0 0 0.6rem; }
   .small { font-size: 0.8rem; }
   .dim.small { margin: 0 0 0.5rem; }
@@ -250,7 +334,15 @@
   .value:hover { border-color: var(--amber); }
   .k { font-size: 0.72rem; color: var(--muted); }
   .v { color: var(--amber); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .foot { display: flex; align-items: center; gap: 0.2rem; padding: 0.4rem 0.6rem 0.5rem 1rem; border-top: 1px solid var(--line); }
+  @media (max-width: 800px) {
+    .row { flex-wrap: wrap; row-gap: 0.4rem; }
+    .info { flex-basis: calc(100% - 3.2rem); }
+    .state { width: auto; }
+    .state small, .used .word { display: none; }
+    .used { min-width: 0; }
+    .acts { margin-left: auto; }
+    .svc .values { padding-left: 1rem; }
+  }
   .spacer { flex: 1; }
   .cat { margin: 1.2rem 0 0.5rem; color: var(--text-2); font: 600 0.8rem var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
   .cat.first { margin-top: 0; }

@@ -190,7 +190,7 @@ for (const [path, ext] of Object.entries(import.meta.glob('./meta/*.js', { eager
     NODE_META[type] = { ...m, label: t(m.label), cat: t(m.cat ?? 'Mods'), desc: t(m.desc ?? '') }
   }
   for (const [type, m] of Object.entries(ext.services ?? {})) {
-    SERVICE_META[type] = { cat: ext.cat, ...m, label: t(m.label), desc: t(m.desc ?? '') }
+    SERVICE_META[type] = { cat: ext.cat ?? SERVICE_META[type]?.cat, ...m, label: t(m.label), desc: t(m.desc ?? '') }
   }
   for (const [key, f] of Object.entries(ext.fields ?? {})) FIELDS[key] ??= F(...f)
 }

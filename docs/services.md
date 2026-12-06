@@ -20,7 +20,9 @@ Services fetch data in the background and put it into the **data store** as flat
 
 **Your place:** set it once under *Settings → Location*. Every service with `latitude`/`longitude`
 (weather, air quality, rain, aircraft, fuel prices, weather warnings, ISS) uses it while those
-fields are empty; fill them in only for a service that should look somewhere else.
+fields are empty; fill them in only for a service that should look somewhere else. Below the
+coordinates, **Search address or place** looks the place up on OpenStreetMap (from your browser,
+not the Pi) and fills in both numbers; a small map shows the point.
 
 ### `system`
 `hostname`, `ip`, `cpu_temp` (°C), `load`, `uptime_h`, `time`.

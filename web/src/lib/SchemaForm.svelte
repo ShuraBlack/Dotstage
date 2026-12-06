@@ -13,6 +13,7 @@
   import ConditionInput from './ui/ConditionInput.svelte'
   import IconInput from './ui/IconInput.svelte'
   import KeyValue from './ui/KeyValue.svelte'
+  import LocationSearch from './ui/LocationSearch.svelte'
   import NumberInput from './ui/NumberInput.svelte'
   import PlaceholderPicker from './ui/PlaceholderPicker.svelte'
   import Segmented from './ui/Segmented.svelte'
@@ -279,6 +280,11 @@
                 <div class="fctl">{@render control(f)}</div>
               </div>
             {/each}
+            {#if list.some((f) => f.key === 'latitude') && schema.properties.longitude}
+              <!-- address search + map for any latitude/longitude pair (settings, weather, fuel ...) -->
+              <LocationSearch lat={value.latitude} lon={value.longitude}
+                onpick={(la, lo) => { value.latitude = la; value.longitude = lo; onchange?.() }} />
+            {/if}
           </div>
         {/if}
       </section>

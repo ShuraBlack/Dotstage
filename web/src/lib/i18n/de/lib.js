@@ -58,6 +58,12 @@ export default {
   'Google Calendar': 'Google Kalender',
   'Upcoming events (sign-in required)': 'Nächste Termine (Anmeldung nötig)',
   Dice: 'Würfel',
+  'Test data': 'Testdaten',
+  Values: 'Werte',
+  'Fixed values to try out a scene': 'Feste Werte zum Ausprobieren einer Szene',
+  'Name → value; numbers, true/false and JSON lists are read as such': 'Name → Wert; Zahlen, true/false und JSON-Listen werden als solche gelesen',
+  'Replaces service': 'Ersetzt Dienst',
+  'ID of a real service (e.g. weather): this one takes its place while it is on; empty = own ID': 'ID eines echten Dienstes (z. B. weather): dieser hier nimmt seinen Platz ein, solange er an ist; leer = eigene ID',
   'Example mod: rolls dice regularly': 'Beispiel-Mod: würfelt regelmäßig',
 
   // field groups

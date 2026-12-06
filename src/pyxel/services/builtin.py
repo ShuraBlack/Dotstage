@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import math
 import os
 import shutil
@@ -123,6 +124,46 @@ class HttpJsonService(Service):
     async def fetch(self) -> dict[str, Any]:
         data = await get_json(self.url, self.headers)
         return {key: pick(data, path) for key, path in self.fields.items()}
+
+
+def _test_value(text: str) -> Any:
+    """'21.5' -> 21.5, 'true' -> True, '[...]' -> list; anything that isn't JSON stays text."""
+    try:
+        return json.loads(text)
+    except ValueError:
+        return text
+
+
+@register_service("testdata")
+class TestDataService(Service):
+    """Fixed values for trying out a scene, e.g. values={"temp": "-12"} -> {<id>.temp} = -12."""
+
+    help: ClassVar = {
+        "en": 'Fixed values for trying out a scene. Enter each value under **Values**: name → '
+          'value. Numbers, `true`/`false` and JSON lists like `[{"hour": "14", "temp": 3}]` are read '
+          'as such, everything else is text. Saving shows the new values right away.\n\n- **Replaces '
+          'service**: the ID of a real service, e.g. `weather`. While this service is on, its values '
+          'go to `{weather.…}` instead and the real service pauses; values you don\'t set keep their '
+          'real value. Turn it off or delete it and the real values come back.\n- Without it the '
+          'values appear under this service\'s own ID, e.g. for a scene whose service you don\'t '
+          'have yet.',
+        "de": 'Feste Werte zum Ausprobieren einer Szene. Trag unter **Werte** jeden Wert ein: Name '
+          '→ Wert. Zahlen, `true`/`false` und JSON-Listen wie `[{"hour": "14", "temp": 3}]` werden '
+          'als solche gelesen, alles andere ist Text. Nach dem Speichern siehst du die neuen Werte '
+          'sofort.\n\n- **Ersetzt Dienst**: die ID eines echten Dienstes, z. B. `weather`. Solange '
+          'dieser Dienst an ist, landen seine Werte stattdessen unter `{weather.…}` und der echte '
+          'Dienst pausiert; Werte, die du nicht setzt, behalten ihren echten Wert. Schalte ihn aus '
+          'oder lösche ihn, dann kommen die echten Werte zurück.\n- Ohne das erscheinen die Werte '
+          'unter der eigenen ID dieses Dienstes, z. B. für eine Szene, deren Dienst du noch nicht hast.',
+    }
+
+    values: dict[str, str] = {}
+    replaces: str = Field("", pattern=r"^[A-Za-z0-9_-]{0,64}$",
+                          description="ID of a real service to stand in for while this one is on")
+    interval: float = Field(3600, ge=1, description="seconds between fetches")
+
+    async def fetch(self) -> dict[str, Any]:
+        return {key: _test_value(value) for key, value in self.values.items()}
 
 
 MOON = [("new moon", "Neumond"), ("waxing crescent", "zunehmende Sichel"),

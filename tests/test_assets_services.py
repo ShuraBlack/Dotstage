@@ -164,3 +164,26 @@ def test_get_json_verify_switch(monkeypatch):
     asyncio.run(base.get_json("https://pve:8006/x", verify=False))
     assert seen == [None, base._UNVERIFIED]  # default context checks certificates
     assert base._UNVERIFIED.verify_mode.name == "CERT_NONE"
+
+
+def test_testdata_stands_in_for_a_service(tmp_path):
+    async def run():
+        data = {}
+        mgr = ServiceManager(tmp_path, data)
+        mgr.put(svc({"type": "fake", "id": "real"}))
+        await asyncio.sleep(0.05)
+        data["real.other"] = "kept"
+        mgr.put(svc({"type": "testdata", "id": "t", "replaces": "real",
+                     "values": {"value": "-12", "on": "true", "rows": '[{"a": 1}]', "name": "Berlin"}}))
+        await asyncio.sleep(0.05)
+        assert data["real.value"] == -12 and data["real.on"] is True and data["real.rows"] == [{"a": 1}]
+        assert data["real.name"] == "Berlin" and data["real.other"] == "kept"  # unset values stay
+        assert not any(k.startswith("t.") for k in data)
+        await mgr._fetch_once(mgr.services["real"])
+        assert data["real.value"] == -12  # the real service pauses meanwhile
+        mgr.delete("t")
+        await asyncio.sleep(0.05)
+        assert data["real.value"] == 42 and "real.name" not in data  # real values back right away
+        await mgr.stop()
+
+    asyncio.run(run())

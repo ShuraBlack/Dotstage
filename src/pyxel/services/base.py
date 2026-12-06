@@ -185,11 +185,13 @@ class ServiceManager:
 
     def put(self, svc: Service) -> None:
         """Add or replace a service (web thread runs in the same event loop)."""
+        old = self.services.get(svc.id)
         self._stop_nowait(svc.id)
         svc._secrets = self.secrets
         self.services = {**self.services, svc.id: svc}
         self._save()
         self._start(svc)
+        self._wake(getattr(old, "replaces", ""))
 
     def rename(self, old: str, new: str) -> None:
         """Same service under a new id; its data and OAuth login move along."""
@@ -209,6 +211,7 @@ class ServiceManager:
         self._start(renamed)
 
     def delete(self, sid: str) -> None:
+        old = self.services.get(sid)
         self._stop_nowait(sid)
         self.services = {k: v for k, v in self.services.items() if k != sid}
         self._save()
@@ -216,6 +219,7 @@ class ServiceManager:
             self.data.pop(key, None)
         if self.secrets:
             self.secrets.delete(f"oauth:{sid}")
+        self._wake(getattr(old, "replaces", ""))
 
     async def refresh(self, sid: str) -> None:
         await self._fetch_once(self.services[sid])
@@ -230,6 +234,15 @@ class ServiceManager:
         if svc.enabled and not self.paused:
             self._tasks[svc.id] = asyncio.create_task(self._loop(svc), name=f"service-{svc.id}")
 
+    def _wake(self, sid: str) -> None:
+        """Fetch a service now (e.g. its test stand-in was changed or removed: real values back)."""
+        if sid in self.services:
+            self._stop_nowait(sid)
+            self._start(self.services[sid])
+
+    def _replaced(self, sid: str) -> bool:
+        return any(s.enabled and getattr(s, "replaces", "") == sid for s in self.services.values())
+
     def _stop_nowait(self, sid: str) -> None:
         task = self._tasks.pop(sid, None)
         if task:
@@ -242,11 +255,16 @@ class ServiceManager:
             await asyncio.gather(task, return_exceptions=True)
 
     async def _fetch_once(self, svc: Service) -> None:
-        prefix = svc.id + "."
+        stand_in = getattr(svc, "replaces", "")  # test data written over another service's values
+        if not stand_in and self._replaced(svc.id):
+            return
+        prefix = (stand_in or svc.id) + "."
         try:
             values = {prefix + k: v for k, v in (await svc.fetch()).items()}
             keep = (prefix + "_error", prefix + "_updated")
-            for key in [k for k in self.data if k.startswith(prefix) and k not in values and k not in keep]:
+            stale = [] if stand_in else [  # a stand-in overrides single values and keeps the rest
+                k for k in self.data if k.startswith(prefix) and k not in values and k not in keep]
+            for key in stale:
                 self.data.pop(key, None)  # no longer reported (e.g. an option was removed): no stale values
             self.data.update(values)
             self.data[prefix + "_error"] = ""

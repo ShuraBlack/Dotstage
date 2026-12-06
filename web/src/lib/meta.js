@@ -2,7 +2,7 @@
 import {
   AudioLines, Bell, Calendar, CalendarDays, Circle, Clock, CloudSun, Cpu, Dice5, Film, Folder,
   Image, Images, Link, List, Minus, Pentagon, Puzzle, ScrollText, Sparkles, Square, Sun, Tag,
-  Type, Zap, Blend, Shapes, Gauge, ChartArea,
+  Type, Zap, Blend, Shapes, Gauge, ChartArea, FlaskConical,
 } from '@lucide/svelte'
 import { t } from './i18n.js'
 
@@ -63,6 +63,7 @@ export const SERVICE_META = {
   http_json: { label: t('JSON API'), icon: Link, cat: 'Smart home & system', desc: t('Values from any JSON API') },
   spotify: { label: t('Spotify'), icon: AudioLines, cat: 'Media & news', desc: t("What's playing right now (sign-in required)") },
   google_calendar: { label: t('Google Calendar'), icon: Calendar, cat: 'Calendar', desc: t('Upcoming events (sign-in required)') },
+  testdata: { label: t('Test data'), icon: FlaskConical, cat: 'Smart home & system', desc: t('Fixed values to try out a scene') },
   dice: { label: t('Dice'), icon: Dice5, desc: t('Example mod: rolls dice regularly') },
 }
 export function serviceMeta(type, schema) {
@@ -143,6 +144,8 @@ export const FIELDS = {
   client_id: F('Client ID', 'Sign-in'), client_secret: F('Client secret', 'Sign-in'),
   calendar_id: F('Calendar ID', 'Fetching'), days: F('Days ahead', 'Fetching'), max_events: F('Max. events', 'Fetching'),
   sides: F('Sides', 'General'),
+  values: F('Values', 'Values', 'Name → value; numbers, true/false and JSON lists are read as such'),
+  replaces: F('Replaces service', 'Values', 'ID of a real service (e.g. weather): this one takes its place while it is on; empty = own ID'),
 }
 export const GROUP_ORDER = ['General', 'Content', 'Location', 'Sign-in', 'Fetching', 'Position', 'Appearance', 'Motion', 'More', 'Filters', 'Timing'].map((g) => t(g))
 export const COLLAPSED_GROUPS = [t('Timing')]

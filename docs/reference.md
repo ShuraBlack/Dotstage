@@ -1380,6 +1380,16 @@ cpu_temp (°C), cpu, ram, disk (% used), load, ip, hostname, uptime_h; _history_
 |---|---|---|---|
 | `interval` | float | `10` |  |
 
+### `testdata`
+
+Fixed values for trying out a scene, e.g. values={"temp": "-12"} -> {<id>.temp} = -12.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `3600` | seconds between fetches |
+| `values` | dict | `{}` |  |
+| `replaces` | str |  | ID of a real service to stand in for while this one is on |
+
 ### `todo` (Mod)
 
 Open Todoist tasks matching a filter: count, title, _items.

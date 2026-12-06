@@ -44,6 +44,18 @@ Any JSON API. `url`, optional `headers` and `fields`: name → path in the JSON.
 
 gives `{btc.price}`. List indices work too: `items.0.name`.
 
+### `testdata`
+Fixed values for trying out a scene. `values`: name → value; numbers, `true`/`false` and JSON lists
+(`[{"hour": "14", "temp": 3}]`) are read as such, everything else is text. Saving shows them right away.
+With `replaces` set to a real service's id (e.g. `weather`), the values go to `{weather.…}` while the
+test service is on and the real service pauses; values you don't set keep their real value. Turn it
+off or delete it and the real service fetches again at once. Without `replaces` the values appear
+under the test service's own id.
+
+```json
+{"type": "testdata", "id": "weather_test", "replaces": "weather", "values": {"temp": "-12", "text": "Schneesturm"}}
+```
+
 ### Forecast (weather service)
 Besides the current values, `weather` publishes two lists. `weather._daily` has one entry per day,
 today first (**Days ahead**, default 4): `{day, date, code, min, max, precip}`. `day` is

@@ -74,7 +74,7 @@
       help: meta.help || prop.description || '',
       group: kind === 'object' ? (meta.group ?? prop.title ?? key) : (meta.group ?? t('More')),
       // sliders only for whole numbers: coordinates and other decimals need typing
-      slider: kind === 'number' && s.type === 'integer' && min !== undefined && max !== undefined && max - min <= 255 && !optional,
+      slider: kind === 'number' && s.type === 'integer' && min !== undefined && max !== undefined && max - min <= 255 && !optional && meta.slider !== false,
     }
   }
 

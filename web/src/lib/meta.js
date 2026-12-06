@@ -152,7 +152,7 @@ export const SETTINGS_FIELDS = {
   transition_time: F('Transition time', 'Display', 'Seconds'),
   boot_animation: F('Boot animation', 'Display', 'Shown on the matrix while Pyxel starts; any uploaded image or GIF works too'),
   rows: F('Rows per panel', 'Panel'), cols: F('Columns per panel', 'Panel'),
-  chain_length: F('Panels in chain', 'Panel'), parallel: F('Parallel chains', 'Panel'),
+  chain_length: F('Panels in chain', 'Panel'), parallel: { ...F('Parallel chains', 'Panel'), slider: false }, // a count like chain_length, not an amount
   hardware_mapping: F('GPIO mapping', 'Panel', 'regular, adafruit-hat, adafruit-hat-pwm, compute-module'),
   brightness: F('Brightness', 'Image'), gpio_slowdown: F('GPIO slowdown', 'Timing', 'Pi 3: 1-2, Pi 4: 2-4 – higher if it flickers'),
   pwm_bits: F('PWM bits', 'Image'), pwm_lsb_nanoseconds: F('PWM LSB (ns)', 'Timing'),

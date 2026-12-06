@@ -439,9 +439,8 @@
       title.title = game.name
       meta.append(title, el('span', 'chip', SYSTEMS[game.system]),
         el('small', '', game.played ? t('played ') + when(game.played) : t('never played')))
-      if (game.saves.length) {
-        meta.append(el('small', 'saves', game.saves.map((k) => t(k === 'battery' ? 'Save game' : 'Quick save state')).join(' · ')))
-      }
+      // always there (empty if none), so every card has the same height
+      meta.append(el('small', 'saves', game.saves.map((k) => t(k === 'battery' ? 'Save game' : 'Quick save state')).join(' · ')))
       const acts = el('div', 'acts')
       for (const [label, icon, fn] of [[t('Rename'), '✎', rename], [t('Delete'), '🗑', remove]]) {
         const b = el('button', 'btn icon', icon)

@@ -40,6 +40,13 @@ class App:
             self.display, self.settings.boot_animation, data_dir / "assets")
         self.assets = AssetManager(data_dir / "assets")
         self.ctx = Context(data={}, assets=self.assets)
+        self.globals: dict = {}
+        try:
+            self.set_globals(json.loads((data_dir / "globals.json").read_text("utf-8")), save=False)
+        except FileNotFoundError:
+            pass
+        except (OSError, ValueError, AttributeError):
+            log.exception("ignoring broken globals.json")
         self.templates: dict[str, dict] = {
             f"pyxel/{p.name.removesuffix('.json')}": json.loads(p.read_text("utf-8"))
             for p in (files("pyxel") / "templates").iterdir() if p.name.endswith(".json")
@@ -95,6 +102,18 @@ class App:
                 else:
                     self.services.resume()
             await asyncio.sleep(2)
+
+    def set_globals(self, values: dict, save: bool = True) -> None:
+        """Your own values (colors, texts, numbers) -> placeholders {global.<name>} everywhere."""
+        if save:
+            path = self.data_dir / "globals.json"
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(values, indent=2, ensure_ascii=False), encoding="utf-8")
+            os.replace(tmp, path)
+        for key in [k for k in self.ctx.data if k.startswith("global.")]:
+            self.ctx.data.pop(key, None)
+        self.ctx.data.update({f"global.{k}": v for k, v in values.items()})
+        self.globals = dict(values)
 
     async def _update_screen(self) -> None:
         """Boot animation + "Updating" on the matrix while the root updater installs; it restarts

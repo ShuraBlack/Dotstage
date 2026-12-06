@@ -77,6 +77,14 @@ export default {
   'needs': 'braucht',
   'Set these services up for live data; the scene editor helps with it.': 'Diese Services für echte Daten einrichten; der Szenen-Editor hilft dabei.',
 
+  // global values
+  'Global values': 'Globale Werte',
+  'Your own colors and texts for all scenes:': 'Eigene Farben und Texte für alle Szenen:',
+  'Text or number': 'Text oder Zahl',
+  'Names: letters, digits, - and _ only': 'Namen: nur Buchstaben, Ziffern, - und _',
+  'Every name only once': 'Jeder Name nur einmal',
+  'Global colors': 'Globale Farben',
+
   // Services list
   Problems: 'Probleme',
   'No services match.': 'Keine passenden Services.',

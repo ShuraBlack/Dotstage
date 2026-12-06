@@ -364,6 +364,22 @@ def create_api(app: App) -> FastAPI:
                 current.add(f"var.{name}")
         return {k.removeprefix("var."): v for k, v in app.ctx.data.items() if k.startswith("var.")}
 
+    @api.get("/api/globals", dependencies=auth)
+    async def get_globals() -> dict[str, Any]:
+        return app.globals
+
+    @api.put("/api/globals", dependencies=auth)
+    async def put_globals(body: dict[str, str | float | bool]) -> dict[str, Any]:
+        """Replace all global values {name: value} -> placeholders {global.name}."""
+        if len(body) > MAX_VARS:
+            raise HTTPException(400, "too many values")
+        for name, value in body.items():
+            if not VAR_NAME.match(name) or (isinstance(value, str) and len(value) > 500):
+                raise HTTPException(400, f"invalid value {name!r}")
+        await asyncio.to_thread(app.set_globals, body)
+        app.engine.redraw()  # colors may have changed in scenes that did not
+        return app.globals
+
     @api.get("/api/vars", dependencies=auth)
     async def get_vars() -> dict[str, Any]:
         return {k.removeprefix("var."): v for k, v in app.ctx.data.items() if k.startswith("var.")}

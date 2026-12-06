@@ -127,3 +127,31 @@ def test_graph_from_list_and_history():
     assert img.getpixel((15, 0)) == (255, 0, 0)  # middle bar is the highest
     assert img.getpixel((0, 0)) == (0, 0, 0)  # first bar is low
     assert (0, 255, 0) in {c for _, c in img.crop((0, 10, 32, 16)).getcolors()}  # line of the history
+
+
+
+def test_color_fields_take_placeholders_in_every_element():
+    from pyxel.nodes import Context, Scene, from_dict
+
+    ctx = Context(data={"global.accent": "#ff2d78", "w.color": "#00ff00"})
+    scene = Scene(children=[
+        from_dict({"type": "rect", "x": 0, "y": 0, "w": 4, "h": 4, "fill": "{global.accent}"}),
+        from_dict({"type": "rect", "x": 4, "y": 0, "w": 4, "h": 4, "fill": "{w.color}"}),
+        from_dict({"type": "rect", "x": 8, "y": 0, "w": 4, "h": 4, "fill": "{global.missing}"}),
+        from_dict({"type": "gradient", "y": 8, "h": 4, "colors": ["{global.accent}", "{global.accent}"]}),
+    ])
+    scene.tick(0, ctx, (16, 16))
+    img = scene._layer.convert("RGB")
+    assert img.getpixel((1, 1)) == (0xFF, 0x2D, 0x78)
+    assert img.getpixel((5, 1)) == (0, 255, 0)
+    assert img.getpixel((9, 1)) == (255, 0, 255)  # unknown: magenta, so it is easy to spot
+    assert img.getpixel((5, 9)) == (0xFF, 0x2D, 0x78)
+    assert scene.children[0].fill == "{global.accent}"  # the scene keeps its placeholder
+    assert scene.model_dump()["children"][3]["colors"] == ["{global.accent}", "{global.accent}"]
+
+    from pyxel.nodes.base import colors_bound
+
+    with colors_bound(scene.children[0], ctx):  # the web thread dumps the scene mid-draw
+        assert scene.children[0].fill == "#ff2d78"
+        assert scene.model_dump()["children"][0]["fill"] == "{global.accent}"
+        assert '"{global.accent}"' in scene.model_dump_json()

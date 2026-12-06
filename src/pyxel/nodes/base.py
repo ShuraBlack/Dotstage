@@ -10,11 +10,21 @@ from __future__ import annotations
 
 import logging
 import re
+from contextlib import contextmanager
 from dataclasses import dataclass, field
+from functools import cache
 from typing import Any, ClassVar
 
-from PIL import Image, ImageDraw, ImageFont
-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, SerializeAsAny, field_validator
+from PIL import Image, ImageColor, ImageDraw, ImageFont
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    PrivateAttr,
+    SerializeAsAny,
+    field_validator,
+    model_serializer,
+)
 
 from .filters import Filter, apply_filters
 
@@ -79,6 +89,50 @@ def bind(text: str, data: dict[str, Any]) -> str:
     return _PLACEHOLDER.sub(sub, text)
 
 
+# field names that hold colors (as in the web UI's color picker)
+COLOR_FIELD = re.compile(r"(color|fill|outline|background|border|shadow|track|marker)2?$|^colors$")
+
+
+def bind_color(value: str, data: dict[str, Any]) -> str:
+    """A color with placeholders, e.g. "{global.accent}" or "{weather_warnings.color}40";
+    magenta when it does not resolve to a color, so the mistake is visible."""
+    bound = bind(value, data)
+    try:
+        ImageColor.getrgb(bound)
+    except ValueError:
+        return "#ff00ff"
+    return bound
+
+
+@cache
+def _color_fields(cls: type) -> tuple[str, ...]:
+    return tuple(name for name in cls.model_fields if COLOR_FIELD.search(name))
+
+
+@contextmanager
+def colors_bound(node: Node, ctx: Context):
+    """While drawing, color fields with placeholders hold the resolved colors, so every element
+    (also from mods) supports them; the stored scene keeps the placeholders."""
+    saved = {}
+    for name in _color_fields(type(node)):
+        value = node.__dict__.get(name)
+        if (isinstance(value, str) and "{" in value) or (
+                isinstance(value, list) and any(isinstance(v, str) and "{" in v for v in value)):
+            saved[name] = value
+    if not saved:
+        yield
+        return
+    node._unbound = saved  # first: a scene dumped meanwhile (web thread) still shows the placeholders
+    for name, value in saved.items():  # __dict__: bypasses validation and dirty marking
+        node.__dict__[name] = (bind_color(value, ctx.data) if isinstance(value, str) else
+                               [bind_color(v, ctx.data) if isinstance(v, str) and "{" in v else v for v in value])
+    try:
+        yield
+    finally:
+        node.__dict__.update(saved)
+        node._unbound = None
+
+
 class Node(BaseModel):
     model_config = ConfigDict(extra="forbid", validate_assignment=True)
 
@@ -94,8 +148,17 @@ class Node(BaseModel):
 
     _started: bool = PrivateAttr(False)
     _dirty: bool = PrivateAttr(True)
+    _unbound: dict | None = PrivateAttr(None)  # placeholder colors while colors_bound() draws
     _next_update: float = PrivateAttr(0.0)
     _next_render: float = PrivateAttr(0.0)
+
+    @model_serializer(mode="wrap")
+    def _keep_placeholders(self, handler):
+        data = handler(self)
+        unbound = self._unbound
+        if unbound and isinstance(data, dict):
+            data.update(unbound)
+        return data
 
     def model_post_init(self, _ctx: Any) -> None:
         if not self.type:
@@ -191,19 +254,21 @@ class Container(Node):
             self._layer.paste((0, 0, 0, 0), (0, 0, *size))
         draw = ImageDraw.Draw(self._layer)
         draw.fontmode = "1"  # no anti-aliasing: blurry edges look bad on LEDs
-        self.draw_background(self._layer, draw, ctx)
+        with colors_bound(self, ctx):
+            self.draw_background(self._layer, draw, ctx)
         for p in self.parts():
             if not p.visible:
                 continue
             try:
-                if p.filters and not isinstance(p, Container):  # containers filter their own layer
-                    own = Image.new("RGBA", size)
-                    own_draw = ImageDraw.Draw(own)
-                    own_draw.fontmode = "1"
-                    p.draw(own, own_draw, ctx)
-                    self._layer.alpha_composite(apply_filters(own, p.filters))
-                else:
-                    p.draw(self._layer, draw, ctx)
+                with colors_bound(p, ctx):
+                    if p.filters and not isinstance(p, Container):  # containers filter their own layer
+                        own = Image.new("RGBA", size)
+                        own_draw = ImageDraw.Draw(own)
+                        own_draw.fontmode = "1"
+                        p.draw(own, own_draw, ctx)
+                        self._layer.alpha_composite(apply_filters(own, p.filters))
+                    else:
+                        p.draw(self._layer, draw, ctx)
             except Exception:
                 log.exception("draw failed in %s %r", p.type, p.name)
         if self.filters:

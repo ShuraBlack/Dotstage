@@ -34,6 +34,10 @@ class Engine:
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, name="pyxel-engine", daemon=True)
 
+    def redraw(self) -> None:
+        """Draw the current scene from scratch on the next tick (e.g. a global color changed)."""
+        self._scene = None
+
     def start(self) -> None:
         self._thread.start()
 

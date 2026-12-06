@@ -158,3 +158,23 @@ def test_vars_webhook(app, client):
     assert client.post("/api/vars", json={"bad name!": 1}).status_code == 400
     client.post("/api/vars", json={"mood": None})
     assert "var.mood" not in app.ctx.data and client.get("/api/vars").json() == {"end": app.ctx.data["var.end"]}
+
+
+
+def test_global_values(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from pyxel.app import App
+    from pyxel.web.api import create_api
+
+    app = App(tmp_path, backend="preview")
+    client = TestClient(create_api(app))
+    assert client.get("/api/globals").status_code == 401  # login required
+    client.post("/api/setup", json={"password": "secret-pass-1"})
+    assert client.put("/api/globals", json={"accent": "#ff2d78", "city": "Berlin", "size": 3}).json()["city"] == "Berlin"
+    assert app.ctx.data["global.accent"] == "#ff2d78" and app.ctx.data["global.size"] == 3
+    assert client.put("/api/globals", json={"bad name!": 1}).status_code == 400
+    assert client.put("/api/globals", json={"x": "y" * 501}).status_code == 400
+    client.put("/api/globals", json={"accent": "#00ff00"})  # replaces all: city is gone
+    assert "global.city" not in app.ctx.data
+    assert App(tmp_path, backend="preview").ctx.data["global.accent"] == "#00ff00"  # persisted

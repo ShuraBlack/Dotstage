@@ -9,6 +9,7 @@
   import { neededServices } from '../lib/needs.js'
   import { defaultsFor } from '../lib/schema.js'
   import { attempt, catalog, confirmDialog, copyText, notify, session } from '../lib/state.svelte.js'
+  import ColorInput from '../lib/ui/ColorInput.svelte'
   import Modal from '../lib/ui/Modal.svelte'
   import Segmented from '../lib/ui/Segmented.svelte'
   import Toggle from '../lib/ui/Toggle.svelte'
@@ -26,6 +27,32 @@
   let query = $state('')
   let show = $state('all')
   let open = $state(new Set())
+
+  // global values: {global.<name>} in every scene; colors also in every color field
+  const HEX = /^#[0-9a-f]{3,8}$/i
+  const toRows = (g) => Object.entries(g).map(([name, value]) => ({ name, value: String(value), color: HEX.test(String(value)) }))
+  let globals = $state([])
+  let globalsSaved = $state('')
+  $effect(() => { api('/globals').then((g) => { globals = toRows(g); globalsSaved = JSON.stringify(globals) }) })
+  const globalsDirty = $derived(JSON.stringify(globals) !== globalsSaved)
+  function addGlobal(color) {
+    const used = new Set(globals.map((g) => g.name))
+    let name = color ? 'color' : 'value'
+    for (let n = 2; used.has(name); n++) name = `${color ? 'color' : 'value'}${n}`
+    globals.push({ name, value: color ? '#ffb224' : '', color })
+  }
+  async function saveGlobals() {
+    const names = globals.map((g) => g.name.trim())
+    if (names.some((n) => !/^[A-Za-z0-9_-]{1,40}$/.test(n))) return notify(t('Names: letters, digits, - and _ only'), true)
+    if (new Set(names).size !== names.length) return notify(t('Every name only once'), true)
+    const body = Object.fromEntries(globals.map((g) => [g.name.trim(), /^-?\d+(\.\d+)?$/.test(g.value.trim()) ? Number(g.value) : g.value]))
+    const saved = await attempt(() => api('/globals', { method: 'PUT', body }), t('Saved'))
+    if (saved) {
+      catalog.globals = saved
+      globals = toRows(saved)
+      globalsSaved = JSON.stringify(globals)
+    }
+  }
 
   async function load() {
     ;[services, data, scenes] = await Promise.all([api('/services'), api('/data'), api('/scenes')])
@@ -157,6 +184,31 @@
     </div>
     <button class="btn primary" onclick={() => { wanted = null; adding = true }}><Plus size={16} /> Service</button>
   </div>
+
+  <section class="panel globals">
+    <div class="panel-head">
+      <span class="label">{t('Global values')}</span>
+      <span class="muted ghint">{t('Your own colors and texts for all scenes:')} <span class="mono">{'{global.name}'}</span></span>
+      <span class="spacer"></span>
+      <button class="btn sm ghost" onclick={() => addGlobal(true)}><Plus size={14} /> {t('Color')}</button>
+      <button class="btn sm ghost" onclick={() => addGlobal(false)}><Plus size={14} /> {t('Value')}</button>
+      <button class="btn sm primary" disabled={!globalsDirty} onclick={saveGlobals}>{t('Save')}</button>
+    </div>
+    {#if globals.length}
+      <div class="panel-body grid-g">
+        {#each globals as g, i (i)}
+          <div class="g">
+            <input class="input mono gname" bind:value={g.name} aria-label={t('Name')} />
+            <div class="gval">
+              {#if g.color}<ColorInput bind:value={g.value} />{:else}<input class="input" bind:value={g.value} placeholder={t('Text or number')} />{/if}
+            </div>
+            <button class="btn icon sm ghost" title={t('Copy placeholder')} onclick={() => copyKey(`global.${g.name}`)}><Braces size={14} /></button>
+            <button class="btn icon sm ghost" title={t('Delete')} onclick={() => globals.splice(i, 1)}><Trash size={14} /></button>
+          </div>
+        {/each}
+      </div>
+    {/if}
+  </section>
 
   {#if services.length}
     <div class="tools">
@@ -294,6 +346,13 @@
 <style>
   .amber { color: var(--amber); }
   .tools { display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; margin-bottom: 0.4rem; }
+  .globals { margin-bottom: 1.2rem; }
+  .globals .panel-head { flex-wrap: wrap; }
+  .ghint { font-size: 0.82rem; }
+  .grid-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); gap: 0.5rem 1rem; }
+  .g { display: flex; align-items: center; gap: 0.4rem; }
+  .gname { width: 8.5rem; flex: none; }
+  .gval { flex: 1; min-width: 0; }
   .search { width: 16rem; max-width: 100%; }
   .list { padding: 0; overflow: hidden; }
   .svc + .svc { border-top: 1px solid var(--line); }

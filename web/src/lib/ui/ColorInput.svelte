@@ -2,6 +2,7 @@
   // Color swatch + hex field; popover with an LED-friendly palette. Optional colors can be "none".
   import { Ban, Pipette } from '@lucide/svelte'
   import { t } from '../i18n.js'
+  import { catalog } from '../state.svelte.js'
   import Popover from './Popover.svelte'
 
   let { value = $bindable(), nullable = false, onchange } = $props()
@@ -22,14 +23,17 @@
   const hex6 = (v) =>
     isHex(v) ? v : /^#[0-9a-f]{3}$/i.test(v || '') ? '#' + [...v.slice(1)].map((c) => c + c).join('') : '#000000'
   const isPlaceholder = $derived(typeof value === 'string' && value.includes('{'))
+  // global colors ({global.name}) to pick; a picked one shows its color on the swatch
+  const globalColors = $derived(Object.entries(catalog.globals ?? {}).filter(([, v]) => /^#[0-9a-f]{3,8}$/i.test(String(v))))
+  const shown = $derived(isPlaceholder ? (catalog.globals ?? {})[/^\{global\.([\w-]+)\}$/.exec(value)?.[1]] : value)
 </script>
 
 <div class="color">
   <Popover bind:open width="15.5rem">
     {#snippet trigger()}
       <button
-        type="button" class="swatch" class:none={!value} class:ph={isPlaceholder}
-        style:--c={isPlaceholder ? 'transparent' : value || 'transparent'}
+        type="button" class="swatch" class:none={!value} class:ph={isPlaceholder && !shown}
+        style:--c={shown || 'transparent'}
         onclick={() => (open = !open)} aria-label={t('Choose color')}
       ></button>
     {/snippet}
@@ -39,6 +43,15 @@
           onclick={() => { set(c); open = false }}></button>
       {/each}
     </div>
+    {#if globalColors.length}
+      <span class="label glabel">{t('Global colors')}</span>
+      <div class="grid">
+        {#each globalColors as [name, c] (name)}
+          <button type="button" class="cell" class:on={value === `{global.${name}}`} style:--c={c} title={`{global.${name}}`}
+            aria-label={name} onclick={() => { set(`{global.${name}}`); open = false }}></button>
+        {/each}
+      </div>
+    {/if}
     <div class="row">
       <button type="button" class="btn sm ghost" onclick={() => picker.click()}><Pipette size={14} /> {t('Custom')}</button>
       {#if nullable}
@@ -70,5 +83,6 @@
   }
   .cell.on { outline: 2px solid var(--text); outline-offset: 1px; }
   .row { display: flex; gap: 0.3rem; margin-top: 0.35rem; }
+  .glabel { display: block; margin: 0.5rem 0.2rem 0.25rem; }
   .hidden { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; }
 </style>

@@ -77,8 +77,13 @@ The **Services** page shows the available values (clicking a value copies its pl
 Important: a text only evaluates placeholders in `update()`. For the text to change when new
 data arrives, `update_hz` must be greater than 0 (e.g. 1).
 
-Colors with placeholders (`"outline": "{notify.last_color}"`) work the same way; invalid colors
-are shown in magenta.
+Colors with placeholders (`"outline": "{notify.last_color}"`) work the same way in every color
+field of every element (also from mods); invalid colors are shown in magenta.
+
+**Global values** (Services page, top): your own colors and texts, e.g. `akzent = #ff2d78` or
+`stadt = Berlin`, usable anywhere as `{global.akzent}` / `{global.stadt}`. Global colors also
+appear in every color picker; change one centrally and every scene using it follows. Stored in
+`<data>/globals.json`; API: `GET`/`PUT /api/globals` (login required, the whole set at once).
 
 ## Fonts
 

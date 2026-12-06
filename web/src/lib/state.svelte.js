@@ -44,15 +44,15 @@ export async function attempt(fn, okText) {
 // Node/service schemas and asset names, loaded after login
 export const catalog = $state({
   types: { nodes: {}, services: {} },
-  fonts: [], fontNames: [], images: [], videos: [], mods: [],
+  fonts: [], fontNames: [], images: [], videos: [], mods: [], globals: {},
 })
 
 export async function loadCatalog(api) {
-  const [types, fonts, images, videos, fontNames, mods] = await Promise.all([
+  const [types, fonts, images, videos, fontNames, mods, globals] = await Promise.all([
     api('/types'), api('/assets/fonts'), api('/assets/images'), api('/assets/videos'),
-    api('/assets/fonts?builtin=true'), api('/mods'),
+    api('/assets/fonts?builtin=true'), api('/mods'), api('/globals'),
   ])
-  Object.assign(catalog, { types, fonts, images, videos, fontNames, mods })
+  Object.assign(catalog, { types, fonts, images, videos, fontNames, mods, globals })
 }
 
 // modal dialogs instead of the browser's confirm()/prompt()

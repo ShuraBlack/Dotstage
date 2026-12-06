@@ -1,6 +1,6 @@
 // Which services a scene reads from: {id.key} placeholders, `service` fields (the element's default
 // when the field is missing, as in templates) and list keys like "calendar._events".
-const BUILTIN = new Set(['var', 'notify', 'pomodoro']) // data that does not come from a service
+const BUILTIN = new Set(['var', 'notify', 'pomodoro', 'global']) // data that does not come from a service
 const PLACEHOLDER = /\{([A-Za-z0-9_-]+)\.[^{}]*\}/g
 const TYPE_OF_ID = { waste: 'ical' } // template service IDs that differ from the service type
 

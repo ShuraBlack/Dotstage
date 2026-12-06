@@ -142,7 +142,33 @@ sudo ./scripts/install.sh --uninstall     # asks whether scenes/assets should be
 | `snd_bcm2835` loaded / start aborts | The reboot after installing is missing |
 | UI not reachable | `journalctl -u pyxel`; without the `port80` option it runs on port 8080 |
 | Updater reports errors | Status in the UI, `journalctl -u pyxel-update`; private repo → check the token |
+| A service can't reach `something.local` that works on your PC | See [Local names and certificates](#local-names-and-certificates) below |
+| A service reports `CERTIFICATE_VERIFY_FAILED` | See [Local names and certificates](#local-names-and-certificates) below |
 
 The matrix options correspond to the library's `--led-*` options; its
 [README](https://github.com/hzeller/rpi-rgb-led-matrix#changing-parameters-via-command-line-flags)
 explains them in detail. Hardware settings only take effect after restarting Pyxel.
+
+### Local names and certificates
+
+Services on your network (Pi-hole/AdGuard, Home Assistant, OctoPrint …) are reached by the address
+you enter; the Pi resolves the name like any other program on it.
+
+**Names ending in `.local`.** Raspberry Pi OS resolves `.local` via mDNS (Avahi, which also makes
+`pyxel.local` work). `/etc/nsswitch.conf` has `hosts: files mdns4_minimal [NOTFOUND=return] dns`, so
+a `.local` name that only your router's or home server's DNS knows is never asked there. Check on
+the Pi with `getent hosts adguard.local`: no output means this is the cause. Fixes, best first:
+
+- Use a name meant for home networks in your DNS, e.g. `adguard.home.arpa` or `adguard.lan`.
+- Remove `[NOTFOUND=return]` from the `hosts:` line in `/etc/nsswitch.conf`: `.local` names that
+  mDNS doesn't know then go on to your DNS (mDNS keeps working).
+- Enter the IP address instead, or add the name to `/etc/hosts` (update it when the IP changes).
+
+**HTTPS certificates.** A certificate from a public CA (e.g. Let's Encrypt) just works. If your home
+server uses its own CA (e.g. Caddy `tls internal`, step-ca), make the Pi trust it once; Pyxel uses
+the system's certificate store:
+
+    sudo cp my-ca.crt /usr/local/share/ca-certificates/ && sudo update-ca-certificates
+
+For a device with a self-signed certificate and no CA, turn off **Verify TLS** in its service. The
+connection is then encrypted but not protected against impostors on your network.

@@ -87,7 +87,7 @@ root-owned files).
 /etc/pyxel/github-token          (root, 0600, only for a private fork)
 /var/lib/pyxel/                  (pyxel)
 ├── settings.json                settings (matrix, port, password hash, notify_token …)
-├── scenes/<id>.json, playlist.json
+├── scenes/<id>.json, playlists/<id>.json (+ playlists/active)
 ├── services.json, secrets.json (0600: OAuth tokens)
 ├── assets/{fonts,images,videos}/, assets/.cache/ (converted BDF fonts)
 ├── mods/<name>/, mods.json (disabled mods)

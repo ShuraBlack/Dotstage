@@ -178,3 +178,40 @@ def test_global_values(tmp_path):
     client.put("/api/globals", json={"accent": "#00ff00"})  # replaces all: city is gone
     assert "global.city" not in app.ctx.data
     assert App(tmp_path, backend="preview").ctx.data["global.accent"] == "#00ff00"  # persisted
+
+
+
+def test_several_playlists(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from pyxel.app import App
+    from pyxel.web.api import create_api
+
+    (tmp_path / "playlist.json").write_text('{"items": [{"scene": "welcome", "duration": 7}]}')
+    app = App(tmp_path, backend="preview")  # the single playlist of older versions becomes "default"
+    client = TestClient(create_api(app))
+    client.post("/api/setup", json={"password": "secret-pass-1"})
+    listing = client.get("/api/playlists").json()
+    assert listing["active"] == "default" and listing["playlists"][0]["count"] == 1
+
+    night = {"name": "Night", "items": [{"scene": "welcome", "duration": 60}]}
+    assert client.put("/api/playlists/night", json=night).json()["ok"]
+    assert client.put("/api/playlists/../x", json=night).status_code in (400, 404, 405)
+    assert client.post("/api/playlists/night/activate").json()["ok"]
+    assert app.scenes.playlist.name == "Night" and client.get("/api/playlist").json()["name"] == "Night"
+    assert client.delete("/api/playlists/night").status_code == 400  # active: pick another first
+    assert App(tmp_path, backend="preview").scenes.active == "night"  # remembered
+
+    exported = client.get("/api/playlists/night/export").json()
+    assert exported["pyxel_playlist"] == 1 and "welcome" in exported["scenes"]
+    exported["scenes"]["extra"] = {"type": "scene", "name": "Extra", "children": []}
+    exported["items"].append({"scene": "extra"})
+    out = client.post("/api/playlists/import", json=exported).json()
+    assert out == {"id": "night-2", "added_scenes": ["extra"], "kept_scenes": ["welcome"]}
+    assert "extra" in app.scenes.scenes and len(app.scenes.playlists["night-2"].items) == 2
+    bad = {**exported, "scenes": {"../evil": {"type": "scene"}}}
+    assert client.post("/api/playlists/import", json=bad).status_code == 400
+
+    client.post("/api/playlists/default/activate")
+    assert client.delete("/api/playlists/night").json()["ok"]
+    assert client.get("/api/playlists/night").status_code == 404

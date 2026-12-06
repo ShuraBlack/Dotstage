@@ -77,6 +77,10 @@ class RedirectUrl(BaseModel):
     url: str
 
 
+class PlaylistImport(Playlist):
+    scenes: dict[str, dict[str, Any]] = {}
+
+
 class Brightness(BaseModel):
     value: int
 
@@ -123,6 +127,7 @@ def create_api(app: App) -> FastAPI:
                         "height": app.display.height, "brightness": app.display.brightness},
             "current": scenes.current_id(),
             "pinned": scenes.pinned,
+            "playlist": scenes.playlist.name or scenes.active,
             **scenes.upcoming(time.monotonic()),
             "restart_required": app.restart_required,
         }
@@ -256,6 +261,73 @@ def create_api(app: App) -> FastAPI:
     async def put_playlist(body: Playlist) -> dict[str, bool]:
         app.scenes.save_playlist(body)
         return {"ok": True}
+
+    # several playlists, one active
+    def _playlist(pid: str) -> Playlist:
+        if pid not in app.scenes.playlists:
+            raise HTTPException(404, "unknown playlist")
+        return app.scenes.playlists[pid]
+
+    @api.get("/api/playlists", dependencies=auth)
+    async def list_playlists() -> dict[str, Any]:
+        return {"active": app.scenes.active, "playlists": [
+            {"id": pid, "name": p.name or pid, "count": len(p.items)} for pid, p in app.scenes.playlists.items()]}
+
+    @api.get("/api/playlists/{pid}", dependencies=auth)
+    async def get_playlist_by_id(pid: str) -> Playlist:
+        return _playlist(pid)
+
+    @api.put("/api/playlists/{pid}", dependencies=auth)
+    async def put_playlist_by_id(pid: str, body: Playlist) -> dict[str, bool]:
+        try:
+            app.scenes.save_playlist(body, pid)
+        except ValueError as exc:
+            raise bad_request(exc) from exc
+        return {"ok": True}
+
+    @api.delete("/api/playlists/{pid}", dependencies=auth)
+    async def delete_playlist(pid: str) -> dict[str, bool]:
+        _playlist(pid)
+        try:
+            app.scenes.delete_playlist(pid)
+        except ValueError as exc:
+            raise bad_request(exc) from exc
+        return {"ok": True}
+
+    @api.post("/api/playlists/{pid}/activate", dependencies=auth)
+    async def activate_playlist(pid: str) -> dict[str, bool]:
+        _playlist(pid)
+        app.scenes.select_playlist(pid)
+        return {"ok": True}
+
+    @api.get("/api/playlists/{pid}/export", dependencies=auth)
+    async def export_playlist(pid: str) -> dict[str, Any]:
+        """The playlist with the scenes it uses, so it can be imported on another Pyxel."""
+        p = _playlist(pid)
+        used = {i.scene for i in p.items} or set(app.scenes.scenes)  # empty list = all scenes
+        return {"pyxel_playlist": 1, **p.model_dump(mode="json"), "name": p.name or pid, "scenes": {
+            sid: s.model_dump(mode="json") for sid, s in app.scenes.scenes.items() if sid in used}}
+
+    @api.post("/api/playlists/import", dependencies=auth)
+    async def import_playlist(body: PlaylistImport) -> dict[str, Any]:
+        """A new playlist from an export; its scenes are added unless one with that id exists."""
+        new = {}
+        for sid, data in body.scenes.items():
+            if sid in app.scenes.scenes:
+                continue  # never overwrite your own scene
+            try:
+                check_id(sid)
+                new[sid] = app.scenes.parse_dict(data)
+            except (ValueError, ValidationError) as exc:
+                raise bad_request(ValueError(f"scene {sid!r}: {exc}")) from exc
+        base = re.sub(r"[^a-z0-9]+", "-", body.name.lower()).strip("-")[:50] or "playlist"
+        pid, n = base, 2
+        while pid in app.scenes.playlists:
+            pid, n = f"{base}-{n}", n + 1
+        for sid, scene in new.items():
+            app.scenes.save(sid, scene)
+        app.scenes.save_playlist(Playlist(name=body.name or pid, items=body.items), pid)
+        return {"id": pid, "added_scenes": sorted(new), "kept_scenes": sorted(set(body.scenes) - set(new))}
 
     # --- services & data ---------------------------------------------------------------
     def _service(service_id: str):

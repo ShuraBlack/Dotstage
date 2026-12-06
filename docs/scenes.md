@@ -280,6 +280,13 @@ dark. Templates: **Neon sign**, **Typewriter**, **Decode**, **Rainbow wave**, **
 
 - **Playlist** (its own page): scenes in order, each with its own or an overridden duration.
   Empty playlist = all scenes alphabetically.
+- **Several playlists** (selector at the top of the Playlist page), e.g. "Day" and "Night": one
+  plays, the others wait. **Play this one** switches; new, rename, delete (not the playing one),
+  **Export** (a `.pyxel-playlist.json` with the scenes it uses) and **Import** (adds the scenes
+  that are missing, never overwrites your own). Stored in `<data>/playlists/<id>.json`; the single
+  `playlist.json` of older versions becomes the playlist `default` (the old file stays as a backup).
+  API: `GET /api/playlists`, `GET/PUT/DELETE /api/playlists/<id>`, `POST /api/playlists/<id>/activate`,
+  `GET /api/playlists/<id>/export`, `POST /api/playlists/import`.
 - **Time window** (clock button): an entry only plays between two times, optionally on certain
   weekdays, e.g. a commute scene Mon–Fri 06:00–09:00. Windows over midnight count for the day of
   the evening.

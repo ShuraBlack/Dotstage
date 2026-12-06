@@ -76,7 +76,7 @@
       <div class="switcher">
         <button class="scene" class:on={!st?.pinned} onclick={() => pin(null)}>
           <div class="pl" style:aspect-ratio="{st?.display.width ?? 64} / {st?.display.height ?? 32}"><ListOrdered size={22} /></div>
-          <span>Playlist</span>
+          <span>{st?.playlist || 'Playlist'}</span>
         </button>
         {#each Object.keys(scenes) as id (id)}
           <button class="scene" class:on={st?.pinned === id} class:live={st?.current === id} onclick={() => pin(id)}>

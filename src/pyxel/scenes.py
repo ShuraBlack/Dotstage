@@ -1,4 +1,5 @@
-"""Scene storage (<data>/scenes/<id>.json), playlist rotation, manual pin and overlays.
+"""Scene storage (<data>/scenes/<id>.json), playlists (<data>/playlists/<id>.json, one of them
+active), rotation, manual pin and overlays.
 
 The web thread never mutates a scene the engine is rendering: edits replace whole objects.
 """
@@ -74,6 +75,7 @@ class PlaylistItem(BaseModel):
 
 
 class Playlist(BaseModel):
+    name: str = Field("", max_length=100)
     items: list[PlaylistItem] = []
 
 
@@ -93,8 +95,9 @@ class SceneManager:
     def __init__(self, data_dir: Path, data: dict[str, Any] | None = None, size: tuple[int, int] = (64, 32)):
         self.data = {} if data is None else data  # live data store, for playlist conditions
         self.dir = data_dir / "scenes"
-        self.playlist_path = data_dir / "playlist.json"
+        self.playlists_dir = data_dir / "playlists"
         self.dir.mkdir(parents=True, exist_ok=True)
+        self.playlists_dir.mkdir(exist_ok=True)
         if not any(self.dir.glob("*.json")):
             _write_atomic(self.dir / "welcome.json", json.dumps(default_scene(size), indent=2))
         self.scenes: dict[str, Scene] = {}
@@ -103,11 +106,21 @@ class SceneManager:
                 self.scenes[path.stem] = self.parse(path.read_text(encoding="utf-8"))
             except Exception:
                 log.exception("skipping broken scene %s", path)
-        self.playlist = (
-            Playlist.model_validate_json(self.playlist_path.read_text(encoding="utf-8"))
-            if self.playlist_path.exists()
-            else Playlist()
-        )
+        old = data_dir / "playlist.json"  # before 0.6 there was one playlist; the file stays as a backup
+        if old.exists() and not any(self.playlists_dir.glob("*.json")):
+            _write_atomic(self.playlists_dir / "default.json", old.read_text(encoding="utf-8"))
+        self.playlists: dict[str, Playlist] = {}
+        for path in sorted(self.playlists_dir.glob("*.json")):
+            try:
+                self.playlists[path.stem] = Playlist.model_validate_json(path.read_text(encoding="utf-8"))
+            except Exception:
+                log.exception("skipping broken playlist %s", path)
+        if not self.playlists:
+            self.playlists["default"] = Playlist(name="Default")
+        active = self.playlists_dir / "active"
+        self.active = active.read_text(encoding="utf-8").strip() if active.exists() else ""
+        if self.active not in self.playlists:
+            self.active = next(iter(self.playlists))
         self.pinned: str | None = None
         self._overlay: tuple[Scene, float] | None = None
         self._index = -1
@@ -156,10 +169,40 @@ class SceneManager:
         if self.pinned == scene_id:
             self.pinned = None
 
-    def save_playlist(self, playlist: Playlist) -> None:
-        _write_atomic(self.playlist_path, playlist.model_dump_json(indent=2))
-        self.playlist = playlist
+    @property
+    def playlist(self) -> Playlist:
+        """The active playlist."""
+        return self.playlists.get(self.active) or Playlist()
+
+    def save_playlist(self, playlist: Playlist, playlist_id: str | None = None) -> None:
+        """Create or replace a playlist; default: the active one."""
+        pid = check_id(playlist_id or self.active)
+        _write_atomic(self.playlists_dir / f"{pid}.json", playlist.model_dump_json(indent=2))
+        self.playlists = {**self.playlists, pid: playlist}
+        if pid == self.active:
+            self._restart()
+
+    def delete_playlist(self, playlist_id: str) -> None:
+        check_id(playlist_id)
+        if playlist_id not in self.playlists:
+            raise KeyError(playlist_id)
+        if playlist_id == self.active:
+            raise ValueError("the active playlist cannot be deleted; select another one first")
+        (self.playlists_dir / f"{playlist_id}.json").unlink(missing_ok=True)
+        self.playlists = {k: v for k, v in self.playlists.items() if k != playlist_id}
+
+    def select_playlist(self, playlist_id: str) -> None:
+        if playlist_id not in self.playlists:
+            raise KeyError(playlist_id)
+        self.active = playlist_id
+        _write_atomic(self.playlists_dir / "active", playlist_id)
+        self._index = -1  # the new list starts from its first entry
+        self._restart()
+
+    def _restart(self) -> None:
         self._switch_at = 0.0  # restart rotation with the new list
+        self._met = set()
+        self._oneshot = False
 
     def pin(self, scene_id: str | None) -> None:
         if scene_id is not None and scene_id not in self.scenes:

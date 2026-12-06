@@ -77,6 +77,27 @@ export default {
   'needs': 'braucht',
   'Set these services up for live data; the scene editor helps with it.': 'Diese Services für echte Daten einrichten; der Szenen-Editor hilft dabei.',
 
+  // playlists
+  'Discard changes?': 'Änderungen verwerfen?',
+  'This playlist has unsaved changes.': 'Diese Playlist hat ungespeicherte Änderungen.',
+  Discard: 'Verwerfen',
+  'New playlist': 'Neue Playlist',
+  'Rename playlist': 'Playlist umbenennen',
+  'Delete playlist?': 'Playlist löschen?',
+  '"{name}" will be deleted. Its scenes stay.': '„{name}“ wird gelöscht. Ihre Szenen bleiben erhalten.',
+  'Save and play?': 'Speichern und abspielen?',
+  'The changes are saved first.': 'Die Änderungen werden vorher gespeichert.',
+  'Save and play': 'Speichern und abspielen',
+  'Now playing: {name}': 'Läuft jetzt: {name}',
+  'Not a playlist file': 'Keine Playlist-Datei',
+  'Imported; {n} new scenes': 'Importiert; {n} neue Szenen',
+  playing: 'läuft',
+  'Play this one': 'Diese abspielen',
+  'Export (with its scenes)': 'Exportieren (mit Szenen)',
+  Import: 'Importieren',
+  Rename: 'Umbenennen',
+  'The playing list cannot be deleted': 'Die laufende Playlist kann nicht gelöscht werden',
+
   // global values
   'Global values': 'Globale Werte',
   'Your own colors and texts for all scenes:': 'Eigene Farben und Texte für alle Szenen:',

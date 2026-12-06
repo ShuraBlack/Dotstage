@@ -1,14 +1,19 @@
 <script>
-  import { Clock, Funnel, GripVertical, Plus, Save, Timer, Trash, X } from '@lucide/svelte'
+  import { Clock, Download, Funnel, GripVertical, Pencil, Play, Plus, Save, Timer, Trash, Upload, X } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
-  import { attempt } from '../lib/state.svelte.js'
+  import { attempt, confirmDialog, notify, promptDialog, session } from '../lib/state.svelte.js'
   import NumberInput from '../lib/ui/NumberInput.svelte'
   import Select from '../lib/ui/Select.svelte'
   import Thumb from '../lib/ui/Thumb.svelte'
   import TimeWindow from '../lib/ui/TimeWindow.svelte'
 
   let items = $state([])
+  let name = $state('')
+  let lists = $state([]) // [{ id, name, count }]
+  let active = $state('')
+  let editId = $state('') // the playlist shown here; the active one plays
+  let importer = $state()
   let scenes = $state({})
   let dataKeys = $state([])
   let saved = $state('')
@@ -17,14 +22,97 @@
   let armed = $state(null) // row whose grip is pressed: only then is it draggable, so inputs stay selectable
   const stamp = Date.now()
 
+  async function loadLists() {
+    const r = await api('/playlists')
+    lists = r.playlists
+    active = r.active
+  }
+  async function open(id) {
+    const p = await api(`/playlists/${encodeURIComponent(id)}`)
+    editId = id
+    name = p.name || id
+    items = p.items
+    saved = JSON.stringify(items)
+  }
   $effect(() => {
     ;(async () => {
       scenes = await api('/scenes')
-      items = (await api('/playlist')).items
-      saved = JSON.stringify(items)
+      await loadLists()
+      await open(active)
       dataKeys = Object.keys(await api('/data')).sort()
     })()
   })
+
+  const keepChanges = async () => !dirty || confirmDialog({
+    title: t('Discard changes?'), text: t('This playlist has unsaved changes.'), confirm: t('Discard'), danger: true,
+  })
+  let pickKey = $state(0)
+  async function choose(id) {
+    if (id === editId) return
+    if (await keepChanges()) await open(id)
+    else pickKey++ // cancelled: show the current one again
+  }
+  const slugOf = (s) => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'playlist'
+  async function create() {
+    if (!(await keepChanges())) return
+    const title = await promptDialog({ title: t('New playlist'), text: t('Name'), value: '', confirm: t('Create') })
+    if (!title?.trim()) return
+    let id = slugOf(title)
+    for (let n = 2; lists.some((l) => l.id === id); n++) id = `${slugOf(title)}-${n}`
+    if (await attempt(() => api(`/playlists/${id}`, { method: 'PUT', body: { name: title.trim(), items: [] } }))) {
+      await loadLists()
+      await open(id)
+    }
+  }
+  async function rename() {
+    const title = await promptDialog({ title: t('Rename playlist'), text: t('Name'), value: name, confirm: t('Save') })
+    if (!title?.trim()) return
+    const body = { name: title.trim(), items: JSON.parse(saved) } // only the name; unsaved entries stay unsaved
+    if (await attempt(() => api(`/playlists/${editId}`, { method: 'PUT', body }), t('Saved'))) {
+      name = body.name
+      await loadLists()
+    }
+  }
+  async function remove() {
+    if (!(await confirmDialog({ title: t('Delete playlist?'), text: t('"{name}" will be deleted. Its scenes stay.', { name }), confirm: t('Delete'), danger: true }))) return
+    if (await attempt(() => api(`/playlists/${editId}`, { method: 'DELETE' }), t('Deleted'))) {
+      await loadLists()
+      await open(active)
+    }
+  }
+  async function activate() {
+    if (dirty && !(await confirmDialog({ title: t('Save and play?'), text: t('The changes are saved first.'), confirm: t('Save and play') }))) return
+    if (dirty && !(await save())) return
+    if (await attempt(() => api(`/playlists/${editId}/activate`, { method: 'POST' }), t('Now playing: {name}', { name }))) {
+      await loadLists()
+      session.status = await api('/status')
+    }
+  }
+  async function exportList() {
+    const data = await attempt(() => api(`/playlists/${editId}/export`))
+    if (!data) return
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
+    a.download = `${slugOf(name)}.pyxel-playlist.json`
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
+  async function importList(file) {
+    if (!file || !(await keepChanges())) return
+    let data
+    try {
+      data = JSON.parse(await file.text())
+    } catch {
+      return notify(t('Not a playlist file'), true)
+    }
+    const r = await attempt(() => api('/playlists/import', { method: 'POST', body: data }))
+    if (!r) return
+    notify(t('Imported; {n} new scenes', { n: r.added_scenes.length }))
+    scenes = await api('/scenes')
+    await loadLists()
+    await open(r.id)
+  }
   const MODES = [
     { value: null, label: t('Only if') }, { value: 'once', label: t('Jump in when') }, { value: 'while', label: t('Only this while') },
   ]
@@ -47,9 +135,13 @@
   }
 
   async function save() {
-    if (await attempt(() => api('/playlist', { method: 'PUT', body: { items: $state.snapshot(items) } }), t('Playlist saved'))) {
+    const body = { name, items: $state.snapshot(items) }
+    if (await attempt(() => api(`/playlists/${editId}`, { method: 'PUT', body }), t('Playlist saved'))) {
       saved = JSON.stringify(items)
+      await loadLists()
+      return true
     }
+    return false
   }
   const fmtTime = (s) => (s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`)
 </script>
@@ -65,6 +157,25 @@
     <span class="chip"><Timer size={12} /> {t('Cycle {time}', { time: fmtTime(items.length ? total : effective.reduce((s, it) => s + durationOf(it), 0)) })}</span>
     <button class="btn" onclick={() => items.push({ scene: Object.keys(scenes)[0] ?? '', duration: null })}><Plus size={15} /> {t('Scene')}</button>
     <button class="btn primary" disabled={!dirty} onclick={save}><Save size={15} /> {t('Save')}</button>
+  </div>
+
+  <div class="lists">
+    <div class="pick">{#key pickKey}<Select value={editId} onchange={choose}
+      options={lists.map((l) => ({ value: l.id, label: l.name, hint: l.id === active ? t('playing') : `${l.count}` }))} />{/key}</div>
+    {#if editId === active}
+      <span class="chip green"><span class="led-dot on pulse"></span> {t('playing')}</span>
+    {:else if editId}
+      <button class="btn sm primary" onclick={activate}><Play size={14} /> {t('Play this one')}</button>
+    {/if}
+    <span class="spacer"></span>
+    <button class="btn icon sm ghost" title={t('New playlist')} onclick={create}><Plus size={15} /></button>
+    <button class="btn icon sm ghost" title={t('Rename')} onclick={rename}><Pencil size={15} /></button>
+    <button class="btn icon sm ghost" title={t('Export (with its scenes)')} onclick={exportList}><Download size={15} /></button>
+    <button class="btn icon sm ghost" title={t('Import')} onclick={() => importer.click()}><Upload size={15} /></button>
+    <button class="btn icon sm ghost" title={editId === active ? t('The playing list cannot be deleted') : t('Delete')}
+      disabled={editId === active} onclick={remove}><Trash size={15} /></button>
+    <input bind:this={importer} type="file" accept=".json,application/json" hidden
+      onchange={(e) => { importList(e.target.files[0]); e.target.value = '' }} />
   </div>
 
   {#if !items.length}
@@ -130,6 +241,10 @@
 
 <style>
   .list { display: grid; gap: 0.6rem; }
+  .lists { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .lists .pick { width: 16rem; max-width: 100%; }
+  .lists .chip { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .spacer { flex: 1; }
   .item {
     display: grid; grid-template-columns: auto auto 6.5rem minmax(0, 1fr) auto;
     grid-template-areas: 'grip pos thumb body actions'; align-items: center; gap: 0.9rem;

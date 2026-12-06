@@ -1,0 +1,4 @@
+{
+  "global.wifi_ssid": "Guest", "global.wifi_password": "welcome123",
+  "camera.image": "camera_image", "camera.width": 64, "camera.height": 36
+}

@@ -946,9 +946,165 @@ class Aquarium(Effect):
         return out
 
 
+MAZE_STEPS = ((0, -1), (1, 0), (0, 1), (-1, 0))
+
+
+class Maze(Effect):
+    """A maze carves itself (randomized depth-first search), then a solver walks from the entrance
+    at the top left to the exit at the bottom right, backing out of dead ends; after a pause it
+    starts over. The maze is a byte grid of wall and passage blocks, colored and scaled in one go."""
+
+    color: str = Field("#1f6bff", description="passages")
+    head_color: str = "#ffffff"
+    path_color: str = Field("#ffc400", description="the solver's way; dead ends stay dimmed")
+    cell: int = Field(2, ge=1, le=8, description="pixels per passage and wall")
+    speed: float = Field(1, gt=0, le=5, description="1 = normal: about 12 s to carve")
+
+    _grid: bytearray = PrivateAttr(default_factory=bytearray)  # 0 wall, 1 passage, 2 dead end, 3 solver path
+    _dims: tuple = PrivateAttr((2, 2))  # cells; the grid has 2n+1 blocks per side
+    _stack: list = PrivateAttr(default_factory=list)  # the carver's or solver's way back
+    _phase: str = PrivateAttr("carve")  # carve, solve, done
+    _budget: float = PrivateAttr(0.0)  # moves due, or seconds shown when done
+    _pal: list = PrivateAttr(default_factory=list)
+    _restarts: int = PrivateAttr(0)
+    _rnd: random.Random = PrivateAttr(default_factory=random.Random)
+
+    def setup(self, size):
+        self._dims = (max(2, (size[0] // self.cell - 1) // 2), max(2, (size[1] // self.cell - 1) // 2))
+        path = _rgb(self.path_color)
+        self._pal = [0, 0, 0, *_rgb(self.color), *(v // 3 for v in path), *path, *_rgb(self.head_color)]
+        self.restart()
+
+    def _at(self, x: int, y: int) -> int:
+        return (2 * y + 1) * (2 * self._dims[0] + 1) + 2 * x + 1
+
+    def restart(self) -> None:
+        gw, gh = self._dims
+        bw = 2 * gw + 1
+        self._grid = bytearray(bw * (2 * gh + 1))
+        self._grid[bw] = self._grid[-bw - 1] = 1  # entrance on the left, exit on the right
+        start = (self._rnd.randrange(gw), self._rnd.randrange(gh))
+        self._grid[self._at(*start)] = 1
+        self._stack, self._phase, self._budget = [start], "carve", 0.0
+
+    def step(self) -> None:
+        """One move of the carver (into an untouched cell) or the solver (along an unvisited passage)."""
+        (gw, gh), grid, stack = self._dims, self._grid, self._stack
+        x, y = stack[-1]
+        here, carve = self._at(x, y), self._phase == "carve"
+        moves = []
+        for dx, dy in MAZE_STEPS:
+            if 0 <= x + dx < gw and 0 <= y + dy < gh:
+                n = self._at(x + dx, y + dy)
+                if (not grid[n]) if carve else (grid[(here + n) // 2] and grid[n] == 1):
+                    moves.append((x + dx, y + dy))
+        if moves:
+            nxt = self._rnd.choice(moves)
+            n = self._at(*nxt)
+            grid[(here + n) // 2] = grid[n] = 1 if carve else 3
+            stack.append(nxt)
+            if not carve and nxt == (gw - 1, gh - 1):
+                grid[n + 1], self._phase, self._budget = 3, "done", 0.0
+            return
+        stack.pop()
+        if carve and not stack:  # every cell carved: the solver sets off from the entrance
+            self._stack, self._phase = [(0, 0)], "solve"
+            grid[self._at(0, 0) - 1] = grid[self._at(0, 0)] = 3
+        elif not carve:
+            grid[here] = grid[(here + self._at(*stack[-1])) // 2] = 2
+
+    def render(self, size, t):
+        gw, gh = self._dims
+        if self._phase == "done":
+            self._budget += self.dt
+            if self._budget > 4:
+                self._restarts += 1
+                self.restart()
+        else:  # every cell is entered and left once: 2 moves per cell
+            self._budget += 2 * gw * gh / 12 * self.speed * self.dt
+            while self._budget >= 1 and self._phase != "done":
+                self._budget -= 1
+                self.step()
+        grid = bytearray(self._grid)
+        if self._phase != "done":
+            grid[self._at(*self._stack[-1])] = 4
+        rgb = _colorize(Image.frombytes("L", (2 * gw + 1, 2 * gh + 1), bytes(grid)), self._pal)
+        big = rgb.resize((rgb.width * self.cell, rgb.height * self.cell), Image.Resampling.NEAREST)
+        out = Image.new("RGB", size)
+        out.paste(big, ((size[0] - big.width) // 2, (size[1] - big.height) // 2))
+        return out
+
+
+# Misiurewicz points: on the boundary, with detail at every depth that escapes in few iterations
+MANDEL_SPOTS = ((-0.1010963638456222, 0.9562865108091415), (0.3663629834227643, 0.5915337732614452),
+                (-1.2228637871299002, 0.3168822638871364))
+ZOOM_LIMIT = 36  # doublings; deeper, neighbouring pixels are only a few hundred float steps apart
+
+
+class Mandelbrot(Effect):
+    """Endless slow zoom into the Mandelbrot set, visiting a few spots in turn. Each doubling gets a
+    sharp keyframe at twice the resolution, computed a few rows per frame by Pillow's built-in C
+    renderer; in between, the view zooms smoothly into the previous keyframe."""
+
+    palette: Palette = "sunset"
+    speed: float = Field(1, gt=0, le=5, description="1 = normal: twice as close every 3 seconds")
+
+    _dims: tuple = PrivateAttr((2, 2))  # keyframe size: twice the area
+    _spot: int = PrivateAttr(0)
+    _z: float = PrivateAttr(0.0)  # zoom in doublings
+    _kz: int = PrivateAttr(0)  # zoom of the keyframe
+    _key: Image.Image | None = PrivateAttr(None)  # RGB
+    _next: Image.Image | None = PrivateAttr(None)  # L, for the zoom _kz + 1, filled up to _rows
+    _rows: int = PrivateAttr(0)
+    _pal: list = PrivateAttr(default_factory=list)
+
+    def setup(self, size):
+        self._dims = (2 * size[0], 2 * size[1])
+        stops = PALETTES[self.palette]
+        self._pal = [0, 0, 0, *ramp([*stops, stops[0]], 255)]
+        self.dive(self._spot)
+
+    def dive(self, spot: int) -> None:
+        self._spot, self._z, self._kz = spot % len(MANDEL_SPOTS), 0.0, 0
+        self._key = self._color(self._strip(0, 0, self._dims[1]), 0)
+        self._next, self._rows = Image.new("L", self._dims), 0
+
+    def _strip(self, z: int, y0: int, y1: int) -> Image.Image:
+        w, h = self._dims
+        cx, cy = MANDEL_SPOTS[self._spot]
+        px = 3.2 * 0.5 ** z / w
+        left, top = cx - px * w / 2, cy - px * h / 2
+        return Image.effect_mandelbrot((w, y1 - y0), (left, top + y0 * px, left + w * px, top + y1 * px),
+                                       64 + 16 * z)  # deeper views need more iterations to escape
+
+    def _color(self, index: Image.Image, z: int) -> Image.Image:
+        q = 64 + 16 * z  # Pillow stores escape step k as k * 255 // q: one palette cycle per 32 steps
+        return _colorize(index.point([0] + [1 + int(v * q / 32) % 255 for v in range(1, 256)]), self._pal)
+
+    def render(self, size, t):
+        w2, h2 = self._dims
+        rate = self.speed / 3  # doublings per second
+        if self._rows < h2:  # the next keyframe is done after 70 % of a doubling
+            n = math.ceil(h2 * rate * self.dt / 0.7) if self.dt else h2
+            self._next.paste(self._strip(self._kz + 1, self._rows, min(h2, self._rows + n)), (0, self._rows))
+            self._rows += n
+        self._z = min(self._z + rate * self.dt, self._kz + 1)
+        if self._z >= self._kz + 1 and self._rows >= h2:
+            if self._kz + 1 >= ZOOM_LIMIT:
+                self.dive(self._spot + 1)
+            else:
+                self._kz += 1
+                self._key, self._next, self._rows = self._color(self._next, self._kz), Image.new("L", self._dims), 0
+        f = 2 ** (self._z - self._kz)
+        cw, ch = w2 / f, h2 / f
+        return self._key.resize(size, Image.Resampling.BILINEAR, box=((w2 - cw) / 2, (h2 - ch) / 2,
+                                                                       (w2 + cw) / 2, (h2 + ch) / 2))
+
+
 def setup(api) -> None:
     for name, cls in (("plasma", Plasma), ("lava_lamp", LavaLamp), ("fire", Fire),
                       ("matrix_rain", MatrixRain), ("life", Life), ("starfield", Starfield),
                       ("fireworks", Fireworks), ("aurora", Aurora), ("ripples", Ripples), ("tunnel", Tunnel),
-                      ("sparkle", Sparkle), ("equalizer", Equalizer), ("sand", Sand), ("aquarium", Aquarium)):
+                      ("sparkle", Sparkle), ("equalizer", Equalizer), ("sand", Sand), ("aquarium", Aquarium),
+                      ("maze", Maze), ("mandelbrot", Mandelbrot)):
         api.register_node(name)(cls)

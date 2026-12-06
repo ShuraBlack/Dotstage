@@ -1,0 +1,5 @@
+{
+  "bme280.temp": 21.4, "bme280.humidity": 46.2, "bme280.pressure": 1013.2,
+  "light_sensor.lux": 182.5,
+  "motion.motion": true, "motion.last_motion": "18:42"
+}

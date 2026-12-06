@@ -7,7 +7,7 @@
   import SchemaForm from '../lib/SchemaForm.svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
-  import { NODE_CATEGORIES, nodeMeta } from '../lib/meta.js'
+  import { NODE_CATEGORIES, fieldsFor, nodeMeta } from '../lib/meta.js'
   import { defaultsFor } from '../lib/schema.js'
   import { attempt, catalog, confirmDialog, session } from '../lib/state.svelte.js'
   import Matrix from '../lib/ui/Matrix.svelte'
@@ -395,7 +395,7 @@
             {#if schemaOf(current.type)}
               {#key selected.join('.')}
                 <SchemaForm
-                  schema={schemaOf(current.type)} value={current}
+                  schema={schemaOf(current.type)} value={current} fields={fieldsFor(current.type)}
                   skip={selected.length ? ['type', 'children'] : ROOT_SKIP}
                   assetKind={current.type === 'video' ? 'videos' : 'images'}
                 />

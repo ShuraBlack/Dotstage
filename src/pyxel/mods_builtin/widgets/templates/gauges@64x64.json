@@ -1,0 +1,14 @@
+{
+  "type": "scene",
+  "name": "Gauges",
+  "duration": 15,
+  "children": [
+    {"type": "gauge", "name": "CPU", "value": "{system.cpu}", "min": 0, "max": 100, "x": 12, "y": 0, "w": 40, "h": 40, "thickness": 4, "color": "#3ddc97", "thresholds": [60, 85], "colors": ["#ffd166", "#ff4d4d"], "text": "{system.cpu:.0f}%", "font": "6x10", "update_hz": 1},
+    {"type": "text", "text": "CPU", "font": "4x6", "x": 32, "y": 33, "align": "center", "color": "#8a96ad"},
+    {"type": "gauge", "name": "RAM", "value": "{system.ram}", "min": 0, "max": 100, "x": 4, "y": 40, "w": 24, "h": 24, "thickness": 2, "color": "#b18cff", "text": "{system.ram:.0f}", "font": "4x6", "update_hz": 0.5},
+    {"type": "text", "text": "RAM", "font": "4x6", "x": 16, "y": 58, "align": "center", "color": "#8a96ad"},
+    {"type": "gauge", "name": "Temperature", "value": "{system.cpu_temp}", "min": 30, "max": 85, "x": 36, "y": 40, "w": 24, "h": 24, "thickness": 2, "color": "#5ab0ff", "color2": "#ff4d4d", "text": "{system.cpu_temp:.0f}", "font": "4x6", "update_hz": 0.5},
+    {"type": "text", "text": "TEMP", "font": "4x6", "x": 48, "y": 58, "align": "center", "color": "#8a96ad"}
+  ],
+  "i18n": {"de": {"Gauges": "Anzeigen", "Temperature": "Temperatur"}}
+}

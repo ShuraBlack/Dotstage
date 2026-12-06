@@ -1,0 +1,11 @@
+{
+  "type": "scene",
+  "name": "Maze",
+  "duration": 40,
+  "children": [
+    {"type": "maze"}
+  ],
+  "i18n": {"de": {
+    "Maze": "Labyrinth"
+  }}
+}

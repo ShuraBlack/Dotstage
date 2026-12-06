@@ -1,0 +1,24 @@
+{
+  "type": "scene",
+  "name": "Game",
+  "duration": 12,
+  "children": [
+    {"type": "text", "name": "Home team", "text": "{scores.home}", "font": "4x6", "x": 2, "y": 2, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "name": "Home score", "text": "{scores.home_score}", "font": "5x7", "x": 62, "y": 1, "align": "right", "color": "{scores.color}", "update_hz": 0.2},
+    {"type": "text", "name": "Away team", "text": "{scores.away}", "font": "4x6", "x": 2, "y": 10, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "name": "Away score", "text": "{scores.away_score}", "font": "5x7", "x": 62, "y": 9, "align": "right", "color": "{scores.color}", "update_hz": 0.2},
+    {"type": "gradient", "name": "Divider", "colors": ["#00000000", "#3a4a70", "#00000000"], "direction": "horizontal", "y": 18, "h": 1},
+    {"type": "text", "name": "Clock or start time", "text": "{scores.status}", "font": "4x6", "x": 2, "y": 20, "color": "{scores.color}", "update_hz": 0.2},
+    {"type": "text", "name": "League", "text": "{scores.league}", "font": "4x6", "x": 2, "y": 26, "color": "#8a96ad", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "Game": "Spiel",
+    "Home team": "Heimteam",
+    "Home score": "Heimpunkte",
+    "Away team": "Gastteam",
+    "Away score": "Gastpunkte",
+    "Divider": "Trennlinie",
+    "Clock or start time": "Spielzeit oder Beginn",
+    "League": "Liga"
+  }}
+}

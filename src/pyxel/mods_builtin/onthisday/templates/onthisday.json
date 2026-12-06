@@ -1,0 +1,22 @@
+{
+  "type": "scene",
+  "name": "On this day",
+  "duration": 20,
+  "children": [
+    {"type": "gradient", "name": "Header", "colors": ["#3a2a08", "#120c02"], "h": 9},
+    {"type": "text", "name": "Year", "text": "{onthisday.year}", "font": "5x7", "x": 1, "y": 1, "color": "#ffd27a", "update_hz": 1},
+    {"type": "clock", "name": "Date", "format": "%m/%d", "font": "4x6", "color": "#b8c2d6", "align": "right", "x": 33, "y": 2, "w": 30, "h": 6},
+    {"type": "scrolling_text", "name": "Event", "text": "{onthisday.text}", "font": "7x13", "x": 0, "y": 10, "w": 64, "h": 13, "color": "#ffffff", "speed": 25, "always": true},
+    {"type": "text", "name": "Years ago", "text": "{onthisday.years_ago} years ago", "font": "4x6", "x": 1, "y": 25, "color": "#8a96ad", "update_hz": 1}
+  ],
+  "i18n": {"de": {
+    "On this day": "An diesem Tag",
+    "Header": "Kopfzeile",
+    "Year": "Jahr",
+    "Date": "Datum",
+    "%m/%d": "%d.%m.",
+    "Event": "Ereignis",
+    "Years ago": "Vor Jahren",
+    "{onthisday.years_ago} years ago": "vor {onthisday.years_ago} Jahren"
+  }}
+}

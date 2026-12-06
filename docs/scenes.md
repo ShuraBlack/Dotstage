@@ -189,8 +189,8 @@ They never play in the normal rotation (only if you add them to a playlist yours
 
 ## Clocks (built-in mod `clocks`)
 
-Six clock faces, each with templates for 64x32 and 64x64 (`clocks/word-clock`, `clocks/analog`,
-`clocks/binary`, `clocks/nixie`, `clocks/countdown`, `clocks/timer`, `clocks/pomodoro`):
+Seven clock faces, each with templates for 64x32 and 64x64 (`clocks/word-clock`, `clocks/analog`,
+`clocks/binary`, `clocks/nixie`, `clocks/countdown`, `clocks/timer`, `clocks/pomodoro`, `clocks/pong`):
 
 - `word_clock`: the time in words in 5-minute steps ("IT IS HALF PAST TWO", with `lang: "de"`
   "ES IST HALB DREI"); corner dots count the minutes in between. From 64x64 it shows the classic
@@ -205,6 +205,8 @@ Six clock faces, each with templates for 64x32 and 64x64 (`clocks/word-clock`, `
   ring (a bar on 64x32) in the phase's color, with dots for the rounds. `focus`, `short_break` and
   `long_break` are minutes; `rounds` is the number of focus rounds until the long break. The digits
   dim while paused.
+- `pong_clock`: two paddles play Pong by themselves; the score shows hours (left) and minutes
+  (right). When a number changes, the other paddle misses the ball, so the score always equals the time.
 
 Timer from anywhere (phone shortcut, Home Assistant …): the `clocks/timer` template counts down to
 `{var.timer_end}`, which the [variables webhook](services.md#variables) sets to "now + 25 minutes":
@@ -244,6 +246,8 @@ put them first in the layer list; `w`/`h` 0 fills the parent.
 | `equalizer` | Dancing spectrum bars with falling peaks (random, not real audio) | `palette`, `bars`, `speed` |
 | `sand` | Colored grains rain from a wandering spout and pile up in layers; when full, the sand drains away and it starts over | `palette`, `speed`, `grain` |
 | `aquarium` | Pixel fish, rising bubbles and swaying seaweed over a sand bottom in dark water | `water`, `fish`, `bubbles`, `speed` |
+| `maze` | A maze carves itself, then a solver finds the way out, backing out of dead ends; starts over | `color`, `head_color`, `path_color`, `cell`, `speed` |
+| `mandelbrot` | Endless slow zoom into the Mandelbrot set, visiting a few spots in turn | `palette`, `speed` |
 
 Palettes: `rainbow`, `sunset`, `ocean`, `neon`, `ember`, `aurora`, `vu`. `update_hz` sets the frame rate
 (25 by default, 10 for Life, 30 for sand, 20 for the aquarium). All effects are built from whole-image Pillow operations, so a Pi 3
@@ -305,6 +309,20 @@ dark. Templates: **Neon sign**, **Typewriter**, **Decode**, **Rainbow wave**, **
 - `event_countdown` (mod `ical`): time until the next calendar event ("in 2h 15m", "now").
 - `aqi_gauge` and `pollen_bars` (mod `air`): air quality on the official color scale, pollen levels.
 - The `pyxel/system` template shows CPU, temperature, RAM and SD card with `graph` and `progress`.
+
+## Generic elements (built-in mod `widgets`)
+
+- `qr_code`: QR code of `text` (placeholders, e.g. `WIFI:T:WPA;S:{global.wifi_ssid};P:{global.wifi_password};;`),
+  one LED per module, centered in `w`/`h`; `quiet_zone` is the light border in modules. A red X means
+  it doesn't fit: on 64x32 keep it to about 35 characters. Template `widgets/wifi-guest`.
+- `gauge`: ring for `value` between `min`/`max` (like `progress`); `start_angle`/`end_angle`
+  (0 = top), `thickness`, `thresholds` + `colors` (e.g. `[60, 85]`), `color2` gradient, centered
+  `text`. Template `widgets/gauges`.
+- `odometer`: `text` whose changed digits roll over `roll_time` seconds.
+- `sprite`: spritesheet animation: `frame_w`/`frame_h` (0 = sheet height), `frames`, `fps`,
+  `loop`/`ping-pong`. Images over 512 px are shrunk on load, so keep sheets smaller.
+- `camera`: latest picture of a `camera_snapshot` service (see [Services](services.md); `fit`; add
+  the `pixelate` filter for a coarse look).
 
 ## Playlist, pinning, overlays
 

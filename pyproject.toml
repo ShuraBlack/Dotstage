@@ -16,6 +16,8 @@ dependencies = [
     "uvicorn>=0.29",
     "websockets>=12",
     "python-multipart>=0.0.9",
+    "paho-mqtt>=2.0",  # mqtt mod
+    "segno>=1.6",  # QR code element (widgets mod)
 ]
 
 [project.urls]

@@ -279,6 +279,7 @@ export default {
   Default: 'Standard',
   'Remove color': 'Farbe entfernen',
   '+ Color': '+ Farbe',
+  '+ Add': '+ Hinzufügen',
   Remove: 'Entfernen',
   '+ Image': '+ Bild',
 

@@ -59,6 +59,9 @@ def setup(api):
 | `scenes` | Scene manager: `scenes.pin("id")`, `scenes.pin(None)`, `scenes.scenes` |
 | `show_overlay(scene_dict_or_id, seconds)` | Show a scene with priority |
 | `notify(title, text, color, duration)` | Notification (list + overlay) |
+| `brightness`, `set_brightness(0-100)` | Current brightness; set it temporarily (not saved, 0 = display off) |
+| `scheduled_brightness` | What the brightness schedule asks for right now |
+| `has_service(svc)` | Whether this service object is still active (stop background threads when not) |
 | `add_template(name, scene_dict)` | Template from code (in addition to `templates/`) |
 | `log`, `mod_dir`, `name` | Logger, folder and name of the mod |
 

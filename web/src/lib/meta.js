@@ -183,6 +183,7 @@ export const SETTINGS_FIELDS = {
 //   fields: { key: [label, group, help?] },
 // } with German texts in lib/i18n/de/<name>.js. Plain data only: these files must not import meta.js.
 const MOD_META = {}
+const TYPE_FIELDS = {} // node/service type -> its mod's own field labels
 for (const [path, ext] of Object.entries(import.meta.glob('./meta/*.js', { eager: true, import: 'default' }))) {
   const mod = path.slice(7, -3) // './meta/<mod>.js'
   if (ext.cat) MOD_CAT[mod] = ext.cat
@@ -198,8 +199,13 @@ for (const [path, ext] of Object.entries(import.meta.glob('./meta/*.js', { eager
   for (const [type, m] of Object.entries(ext.services ?? {})) {
     SERVICE_META[type] = { cat: ext.cat ?? SERVICE_META[type]?.cat, ...m, label: t(m.label), desc: t(m.desc ?? '') }
   }
-  for (const [key, f] of Object.entries(ext.fields ?? {})) FIELDS[key] ??= F(...f)
+  const own = Object.fromEntries(Object.entries(ext.fields ?? {}).map(([key, f]) => [key, F(...f)]))
+  for (const [key, f] of Object.entries(own)) FIELDS[key] ??= f
+  for (const type of [...Object.keys(ext.nodes ?? {}), ...Object.keys(ext.services ?? {})]) TYPE_FIELDS[type] = own
 }
+
+/** Form labels for a node/service type: its own mod's fields win over same-named ones of other mods. */
+export const fieldsFor = (type) => ({ ...FIELDS, ...TYPE_FIELDS[type] })
 
 /** Name, icon, category and app text of a mod; third-party mods without a meta file get their name. */
 export function modMeta(name) {

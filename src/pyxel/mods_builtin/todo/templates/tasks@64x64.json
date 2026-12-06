@@ -1,0 +1,18 @@
+{
+  "type": "scene",
+  "name": "Tasks",
+  "duration": 15,
+  "children": [
+    {"type": "gradient", "name": "Header", "colors": ["#5a1410", "#1a0604"], "h": 9},
+    {"type": "text", "text": "TASKS", "font": "4x6", "x": 1, "y": 2, "color": "#ffffff"},
+    {"type": "text", "name": "Open tasks", "text": "{todo.count}", "font": "4x6", "x": 63, "y": 2, "align": "right", "color": "#ffb3a8", "update_hz": 0.2},
+    {"type": "data_list", "key": "todo._items", "prefix": "{due}", "prefix_font": "4x6", "prefix_color": "#8a96ad", "stacked": true, "format": "{title}", "font": "5x7", "marker": "#e44332", "lines": 3, "x": 1, "y": 11, "w": 63, "h": 53, "empty_text": "All done"}
+  ],
+  "i18n": {"de": {
+    "Tasks": "Aufgaben",
+    "Header": "Kopfzeile",
+    "TASKS": "AUFGABEN",
+    "Open tasks": "Offene Aufgaben",
+    "All done": "Alles erledigt"
+  }}
+}

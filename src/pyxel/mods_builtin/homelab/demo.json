@@ -1,0 +1,21 @@
+{
+  "proxmox.cpu": 23, "proxmox.mem": 61, "proxmox.mem_used": 19.6, "proxmox.mem_total": 32.0,
+  "proxmox.nodes": 1, "proxmox.nodes_online": 1, "proxmox.vms": 4, "proxmox.vms_running": 3,
+  "proxmox.lxcs": 6, "proxmox.lxcs_running": 5, "proxmox.guests": 10, "proxmox.running": 8,
+  "proxmox.status": "8/10", "proxmox.color": "#3ddc97",
+  "proxmox._nodes": [{"name": "pve", "cpu": 23, "mem": 61, "color": "#3ddc97"}],
+  "proxmox._guests": [
+    {"name": "homeassistant", "vmid": 100, "type": "qemu", "status": "running", "color": "#3ddc97"},
+    {"name": "pihole", "vmid": 101, "type": "lxc", "status": "running", "color": "#3ddc97"},
+    {"name": "win11", "vmid": 102, "type": "qemu", "status": "stopped", "color": "#8a96ad"}
+  ],
+  "docker.total": 14, "docker.running": 12, "docker.stopped": 2, "docker.unhealthy": 1,
+  "docker.status": "1 UNHEALTHY", "docker.color": "#ff4d4d",
+  "docker._containers": [
+    {"name": "immich", "state": "running", "status": "Up 2 hours (unhealthy)", "color": "#ff4d4d"},
+    {"name": "jellyfin", "state": "running", "status": "Up 3 days (healthy)", "color": "#3ddc97"},
+    {"name": "backup", "state": "exited", "status": "Exited (0) 5 hours ago", "color": "#8a96ad"}
+  ],
+  "speedtest.download": 941.3, "speedtest.upload": 47.8, "speedtest.ping": 9.4, "speedtest.time": "14:00",
+  "speedtest.healthy": true
+}

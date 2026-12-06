@@ -1,0 +1,23 @@
+{
+  "type": "scene",
+  "name": "Water level",
+  "duration": 12,
+  "children": [
+    {"type": "icon", "icon": "drop", "scale": 2, "x": 3, "y": 0, "color": "#4da3ff"},
+    {"type": "scrolling_text", "name": "Water", "text": "{pegel.water}", "font": "5x7", "x": 16, "y": 0, "w": 48, "h": 8, "color": "#ffffff", "speed": 10},
+    {"type": "scrolling_text", "name": "Gauge", "text": "{pegel.station}", "font": "4x6", "x": 16, "y": 8, "w": 48, "h": 6, "color": "#8a96ad", "speed": 10},
+    {"type": "text", "name": "Level", "text": "{pegel.level:.0f}", "font": "7x13", "scale": 2, "x": 1, "y": 16, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "text": "cm", "font": "5x7", "x": 63, "y": 18, "align": "right", "color": "#8a96ad"},
+    {"type": "text", "name": "Trend", "text": "{pegel.trend_text}", "font": "4x6", "x": 1, "y": 44, "color": "#4da3ff", "update_hz": 0.2},
+    {"type": "text", "name": "Measured at", "text": "{pegel.time}", "font": "4x6", "x": 63, "y": 44, "align": "right", "color": "#5a6478", "update_hz": 0.2},
+    {"type": "graph", "name": "Last 24 hours", "key": "pegel._history", "points": 96, "x": 0, "y": 51, "w": 64, "h": 13, "style": "area", "color": "#4da3ff", "color2": "#1f5fbf99"}
+  ],
+  "i18n": {"de": {
+    "Water level": "Wasserstand",
+    "Water": "Gewässer",
+    "Gauge": "Pegel",
+    "Level": "Stand",
+    "Measured at": "Gemessen um",
+    "Last 24 hours": "Letzte 24 Stunden"
+  }}
+}

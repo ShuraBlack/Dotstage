@@ -1,0 +1,11 @@
+{
+  "scores.home": "Celtics", "scores.away": "Lakers", "scores.home_abbr": "BOS", "scores.away_abbr": "LAL",
+  "scores.home_score": "108", "scores.away_score": "112", "scores.score": "108:112",
+  "scores.state": "live", "scores.clock": "4:12", "scores.kickoff": "01:30", "scores.status": "4:12 - 4th",
+  "scores.color": "#ff4d4d", "scores.league": "NBA",
+  "scores._games": [
+    {"home": "BOS", "away": "LAL", "score": "108:112", "status": "4:12 - 4th", "color": "#ff4d4d"},
+    {"home": "NY", "away": "WSH", "score": "112:95", "status": "Final", "color": "#ffd166"},
+    {"home": "DEN", "away": "SAC", "score": "-:-", "status": "04:00", "color": "#8a96ad"}
+  ]
+}

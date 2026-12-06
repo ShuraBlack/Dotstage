@@ -1,0 +1,6 @@
+{
+  "name": "holidays",
+  "version": "1.0.0",
+  "description": "Public holidays of a country or state from Nager.Date (no key): next holiday, countdown + scene template",
+  "min_pyxel": "0.1.0"
+}

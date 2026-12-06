@@ -1,0 +1,17 @@
+{
+  "type": "scene",
+  "name": "Next holiday",
+  "duration": 10,
+  "children": [
+    {"type": "gradient", "colors": ["#3a1030", "#000000", "#000000"], "direction": "diagonal"},
+    {"type": "icon", "icon": "calendar", "x": 2, "y": 1, "color": "#ff7ab8"},
+    {"type": "text", "text": "{holidays.when}", "font": "4x6", "x": 12, "y": 2, "color": "#b8c2d6", "update_hz": 0.2},
+    {"type": "scrolling_text", "name": "Holiday", "text": "{holidays.name}", "font": "5x7", "x": 2, "y": 12, "w": 60, "h": 8, "color": "#ffffff", "speed": 14},
+    {"type": "text", "name": "Countdown", "text": "{holidays.countdown}", "font": "5x7", "x": 2, "y": 23, "color": "#ff7ab8", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "Next holiday": "Nächster Feiertag",
+    "Holiday": "Feiertag",
+    "Countdown": "Countdown"
+  }}
+}

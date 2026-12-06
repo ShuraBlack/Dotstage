@@ -1,0 +1,22 @@
+{
+  "f1.race": "Australian Grand Prix", "f1.race_short": "Australian GP", "f1.round": "1", "f1.season": "2027",
+  "f1.circuit": "Albert Park Grand Prix Circuit", "f1.locality": "Melbourne", "f1.country": "Australia",
+  "f1.race_time": "Sun 14.03. 06:00", "f1.race_ts": 1805000400.0,
+  "f1.quali_time": "Sat 07:00", "f1.quali_ts": 1804917600.0,
+  "f1.last_race": "Abu Dhabi Grand Prix", "f1.p1": "ANT", "f1.p2": "RUS", "f1.p3": "PIA",
+  "f1._podium": [
+    {"pos": 1, "code": "ANT", "name": "Antonelli", "team": "Mercedes", "time": "1:23:58.209"},
+    {"pos": 2, "code": "RUS", "name": "Russell", "team": "Mercedes", "time": "+31.476"},
+    {"pos": 3, "code": "PIA", "name": "Piastri", "team": "McLaren", "time": "+33.017"}
+  ],
+  "f1.leader": "ANT", "f1.leader_points": "452",
+  "f1._standings": [
+    {"pos": 1, "code": "ANT", "name": "Antonelli", "team": "Mercedes", "points": "452", "wins": "11"},
+    {"pos": 2, "code": "VER", "name": "Verstappen", "team": "Red Bull", "points": "334", "wins": "4"},
+    {"pos": 3, "code": "RUS", "name": "Russell", "team": "Mercedes", "points": "300", "wins": "3"},
+    {"pos": 4, "code": "PIA", "name": "Piastri", "team": "McLaren", "points": "281", "wins": "2"},
+    {"pos": 5, "code": "NOR", "name": "Norris", "team": "McLaren", "points": "265", "wins": "2"},
+    {"pos": 6, "code": "LEC", "name": "Leclerc", "team": "Ferrari", "points": "190", "wins": "1"},
+    {"pos": 7, "code": "HAM", "name": "Hamilton", "team": "Ferrari", "points": "152", "wins": "0"}
+  ]
+}

@@ -214,6 +214,57 @@ with an optional name. The free plan allows 250 requests a day, i.e. up to 5 par
 interval of 30 minutes. Values: `count`, `delivered_count`, `next` and the list `_items` with
 `{label, status, status_code, eta, color}`. Template: **Parcels**.
 
+### MQTT (`mqtt`, built-in mod)
+Subscribes to topics on an MQTT broker (host, port, optional user/password and TLS). Each **Topics** entry maps a name to a topic, optionally followed by a space and a JSON path: `temp` → `zigbee2mqtt/living temperature` gives `{mqtt.temp}`; wildcards work. A **notification topic** turns messages (plain text or JSON `{"title", "text", "color"}`) into notifications. **Home Assistant** publishes the matrix via MQTT discovery: a light (on/off, brightness), a scene select (`playlist` = none pinned) and a sensor with the current scene. The connection stays open while the display is off, so Home Assistant can switch it back on. Turning discovery off later leaves the retained configs on the broker; delete them there. Template: **MQTT value**.
+
+### Formula (`formula`, built-in mod)
+Computes values from other services' data, no code needed. Each formula has a `name` and an `expr` such as `{weather.feels_like} - {weather.temp}`: numbers, `{service.key}` references, `+ - * / % **`, comparisons, `a if cond else b`, `min`, `max`, `abs`, `round`. Optional `format` (e.g. `.1f`) and `levels` (`[{"below": 0, "label": "cold", "color": "#4da6ff"}, …]`) add `{formula.<name>_level}` and `{formula.<name>_color}`. A missing or non-numeric key leaves only that result empty. Formulas read the latest stored values, so right after a start they can lag one interval behind. Template: **Formula** (shows the formula named `value`).
+
+### Sensors on the Pi (`bme280`, `light_sensor`, `motion`, built-in mod `sensors`)
+Sensors wired to the Pi. I²C (SDA GPIO 2, SCL GPIO 3) has to be turned on with `sudo raspi-config`.
+- `bme280`: Bosch BME280 or BMP280 (0x76/0x77) → `temp` (°C), `humidity` (%, BME280 only), `pressure` (hPa). *Temperature offset* corrects self-heating next to the matrix, *altitude* gives sea-level pressure. Template: **Indoor climate**.
+- `light_sensor`: BH1750 (0x23/0x5C) → `lux`. *Auto brightness* maps lux min..max onto a brightness range (logarithmic, never off, not saved).
+- `motion`: PIR sensor on a GPIO pin (default 19, free with one chain on common adapters; needs `python3-libgpiod` v2 or `python3-lgpio`) → `motion`, `last_motion`. Turns the display off after *off after* minutes without motion and restores it at the next motion. A display you turned off stays off, and so does one the brightness schedule turned off.
+
+Pyxel drops root rights after start, so its process needs the `i2c` and `gpio` groups:
+`sudo systemctl edit pyxel`, add `[Service]` and `SupplementaryGroups=i2c gpio`, then restart.
+
+### Rain in the next 2 hours (`nowcast`, built-in mod)
+Rain in 15-minute steps from open-meteo.com; free, no API key. Values: `summary` (e.g. *Rain in 30 min*, *Dry for 2 h*), `rain_now`, `rain_mm` (current 15 min), `total_mm` (next 2 h), `minutes` (until rain starts/stops) and the list `_rain` (8 values in mm) for a `graph` with style *bars*. Template: **Rain forecast**.
+
+### Water level (`pegel`, built-in mod)
+Water level of a gauge on German federal waterways from [PEGELONLINE](https://www.pegelonline.wsv.de); free, no API key. **Station:** gauge name (e.g. `DRESDEN`) or UUID. Values: `level` (cm), `change` (cm in the last hour), `trend` (rising, falling, steady), `trend_text`, `time`, `station`, `water` and `_history` (last 24 h) for a `graph`. Template: **Water level**.
+
+### ISS tracker (`iss`, built-in mod)
+Current ISS position from [wheretheiss.at](https://wheretheiss.at); free, no API key. Values: `latitude`, `longitude`, `altitude` (km), `speed` (km/h), `distance` (km from your place), `night`, `sunlit` and `visible` (within 1500 km, dark at your place, ISS in sunlight; a rough hint, not a pass prediction). Template: **ISS**; show it with the playlist condition `iss.visible` **set**.
+
+### Now playing from other players (`media`, built-in mod)
+`jellyfin` (server URL + API key), `plex` (server URL + token), `lastfm` (user + API key), `mpd` (host, port, password) and `sonos` (speaker IP, no account) publish the same values as `spotify` (`title`, `artist`, `album`, `is_playing`, `progress_ms`, `duration_ms`, `track_id`) and the cover as image `<id>_cover`, so the **Now playing** element works with any of them. Give the service the id `media` for the template **media/now-playing**. Last.fm has no progress, MPD no cover; for grouped Sonos speakers use the group coordinator.
+
+### Public holidays (`holidays`, built-in mod)
+Next holidays from [Nager.Date](https://date.nager.at), no key. **Region** `DE` (nationwide only) or `DE-BY`. Values: `name`, `date`, `when`, `days`, `countdown`, `is_today`, list `_items`. Template: **Holiday**.
+
+### On this day (`onthisday`, built-in mod)
+Historic events of today's date from Wikipedia (de/en), no key. Each fetch shows the next one. Values: `year`, `text`, `years_ago`, list `_items`. Template: **On this day**.
+
+### Mail (`mail`, built-in mod)
+Unread count of an IMAP folder (SSL). Never downloads mails; optional **Preview** shows sender and subject of the newest unread mail (it stays unread). Gmail needs an app password; Outlook.com needs OAuth and does not work. Values: `unread`, `color`, `from`, `subject`. Template: **Mail**.
+
+### Todoist (`todo`, built-in mod)
+Open tasks matching a Todoist filter (default `today | overdue`); token from Settings → Integrations → Developer. Values: `count`, `title`, list `_items` (`{title, due, priority}`). Template: **Tasks**.
+
+### Formula 1 (`f1`, built-in mod)
+Next race, last podium and driver standings from the [Jolpica API](https://github.com/jolpica/jolpica-f1) (Ergast successor); no API key. **Standings** sets the number of drivers in the list. Values: `race`, `race_short`, `round`, `circuit`, `locality`, `country`, `race_time`, `quali_time`, `race_ts` (Unix time for the countdown element), `last_race`, `p1`–`p3`, `leader`, `leader_points`, lists `_standings` and `_podium`. Between seasons the next-race values are empty (use the condition `f1.race` *is set*). Templates: **Next race** (needs the `clocks` mod), **Driver standings**.
+
+### Scores (`scores`, built-in mod)
+Live scores from ESPN's public scoreboard (unofficial, no API key). **Sport**/**League** are ESPN names, e.g. `basketball`/`nba`, `soccer`/`eng.1`. **Team** is an abbreviation or part of a name. Shows the team's running game, else its last result for a day, else its next game (current day only; NFL: the week). Values: `home`, `away`, `home_abbr`, `away_abbr`, `home_score`, `away_score`, `score`, `state`, `clock`, `kickoff`, `status`, `color`, `league`, list `_games`. Template: **Game**.
+
+### Homelab (`proxmox`, `docker`, `speedtest_tracker`, built-in mod `homelab`)
+Proxmox VE (API token with PVEAuditor; turn off **Verify TLS** for the self-signed certificate): `cpu`, `mem`, `vms_running`/`vms`, `lxcs_running`/`lxcs`, `status`, `color`, lists `_guests`, `_nodes`. Docker (`unix:///var/run/docker.sock`, or a read-only socket proxy over http): `running`, `stopped`, `unhealthy`, `status`, `color`, list `_containers`. Speedtest Tracker (API token with results:read; Pyxel runs no tests itself): `download`, `upload` (Mbit/s), `ping`, `time`. Template: **Homelab** (service ids `proxmox`, `docker`, `speedtest`).
+
+### Camera snapshot (`camera_snapshot`, built-in mod `widgets`)
+A still picture from a snapshot URL every `interval` seconds (at least 3), with basic auth or a bearer token. Home Assistant: `http://homeassistant.local:8123/api/camera_proxy/camera.front_door` with a long-lived token. Only a copy downscaled to the matrix size stays in RAM (image `<id>_image`); nothing is fetched while the display is off. Shown with the `camera` element.
+
 ## Notifications
 
 Notifications appear as an overlay (10 s by default) and in the list

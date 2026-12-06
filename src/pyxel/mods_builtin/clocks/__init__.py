@@ -586,6 +586,93 @@ class Countdown(Face):
         return out
 
 
+# ---- pong -----------------------------------------------------------------------------------
+PONG_CROSSINGS = 40  # per minute: one every 1.5 s
+
+
+def pong_sizes(w: int, h: int) -> tuple[int, int, int]:
+    """Ball, paddle width and paddle height in pixels."""
+    return (2 if min(w, h) >= 24 else 1), max(1, w // 32), max(3, h // 5)
+
+
+def pong(now: float, w: int, h: int) -> tuple[float, float, float, float]:
+    """Ball x, y and the tops of the left and right paddle at a wall-clock time. A pure function of
+    the time, so the rallies line up with the minutes: the last crossing of a minute flies past the
+    paddle opposite the side that scores (minutes on the right, hours on the left at full hours);
+    the next minute starts with a serve from the middle."""
+    t = time.localtime(now)
+    ball, pw, ph = pong_sizes(w, h)
+    near, far = 1 + pw, w - 1 - pw - ball  # ball x touching the left / right paddle
+    start = "R" if t.tm_min == 0 else "L"  # who missed at the start of this minute
+    end = "R" if t.tm_min == 59 else "L"  # who misses at its end
+    n = PONG_CROSSINGS + (start != end)  # an odd number of crossings ends on the other side
+    dur = 60 / n
+    k, p = divmod((min(t.tm_sec, 59) + now % 1) / dur, 1)
+    from_left = (start == "L") == (k % 2 == 0)
+    a, b = (near, far) if from_left else (far, near)
+    if k == 0:
+        a = (near + far) / 2
+    last = k == n - 1
+    if last:
+        b = w if from_left else -ball  # out of the court
+
+    def ball_y(s: float) -> float:
+        span = h - ball
+        way = 0.45 * h * (s + 1.6 * math.sin(s * 0.5))  # vertical way so far: the speed varies, never reverses
+        return span - abs(way % (2 * span) - span)
+
+    def aim(s: float) -> float:  # paddle top that centers it on the ball
+        return ball_y(s) + ball / 2 - ph / 2
+
+    def dodge(s: float) -> float:  # how a missing paddle stays clear of the ball, towards the roomier side
+        return (ph / 2 + ball / 2 + 2) * (-1 if ball_y(s) + ball / 2 > h / 2 else 1)
+
+    mid = (h - ph) / 2
+    toward = mid + (aim(now) - mid) * p  # the paddle the ball heads to closes in on it
+    if last:
+        toward += dodge(now + (1 - p) * dur) * p
+    begin = now - p * dur
+    away = aim(begin) + (dodge(begin) if k == 0 else 0)  # the other one returns to the middle
+    away += (mid - away) * p
+    left, right = (away, toward) if from_left else (toward, away)
+    return a + (b - a) * p, ball_y(now), min(max(left, 0), h - ph), min(max(right, 0), h - ph)
+
+
+class PongClock(Face):
+    """Pong as a clock: two paddles play by themselves, the score shows the hours (left) and the
+    minutes (right). When a number has to change, the other paddle misses the ball, so the score
+    always equals the time."""
+
+    color: str = Field("#f4f4f4", description="ball and paddles")
+    score_color: str = "#5f8dff"
+    net_color: str = "#33333d"
+    update_hz: float = Field(30, ge=0)
+
+    def state(self, now, ctx):
+        return int(now * self.update_hz) if self.update_hz else int(now)
+
+    def render(self, size, ctx):
+        w, h = size
+        now = self._state / (self.update_hz or 1)
+        x, y, left, right = pong(now, w, h)
+        ball, pw, ph = pong_sizes(w, h)
+        out = Image.new("RGBA", size)
+        d = ImageDraw.Draw(out)
+        for ny in range(1, h, 4):  # dashed net
+            d.line((w // 2, ny, w // 2, ny + 1), fill=resolve(self.net_color, ctx))
+        fit = _fit(ctx, [("5x7", 2), ("6x10", 1), ("5x7", 1), ("4x6", 1)], ["88"], w // 2 - 2 * pw - 6, h // 3,
+                   "0123456789")
+        font, scale = fit[:2] if fit else ("4x6", 1)
+        for text, cx in zip(time.strftime("%H %M", time.localtime(now)).split(), (w // 4, w * 3 // 4), strict=True):
+            m = _text(ctx, font, text, scale, "0123456789")
+            paint(out, m, cx - m.width // 2, 2, resolve(self.score_color, ctx))
+        c = resolve(self.color, ctx)
+        d.rectangle((1, round(left), pw, round(left) + ph - 1), fill=c)
+        d.rectangle((w - 1 - pw, round(right), w - 2, round(right) + ph - 1), fill=c)
+        d.rectangle((round(x), round(y), round(x) + ball - 1, round(y) + ball - 1), fill=c)
+        return out
+
+
 # ---- pomodoro -------------------------------------------------------------------------------
 PHASE_LABELS = {"en": {"focus": "FOCUS", "short": "BREAK", "long": "LONG BREAK"},
                 "de": {"focus": "FOKUS", "short": "PAUSE", "long": "LANGE PAUSE"}}
@@ -730,7 +817,7 @@ def _pomodoro_settings(scenes: Any) -> Pomodoro:
 def setup(api) -> None:
     for name, cls in (("word_clock", WordClock), ("analog_clock", AnalogClock),
                       ("binary_clock", BinaryClock), ("nixie_clock", NixieClock), ("countdown", Countdown),
-                      ("pomodoro", Pomodoro)):
+                      ("pomodoro", Pomodoro), ("pong_clock", PongClock)):
         api.register_node(name)(cls)
 
     def publish() -> None:  # for playlist conditions, e.g. pomodoro.running "set" pins the timer scene

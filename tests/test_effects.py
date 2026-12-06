@@ -1,4 +1,6 @@
+import itertools
 import random
+import sys
 import time
 
 import pytest
@@ -8,7 +10,8 @@ from pyxel.app import App
 from pyxel.nodes import REGISTRY, Context, Scene, from_dict
 
 EFFECTS = ("plasma", "lava_lamp", "fire", "matrix_rain", "life", "starfield",
-           "fireworks", "aurora", "ripples", "tunnel", "sparkle", "equalizer", "sand", "aquarium")
+           "fireworks", "aurora", "ripples", "tunnel", "sparkle", "equalizer", "sand", "aquarium",
+           "maze", "mandelbrot")
 
 
 @pytest.fixture(scope="module")
@@ -87,11 +90,55 @@ def test_aquarium_fish_stay_in_the_tank(app):
     assert img.getpixel((5, 31))[0] > 60  # sand at the bottom
 
 
+def test_maze_is_perfect_and_solved(app):
+    maze = from_dict({"type": "maze", "cell": 1})
+    maze._rnd = random.Random(3)
+    maze.setup((40, 24))
+    (gw, gh), grid = maze._dims, maze._grid
+    while maze._phase == "carve":
+        maze.step()
+
+    def links(x, y):  # neighbors with an open wall in between
+        return [(x + dx, y + dy) for dx, dy in ((0, -1), (1, 0), (0, 1), (-1, 0))
+                if 0 <= x + dx < gw and 0 <= y + dy < gh and grid[(maze._at(x, y) + maze._at(x + dx, y + dy)) // 2]]
+
+    edges = sum(len(links(x, y)) for x in range(gw) for y in range(gh)) // 2
+    seen, todo = {(0, 0)}, [(0, 0)]
+    while todo:
+        for n in links(*todo.pop()):
+            if n not in seen:
+                seen.add(n)
+                todo.append(n)
+    assert len(seen) == gw * gh and edges == gw * gh - 1  # connected with n-1 links: a tree, no cycles
+    while maze._phase == "solve":
+        maze.step()
+    path = maze._stack
+    assert maze._phase == "done" and path[0] == (0, 0) and path[-1] == (gw - 1, gh - 1)
+    assert all(b in links(*a) for a, b in itertools.pairwise(path))
+    assert all(grid[maze._at(*c)] == 3 for c in path) and len(set(path)) == len(path)
+    for f in range(4 * 25 + 2):  # the solved maze stays up for 4 s, then a new one starts
+        maze.render((40, 24), f / 25)
+    assert maze._restarts == 1 and maze._phase == "carve"
+
+
+def test_mandelbrot_keeps_zooming_and_restarts_at_the_precision_limit(app):
+    mod = sys.modules[REGISTRY["mandelbrot"].__module__]
+    m = from_dict({"type": "mandelbrot"})
+    m.setup((64, 32))
+    for f in range(150):  # 6 s at 25 fps, normal speed: 2 doublings, keyframes never hold it up
+        img = m.render((64, 32), f / 25)
+    assert img.size == (64, 32) and m._kz == 1 and m._z == pytest.approx(2, abs=0.05)
+    m._kz = m._z = mod.ZOOM_LIMIT - 1
+    for f in range(100):
+        m.render((64, 32), f / 25)
+    assert m._spot == 1 and m._z < 1  # next spot, from the top again
+
+
 def test_templates_valid_in_both_languages(app):
     for size in ((64, 32), (64, 64)):
         for lang in ("en", "de"):
             tpls = {k: v for k, v in app.templates_for(size, lang).items() if k.startswith("effects/")}
-            assert len(tpls) == 18
+            assert len(tpls) == 20
             for tpl in tpls.values():
                 app.scenes.parse_dict(tpl)
     assert app.templates_for((64, 64), "de")["effects/fireplace"]["name"] == "Kamin"

@@ -1,0 +1,27 @@
+{
+  "type": "scene",
+  "name": "Indoor climate",
+  "duration": 12,
+  "children": [
+    {"type": "gradient", "name": "Warm glow", "colors": ["#3a1a0870", "#00000000", "#00000000"]},
+    {"type": "text", "text": "INDOOR", "font": "4x6", "x": 2, "y": 2, "color": "#b8c2d6"},
+    {"type": "icon", "icon": "thermo", "x": 2, "y": 15, "color": "#ff9a6b"},
+    {"type": "text", "name": "Temperature", "text": "{bme280.temp:.1f}°", "font": "5x7", "scale": 2, "x": 11, "y": 12, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "gradient", "name": "Divider", "colors": ["#00000000", "#3a4a70", "#00000000"], "direction": "horizontal", "y": 30, "h": 1},
+    {"type": "icon", "icon": "drop", "x": 2, "y": 35, "color": "#7cc4ff"},
+    {"type": "text", "name": "Humidity", "text": "{bme280.humidity:.0f}%", "font": "5x7", "x": 11, "y": 35, "color": "#d8e8ff", "update_hz": 0.2},
+    {"type": "progress", "name": "Humidity bar", "value": "{bme280.humidity}", "min": 0, "max": 100, "x": 32, "y": 37, "w": 30, "h": 3, "color": "#3a7bd5", "color2": "#7cc4ff", "track": "#1c2233", "update_hz": 0.2},
+    {"type": "icon", "icon": "cloud", "x": 2, "y": 47, "color": "#b8c4d6"},
+    {"type": "text", "name": "Pressure", "text": "{bme280.pressure:.0f} hPa", "font": "5x7", "x": 11, "y": 48, "color": "#d8dee8", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "Indoor climate": "Raumklima",
+    "Warm glow": "Warmer Schein",
+    "INDOOR": "INNEN",
+    "Temperature": "Temperatur",
+    "Divider": "Trennlinie",
+    "Humidity": "Luftfeuchte",
+    "Humidity bar": "Luftfeuchte-Balken",
+    "Pressure": "Luftdruck"
+  }}
+}

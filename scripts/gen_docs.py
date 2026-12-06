@@ -74,7 +74,8 @@ def demo_data(app: App) -> Context:
     """Sample data + assets so templates render like on a real Pi."""
     cover = Image.linear_gradient("L").resize((64, 64)).convert("RGB")
     cover = Image.merge("RGB", (cover.split()[0], cover.split()[0].rotate(90), Image.new("L", (64, 64), 120)))
-    app.assets.put_memory("spotify_cover", cover)
+    for name in ("spotify_cover", "media_cover"):
+        app.assets.put_memory(name, cover)
     demo = Image.new("RGB", (64, 64))  # sunset over hills, stands in for a user photo
     dd = ImageDraw.Draw(demo)
     for i in range(64):

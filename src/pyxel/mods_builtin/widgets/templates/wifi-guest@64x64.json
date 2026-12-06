@@ -1,0 +1,19 @@
+{
+  "type": "scene",
+  "name": "Guest Wi-Fi",
+  "duration": 20,
+  "children": [
+    {"type": "icon", "icon": "lucide:wifi", "size": 16, "x": 2, "y": 0, "color": "#5ab0ff"},
+    {"type": "text", "text": "GUEST", "font": "4x6", "x": 20, "y": 2, "color": "#b8c2d6"},
+    {"type": "text", "text": "WI-FI", "font": "4x6", "x": 20, "y": 8, "color": "#b8c2d6"},
+    {"type": "qr_code", "name": "Wi-Fi QR code", "text": "WIFI:T:WPA;S:{global.wifi_ssid};P:{global.wifi_password};;", "x": 0, "y": 15, "w": 64, "h": 41, "quiet_zone": 2},
+    {"type": "scrolling_text", "name": "Network and password", "text": "{global.wifi_ssid} / {global.wifi_password}", "font": "4x6", "x": 0, "y": 57, "w": 64, "h": 7, "color": "#8a96ad", "speed": 12}
+  ],
+  "i18n": {"de": {
+    "Guest Wi-Fi": "Gäste-WLAN",
+    "GUEST": "GÄSTE",
+    "WI-FI": "WLAN",
+    "Wi-Fi QR code": "WLAN-QR-Code",
+    "Network and password": "Netz und Passwort"
+  }}
+}

@@ -5,7 +5,7 @@
   import { api } from '../lib/api.js'
   import { lang, t } from '../lib/i18n.js'
   import { markdown } from '../lib/markdown.js'
-  import { byCategory, serviceCat, serviceMeta } from '../lib/meta.js'
+  import { byCategory, fieldsFor, serviceCat, serviceMeta } from '../lib/meta.js'
   import { neededServices } from '../lib/needs.js'
   import { defaultsFor } from '../lib/schema.js'
   import { attempt, catalog, confirmDialog, copyText, notify, session } from '../lib/state.svelte.js'
@@ -333,7 +333,7 @@
       <input class="input mono" bind:value={editing.id} />
       <small class="muted">{t('Placeholder prefix, e.g.')} <span class="mono">{`{${editing.id || 'id'}.…}`}</span></small>
     </label>
-    <SchemaForm schema={schemaOf(editing.type)} value={editing} skip={['type', 'id', '_oauth']} />
+    <SchemaForm schema={schemaOf(editing.type)} value={editing} fields={fieldsFor(editing.type)} skip={['type', 'id', '_oauth']} />
   {/if}
   {#snippet footer()}
     <button class="btn ghost" onclick={() => { editing = null; wanted = null }}>{t('Cancel')}</button>

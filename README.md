@@ -40,6 +40,8 @@ Built-in mods add clocks, effects and more data sources:
 | Word clock | Nixie tubes | Plasma clock | Fireplace |
 | ![Forecast](docs/img/pyxel_forecast_64x64.png) | ![Departures](docs/img/transit_departures_64x64.png) | ![Air quality](docs/img/air_air_64x64.png) | ![System](docs/img/pyxel_system_64x64.png) |
 | Forecast | Departures (Transitous) | Air quality & pollen | System monitor |
+| ![Pong clock](docs/img/clocks_pong_64x64.png) | ![Rain forecast](docs/img/nowcast_rain_64x64.png) | ![Homelab](docs/img/homelab_dashboard_64x64.png) | ![Wi-Fi guest](docs/img/widgets_wifi-guest_64x64.png) |
+| Pong clock | Rain in the next 2 h | Homelab | Wi-Fi QR code |
 
 ## Features
 
@@ -57,7 +59,10 @@ Built-in mods add clocks, effects and more data sources:
 - **Live data** via placeholders: `{weather.temp:.0f}°C`, `{spotify.title}`, `{calendar.next_when}` …
 - **Services:** system, any JSON API, weather with sun & moon (open-meteo, no key), Home Assistant,
   public transport, iCal incl. bin days, air quality, stocks & crypto, electricity prices, RSS,
-  DHL parcels, GitHub, Spotify and Google Calendar (OAuth), notifications via webhook.
+  DHL parcels, GitHub, MQTT (with Home Assistant discovery), formulas over other services,
+  sensors on the Pi (climate, light, motion), rain nowcast, water levels, Jellyfin/Plex/Sonos/MPD/
+  Last.fm, holidays, mail, Todoist, Formula 1 and live scores, Proxmox/Docker, Spotify and Google
+  Calendar (OAuth), notifications via webhook.
 - **Playlist with rules:** time windows per weekday and data conditions (e.g. only while music
   plays); **schedule** for brightness, display off at night pauses rendering.
 - **Mods:** your own elements, services, scene templates and assets; install as a ZIP from the UI.
@@ -116,6 +121,9 @@ Security issues please report privately, see [SECURITY.md](SECURITY.md).
   non-commercial use).
 - Public transport: [Transitous](https://transitous.org) and [its data sources](https://transitous.org/sources/)
   (non-commercial use; please keep the fetch interval at 2 minutes or more).
+- Water levels: [PEGELONLINE](https://www.pegelonline.wsv.de) (WSV); holidays: [Nager.Date](https://date.nager.at);
+  ISS: [wheretheiss.at](https://wheretheiss.at); Formula 1: [Jolpica](https://github.com/jolpica/jolpica-f1);
+  "On this day": Wikipedia (CC BY-SA); scores: ESPN's public, unofficial scoreboard.
 - Spotify and Google Calendar need your own developer app; see [Services](docs/services.md).
   Pyxel is not affiliated with Spotify, Google or any data provider.
 

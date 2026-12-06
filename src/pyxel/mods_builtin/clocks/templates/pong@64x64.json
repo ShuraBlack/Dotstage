@@ -1,0 +1,11 @@
+{
+  "type": "scene",
+  "name": "Pong clock",
+  "duration": 30,
+  "children": [
+    {"type": "pong_clock"}
+  ],
+  "i18n": {"de": {
+    "Pong clock": "Pong-Uhr"
+  }}
+}

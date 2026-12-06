@@ -12,6 +12,8 @@ from pyxel.mods_builtin.clocks import (
     WORDS,
     Pomodoro,
     PomodoroTimer,
+    pong,
+    pong_sizes,
     segments,
     target_time,
     time_words,
@@ -121,12 +123,56 @@ def test_templates_validate_in_both_languages(app):
         for lang in ("en", "de"):
             tpls = {k: v for k, v in app.templates_for(size, lang).items() if k.startswith("clocks/")}
             assert set(tpls) == {f"clocks/{n}" for n in
-                                 ("word-clock", "analog", "binary", "nixie", "countdown", "timer", "pomodoro")}
+                                 ("word-clock", "analog", "binary", "nixie", "countdown", "timer", "pomodoro", "pong")}
             for tpl in tpls.values():
                 app.scenes.parse_dict(tpl)
     de = app.templates_for((64, 64), "de")
     assert de["clocks/word-clock"]["name"] == "Wortuhr"
     assert de["clocks/word-clock"]["children"][1]["lang"] == "de"
+
+
+def test_pong_misses_only_when_the_score_changes():
+    w, h = 64, 32
+    ball, pw, ph = pong_sizes(w, h)
+    near, far = 1 + pw, w - 1 - pw - ball
+    t0 = local(2026, 12, 5, 13, 58)
+    out, turns, last = set(), 0, None
+    for i in range(4 * 60 * 100):  # 13:58 to 14:02 at 100 fps
+        now = t0 + i / 100
+        x, y, left, right = pong(now, w, h)
+        assert 0 <= y <= h - ball and 0 <= left <= h - ph and 0 <= right <= h - ph
+        top = right if x > w / 2 else left
+        covered = y < top + ph and y + ball > top
+        if x > far + 1e-6 or x < near - 1e-6:  # past a paddle: it must have missed
+            assert not covered
+            out.add((time.localtime(now + 2).tm_min, "R" if x > w / 2 else "L"))
+        if last and abs(x - last[0]) < 5 and (x - last[0]) * last[1] < 0:  # the ball turned: a hit
+            assert covered
+            turns += 1
+        if last is None or abs(x - last[0]) < 5:
+            last = (x, x - last[0] if last else 0)
+        else:
+            last = (x, 0)  # a serve from the middle
+    assert out == {(59, "L"), (0, "R"), (1, "L"), (2, "L")}  # the left misses: minute point; the right: hour
+    assert turns > 140
+
+
+@pytest.mark.parametrize("size", [(64, 32), (64, 64)])
+def test_pong_score_changes_with_the_time(app, monkeypatch, size):
+    ctx = Context(assets=app.assets)
+
+    def frame(t):
+        monkeypatch.setattr(time, "time", lambda: t)
+        scene = Scene(children=[from_dict({"type": "pong_clock", "color": "#000000"})])  # score only
+        assert scene.tick(0, ctx, size)
+        img = scene._layer.convert("L")
+        w = size[0]
+        return img.crop((0, 0, w // 2 - 3, size[1])).tobytes(), img.crop((w // 2 + 3, 0, w, size[1])).tobytes()
+
+    before, after = frame(local(2026, 12, 5, 13, 59, 59) + 0.9), frame(local(2026, 12, 5, 14, 0, 0) + 0.1)
+    assert before[0] != after[0] and before[1] != after[1]  # 13:59 -> 14:00
+    before, after = frame(local(2026, 12, 5, 14, 0, 59) + 0.9), frame(local(2026, 12, 5, 14, 1, 0) + 0.1)
+    assert before[0] == after[0] and before[1] != after[1]  # 14:00 -> 14:01
 
 
 def test_pomodoro_state_machine():

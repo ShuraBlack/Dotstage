@@ -1,0 +1,18 @@
+{
+  "type": "scene",
+  "name": "Rain forecast",
+  "duration": 10,
+  "children": [
+    {"type": "icon", "icon": "drop", "scale": 2, "x": 3, "y": 0, "color": "#7ec8ff"},
+    {"type": "scrolling_text", "name": "Summary", "text": "{nowcast.summary}", "font": "5x7", "x": 16, "y": 3, "w": 48, "h": 8, "color": "#ffffff", "speed": 12},
+    {"type": "graph", "name": "Next 2 hours", "key": "nowcast._rain", "points": 8, "x": 1, "y": 15, "w": 62, "h": 10, "style": "bars", "min": 0, "max": 1, "color": "#7ec8ff", "color2": "#2a5cff"},
+    {"type": "text", "text": "now", "font": "4x6", "x": 1, "y": 26, "color": "#8a96ad"},
+    {"type": "text", "text": "+2 h", "font": "4x6", "x": 63, "y": 26, "align": "right", "color": "#8a96ad"}
+  ],
+  "i18n": {"de": {
+    "Rain forecast": "Regenvorschau",
+    "Summary": "Zusammenfassung",
+    "Next 2 hours": "Nächste 2 Stunden",
+    "now": "jetzt"
+  }}
+}

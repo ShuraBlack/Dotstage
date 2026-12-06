@@ -1,0 +1,6 @@
+{
+  "name": "pegel",
+  "version": "1.0.0",
+  "description": "Water level of a German gauge from PEGELONLINE (no API key): level, trend, 24 h curve + scene template",
+  "min_pyxel": "0.1.0"
+}

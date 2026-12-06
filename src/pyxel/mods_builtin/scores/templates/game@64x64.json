@@ -1,0 +1,24 @@
+{
+  "type": "scene",
+  "name": "Game",
+  "duration": 15,
+  "children": [
+    {"type": "gradient", "name": "Header", "colors": ["#1d3b78", "#0a1530"], "h": 9},
+    {"type": "text", "name": "League", "text": "{scores.league}", "font": "4x6", "x": 2, "y": 2, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "gradient", "name": "Glow in the state's color", "colors": ["#00000000", "{scores.color}30", "#00000000"], "y": 20, "h": 20},
+    {"type": "text", "name": "Home team", "text": "{scores.home}", "font": "5x7", "x": 32, "y": 12, "align": "center", "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "name": "Score", "text": "{scores.score}", "font": "9x18", "x": 32, "y": 22, "align": "center", "color": "{scores.color}", "update_hz": 0.2},
+    {"type": "text", "name": "Away team", "text": "{scores.away}", "font": "5x7", "x": 32, "y": 41, "align": "center", "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "name": "Clock or start time", "text": "{scores.status}", "font": "4x6", "x": 32, "y": 54, "align": "center", "color": "{scores.color}", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "Game": "Spiel",
+    "Header": "Kopfzeile",
+    "League": "Liga",
+    "Glow in the state's color": "Schein in der Farbe des Spielstands",
+    "Home team": "Heimteam",
+    "Score": "Ergebnis",
+    "Away team": "Gastteam",
+    "Clock or start time": "Spielzeit oder Beginn"
+  }}
+}

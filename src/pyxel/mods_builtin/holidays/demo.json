@@ -1,0 +1,15 @@
+{
+  "holidays.name": "Erster Weihnachtstag", "holidays.date": "2026-12-25", "holidays.when": "Fri 12/25",
+  "holidays.days": 19, "holidays.is_today": false, "holidays.countdown": "in 19 days", "holidays.count": 4,
+  "holidays._items": [
+    {"name": "Erster Weihnachtstag", "date": "2026-12-25", "when": "Fri 12/25", "short": "12/25", "days": 19},
+    {"name": "Zweiter Weihnachtstag", "date": "2026-12-26", "when": "Sat 12/26", "short": "12/26", "days": 20},
+    {"name": "Neujahr", "date": "2027-01-01", "when": "Fri 01/01", "short": "01/01", "days": 26},
+    {"name": "Heilige Drei Könige", "date": "2027-01-06", "when": "Wed 01/06", "short": "01/06", "days": 31}
+  ],
+  "holidays._later": [
+    {"name": "Zweiter Weihnachtstag", "date": "2026-12-26", "when": "Sat 12/26", "short": "12/26", "days": 20},
+    {"name": "Neujahr", "date": "2027-01-01", "when": "Fri 01/01", "short": "01/01", "days": 26},
+    {"name": "Heilige Drei Könige", "date": "2027-01-06", "when": "Wed 01/06", "short": "01/06", "days": 31}
+  ]
+}

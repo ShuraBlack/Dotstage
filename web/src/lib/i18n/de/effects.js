@@ -58,4 +58,10 @@ export default {
   'Number of fish': 'Anzahl der Fische',
   'Bubbles': 'Blasen',
   'How many bubbles rise (1 = normal)': 'Wie viele Blasen aufsteigen (1 = normal)',
+  'Maze': 'Labyrinth',
+  'A maze carves itself, then a solver finds the way out; starts over': 'Ein Labyrinth gräbt sich selbst, dann sucht ein Löser den Ausgang; beginnt von vorn',
+  'Mandelbrot zoom': 'Mandelbrot-Zoom',
+  'Endless slow zoom into the Mandelbrot set': 'Endloser, langsamer Zoom in die Mandelbrot-Menge',
+  'Path color': 'Wegfarbe',
+  'The solver’s way; dead ends stay dimmed': 'Der Weg des Lösers; Sackgassen bleiben gedimmt',
 }

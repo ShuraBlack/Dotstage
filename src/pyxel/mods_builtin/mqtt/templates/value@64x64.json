@@ -1,0 +1,19 @@
+{
+  "type": "scene",
+  "name": "MQTT value",
+  "duration": 10,
+  "children": [
+    {"type": "gradient", "name": "Header", "colors": ["#1f3a5c", "#0a1424"], "h": 9},
+    {"type": "text", "name": "Label", "text": "LIVING ROOM", "font": "4x6", "x": 2, "y": 2, "color": "#ffffff"},
+    {"type": "text", "name": "Value (example key, adjust)", "text": "{mqtt.temperature:.1f}°", "font": "6x10", "scale": 2, "x": 2, "y": 20, "color": "#ffffff", "update_hz": 1},
+    {"type": "text", "name": "Second value (example key, adjust)", "text": "{mqtt.humidity}%", "font": "5x7", "x": 2, "y": 50, "color": "#8a96ad", "update_hz": 1}
+  ],
+  "i18n": {"de": {
+    "MQTT value": "MQTT-Wert",
+    "Header": "Kopfzeile",
+    "Label": "Beschriftung",
+    "LIVING ROOM": "WOHNZIMMER",
+    "Value (example key, adjust)": "Wert (Beispiel-Schlüssel, anpassen)",
+    "Second value (example key, adjust)": "Zweiter Wert (Beispiel-Schlüssel, anpassen)"
+  }}
+}

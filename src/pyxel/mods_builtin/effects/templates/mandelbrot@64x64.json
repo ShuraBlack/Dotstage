@@ -1,0 +1,11 @@
+{
+  "type": "scene",
+  "name": "Mandelbrot zoom",
+  "duration": 60,
+  "children": [
+    {"type": "mandelbrot"}
+  ],
+  "i18n": {"de": {
+    "Mandelbrot zoom": "Mandelbrot-Zoom"
+  }}
+}

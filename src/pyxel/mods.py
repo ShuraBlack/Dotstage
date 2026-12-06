@@ -112,6 +112,24 @@ class ModAPI:
         return (self._app.display.width, self._app.display.height)
 
     @property
+    def brightness(self) -> int:
+        """Current matrix brightness 0-100; 0 = display off (rendering and services pause)."""
+        return self._app.display.brightness
+
+    @property
+    def scheduled_brightness(self) -> int:
+        """Brightness the schedule asks for right now (outside its windows: the matrix setting)."""
+        return self._app.settings.brightness_at(time.localtime())
+
+    def has_service(self, service: Any) -> bool:
+        """Whether this exact service object is still active (False once edited, disabled or deleted)."""
+        return self._app.services.services.get(service.id) is service
+
+    def set_brightness(self, value: int) -> None:
+        """Temporary: not saved, the brightness schedule's next change overrides it."""
+        self._app.display.set_brightness(max(0, min(100, int(value))))
+
+    @property
     def router(self) -> APIRouter:
         """FastAPI router for HTTP and WebSocket routes, served under /api/ext/<mod>/ (login required)."""
         if self._mod.router is None:

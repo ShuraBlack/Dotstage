@@ -1,0 +1,15 @@
+{
+  "type": "scene",
+  "name": "MQTT value",
+  "duration": 10,
+  "children": [
+    {"type": "text", "name": "Label", "text": "LIVING ROOM", "font": "4x6", "x": 1, "y": 1, "color": "#8a96ad"},
+    {"type": "text", "name": "Value (example key, adjust)", "text": "{mqtt.temperature:.1f}°", "font": "6x10", "scale": 2, "x": 1, "y": 9, "color": "#ffffff", "update_hz": 1}
+  ],
+  "i18n": {"de": {
+    "MQTT value": "MQTT-Wert",
+    "Label": "Beschriftung",
+    "LIVING ROOM": "WOHNZIMMER",
+    "Value (example key, adjust)": "Wert (Beispiel-Schlüssel, anpassen)"
+  }}
+}

@@ -1,0 +1,18 @@
+{
+  "type": "scene",
+  "name": "Next race",
+  "duration": 12,
+  "children": [
+    {"type": "gradient", "name": "Header", "colors": ["#c8102e", "#3a0510"], "direction": "horizontal", "h": 8},
+    {"type": "text", "name": "Race", "text": "{f1.race_short}", "font": "4x6", "x": 1, "y": 1, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "name": "Start time", "text": "{f1.race_time}", "font": "4x6", "x": 0, "y": 10, "color": "#8a96ad", "update_hz": 0.2},
+    {"type": "countdown", "name": "Countdown", "target": "{f1.race_ts}", "done_text": "Lights out!", "color": "#ffffff", "color2": "#ffb3b3", "y": 17, "h": 15}
+  ],
+  "i18n": {"de": {
+    "Next race": "Nächstes Rennen",
+    "Header": "Kopfzeile",
+    "Race": "Rennen",
+    "Start time": "Startzeit",
+    "Lights out!": "Start!"
+  }}
+}

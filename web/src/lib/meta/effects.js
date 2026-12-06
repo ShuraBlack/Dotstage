@@ -1,5 +1,5 @@
 // UI metadata for the built-in "effects" mod (format: see the end of lib/meta.js)
-import { AudioLines, Binary, CloudMoon, Disc3, Droplets, Fish, Flame, Grid3x3, Lamp, Mountain, PartyPopper, Rainbow, Rocket, Sparkles } from '@lucide/svelte'
+import { AudioLines, Binary, CloudMoon, Disc3, Droplets, Fish, Flame, Grid3x3, Lamp, Mountain, PartyPopper, Rainbow, Rocket, Route, Shell, Sparkles } from '@lucide/svelte'
 
 export default {
   label: 'Effects', icon: Sparkles,
@@ -20,6 +20,8 @@ export default {
     equalizer: { label: 'Equalizer', icon: AudioLines, cat: 'Effects', desc: 'Dancing spectrum bars with falling peaks (not real audio)' },
     sand: { label: 'Falling sand', icon: Mountain, cat: 'Effects', desc: 'Colored grains pile up in layers; when full, the sand drains away and it starts over' },
     aquarium: { label: 'Aquarium', icon: Fish, cat: 'Effects', desc: 'Pixel fish, rising bubbles and swaying seaweed' },
+    maze: { label: 'Maze', icon: Route, cat: 'Effects', desc: 'A maze carves itself, then a solver finds the way out; starts over' },
+    mandelbrot: { label: 'Mandelbrot zoom', icon: Shell, cat: 'Effects', desc: 'Endless slow zoom into the Mandelbrot set' },
   },
   fields: {
     palette: ['Palette', 'Appearance', 'Color scheme of the effect'],
@@ -37,5 +39,6 @@ export default {
     water: ['Water color', 'Appearance', 'Color at the surface; it gets darker towards the bottom'],
     fish: ['Fish', 'Appearance', 'Number of fish'],
     bubbles: ['Bubbles', 'Appearance', 'How many bubbles rise (1 = normal)'],
+    path_color: ['Path color', 'Appearance', 'The solver’s way; dead ends stay dimmed'],
   },
 }

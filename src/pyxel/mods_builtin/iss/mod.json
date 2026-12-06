@@ -1,0 +1,6 @@
+{
+  "name": "iss",
+  "version": "1.0.0",
+  "description": "Where the ISS is right now, from wheretheiss.at (no API key): position, distance to you, visible flag + scene template",
+  "min_pyxel": "0.1.0"
+}

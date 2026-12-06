@@ -1,0 +1,17 @@
+{
+  "type": "scene",
+  "name": "Driver standings",
+  "duration": 15,
+  "children": [
+    {"type": "gradient", "name": "Header", "colors": ["#c8102e", "#3a0510"], "direction": "horizontal", "h": 10},
+    {"type": "text", "text": "F1 DRIVERS", "font": "4x6", "x": 2, "y": 2, "color": "#ffffff"},
+    {"type": "data_list", "name": "Standings", "key": "f1._standings", "prefix": "{pos}", "format": "{code} {points}", "font": "4x6", "lines": 6, "x": 2, "y": 13, "w": 61, "h": 51, "empty_text": "No standings"}
+  ],
+  "i18n": {"de": {
+    "Driver standings": "Fahrerwertung",
+    "Header": "Kopfzeile",
+    "F1 DRIVERS": "F1 FAHRER",
+    "Standings": "Wertung",
+    "No standings": "Keine Wertung"
+  }}
+}

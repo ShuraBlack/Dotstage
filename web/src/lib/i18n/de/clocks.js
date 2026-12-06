@@ -36,4 +36,8 @@ export default {
   'Focus color': 'Fokusfarbe',
   'Break color': 'Pausenfarbe',
   'Long break color': 'Farbe lange Pause',
+  'Pong clock': 'Pong-Uhr',
+  'Two paddles play by themselves; the score is the time (hours : minutes)': 'Zwei Schläger spielen von selbst; der Spielstand ist die Uhrzeit (Stunden : Minuten)',
+  'Score color': 'Farbe Spielstand',
+  'Net color': 'Netzfarbe',
 }

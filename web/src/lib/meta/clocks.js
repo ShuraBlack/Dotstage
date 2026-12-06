@@ -1,5 +1,5 @@
 // Clock faces from the built-in "clocks" mod (src/pyxel/mods_builtin/clocks). German: lib/i18n/de/clocks.js
-import { Binary, Clock3, Hourglass, Lightbulb, Timer, WholeWord } from '@lucide/svelte'
+import { Binary, Clock3, Gamepad, Hourglass, Lightbulb, Timer, WholeWord } from '@lucide/svelte'
 
 export default {
   label: 'Clocks', icon: Clock3, app: 'Pomodoro', page: 'Pomodoro timer remote',
@@ -12,6 +12,7 @@ export default {
     nixie_clock: { label: 'Nixie clock', icon: Lightbulb, cat: 'Clocks', desc: 'Glowing digits in glass tubes' },
     countdown: { label: 'Countdown & timer', icon: Hourglass, cat: 'Clocks', desc: 'Days, hours, minutes until a date – or a timer set via webhook' },
     pomodoro: { label: 'Pomodoro', icon: Timer, cat: 'Clocks', desc: 'Focus/break timer with a progress ring, controlled from the phone (Mods → clocks → Open)' },
+    pong_clock: { label: 'Pong clock', icon: Gamepad, cat: 'Clocks', desc: 'Two paddles play by themselves; the score is the time (hours : minutes)' },
   },
   fields: {
     dim_color: ['Off color', 'Appearance', 'Unlit letters, bits and marks'],
@@ -30,5 +31,7 @@ export default {
     focus_color: ['Focus color', 'Appearance'],
     break_color: ['Break color', 'Appearance'],
     long_color: ['Long break color', 'Appearance'],
+    score_color: ['Score color', 'Appearance'],
+    net_color: ['Net color', 'Appearance'],
   },
 }

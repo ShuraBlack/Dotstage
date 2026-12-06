@@ -1,0 +1,23 @@
+{
+  "type": "scene",
+  "name": "Mail",
+  "duration": 10,
+  "children": [
+    {"type": "gradient", "name": "Glow in the status color", "colors": ["{mail.color}40", "#00000000", "#00000000"]},
+    {"type": "icon", "name": "Envelope", "icon": "mail", "scale": 3, "x": 2, "y": 6, "color": "{mail.color}"},
+    {"type": "text", "name": "Unread", "text": "{mail.unread}", "font": "9x18", "x": 28, "y": 4, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "text": "unread", "font": "4x6", "x": 28, "y": 21, "color": "#8a96ad"},
+    {"type": "gradient", "name": "Divider", "colors": ["#00000000", "#3a4a70", "#00000000"], "direction": "horizontal", "y": 32, "h": 1},
+    {"type": "scrolling_text", "name": "Sender (preview)", "text": "{mail.from}", "font": "5x7", "x": 2, "y": 37, "w": 60, "h": 8, "color": "#ffffff", "speed": 12},
+    {"type": "scrolling_text", "name": "Subject (preview)", "text": "{mail.subject}", "font": "4x6", "x": 2, "y": 49, "w": 60, "h": 6, "color": "#b8c2d6", "speed": 12}
+  ],
+  "i18n": {"de": {
+    "Glow in the status color": "Schein in der Statusfarbe",
+    "Envelope": "Umschlag",
+    "Unread": "Ungelesen",
+    "unread": "ungelesen",
+    "Divider": "Trennlinie",
+    "Sender (preview)": "Absender (Vorschau)",
+    "Subject (preview)": "Betreff (Vorschau)"
+  }}
+}

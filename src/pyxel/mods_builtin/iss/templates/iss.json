@@ -1,0 +1,21 @@
+{
+  "type": "scene",
+  "name": "ISS",
+  "duration": 10,
+  "children": [
+    {"type": "gradient", "name": "Night sky", "colors": ["#0b1a3a", "#000000"]},
+    {"type": "text", "text": "ISS", "font": "5x7", "x": 1, "y": 2, "color": "#ffffff"},
+    {"type": "text", "name": "Altitude", "text": "{iss.altitude} km up", "font": "4x6", "x": 63, "y": 3, "align": "right", "color": "#8a96ad", "update_hz": 0.2},
+    {"type": "text", "name": "Distance", "text": "{iss.distance} km", "font": "6x10", "x": 1, "y": 14, "color": "#ffd27a", "update_hz": 0.5},
+    {"type": "text", "name": "Position", "text": "{iss.latitude}° {iss.longitude}°", "font": "4x6", "x": 1, "y": 26, "color": "#8a96ad", "update_hz": 0.5, "when": {"key": "iss.visible", "op": "unset"}},
+    {"type": "text", "name": "Visible hint", "text": "Look up now!", "font": "4x6", "x": 1, "y": 26, "color": "#3ddc97", "when": {"key": "iss.visible"}}
+  ],
+  "i18n": {"de": {
+    "Night sky": "Nachthimmel",
+    "Altitude": "Höhe",
+    "{iss.altitude} km up": "{iss.altitude} km hoch",
+    "Distance": "Entfernung",
+    "Visible hint": "Sichtbar-Hinweis",
+    "Look up now!": "Schau hoch!"
+  }}
+}

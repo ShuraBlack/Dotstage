@@ -1,0 +1,38 @@
+{
+  "type": "scene",
+  "name": "Homelab",
+  "duration": 12,
+  "children": [
+    {"type": "rect", "name": "CPU tile", "x": 0, "y": 0, "w": 20, "h": 15, "fill": "#0e1626", "outline": null, "radius": 1},
+    {"type": "text", "text": "CPU", "font": "4x6", "x": 2, "y": 1, "color": "#8a96ad"},
+    {"type": "text", "name": "CPU", "text": "{proxmox.cpu}%", "font": "4x6", "x": 2, "y": 8, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "progress", "name": "CPU bar", "value": "{proxmox.cpu}", "min": 0, "max": 100, "x": 2, "y": 14, "w": 16, "h": 1, "color": "#3ddc97", "color2": "#ff4d4d", "update_hz": 0.2},
+    {"type": "rect", "name": "RAM tile", "x": 21, "y": 0, "w": 20, "h": 15, "fill": "#0e1626", "outline": null, "radius": 1},
+    {"type": "text", "text": "RAM", "font": "4x6", "x": 23, "y": 1, "color": "#8a96ad"},
+    {"type": "text", "name": "RAM", "text": "{proxmox.mem}%", "font": "4x6", "x": 23, "y": 8, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "progress", "name": "RAM bar", "value": "{proxmox.mem}", "min": 0, "max": 100, "x": 23, "y": 14, "w": 16, "h": 1, "color": "#3ddc97", "color2": "#ff4d4d", "update_hz": 0.2},
+    {"type": "rect", "name": "VMS tile", "x": 42, "y": 0, "w": 21, "h": 15, "fill": "#0e1626", "outline": null, "radius": 1},
+    {"type": "text", "text": "VMS", "font": "4x6", "x": 44, "y": 1, "color": "#8a96ad"},
+    {"type": "text", "name": "VMS", "text": "{proxmox.status}", "font": "4x6", "x": 44, "y": 8, "color": "{proxmox.color}", "update_hz": 0.2},
+    {"type": "rect", "name": "DKR tile", "x": 0, "y": 16, "w": 20, "h": 16, "fill": "#0e1626", "outline": null, "radius": 1},
+    {"type": "text", "text": "DKR", "font": "4x6", "x": 2, "y": 17, "color": "#8a96ad"},
+    {"type": "text", "name": "DKR", "text": "{docker.running}", "font": "4x6", "x": 2, "y": 24, "color": "{docker.color}", "update_hz": 0.2},
+    {"type": "rect", "name": "DL tile", "x": 21, "y": 16, "w": 20, "h": 16, "fill": "#0e1626", "outline": null, "radius": 1},
+    {"type": "text", "text": "DL", "font": "4x6", "x": 23, "y": 17, "color": "#8a96ad"},
+    {"type": "text", "name": "DL", "text": "{speedtest.download:.0f}", "font": "4x6", "x": 23, "y": 24, "color": "#7ab8ff", "update_hz": 0.2},
+    {"type": "rect", "name": "UL tile", "x": 42, "y": 16, "w": 21, "h": 16, "fill": "#0e1626", "outline": null, "radius": 1},
+    {"type": "text", "text": "UL", "font": "4x6", "x": 44, "y": 17, "color": "#8a96ad"},
+    {"type": "text", "name": "UL", "text": "{speedtest.upload:.0f}", "font": "4x6", "x": 44, "y": 24, "color": "#c9a0ff", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "Homelab": "Homelab",
+    "CPU tile": "CPU-Kachel",
+    "RAM tile": "RAM-Kachel",
+    "VMS tile": "VMs-Kachel",
+    "DKR tile": "Docker-Kachel",
+    "DL tile": "Download-Kachel",
+    "UL tile": "Upload-Kachel",
+    "CPU bar": "CPU-Balken",
+    "RAM bar": "RAM-Balken"
+  }}
+}

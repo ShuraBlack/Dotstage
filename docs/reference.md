@@ -12,6 +12,7 @@ Fields shared by all elements: `name`, `x`, `y`, `visible`, `update_hz`, `render
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `r` | int | `4` |  |
 | `fill` | str \| None | `None` |  |
 | `outline` | str \| None | `#ffffff` |  |
@@ -23,6 +24,7 @@ Local time via strftime, e.g. "%H:%M:%S"; %a/%A/%b/%B are written in lang.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `format` | str | `%H:%M` |  |
@@ -41,6 +43,7 @@ Lines from a list in the data store, e.g. key "calendar._events" with prefix "{w
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `key` | str | `calendar._events` |  |
@@ -61,6 +64,7 @@ Lines from a list in the data store, e.g. key "calendar._events" with prefix "{w
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `format` | str | `%d.%m.%Y` |  |
@@ -79,6 +83,7 @@ Daily forecast from the weather service's _daily list: one column per day with w
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `service` | str | `weather` |  |
@@ -96,6 +101,7 @@ Animated GIF/WebP; frame timing comes from the file.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `asset` | str |  |  |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
@@ -107,6 +113,7 @@ Color gradient over w x h (0 = to the parent's edge). Colors may be transparent,
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `colors` | list[str] |  |  |
@@ -118,6 +125,7 @@ Chart of a list from the data store (key, e.g. "weather._hourly", with field "te
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `key` | str |  |  |
 | `field` | str |  |  |
 | `value` | str |  |  |
@@ -137,16 +145,19 @@ Chart of a list from the data store (key, e.g. "weather._hourly", with field "te
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 
 ### `icon`
 
-Small built-in pixel icon in one color (optionally a gradient). scale enlarges it.
+Icon in one color (optionally a gradient): one of the small pixel icons or any Lucide icon ("lucide:<name>", drawn at size). scale enlarges it.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `icon` | `bell` \| `music` \| `calendar` \| `clock` \| `home` \| `mail` \| `heart` \| `thermo` \| `drop` \| `wind` \| `sun` \| `moon` \| `cloud` \| `up` \| `down` \| `play` \| `pause` \| `dot` | `bell` |  |
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `icon` | str | `bell` | pixel icon (e.g. "bell") or "lucide:<name>" |
+| `size` | int | `16` | Lucide icons: width and height in pixels |
 | `color` | str | `#ffb224` |  |
 | `color2` | str \| None | `None` | second color: gradient from top to bottom |
 | `scale` | int | `1` |  |
@@ -157,6 +168,7 @@ Image from the asset manager. fit "none" keeps the original size; otherwise it i
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `asset` | str |  |  |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
@@ -168,6 +180,7 @@ Text in a box with optional background and border. w/h of 0 = parent size.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `text` | str | `Label` |  |
@@ -189,6 +202,7 @@ Text in a box with optional background and border. w/h of 0 = parent size.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `x2` | int | `0` |  |
 | `y2` | int | `0` |  |
 | `color` | str | `#ffffff` |  |
@@ -200,6 +214,7 @@ Current moon phase from the weather service (moon_phase) as a lit disc. size 0 =
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `service` | str | `weather` |  |
 | `size` | int | `0` |  |
 
@@ -209,6 +224,7 @@ Latest notifications, one per line: marker in the notification's color, time, ti
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `font` | str |  |  |
@@ -226,6 +242,7 @@ Latest notifications, one per line: marker in the notification's color, time, ti
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `color` | str | `#ffffff` |  |
 
 ### `polygon`
@@ -234,6 +251,7 @@ points are relative to (x, y).
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `points` | list[list[any]] | `[[0, 0], [4, 0], [2, 4]]` |  |
 | `fill` | str \| None | `None` |  |
 | `outline` | str \| None | `#ffffff` |  |
@@ -245,6 +263,7 @@ Bar for a value between min and max: a placeholder like "{system.load}" or a tim
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `value` | str | `%S` |  |
 | `min` | float | `0` |  |
 | `max` | float | `59` |  |
@@ -260,6 +279,7 @@ w/h of 0 = up to the parent's edge.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `8` |  |
 | `h` | int | `8` |  |
 | `fill` | str \| None | `None` |  |
@@ -273,6 +293,7 @@ Root of what is on screen. duration is the default time in the playlist.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `background` | str | `#000000` |  |
@@ -286,6 +307,7 @@ Marquee. The text is drawn twice so the loop has no hole. Text that fits stays c
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `text` | str | `Hello from Pyxel` |  |
@@ -304,6 +326,7 @@ Animated background: sky color by time of day, stars at night, drifting clouds, 
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `service` | str | `weather` |  |
 | `particles` | int | `24` | raindrops / snowflakes / stars |
 
@@ -313,6 +336,7 @@ Images one after another with a cross-fade. Empty list = all uploaded images.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `assets` | list[str] | `[]` |  |
 | `interval` | float | `8` | seconds per image |
 | `fade` | float | `1` | cross-fade seconds |
@@ -326,6 +350,7 @@ Text with data placeholders, e.g. "{weather.temp:.0f}°C". Set update_hz to refr
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `text` | str | `Pyxel` |  |
 | `font` | str |  |  |
 | `color` | str | `#ffffff` |  |
@@ -340,6 +365,7 @@ Video from Assets -> Videos (mp4, webm, mkv, mov). Needs ffmpeg on the system.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `asset` | str |  |  |
 | `fit` | `none` \| `stretch` \| `cover` \| `contain` | `cover` |  |
 | `w` | int | `0` |  |
@@ -354,6 +380,7 @@ Animated icon for the current weather. size 0 = height of the parent.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `service` | str | `weather` |  |
 | `size` | int | `0` |  |
 
@@ -365,6 +392,7 @@ Analog clock: dial with hour marks, smooth (anti-aliased) hands and a seconds do
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `color` | str | `#f4eee4` | hands |
@@ -379,6 +407,7 @@ Text with an animation and a color effect. Intro animations (typewriter, decode,
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `text` | str | `Pyxel` |  |
 | `font` | str |  |  |
 | `scale` | int | `1` | enlarge the font; smoothed (EPX) |
@@ -397,11 +426,26 @@ Air quality index on the official color scale (six levels) with a marker at the 
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `service` | str | `air` |  |
 | `w` | int | `0` |  |
 | `h` | int | `6` |  |
 | `dim` | float | `0.3` | brightness of the other levels |
 | `marker_color` | str | `#ffffff` |  |
+
+### `aquarium`
+
+A small aquarium: pixel fish swim and turn around, bubbles rise, seaweed sways over a sand bottom in dark water.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `water` | str | `#0a3d62` | color at the surface; it gets darker towards the bottom |
+| `fish` | int | `5` | number of fish |
+| `bubbles` | float | `1` | 1 = normal |
+| `speed` | float | `1` | 1 = normal |
 
 ### `aurora`
 
@@ -409,6 +453,7 @@ Northern lights: glowing curtains that sway and ripple over a starry sky.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `aurora` |  |
@@ -420,6 +465,7 @@ Binary clock: one column per digit of HH MM SS, bits 8-4-2-1 from top to bottom.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `color` | str | `#ffb224` |  |
@@ -434,6 +480,7 @@ Text bouncing around its area (DVD-logo style).
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `text` | str | `Hello!` |  |
@@ -441,12 +488,25 @@ Text bouncing around its area (DVD-logo style).
 | `color` | str | `#ffffff` |  |
 | `speed` | float | `12` | pixels per second |
 
+### `camera`
+
+The latest picture of a camera_snapshot service, scaled to w x h (0 = parent size). Coarser look: add the pixelate filter.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `service` | str | `camera` |  |
+| `fit` | `none` \| `stretch` \| `cover` \| `contain` | `cover` |  |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+
 ### `countdown`
 
 Days/hours/minutes/seconds until target: a date and time "2026-12-24 18:00", a yearly date "12-24" (next occurrence) or a placeholder with Unix time or ISO, e.g. "{var.timer_end}" (see the timer template). Shows done_text when the time is up (blinking for a minute).
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `target` | str | `12-24` | "2026-12-24 18:00", yearly "12-24" or "{var.timer_end}" |
@@ -465,6 +525,7 @@ Departure board for the transit service: colored line badge, destination (long o
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `service` | str | `transit` |  |
@@ -476,6 +537,7 @@ Departure board for the transit service: colored line badge, destination (long o
 | `speed` | float | `10` | pixels per second for long destinations |
 | `lang` | `en` \| `de` | `en` |  |
 | `line_colors` | bool | `True` | official line colors when the data has them |
+| `number_color` | str \| None | `None` | color of the line number; empty = automatic (readable) |
 
 ### `equalizer`
 
@@ -483,6 +545,7 @@ Spectrum bars that dance like a music visualizer (random, not real audio).
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `vu` |  |
@@ -495,6 +558,7 @@ Time until the next event of a calendar service: "in 2h 15m", "Tomorrow", "in 3 
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `service` | str | `calendar` |  |
@@ -512,6 +576,7 @@ Flames: a heat gradient from below, carved into tongues by two layers of tall no
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `ember` |  |
@@ -524,10 +589,35 @@ Rockets rise and burst into falling sparks that fade out.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `rate` | float | `1.2` | rockets per second |
 | `trail` | float | `0.5` | how long sparks keep glowing |
+
+### `gauge`
+
+Ring/dial for a value between min and max (placeholder or time format like the progress bar), centered in w x h (0 = parent size). Angles: 0 = top, clockwise. thresholds + colors switch the color from a value on; color2 is a gradient along the ring.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `value` | str | `%S` |  |
+| `min` | float | `0` |  |
+| `max` | float | `59` |  |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `color` | str | `#ffb224` |  |
+| `color2` | str \| None | `None` | end color: gradient along the bar |
+| `track` | str \| None | `#1c1c1c` |  |
+| `start_angle` | float | `-135` | angle of min; 0 = top, clockwise |
+| `end_angle` | float | `135` | angle of max |
+| `thickness` | int | `3` |  |
+| `thresholds` | list[float] | `[]` | from these values on the matching color of colors is used |
+| `colors` | list[str] | `[]` |  |
+| `text` | str |  | centered text with placeholders, e.g. {system.cpu:.0f} |
+| `font` | str |  |  |
+| `text_color` | str | `#ffffff` |  |
 
 ### `lava_lamp`
 
@@ -535,6 +625,7 @@ Soft metaballs that rise, merge and sink again, lit from below.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `sunset` |  |
@@ -547,6 +638,7 @@ Conway's Game of Life on a wrapping grid. Cells change color as they age, dead c
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `neon` |  |
@@ -554,12 +646,33 @@ Conway's Game of Life on a wrapping grid. Cells change color as they age, dead c
 | `density` | float | `0.35` | share of living cells when seeding |
 | `trail` | float | `0.6` | how long dead cells keep glowing |
 
+### `live_screen`
+
+The picture from a Live page (also usable in your own scenes).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+
+### `mandelbrot`
+
+Endless slow zoom into the Mandelbrot set, visiting a few spots in turn. Each doubling gets a sharp keyframe at twice the resolution, computed a few rows per frame by Pillow's built-in C renderer; in between, the view zooms smoothly into the previous keyframe.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `sunset` |  |
+| `speed` | float | `1` | 1 = normal: twice as close every 3 seconds |
+
 ### `matrix_rain`
 
 Falling glyph trails with bright heads; the trails fade out behind them.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `color` | str | `#00ff46` |  |
@@ -568,12 +681,28 @@ Falling glyph trails with bright heads; the trails fade out behind them.
 | `speed` | float | `1` | 1 = normal |
 | `trail` | float | `0.4` | how long trails keep glowing |
 
+### `maze`
+
+A maze carves itself (randomized depth-first search), then a solver walks from the entrance at the top left to the exit at the bottom right, backing out of dead ends; after a pause it starts over. The maze is a byte grid of wall and passage blocks, colored and scaled in one go.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `color` | str | `#1f6bff` | passages |
+| `head_color` | str | `#ffffff` |  |
+| `path_color` | str | `#ffc400` | the solver's way; dead ends stay dimmed |
+| `cell` | int | `2` | pixels per passage and wall |
+| `speed` | float | `1` | 1 = normal: about 12 s to carve |
+
 ### `nixie_clock`
 
 Nixie tubes: glowing digits in glass tubes with a mesh, ":" as neon dots. format is strftime, e.g. "%H:%M" or "%H:%M:%S" (each character gets a tube).
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `format` | str | `%H:%M` |  |
@@ -587,6 +716,7 @@ Cover, title, artist, progress bar; the background takes its tint from the cover
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `service` | str | `spotify` |  |
@@ -596,6 +726,21 @@ Cover, title, artist, progress bar; the background takes its tint from the cover
 | `artist_color` | str | `#1ed760` |  |
 | `bar_color` | str | `#1ed760` |  |
 | `tint` | bool | `True` | background gradient in the cover's color |
+| `cover_accent` | bool | `False` | artist and progress bar in a color from the cover |
+
+### `odometer`
+
+Text with placeholders whose changed characters roll up to the new ones, like a mechanical counter, e.g. "{system.cpu:.0f}".
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `text` | str | `{system.cpu:.0f}` |  |
+| `font` | str |  |  |
+| `color` | str | `#ffffff` |  |
+| `scale` | int | `1` | enlarge the font; smoothed (EPX) |
+| `align` | `left` \| `center` \| `right` | `left` |  |
+| `roll_time` | float | `0.5` | seconds a digit takes to roll |
 
 ### `plasma`
 
@@ -603,6 +748,7 @@ Demo-scene plasma: three sine fields drift against each other, the palette cycle
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `rainbow` |  |
@@ -614,6 +760,7 @@ Pollen types, strongest first: name and a four-step bar that lights up green, ye
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `service` | str | `air` |  |
 | `font` | str | `4x6` |  |
 | `lines` | int | `3` |  |
@@ -622,12 +769,59 @@ Pollen types, strongest first: name and a four-step bar that lights up green, ye
 | `track` | str | `#1e222b` |  |
 | `empty_text` | str | `No pollen data` | outside Europe there is no pollen data |
 
+### `pomodoro`
+
+Pomodoro timer: phase (focus / break / long break), time left and a progress ring (bar on flat areas) in the phase's color, dots for the rounds. Started, paused and skipped from the clocks mod page (/ext/clocks/ on Pyxel); the minutes here are used when a phase starts.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `focus` | int | `25` | focus minutes |
+| `short_break` | int | `5` | break minutes |
+| `long_break` | int | `15` | long break minutes |
+| `rounds` | int | `4` | focus rounds until the long break |
+| `lang` | `en` \| `de` | `en` |  |
+| `color` | str | `#fff3e6` | digits |
+| `focus_color` | str | `#ff4d3d` |  |
+| `break_color` | str | `#3ee58e` |  |
+| `long_color` | str | `#4da3ff` |  |
+
+### `pong_clock`
+
+Pong as a clock: two paddles play by themselves, the score shows the hours (left) and the minutes (right). When a number has to change, the other paddle misses the ball, so the score always equals the time.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `color` | str | `#f4f4f4` | ball and paddles |
+| `score_color` | str | `#5f8dff` |  |
+| `net_color` | str | `#33333d` |  |
+
+### `qr_code`
+
+QR code of a text with placeholders (URL, "WIFI:T:WPA;S:<name>;P:<password>;;" …), one LED per module, centered in w x h (0 = to the parent's edge). A red X shows when it doesn't fit.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `text` | str | `https://example.com` |  |
+| `color` | str | `#000000` |  |
+| `background` | str | `#ffffff` |  |
+| `quiet_zone` | int | `1` | light border in modules; the standard asks for 4, 1-2 usually scan |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+
 ### `retro_screen`
 
 The game picture from the Retro page (also usable in your own scenes).
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 
 ### `ripples`
 
@@ -635,10 +829,24 @@ Raindrops on water: rings spread out and fade.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `ocean` |  |
 | `rate` | float | `3` | drops per second |
+
+### `sand`
+
+Falling sand: grains rain from a wandering spout in slowly shifting colors and pile up in layers; when the pile reaches the top, the floor opens, the sand drains away and it starts over. Only the falling grains are simulated (a few dozen); the pile is a byte grid.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `rainbow` |  |
+| `speed` | float | `1` | 1 = normal: a full pile in about a minute |
+| `grain` | int | `1` | pixels per grain |
 
 ### `sparkle`
 
@@ -646,11 +854,26 @@ Glitter: pixels flash up and fade out, like starlight or snow in the sun.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `color` | str | `#9fd8ff` |  |
 | `density` | float | `0.4` | how many pixels sparkle |
 | `trail` | float | `0.5` | how long sparkles keep glowing |
+
+### `sprite`
+
+Animation from a spritesheet image: frames of frame_w x frame_h, left to right, then the next row. 0 = the sheet's height (square frames in a strip).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `asset` | str |  |  |
+| `frame_w` | int | `0` | 0 = the sheet's height |
+| `frame_h` | int | `0` | 0 = the sheet's height |
+| `frames` | int | `0` | 0 = all frames on the sheet |
+| `fps` | float | `8` |  |
+| `mode` | `loop` \| `ping-pong` | `loop` |  |
 
 ### `starfield`
 
@@ -658,6 +881,7 @@ Flying through stars; at high speed they stretch into warp streaks.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `color` | str | `#ffffff` |  |
@@ -670,6 +894,7 @@ Flight through a striped, twisting tunnel (demo-scene classic).
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `neon` |  |
@@ -682,6 +907,7 @@ Next waste collections from an iCal service with the town's pickup calendar: a b
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `service` | str | `waste` |  |
@@ -701,6 +927,7 @@ Word clock: the words of the time light up in 5-minute steps ("IT IS HALF PAST T
 
 | Field | Type | Default | Description |
 |---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `lang` | `en` \| `de` | `en` |  |
@@ -711,6 +938,18 @@ Word clock: the words of the time light up in 5-minute steps ("IT IS HALF PAST T
 ## Services
 
 Shared fields: `id` (prefix of the data keys), `enabled`, `interval` (seconds).
+
+### `adblock` (Mod)
+
+Pi-hole or AdGuard Home: queries, blocked, percent, enabled, color.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `60` |  |
+| `blocker` | `pihole` \| `pihole5` \| `adguard` | `pihole` |  |
+| `address` | str | `http://pi.hole` | e.g. http://pi.hole |
+| `user` | str |  | AdGuard Home only |
+| `password` | str |  | Pi-hole: app password or API token, AdGuard: password |
 
 ### `air` (Mod)
 
@@ -724,6 +963,40 @@ Air quality index, particulate matter, ozone, UV and pollen for one place.
 | `aqi_index` | `european` \| `us` | `european` | scale of aqi and its levels |
 | `lang` | `en` \| `de` | `en` | language of the level texts |
 
+### `bme280` (Mod)
+
+Indoor climate from a BME280 (BMP280: no humidity) on I²C: temp, humidity, pressure.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `60` |  |
+| `i2c_bus` | int | `1` |  |
+| `i2c_address` | `0x76` \| `0x77` | `0x76` |  |
+| `temp_offset` | float | `0` | °C added to the measured temperature |
+| `altitude` | float | `0` | meters above sea level; 0 = pressure as measured |
+
+### `bundesliga` (Mod)
+
+Live, latest or next match of a team from OpenLigaDB, see the module docstring for the keys.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `120` |  |
+| `league` | str | `bl1` | OpenLigaDB shortcut, e.g. bl1, bl2, bl3, dfb |
+| `team` | str |  | part of the team name; empty = current matchday |
+
+### `camera_snapshot` (Mod)
+
+Latest picture of a camera (any snapshot URL that returns a JPEG/PNG), downscaled to the matrix size and kept in RAM only, as image <id>_image.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `10` |  |
+| `url` | str | `http://192.168.1.50/snapshot.jpg` | snapshot address (JPEG/PNG) |
+| `username` | str |  | basic auth; empty = none |
+| `password` | str |  |  |
+| `token` | str |  | bearer token, e.g. Home Assistant's long-lived token |
+
 ### `dice` (Mod)
 
 Rolls a die.
@@ -732,6 +1005,15 @@ Rolls a die.
 |---|---|---|---|
 | `interval` | float | `5` |  |
 | `sides` | int | `6` |  |
+
+### `docker` (Mod)
+
+Docker containers: running, stopped, unhealthy, see the module docstring.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `60` |  |
+| `address` | str | `unix:///var/run/docker.sock` | unix:///var/run/docker.sock or http://host:2375 |
 
 ### `energy` (Mod)
 
@@ -743,6 +1025,49 @@ Electricity price now, min/max and cheapest hour of the coming 24 h, see the mod
 | `country` | `de` \| `at` | `de` |  |
 | `surcharge` | float | `0` | ct/kWh, net, added to the exchange price |
 | `vat` | float | `0` | % on top, e.g. 19 |
+
+### `f1` (Mod)
+
+Formula 1: next race, last podium and driver standings, see the module docstring for the keys.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `10800` |  |
+| `top` | int | `10` | drivers in the standings list |
+| `lang` | `en` \| `de` | `en` | language of the day names |
+
+### `flights` (Mod)
+
+Aircraft near a place: count and the nearest one's callsign, type, altitude (m), speed (km/h), distance (km), heading (degrees).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `15` |  |
+| `latitude` | float | `52.52` |  |
+| `longitude` | float | `13.41` |  |
+| `radius_km` | float | `15` | around the place (API maximum: 250 nm) |
+
+### `formula` (Mod)
+
+Computes values from other services' data, see the module docstring for the keys.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `10` |  |
+| `formulas` | list[Formula] |  |  |
+
+### `fuel` (Mod)
+
+Cheapest fuel price around a place from Tankerkönig, see the module docstring for the keys.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `600` |  |
+| `tankerkoenig_key` | str |  | free key from creativecommons.tankerkoenig.de |
+| `latitude` | float | `52.52` |  |
+| `longitude` | float | `13.41` |  |
+| `search_radius` | float | `5` | search radius in km |
+| `fuel` | `e5` \| `e10` \| `diesel` | `e10` |  |
 
 ### `github` (Mod)
 
@@ -766,6 +1091,17 @@ Upcoming events of one or more calendars.
 | `calendar_id` | str | `primary` | 'primary' or calendar IDs, separated by commas |
 | `days` | int | `7` | look ahead this many days |
 | `max_events` | int | `10` |  |
+| `lang` | `en` \| `de` | `en` | language of the date labels |
+
+### `holidays` (Mod)
+
+Next public holidays: name, date, when, days, is_today, countdown, _items.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `3600` |  |
+| `region` | str | `DE` | country code, optionally with its state, e.g. DE or DE-BY |
+| `max_holidays` | int | `5` |  |
 | `lang` | `en` \| `de` | `en` | language of the date labels |
 
 ### `homeassistant` (Mod)
@@ -802,6 +1138,66 @@ Upcoming events of one or more iCal/ICS calendars (Google, Nextcloud, Outlook, i
 | `max_events` | int | `10` |  |
 | `lang` | `en` \| `de` | `en` | language of the date labels |
 
+### `iss` (Mod)
+
+Current ISS position and its distance to your place, see the module docstring for the keys.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `30` |  |
+| `latitude` | float | `52.52` |  |
+| `longitude` | float | `13.41` |  |
+
+### `jellyfin` (Mod)
+
+What a Jellyfin session plays: the keys of the spotify service, cover as "<id>_cover".
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `5` |  |
+| `server_url` | str |  | e.g. http://192.168.1.10:8096 |
+| `jellyfin_key` | str |  | Dashboard → API keys |
+| `user` | str |  | only this user's sessions; empty = anyone |
+
+### `lastfm` (Mod)
+
+The track a Last.fm user scrobbles right now (no progress): the keys of the spotify service, cover as "<id>_cover".
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `10` |  |
+| `user` | str |  | Last.fm user name |
+| `lastfm_key` | str |  | Last.fm API key |
+
+### `light_sensor` (Mod)
+
+Ambient light in lux from a BH1750 on I²C; optionally sets the brightness.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `10` |  |
+| `i2c_bus` | int | `1` |  |
+| `i2c_address` | `0x23` \| `0x5C` | `0x23` |  |
+| `auto_brightness` | bool | `False` |  |
+| `lux_min` | float | `1` |  |
+| `lux_max` | float | `400` |  |
+| `brightness_min` | int | `10` |  |
+| `brightness_max` | int | `100` |  |
+
+### `mail` (Mod)
+
+Unread mails of an IMAP folder: unread, color, from, subject (preview only).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `120` |  |
+| `host` | str |  | IMAP server, e.g. imap.gmail.com |
+| `port` | int | `993` |  |
+| `user` | str |  |  |
+| `password` | str |  |  |
+| `folder` | str | `INBOX` |  |
+| `preview` | bool | `False` | also show sender and subject of the newest unread mail |
+
 ### `markets` (Mod)
 
 Prices with change and a sparkline per symbol; see the module docstring for the keys.
@@ -812,6 +1208,63 @@ Prices with change and a sparkline per symbol; see the module docstring for the 
 | `source` | `crypto` \| `stock` | `crypto` | crypto: CoinGecko ids, stock: Yahoo symbols |
 | `symbols` | str | `bitcoin,ethereum` | comma-separated |
 | `currency` | str | `eur` | crypto only, e.g. eur, usd |
+
+### `motion` (Mod)
+
+PIR motion sensor on a GPIO pin: display off without motion. motion, last_motion.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `5` |  |
+| `gpio_pin` | int | `19` | BCM number |
+| `off_after` | float | `10` | minutes without motion until the display turns off |
+
+### `mpd` (Mod)
+
+Current song of a Music Player Daemon: the keys of the spotify service (no cover).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `5` |  |
+| `host` | str | `localhost` | e.g. 192.168.1.30 |
+| `port` | int | `6600` | usually 6600 |
+| `password` | str |  | only if MPD has one |
+
+### `mqtt` (Mod)
+
+Latest payloads of MQTT topics, one data key per configured name.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `2` |  |
+| `host` | str |  | address of the MQTT broker |
+| `port` | int | `1883` |  |
+| `username` | str |  |  |
+| `password` | str |  |  |
+| `tls` | bool | `False` |  |
+| `topics` | dict |  | name -> topic, optionally a JSON path after a space |
+| `notify_topic` | str |  | messages on this topic become notifications |
+| `discovery` | bool | `False` | show the matrix in Home Assistant |
+
+### `nowcast` (Mod)
+
+Rain in the next 2 hours in 15-minute steps, see the module docstring for the keys.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `600` |  |
+| `latitude` | float | `52.52` |  |
+| `longitude` | float | `13.41` |  |
+| `lang` | `en` \| `de` | `en` | language of the summary |
+
+### `onthisday` (Mod)
+
+Historic events of today's date from Wikipedia: year, text, years_ago, _items.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `300` | seconds per event; Wikipedia is asked once per day |
+| `lang` | `en` \| `de` | `en` | Wikipedia language |
 
 ### `parcels` (Mod)
 
@@ -824,6 +1277,49 @@ Status of DHL parcels: count, delivered_count, next, _items.
 | `parcels` | dict |  | tracking number -> name (optional) |
 | `lang` | `en` \| `de` | `en` | language of the status texts |
 
+### `pegel` (Mod)
+
+Water level of a German gauge, see the module docstring for the keys.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `900` |  |
+| `station` | str | `DRESDEN` | gauge name or UUID |
+| `lang` | `en` \| `de` | `en` | language of trend_text |
+
+### `plex` (Mod)
+
+What plays on a Plex server (first session): the keys of the spotify service, cover as "<id>_cover".
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `5` |  |
+| `server_url` | str |  | e.g. http://192.168.1.10:32400 |
+| `plex_token` | str |  | X-Plex-Token |
+
+### `printer3d` (Mod)
+
+OctoPrint or Moonraker: state, printing, progress, file, time_left, hotend, bed.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `15` |  |
+| `software` | `octoprint` \| `moonraker` | `octoprint` |  |
+| `address` | str | `http://octopi.local` | e.g. http://octopi.local |
+| `printer_key` | str |  | OctoPrint: required, Moonraker: optional |
+
+### `proxmox` (Mod)
+
+Proxmox VE: CPU/memory of the nodes and running VMs/containers, see the module docstring.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `60` |  |
+| `address` | str | `https://192.168.1.10:8006` | e.g. https://192.168.1.10:8006 |
+| `token_id` | str |  | e.g. root@pam!pyxel |
+| `token` | str |  | secret of the API token |
+| `verify_tls` | bool | `False` | off for Proxmox' self-signed certificate |
+
 ### `rss` (Mod)
 
 Headlines of one or more RSS/Atom feeds: headlines, title, source, count, _items.
@@ -833,6 +1329,36 @@ Headlines of one or more RSS/Atom feeds: headlines, title, source, count, _items
 | `interval` | float | `900` |  |
 | `feeds` | list[str] |  | RSS/Atom addresses |
 | `max_items` | int | `10` |  |
+
+### `scores` (Mod)
+
+Live, latest or next game from ESPN's scoreboard, see the module docstring for the keys.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `60` |  |
+| `sport` | str | `basketball` | ESPN sport, e.g. basketball, football, hockey, soccer |
+| `competition` | str | `nba` | ESPN league, e.g. nba, nfl, nhl, eng.1 |
+| `team` | str |  | abbreviation or part of the name; empty = any game |
+
+### `sonos` (Mod)
+
+What a Sonos speaker plays (UPnP on port 1400): the keys of the spotify service, cover as "<id>_cover".
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `5` |  |
+| `host` | str |  | IP address of the speaker |
+
+### `speedtest_tracker` (Mod)
+
+Latest result of a self-hosted Speedtest Tracker: download, upload, ping.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `600` |  |
+| `address` | str | `http://192.168.1.5:8080` | e.g. http://192.168.1.5:8080 |
+| `token` | str |  | API token with results:read |
 
 ### `spotify` (Mod)
 
@@ -851,6 +1377,17 @@ cpu_temp (°C), cpu, ram, disk (% used), load, ip, hostname, uptime_h; _history_
 |---|---|---|---|
 | `interval` | float | `10` |  |
 
+### `todo` (Mod)
+
+Open Todoist tasks matching a filter: count, title, _items.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `300` |  |
+| `token` | str |  |  |
+| `filter` | str | `today | overdue` |  |
+| `lang` | `en` \| `de` | `en` | language of the date labels |
+
 ### `transit` (Mod)
 
 Next departures of one stop: station, count, next_line, next_direction, next_minutes and _departures (list of {line, direction, minutes, delay, product, platform, cancelled, when, color, text_color}); minutes include the delay, delay is in minutes.
@@ -859,6 +1396,7 @@ Next departures of one stop: station, count, next_line, next_direction, next_min
 |---|---|---|---|
 | `interval` | float | `120` |  |
 | `station` | str | `de-DELFI_de:11000:900100003` | station ID (see help) |
+| `to` | str |  | destination stop ID: only connections to there (empty = all departures) |
 | `server` | str | `transitous` | "transitous" or the address of a transport.rest server |
 | `results` | int | `8` | most departures listed |
 | `walk` | int | `0` | minutes to the stop; earlier departures are hidden |
@@ -869,6 +1407,26 @@ Next departures of one stop: station, count, next_line, next_direction, next_min
 | `regional` | bool | `True` |  |
 | `national` | bool | `True` |  |
 | `lang` | `en` \| `de` | `en` | language of the API texts |
+
+### `twitch` (Mod)
+
+Live status of a Twitch channel: live, viewers, title, game, name.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `60` |  |
+| `channel` | str |  | login name, e.g. shroud |
+| `client_id` | str |  | Client ID of your Twitch app |
+| `client_secret` | str |  | Client secret of your Twitch app |
+
+### `uptime` (Mod)
+
+Reachability of servers: up, down, all_up, down_names, status, color, _checks.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `60` |  |
+| `checks` | dict |  | URL or host:port -> name (optional) |
 
 ### `weather`
 
@@ -881,3 +1439,24 @@ Current weather from open-meteo.com (no API key): temp, feels_like, humidity, wi
 | `longitude` | float | `13.41` |  |
 | `lang` | `en` \| `de` | `en` | language of text |
 | `days` | int | `4` | days in the forecast list _daily, today included |
+
+### `weather_warnings` (Mod)
+
+Official DWD weather warnings for a place in Germany via Bright Sky, see the module docstring for the keys.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `600` |  |
+| `latitude` | float | `52.52` |  |
+| `longitude` | float | `13.41` |  |
+| `lang` | `en` \| `de` | `en` | language of the warning texts |
+
+### `youtube` (Mod)
+
+Statistics of a YouTube channel: subscribers, views, videos, name.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `300` |  |
+| `channel_id` | str |  | starts with UC |
+| `youtube_key` | str |  | YouTube Data API v3 key |

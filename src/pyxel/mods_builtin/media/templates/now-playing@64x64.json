@@ -1,0 +1,9 @@
+{
+  "type": "scene",
+  "name": "Now playing",
+  "duration": 20,
+  "children": [
+    {"type": "now_playing", "service": "media", "artist_color": "#ffb347", "bar_color": "#ffb347", "cover_accent": true}
+  ],
+  "i18n": {"de": {"Now playing": "Läuft gerade"}}
+}

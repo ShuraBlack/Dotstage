@@ -1,0 +1,12 @@
+{
+  "type": "scene",
+  "name": "Gauges",
+  "duration": 15,
+  "children": [
+    {"type": "gauge", "name": "CPU", "value": "{system.cpu}", "min": 0, "max": 100, "x": 1, "y": 1, "w": 30, "h": 30, "thickness": 3, "color": "#3ddc97", "thresholds": [60, 85], "colors": ["#ffd166", "#ff4d4d"], "text": "{system.cpu:.0f}", "font": "5x7", "update_hz": 1},
+    {"type": "text", "text": "CPU", "font": "4x6", "x": 16, "y": 25, "align": "center", "color": "#8a96ad"},
+    {"type": "gauge", "name": "Temperature", "value": "{system.cpu_temp}", "min": 30, "max": 85, "x": 33, "y": 1, "w": 30, "h": 30, "thickness": 3, "color": "#5ab0ff", "color2": "#ff4d4d", "text": "{system.cpu_temp:.0f}", "font": "5x7", "update_hz": 0.5},
+    {"type": "text", "text": "TEMP", "font": "4x6", "x": 48, "y": 25, "align": "center", "color": "#8a96ad"}
+  ],
+  "i18n": {"de": {"Gauges": "Anzeigen", "Temperature": "Temperatur"}}
+}

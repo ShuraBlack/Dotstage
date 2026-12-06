@@ -22,7 +22,7 @@
 
   let {
     schema, value, defs = schema.$defs || {}, skip = [], fields = FIELDS, groupOrder = GROUP_ORDER,
-    collapsed = COLLAPSED_GROUPS, assetKind = 'images', onchange,
+    collapsed = COLLAPSED_GROUPS, assetKind = 'images', onchange, plain = false,
   } = $props()
 
   const COLOR = /(color|fill|outline|background|border|shadow|track|marker)2?$/
@@ -63,6 +63,7 @@
     else if (s.type === 'array' && key === 'colors') kind = 'colors'
     else if (s.type === 'array' && key === 'filters') kind = 'filters'
     else if (s.type === 'array' && resolve(s.items)?.type === 'string') kind = 'lines'
+    else if (s.type === 'array' && resolve(s.items)?.properties) kind = 'objects'
     else if (s.type === 'object' && s.properties) kind = 'object'
     else if (s.type === 'object' && s.additionalProperties?.type === 'string') kind = 'kv'
     const meta = fields[key] ?? {}
@@ -82,6 +83,7 @@
     const all = Object.entries(schema.properties || {})
       .filter(([k]) => !skip.includes(k))
       .map(([k, p]) => describe(k, p))
+    if (plain) return [['', all]] // list items: no group headings
     const byGroup = new Map()
     for (const f of all) {
       if (!byGroup.has(f.group)) byGroup.set(f.group, [])
@@ -98,6 +100,10 @@
     value[key] = v
     onchange?.()
   }
+  // new list item: schema defaults, else an empty value of the field's type
+  const EMPTY = { string: '', number: 0, integer: 0, boolean: false, array: [], object: {} }
+  const blank = (s) => Object.fromEntries(Object.entries(s.properties)
+    .map(([k, p]) => [k, p.default !== undefined ? structuredClone(p.default) : (EMPTY[resolve(p).type] ?? null)]))
   function insertText(key, snippet) {
     set(key, (value[key] ?? '') + snippet)
   }
@@ -203,11 +209,13 @@
   {:else if f.kind === 'format'}
     <div class="stack">
       <input class="input mono" value={value[f.key] ?? ''} oninput={(e) => set(f.key, e.target.value)} />
+      {#if f.s.default?.includes('%')}<!-- strftime presets only for date/time formats -->
       <div class="presets">
         {#each FORMAT_PRESETS as p}
           <button type="button" class="chip" class:amber={value[f.key] === p} onclick={() => set(f.key, p)}>{p}</button>
         {/each}
       </div>
+      {/if}
     </div>
   {:else if f.kind === 'secret'}
     <input
@@ -225,6 +233,18 @@
     <!-- one entry per line; applied on blur so new lines can be typed -->
     <textarea class="input mono" rows={Math.max(2, (value[f.key]?.length ?? 0) + 1)} value={(value[f.key] ?? []).join('\n')}
       onchange={(e) => set(f.key, e.target.value.split('\n').map((l) => l.trim()).filter(Boolean))}></textarea>
+  {:else if f.kind === 'objects'}
+    <div class="items">
+      {#each value[f.key] ?? [] as item, i}
+        <div class="item">
+          <Self schema={resolve(f.s.items)} {defs} value={item} {fields} {assetKind} {onchange} plain />
+          <button type="button" class="btn icon sm ghost" aria-label={t('Remove')}
+            onclick={() => set(f.key, value[f.key].filter((_, j) => j !== i))}><X size={13} /></button>
+        </div>
+      {/each}
+      <button type="button" class="btn sm ghost"
+        onclick={() => set(f.key, [...(value[f.key] ?? []), blank(resolve(f.s.items))])}>{t('+ Add')}</button>
+    </div>
   {:else if f.kind === 'kv'}
     <KeyValue value={value[f.key]} onchange={(v) => set(f.key, v)} />
   {:else}
@@ -242,14 +262,16 @@
       </section>
     {:else}
       <section class="group">
-        <button type="button" class="ghead" onclick={() => (open[group] = !isOpen(group))}>
-          <span class="label">{group}</span>
-          <ChevronRight size={14} class={isOpen(group) ? 'rot' : ''} />
-        </button>
-        {#if isOpen(group)}
+        {#if group}
+          <button type="button" class="ghead" onclick={() => (open[group] = !isOpen(group))}>
+            <span class="label">{group}</span>
+            <ChevronRight size={14} class={isOpen(group) ? 'rot' : ''} />
+          </button>
+        {/if}
+        {#if !group || isOpen(group)}
           <div class="fields" class:pos={group === t('Position')}>
             {#each list as f (f.key)}
-              <div class="field" class:wide={['text', 'format', 'kv', 'json', 'assets', 'colors', 'condition'].includes(f.kind)}>
+              <div class="field" class:wide={['text', 'format', 'kv', 'json', 'assets', 'colors', 'condition', 'objects'].includes(f.kind)}>
                 <span class="flabel">
                   {f.label}
                   {#if f.help}<span class="help" title={f.help}><CircleHelp size={12} /></span>{/if}
@@ -291,6 +313,9 @@
   .presets .chip { cursor: pointer; }
   .chips .chip button { display: inline-flex; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0; }
   .chips .add { min-width: 9rem; }
+  .items { display: grid; gap: 0.4rem; justify-items: start; }
+  .item { display: flex; gap: 0.3rem; align-items: flex-start; width: 100%; padding: 0.5rem; border: 1px solid var(--line); border-radius: 6px; }
+  .item > :global(.form) { flex: 1; min-width: 0; }
   @media (max-width: 520px) {
     .field { grid-template-columns: 1fr; gap: 0.25rem; }
   }

@@ -1,0 +1,22 @@
+{
+  "type": "scene",
+  "name": "On this day",
+  "duration": 20,
+  "children": [
+    {"type": "gradient", "name": "Header", "colors": ["#3a2a08", "#120c02"], "h": 9},
+    {"type": "text", "text": "ON THIS DAY", "font": "4x6", "x": 32, "y": 2, "align": "center", "color": "#ffd27a"},
+    {"type": "text", "name": "Year", "text": "{onthisday.year}", "font": "9x18", "x": 32, "y": 13, "align": "center", "color": "#ffffff", "color2": "#ffd27a", "update_hz": 1},
+    {"type": "text", "name": "Years ago", "text": "{onthisday.years_ago} years ago", "font": "4x6", "x": 32, "y": 33, "align": "center", "color": "#8a96ad", "update_hz": 1},
+    {"type": "rect", "y": 44, "w": 64, "h": 17, "fill": "#120c02", "outline": null, "width": 0},
+    {"type": "scrolling_text", "name": "Event", "text": "{onthisday.text}", "font": "7x13", "x": 0, "y": 46, "w": 64, "h": 13, "color": "#ffffff", "speed": 25, "always": true}
+  ],
+  "i18n": {"de": {
+    "On this day": "An diesem Tag",
+    "Header": "Kopfzeile",
+    "ON THIS DAY": "AN DIESEM TAG",
+    "Year": "Jahr",
+    "Years ago": "Vor Jahren",
+    "{onthisday.years_ago} years ago": "vor {onthisday.years_ago} Jahren",
+    "Event": "Ereignis"
+  }}
+}

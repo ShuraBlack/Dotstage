@@ -1,0 +1,6 @@
+{
+  "name": "formula",
+  "version": "1.0.0",
+  "description": "Values computed from other services' data: sums, differences, thresholds with level and color + value template",
+  "min_pyxel": "0.1.0"
+}

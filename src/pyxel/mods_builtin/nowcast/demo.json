@@ -1,0 +1,5 @@
+{
+  "nowcast.rain_now": false, "nowcast.rain_mm": 0.0, "nowcast.total_mm": 2.6, "nowcast.minutes": 30,
+  "nowcast.summary": "Rain in 30 min",
+  "nowcast._rain": [0.0, 0.0, 0.2, 0.5, 0.8, 0.6, 0.3, 0.2]
+}

@@ -1,0 +1,25 @@
+{
+  "type": "scene",
+  "name": "Next race",
+  "duration": 15,
+  "children": [
+    {"type": "gradient", "name": "Header", "colors": ["#c8102e", "#3a0510"], "direction": "horizontal", "h": 10},
+    {"type": "text", "text": "F1", "font": "5x7", "x": 2, "y": 2, "color": "#ffffff"},
+    {"type": "text", "name": "Round", "text": "R{f1.round}", "font": "4x6", "x": 62, "y": 2, "align": "right", "color": "#ffd0d6", "update_hz": 0.2},
+    {"type": "text", "name": "Race", "text": "{f1.race_short}", "font": "4x6", "x": 2, "y": 13, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "name": "Place", "text": "{f1.locality}", "font": "4x6", "x": 2, "y": 20, "color": "#8a96ad", "update_hz": 0.2},
+    {"type": "text", "name": "Start time", "text": "{f1.race_time}", "font": "4x6", "x": 1, "y": 29, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "name": "Qualifying", "text": "Quali {f1.quali_time}", "font": "4x6", "x": 1, "y": 36, "color": "#8a96ad", "update_hz": 0.2},
+    {"type": "countdown", "name": "Countdown", "target": "{f1.race_ts}", "done_text": "Lights out!", "color": "#ffffff", "color2": "#ffb3b3", "y": 44, "h": 20}
+  ],
+  "i18n": {"de": {
+    "Next race": "Nächstes Rennen",
+    "Header": "Kopfzeile",
+    "Round": "Runde",
+    "Race": "Rennen",
+    "Place": "Ort",
+    "Qualifying": "Qualifying",
+    "Start time": "Startzeit",
+    "Lights out!": "Start!"
+  }}
+}

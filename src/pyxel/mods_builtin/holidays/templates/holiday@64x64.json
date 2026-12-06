@@ -1,0 +1,23 @@
+{
+  "type": "scene",
+  "name": "Next holiday",
+  "duration": 12,
+  "children": [
+    {"type": "gradient", "colors": ["#3a1030", "#000000", "#000000"]},
+    {"type": "icon", "icon": "calendar", "x": 3, "y": 3, "color": "#ff7ab8"},
+    {"type": "text", "text": "HOLIDAY", "font": "4x6", "x": 14, "y": 4, "color": "#b8c2d6"},
+    {"type": "scrolling_text", "name": "Holiday", "text": "{holidays.name}", "font": "5x7", "x": 2, "y": 14, "w": 60, "h": 8, "color": "#ffffff", "speed": 14},
+    {"type": "text", "text": "{holidays.when}", "font": "4x6", "x": 2, "y": 23, "color": "#b8c2d6", "update_hz": 0.2},
+    {"type": "text", "name": "Countdown", "text": "{holidays.countdown}", "font": "6x10", "x": 32, "y": 32, "align": "center", "color": "#ffffff", "color2": "#ff7ab8", "update_hz": 0.2},
+    {"type": "gradient", "name": "Divider", "colors": ["#00000000", "#703a5a", "#00000000"], "direction": "horizontal", "y": 46, "h": 1},
+    {"type": "data_list", "name": "Later", "key": "holidays._later", "prefix": "{short}", "prefix_font": "4x6", "prefix_color": "#8a96ad", "format": "{name}", "font": "4x6", "marker": "#ff7ab8", "lines": 2, "x": 1, "y": 49, "w": 63, "h": 14, "empty_text": ""}
+  ],
+  "i18n": {"de": {
+    "Next holiday": "Nächster Feiertag",
+    "HOLIDAY": "FEIERTAG",
+    "Holiday": "Feiertag",
+    "Countdown": "Countdown",
+    "Divider": "Trennlinie",
+    "Later": "Danach"
+  }}
+}

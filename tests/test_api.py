@@ -298,7 +298,7 @@ def test_storage_and_memory(client, tmp_path):
     from pyxel import sysinfo
 
     s = client.get("/api/system/storage").json()
-    assert s["total"] >= s["used"] > 0 and set(s["assets"]) == {"images", "videos", "fonts"}
+    assert s["total"] >= s["used"] > 0 and s["mod_data"] >= 0 and set(s["assets"]) == {"images", "videos", "fonts"}
     assert s["mods"] and s["mods"][0]["bytes"] >= s["mods"][-1]["bytes"] > 0  # biggest first
     assert set(client.get("/api/system/memory").json()) == {"total", "available", "process", "history"}
 

@@ -25,6 +25,7 @@ def storage(data_dir: Path, assets_root: Path, kinds, mods) -> dict[str, Any]:
     return {
         "total": disk.total, "used": disk.used, "free": disk.free,
         "assets": {kind: dir_bytes(assets_root / kind) for kind in kinds},
+        "mod_data": dir_bytes(data_dir / "mod-data"),  # what mods keep, e.g. games and save games
         "mods": sorted(({"name": m.info.name, "bytes": dir_bytes(m.path), "builtin": not m.removable}
                         for m in mods), key=lambda m: -m["bytes"]),
     }

@@ -52,6 +52,32 @@ select { padding: 0.45rem; border: 1px solid var(--line-2); border-radius: 8px; 
 .slider output { font: 0.75rem var(--mono); color: var(--muted); text-align: right; }
 #saveinfo { display: block !important; min-height: 1.2em; }
 
+/* library */
+.libask {
+  display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; max-width: 1100px; margin: 1rem auto 0; padding: 0.6rem 0.9rem;
+  background: var(--panel); border: 1px solid var(--amber); border-radius: var(--radius);
+}
+.libask span { flex: 1; min-width: 12rem; }
+.library { max-width: 1100px; margin: 0 auto; padding: 0 1.2rem 2rem; }
+.libhead { display: flex; align-items: baseline; gap: 0.7rem; margin-bottom: 0.7rem; }
+.libhead h2 { margin: 0; font-size: 0.8rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-2); }
+.libhead .count { flex: 1; color: var(--muted); font: 0.75rem var(--mono); }
+.libgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.8rem; }
+.game { display: grid; grid-template-rows: auto 1fr; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; position: relative; }
+.game.current { border-color: var(--amber); }
+.game .cover { aspect-ratio: 10 / 9; display: grid; place-items: center; padding: 0; border: 0; background: #000; cursor: pointer; }
+.game .cover img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+.game .cover:hover { outline: 2px solid var(--amber); outline-offset: -2px; }
+.game .sys { font: 700 1.4rem var(--mono); color: var(--line-2); letter-spacing: 0.1em; }
+.game .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.4rem; padding: 0.55rem 0.7rem 0.65rem; }
+.game .name { flex: 1 1 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.game .chip { margin: 0; padding: 0.05rem 0.45rem; font-size: 0.65rem; }
+.game small { color: var(--muted); font-size: 0.75rem; }
+.game .saves { flex-basis: 100%; color: var(--green); }
+.game .acts { position: absolute; top: 0.35rem; right: 0.35rem; display: flex; gap: 0.25rem; opacity: 0; transition: opacity 0.15s; }
+.game:hover .acts, .game:focus-within .acts { opacity: 1; }
+.btn.icon { padding: 0.25rem 0.45rem; font-size: 0.8rem; background: rgba(10, 11, 13, 0.85); }
+
 /* touch gamepad: only on touch screens */
 .pad, .touch-only, .bar { display: none; }
 @media (pointer: coarse) {
@@ -82,7 +108,8 @@ select { padding: 0.45rem; border: 1px solid var(--line-2); border-radius: 8px; 
   /* sizes shared by the pad and the screen between its two halves */
   body.controller { overflow: hidden; }
   body.controller, body.controller .pad { --cell: min(15vh, 13vw, 6rem); --ab: min(22vh, 17vw, 7.5rem); --edge: 2rem; }
-  body.controller header, body.controller .side { display: none; }
+  body.controller header, body.controller .side, body.controller .library, body.controller .libask { display: none; }
+  .game .acts { opacity: 1; } /* no hover on touch screens */
   body.controller main { padding: 0; }
   /* as big as fits: full height above the middle buttons, as wide as the gap between the halves */
   body.controller .stage {

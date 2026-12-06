@@ -15,12 +15,13 @@
   const parts = $derived.by(() => {
     if (!s) return []
     const mods = s.mods.reduce((a, m) => a + m.bytes, 0)
-    const own = s.assets.images + s.assets.videos + s.assets.fonts + mods
+    const own = s.assets.images + s.assets.videos + s.assets.fonts + mods + s.mod_data
     return [
       { key: 'images', label: t('Images'), bytes: s.assets.images, color: '#3987e5' },
       { key: 'videos', label: 'Videos', bytes: s.assets.videos, color: '#d95926' },
       { key: 'fonts', label: t('Fonts'), bytes: s.assets.fonts, color: '#199e70' },
       { key: 'mods', label: 'Mods', bytes: mods, color: '#9085e9' },
+      { key: 'moddata', label: t('Games & mod data'), bytes: s.mod_data, color: '#d55181' },
       { key: 'other', label: t('System & other'), bytes: Math.max(0, s.used - own), color: '#5b616b' },
     ]
   })

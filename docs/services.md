@@ -151,8 +151,12 @@ is scaled to the matrix (*fill*: the middle, sides cut; *whole picture*: letterb
 top of the playlist until you pause or close the page. **Matrix look** tunes that picture (the
 preview shows the result): zoom into the middle, brightness, contrast, depth (gamma: darker mid
 tones, against the bright blob many games become on LEDs), saturation and sharpen (keeps thin
-lines after downscaling); **LED preset** is a good start. ROMs are not included and are never
-uploaded. **Save games are stored on the Pi** (`<data>/mod-data/retro/saves/`, per ROM), so they
+lines after downscaling); **LED preset** is a good start. ROMs are not included; a ROM you open stays
+in the browser unless you keep it in the **library**: after opening one the page asks whether to
+save it on the Pi, and **Upload ROMs** adds several at once (`<data>/mod-data/retro/roms/`, max.
+8 MB each, only behind your login). The library shows each game with a picture of where you last
+played, its system, when it was last played and whether it has save games; a tap starts it on any
+device. Rename or delete it there (its save games can stay for later). **Save games are stored on the Pi** (`<data>/mod-data/retro/saves/`, per ROM), so they
 work on every device: what a game saves itself (e.g. Zelda) is backed up automatically every few
 seconds and restored when the ROM is loaded again; **Quick save / Quick load** keeps one snapshot
 per game at any point, also for games without save memory. Game Boy games fit a 64×64 matrix best (160×144, cropped to the middle); for the original

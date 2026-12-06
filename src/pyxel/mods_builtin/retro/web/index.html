@@ -14,13 +14,19 @@
     <span id="status" class="chip"></span>
   </header>
 
+  <div id="libask" class="libask" hidden>
+    <span id="libasktext"></span>
+    <button id="libyes" class="btn primary" data-t="Save"></button>
+    <button id="libno" class="btn" data-t="Not now"></button>
+  </div>
+
   <main>
     <section class="stage">
       <div id="nes" class="nes"></div>
       <label id="drop" class="drop">
         <input id="file" type="file" accept=".nes,.gb,.gbc" hidden />
         <strong data-t="Drop a ROM (.nes, .gb, .gbc) here or click to choose one"></strong>
-        <small data-t="The file stays in your browser; nothing is uploaded."></small>
+        <small data-t="The file stays in your browser unless you add it to the library."></small>
       </label>
     </section>
 
@@ -67,6 +73,15 @@
       <p class="keys" data-t="Arrows = D-pad · X = A · Y/Z = B · Enter = Start · Ctrl = Select. Gamepads work too."></p>
     </aside>
   </main>
+
+  <section class="library">
+    <div class="libhead">
+      <h2 data-t="Library"></h2><span id="libcount" class="count"></span>
+      <label class="btn"><input id="libadd" type="file" accept=".nes,.gb,.gbc" multiple hidden /><span data-t="Upload ROMs"></span></label>
+    </div>
+    <p id="libempty" class="keys" data-t="Your games, kept on Pyxel: open them from any device. Upload ROMs or open one and keep it."></p>
+    <div id="library" class="libgrid"></div>
+  </section>
 
   <div id="pad" class="pad" aria-hidden="true">
     <div class="dpad">

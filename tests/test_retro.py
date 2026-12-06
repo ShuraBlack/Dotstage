@@ -84,3 +84,35 @@ def test_save_games_round_trip_on_the_pi(app, client):
 
 def test_mod_routes_are_not_shadowed_by_the_mod_api(client):
     assert client.post("/api/mods/retro/stream").status_code == 404  # /api/mods/{name}/{action} is separate
+
+
+def test_rom_library(client):
+    from pyxel.mods_builtin.retro import system_of
+
+    gb = bytearray(0x150)
+    gb[0x104:0x106] = b"\xce\xed"
+    gbc = bytearray(gb)
+    gbc[0x143] = 0x80
+    nes = b"NES\x1a" + bytes(32)
+    assert [system_of(r) for r in (bytes(gb), bytes(gbc), nes, b"nope")] == ["gb", "gbc", "nes", None]
+
+    rom = "0123abcd00000150"
+    lib = "/api/ext/retro/library"
+    assert client.put(f"{lib}/{rom}", content=b"not a rom").status_code == 400
+    assert client.put(f"{lib}/../x", content=bytes(gb)).status_code in (404, 405)
+    r = client.put(f"{lib}/{rom}", params={"name": "  My   Game "}, content=bytes(gbc)).json()
+    assert r["name"] == "My Game" and r["system"] == "gbc" and r["size"] == 0x150
+    client.put(f"/api/ext/retro/saves/{rom}/battery", content=b"\x01\x02")
+    [item] = client.get(lib).json()
+    assert item["id"] == rom and item["saves"] == ["battery"] and not item["cover"] and item["played"] == 0
+
+    assert client.get(f"{lib}/{rom}/rom").content == bytes(gbc)
+    assert client.get(lib).json()[0]["played"] > 0  # opened counts as played
+    assert client.patch(f"{lib}/{rom}", json={"name": "Renamed"}).json()["name"] == "Renamed"
+    assert client.put(f"{lib}/{rom}/cover", content=b"jpeg").status_code == 400
+    assert client.put(f"{lib}/{rom}/cover", content=b"\x89PNG....").json()["ok"]
+    assert client.get(f"{lib}/{rom}/cover").content == b"\x89PNG...."
+
+    assert client.delete(f"{lib}/{rom}").json()["ok"]  # the save game stays by default
+    assert client.get(lib).json() == [] and client.get(f"/api/ext/retro/saves/{rom}/battery").status_code == 200
+    assert client.get(f"{lib}/{rom}/rom").status_code == 404

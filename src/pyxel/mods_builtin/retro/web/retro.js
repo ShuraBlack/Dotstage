@@ -1,6 +1,6 @@
 // Pyxel Retro: the emulator runs here (NES: jsnes, Game Boy/Color: binjgb); every few frames the
 // picture is scaled to the matrix size and sent to Pyxel over /api/ext/retro/stream.
-// The ROM never leaves the browser. Each system only emulates one frame at a time into `pixels`;
+// A ROM stays in the browser unless you add it to the library on the Pi. Each system only emulates one frame at a time into `pixels`;
 // timing (fixed steps, draw on every animation frame), sound, input and streaming are shared.
 ;(() => {
   'use strict'
@@ -32,10 +32,21 @@
     'Quick save stored at ': 'Schnellspeicher gesichert um ', 'Quick save failed: ': 'Schnell speichern fehlgeschlagen: ',
     'No quick save for this game yet.': 'Für dieses Spiel gibt es noch keinen Schnellspeicher.',
     'Quick save loaded.': 'Schnellspeicher geladen.', 'Quick load failed: ': 'Schnell laden fehlgeschlagen: ',
+    'The file stays in your browser unless you add it to the library.': 'Die Datei bleibt im Browser, außer du nimmst sie in die Bibliothek auf.',
+    Library: 'Bibliothek', 'Upload ROMs': 'ROMs hochladen', Save: 'Speichern', 'Not now': 'Nicht jetzt',
+    'Your games, kept on Pyxel: open them from any device. Upload ROMs or open one and keep it.':
+      'Deine Spiele, auf Pyxel gespeichert: von jedem Gerät aus starten. ROMs hochladen oder eine öffnen und behalten.',
+    'Keep "{name}" in the library on Pyxel?': '„{name}“ in der Bibliothek auf Pyxel speichern?',
+    'Saved in the library.': 'In der Bibliothek gespeichert.', 'Could not save: ': 'Speichern fehlgeschlagen: ',
+    'Could not load: ': 'Laden fehlgeschlagen: ', Play: 'Spielen', Rename: 'Umbenennen', Delete: 'Löschen',
+    'New name': 'Neuer Name', 'Remove "{name}" from the library?': '„{name}“ aus der Bibliothek löschen?',
+    'Delete its save games too? (Cancel keeps them for later.)': 'Auch die Spielstände löschen? (Abbrechen behält sie für später.)',
+    'Save game': 'Spielstand', 'Quick save state': 'Schnellspeicher', 'never played': 'noch nie gespielt', 'played ': 'gespielt ',
+    '1 game': '1 Spiel', '{n} games': '{n} Spiele', '{name}: not a ROM this page can play': '{name}: keine ROM, die diese Seite abspielen kann',
   }
   const saved = localStorage.getItem('pyxel.lang')
   const lang = saved || ((navigator.languages || [navigator.language]).some((l) => l?.startsWith('de')) ? 'de' : 'en')
-  const t = (s) => (lang === 'de' && DE[s]) || s
+  const t = (s, params) => Object.entries(params || {}).reduce((out, [k, v]) => out.replaceAll(`{${k}}`, v), (lang === 'de' && DE[s]) || s)
   document.documentElement.lang = lang
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t)
   for (const el of document.querySelectorAll('[data-title]')) el.title = el.ariaLabel = t(el.dataset.title)
@@ -278,14 +289,23 @@
     pauseBtn.textContent = t(on ? 'Pause' : 'Resume')
   }
 
-  async function loadFile(file) {
+  const isNESRom = (b) => b[0] === 0x4e && b[1] === 0x45 && b[2] === 0x53 && b[3] === 0x1a
+  const isGBRom = (b) => b.length >= 0x150 && b[0x104] === 0xce && b[0x105] === 0xed // Nintendo logo
+  const titleOf = (file) => file.name.replace(/\.(nes|gbc?)$/i, '')
+
+  async function loadFile(file) { // from this device: afterwards offer to keep it in the library
     if (!file) return
-    const bytes = new Uint8Array(await file.arrayBuffer())
-    const isNES = bytes[0] === 0x4e && bytes[1] === 0x45 && bytes[2] === 0x53 && bytes[3] === 0x1a
-    const isGB = bytes.length >= 0x150 && bytes[0x104] === 0xce && bytes[0x105] === 0xed // Nintendo logo
-    if (!isNES && !isGB) return alert(t('Not a ROM this page can play'))
     startAudio() // inside the click/drop: browsers only allow sound after a user action
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    if (await loadBytes(bytes)) offerLibrary(bytes, titleOf(file))
+  }
+
+  async function loadBytes(bytes) {
+    const isNES = isNESRom(bytes)
+    if (!isNES && !isGBRom(bytes)) return alert(t('Not a ROM this page can play'))
+    startAudio()
     await syncBattery() // the game we leave
+    await storeCover()
     setRunning(false)
     try {
       sys = isNES ? createNES(bytes) : await createGB(bytes)
@@ -294,13 +314,146 @@
       return alert(t('Could not start the ROM: ') + e.message)
     }
     romId = hashRom(bytes)
+    libAsk.hidden = true
+    playedSince = Date.now()
+    renderLibrary()
     await restoreBattery()
     $('gbcolors').hidden = !sys.palette
     drop.hidden = true
     pauseBtn.disabled = resetBtn.disabled = $('qsave').disabled = $('qload').disabled = false
     owed = 0
     setRunning(true)
+    return true
   }
+
+  // --- library: your ROMs kept on the Pi, sent back to any browser to play -----------------------
+  const LIB = '/api/ext/retro/library'
+  const libGrid = $('library'), libAsk = $('libask')
+  let library = [], playedSince = 0, offered = null
+  async function loadLibrary() {
+    const r = await fetch(LIB, { cache: 'no-store' })
+    if (!r.ok) return
+    library = await r.json()
+    renderLibrary()
+  }
+  const inLibrary = (id) => library.some((g) => g.id === id)
+  async function keep(bytes, name) {
+    const r = await fetch(`${LIB}/${hashRom(bytes)}?name=${encodeURIComponent(name)}`, { method: 'PUT', body: bytes })
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || `HTTP ${r.status}`)
+  }
+  function offerLibrary(bytes, name) {
+    if (inLibrary(romId)) return
+    offered = { bytes, name }
+    $('libasktext').textContent = t('Keep "{name}" in the library on Pyxel?', { name })
+    libAsk.hidden = false
+  }
+  $('libyes').addEventListener('click', async () => {
+    libAsk.hidden = true
+    try {
+      await keep(offered.bytes, offered.name)
+      saveInfo(t('Saved in the library.'))
+      await loadLibrary()
+    } catch (e) {
+      saveInfo(t('Could not save: ') + e.message)
+    }
+  })
+  $('libno').addEventListener('click', () => { libAsk.hidden = true })
+  $('libadd').addEventListener('change', async (e) => {
+    for (const file of e.target.files) {
+      const bytes = new Uint8Array(await file.arrayBuffer())
+      if (!isNESRom(bytes) && !isGBRom(bytes)) {
+        alert(t('{name}: not a ROM this page can play', { name: file.name }))
+        continue
+      }
+      try {
+        await keep(bytes, titleOf(file))
+      } catch (err) {
+        alert(`${file.name}: ${t('Could not save: ')}${err.message}`)
+      }
+    }
+    e.target.value = ''
+    loadLibrary()
+  })
+
+  // a small picture of the game for its library card, taken after a while of playing
+  async function storeCover(keepalive = false) {
+    if (!sys || !inLibrary(romId) || Date.now() - playedSince < 15000) return
+    const c = document.createElement('canvas')
+    c.width = Math.min(160, screen.width)
+    c.height = Math.round((screen.height * c.width) / screen.width)
+    c.getContext('2d').drawImage(screen, 0, 0, c.width, c.height)
+    const png = await new Promise((done) => c.toBlob(done, 'image/png'))
+    if (png) await fetch(`${LIB}/${romId}/cover`, { method: 'PUT', body: png, keepalive }).catch(() => {})
+  }
+  setInterval(() => running && storeCover(), 60000)
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && storeCover(true))
+
+  async function play(game) {
+    startAudio() // still inside the click
+    const r = await fetch(`${LIB}/${game.id}/rom`, { cache: 'no-store' })
+    if (!r.ok) return alert(t('Could not load: ') + `HTTP ${r.status}`)
+    if (await loadBytes(new Uint8Array(await r.arrayBuffer()))) {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      loadLibrary()
+    }
+  }
+  async function rename(game) {
+    const name = prompt(t('New name'), game.name)
+    if (!name?.trim()) return
+    await fetch(`${LIB}/${game.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) })
+    loadLibrary()
+  }
+  async function remove(game) {
+    if (!confirm(t('Remove "{name}" from the library?', { name: game.name }))) return
+    const saves = game.saves.length > 0 && confirm(t('Delete its save games too? (Cancel keeps them for later.)'))
+    await fetch(`${LIB}/${game.id}?saves=${saves}`, { method: 'DELETE' })
+    loadLibrary()
+  }
+
+  const SYSTEMS = { nes: 'NES', gb: 'GB', gbc: 'GBC' }
+  const when = (s) => new Date(s * 1000).toLocaleString(lang, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+  function el(tag, cls, text) {
+    const e = document.createElement(tag)
+    if (cls) e.className = cls
+    if (text != null) e.textContent = text
+    return e
+  }
+  function renderLibrary() { // DOM nodes and textContent only: names are your own text
+    $('libcount').textContent = library.length ? t(library.length === 1 ? '1 game' : '{n} games', { n: library.length }) : ''
+    $('libempty').hidden = library.length > 0
+    libGrid.replaceChildren(...library.map((game) => {
+      const card = el('article', game.id === romId ? 'game current' : 'game')
+      const cover = el('button', 'cover')
+      cover.title = t('Play')
+      if (game.cover) {
+        const img = el('img')
+        img.src = `${LIB}/${game.id}/cover?v=${game.played}`
+        img.alt = ''
+        cover.append(img)
+      } else {
+        cover.append(el('span', 'sys', SYSTEMS[game.system]))
+      }
+      cover.addEventListener('click', () => play(game))
+      const meta = el('div', 'meta')
+      const title = el('strong', 'name', game.name)
+      title.title = game.name
+      meta.append(title, el('span', 'chip', SYSTEMS[game.system]),
+        el('small', '', game.played ? t('played ') + when(game.played) : t('never played')))
+      if (game.saves.length) {
+        meta.append(el('small', 'saves', game.saves.map((k) => t(k === 'battery' ? 'Save game' : 'Quick save state')).join(' · ')))
+      }
+      const acts = el('div', 'acts')
+      for (const [label, icon, fn] of [[t('Rename'), '✎', rename], [t('Delete'), '🗑', remove]]) {
+        const b = el('button', 'btn icon', icon)
+        b.title = b.ariaLabel = label
+        b.addEventListener('click', () => fn(game))
+        acts.append(b)
+      }
+      card.append(cover, meta, acts)
+      return card
+    }))
+  }
+  loadLibrary()
 
   for (const input of [$('file'), $('file2')]) input.addEventListener('change', (e) => loadFile(e.target.files[0]))
   drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over') })

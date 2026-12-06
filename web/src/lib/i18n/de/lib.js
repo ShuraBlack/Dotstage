@@ -95,6 +95,7 @@ export default {
   'free of {total}': 'frei von {total}',
   '{pct} % used': '{pct} % belegt',
   'System & other': 'System & Sonstiges',
+  'Games & mod data': 'Spiele & Mod-Daten',
   Free: 'Frei',
   Storage: 'Speicher',
   'on the SD card': 'auf der SD-Karte',

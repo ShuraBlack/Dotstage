@@ -4,6 +4,9 @@ Services fetch data in the background and put it into the **data store** as flat
 `<service-id>.<field>`, e.g. `weather.temp`. Scenes read them via [placeholders](scenes.md#placeholders).
 
 - Create them on the **Services** page: pick a type, give it an id (it becomes the prefix), fill in the fields.
+- **Changing the id** (edit the service) rewrites every scene and playlist that uses it: placeholders,
+  `service` fields, data keys in conditions/lists/charts and the cover image `<id>_cover`. Its values
+  and OAuth login move along.
 - The scene editor lists the services a scene reads from under **Data from** (placeholders, `service`
   fields, list keys): green = set up; a missing one has **set up**, which saves the scene, opens the
   create dialog with the right type and id and comes back to the scene afterwards. The template

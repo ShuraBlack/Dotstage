@@ -18,6 +18,7 @@
   let data = $state({})
   let editing = $state(null) // working copy
   let isNew = $state(false)
+  let origId = '' // ID of the service being edited; a different one renames it
   let adding = $state(false)
   let connecting = $state(null) // { id, redirect }
   let pasted = $state('')
@@ -133,6 +134,19 @@
   async function save() {
     const svc = $state.snapshot(editing)
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(svc.id)) return notify(t('ID: only letters, digits, - and _'), true)
+    const renaming = !isNew && svc.id !== origId
+    if ((isNew || renaming) && byId[svc.id]) return notify(t('A service with the ID "{id}" exists already', { id: svc.id }), true)
+    if (renaming) {
+      const n = (usedBy[origId] ?? []).length
+      if (!(await confirmDialog({
+        title: t('Change ID?'), confirm: t('Change ID'),
+        text: t('"{old}" becomes "{new}". Scenes ({n}) and playlists that use it are adapted, e.g. {placeholder}.', { old: origId, new: svc.id, n, placeholder: `{${svc.id}.…}` }),
+      }))) return
+      const r = await attempt(() => api(`/services/${encodeURIComponent(origId)}/rename`, { method: 'POST', body: { id: svc.id } }))
+      if (!r) return
+      origId = svc.id
+      if (r.scenes.length || r.playlists.length) notify(t('Adapted: {n} scenes, {m} playlists', { n: r.scenes.length, m: r.playlists.length }))
+    }
     if (await attempt(() => api(`/services/${encodeURIComponent(svc.id)}`, { method: 'PUT', body: svc }), t('Saved'))) {
       editing = null
       if (wanted?.back && svc.id === wanted.id) location.hash = wanted.back // back to the scene
@@ -255,7 +269,7 @@
                   <button class="btn icon sm ghost" title={t('Disconnect account')} onclick={() => disconnect(svc.id)}><LinkOff size={15} /></button>
                 {/if}
                 <button class="btn icon sm ghost" title={t('Fetch now')} onclick={() => refresh(svc.id)}><RefreshCw size={15} /></button>
-                <button class="btn icon sm ghost" title={t('Edit')} onclick={() => { editing = structuredClone($state.snapshot(svc)); isNew = false }}><Pencil size={15} /></button>
+                <button class="btn icon sm ghost" title={t('Edit')} onclick={() => { editing = structuredClone($state.snapshot(svc)); isNew = false; origId = svc.id }}><Pencil size={15} /></button>
                 <button class="btn icon sm ghost" title={t('Delete')} onclick={() => remove(svc)}><Trash size={15} /></button>
                 <Toggle checked={svc.enabled} onchange={(on) => setEnabled(svc, on)} label={t('Active')} />
                 <button class="btn icon sm ghost chev" class:up={open.has(svc.id)} title={t('All values')} onclick={() => toggleOpen(svc.id)}><ChevronDown size={16} /></button>
@@ -316,7 +330,7 @@
     {/if}
     <label class="idfield">
       <span class="label">ID</span>
-      <input class="input mono" bind:value={editing.id} disabled={!isNew} />
+      <input class="input mono" bind:value={editing.id} />
       <small class="muted">{t('Placeholder prefix, e.g.')} <span class="mono">{`{${editing.id || 'id'}.…}`}</span></small>
     </label>
     <SchemaForm schema={schemaOf(editing.type)} value={editing} skip={['type', 'id', '_oauth']} />

@@ -81,6 +81,10 @@ class PlaylistImport(Playlist):
     scenes: dict[str, dict[str, Any]] = {}
 
 
+class NewId(BaseModel):
+    id: str
+
+
 class Brightness(BaseModel):
     value: int
 
@@ -381,6 +385,19 @@ def create_api(app: App) -> FastAPI:
             raise bad_request(exc) from exc
         app.services.put(svc)
         return {"ok": True}
+
+    @api.post("/api/services/{service_id}/rename", dependencies=auth)
+    async def rename_service(service_id: str, body: NewId) -> dict[str, Any]:
+        """New id for a service; every scene and playlist using the old one is rewritten."""
+        _service(service_id)
+        if body.id != service_id:
+            try:
+                app.services.rename(service_id, body.id)
+            except (ValueError, ValidationError) as exc:
+                raise bad_request(exc) from exc
+        scenes, playlists = app.scenes.rename_service(service_id, body.id)
+        app.engine.redraw()
+        return {"ok": True, "scenes": scenes, "playlists": playlists}
 
     @api.delete("/api/services/{service_id}", dependencies=auth)
     async def delete_service(service_id: str) -> dict[str, bool]:

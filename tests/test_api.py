@@ -242,3 +242,42 @@ def test_https_redirect_and_ca_download(tmp_path):
     tls.ensure(tmp_path, ["pyxel.local", "127.0.0.1"])
     r = client.get("/api/tls/ca.crt")
     assert r.status_code == 200 and b"BEGIN CERTIFICATE" in r.content
+
+
+def test_rename_service_rewrites_scenes_and_playlists(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from pyxel.app import App
+    from pyxel.web.api import create_api
+
+    app = App(tmp_path, backend="preview")
+    client = TestClient(create_api(app))
+    client.post("/api/setup", json={"password": "secret-pass-1"})
+    assert client.put("/api/services/weather", json={"type": "system", "enabled": False}).status_code == 200
+    app.ctx.data.update({"weather.temp": 3, "weatherly.temp": 9})
+    app.secrets.set("oauth:weather", {"token": "t"})
+    scene = {"type": "scene", "name": "W", "children": [
+        {"type": "text", "text": "{weather.temp:.0f}° {weatherly.temp}"},
+        {"type": "weather_icon", "service": "weather"},
+        {"type": "data_list", "key": "weather._daily"},
+        {"type": "image", "asset": "weather_cover"},
+    ]}
+    assert client.put("/api/scenes/w", json=scene).status_code == 200
+    client.put("/api/playlists/default", json={"items": [
+        {"scene": "w", "when": {"key": "weather.temp", "op": ">", "value": "0"}}]})
+
+    assert client.post("/api/services/missing/rename", json={"id": "other"}).status_code == 404
+    client.put("/api/services/clash", json={"type": "system", "enabled": False})
+    assert client.post("/api/services/weather/rename", json={"id": "clash"}).status_code == 400
+    assert client.post("/api/services/weather/rename", json={"id": "bad id!"}).status_code == 422
+    r = client.post("/api/services/weather/rename", json={"id": "wetter"}).json()
+    assert r == {"ok": True, "scenes": ["w"], "playlists": ["default"]}
+
+    kids = client.get("/api/scenes/w").json()["children"]
+    assert kids[0]["text"] == "{wetter.temp:.0f}° {weatherly.temp}"  # a longer id that starts alike stays
+    assert kids[1]["service"] == "wetter" and kids[2]["key"] == "wetter._daily" and kids[3]["asset"] == "wetter_cover"
+    assert app.scenes.playlists["default"].items[0].when.key == "wetter.temp"
+    assert "wetter" in app.services.services and "weather" not in app.services.services
+    assert app.ctx.data["wetter.temp"] == 3 and "weather.temp" not in app.ctx.data
+    assert app.secrets.get("oauth:wetter") == {"token": "t"} and app.secrets.get("oauth:weather") is None
+    assert "wetter" in {s["id"] for s in client.get("/api/services").json()}

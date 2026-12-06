@@ -98,6 +98,14 @@ export default {
   Rename: 'Umbenennen',
   'The playing list cannot be deleted': 'Die laufende Playlist kann nicht gelöscht werden',
 
+  // service rename
+  'A service with the ID "{id}" exists already': 'Ein Service mit der ID „{id}“ existiert schon',
+  'Change ID?': 'ID ändern?',
+  'Change ID': 'ID ändern',
+  '"{old}" becomes "{new}". Scenes ({n}) and playlists that use it are adapted, e.g. {placeholder}.':
+    '„{old}“ wird zu „{new}“. Szenen ({n}) und Playlists, die ihn nutzen, werden angepasst, z. B. {placeholder}.',
+  'Adapted: {n} scenes, {m} playlists': 'Angepasst: {n} Szenen, {m} Playlists',
+
   // global values
   'Global values': 'Globale Werte',
   'Your own colors and texts for all scenes:': 'Eigene Farben und Texte für alle Szenen:',

@@ -43,6 +43,24 @@ def _num(x: Any) -> float | None:
         return None
 
 
+def rename_refs(value: Any, old: str, new: str, key: str = "") -> Any:
+    """A scene or playlist dump with the service `old` renamed to `new`: placeholders {old.…},
+    `service` fields, data keys in `key`/`keys` fields ("old.x") and its cover image "old_cover"."""
+    if isinstance(value, dict):
+        return {k: rename_refs(v, old, new, k) for k, v in value.items()}
+    if isinstance(value, list):
+        return [rename_refs(v, old, new, key) for v in value]
+    if not isinstance(value, str):
+        return value
+    if key == "service" and value == old:
+        return new
+    if key in ("key", "keys") and value.startswith(old + "."):
+        return new + value[len(old):]
+    if key == "asset" and value == f"{old}_cover":
+        return f"{new}_cover"
+    return value.replace("{" + old + ".", "{" + new + ".")
+
+
 class Condition(BaseModel):
     """Play a playlist item only if a data key (e.g. "spotify.is_playing") matches."""
 
@@ -161,6 +179,21 @@ class SceneManager:
         check_id(scene_id)
         _write_atomic(self.dir / f"{scene_id}.json", scene.model_dump_json(indent=2))
         self.scenes = {**self.scenes, scene_id: scene}
+
+    def rename_service(self, old: str, new: str) -> tuple[list[str], list[str]]:
+        """Rewrites every scene and playlist that uses the service `old`; returns their ids."""
+        scenes, playlists = [], []
+        for sid, scene in self.scenes.items():
+            dump = scene.model_dump(mode="json")
+            if (renamed := rename_refs(dump, old, new)) != dump:
+                self.save(sid, self.parse_dict(renamed))
+                scenes.append(sid)
+        for pid, playlist in self.playlists.items():
+            dump = playlist.model_dump(mode="json")
+            if (renamed := rename_refs(dump, old, new)) != dump:
+                self.save_playlist(Playlist.model_validate(renamed), pid)
+                playlists.append(pid)
+        return scenes, playlists
 
     def delete(self, scene_id: str) -> None:
         check_id(scene_id)

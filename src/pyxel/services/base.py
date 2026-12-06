@@ -172,6 +172,23 @@ class ServiceManager:
         self._save()
         self._start(svc)
 
+    def rename(self, old: str, new: str) -> None:
+        """Same service under a new id; its data and OAuth login move along."""
+        svc = self.services[old]
+        if new in self.services:
+            raise ValueError(f"a service with the id {new!r} exists already")
+        renamed = service_from_dict({**dump_with_secrets(svc), "id": new})  # validates the id
+        self._stop_nowait(old)
+        renamed._secrets = self.secrets
+        self.services = {(new if k == old else k): (renamed if k == old else v) for k, v in self.services.items()}
+        self._save()
+        for key in [k for k in self.data if k.startswith(old + ".")]:
+            self.data[new + key[len(old):]] = self.data.pop(key)
+        if self.secrets and (login := self.secrets.get(f"oauth:{old}")) is not None:
+            self.secrets.set(f"oauth:{new}", login)
+            self.secrets.delete(f"oauth:{old}")
+        self._start(renamed)
+
     def delete(self, sid: str) -> None:
         self._stop_nowait(sid)
         self.services = {k: v for k, v in self.services.items() if k != sid}

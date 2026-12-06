@@ -14,8 +14,10 @@
     Pause: 'Pause', Resume: 'Weiter', Reset: 'Neustart', 'Other ROM': 'Andere ROM', Picture: 'Bild',
     'Fill (middle, sides cut)': 'Füllen (Mitte, Seiten abgeschnitten)', 'Whole picture': 'Ganzes Bild',
     'Smooth scaling': 'Weich skalieren', 'Game Boy colors': 'Game-Boy-Farben', Palette: 'Palette',
-    'Arrows = D-pad · X = A · Y/Z = B · Enter = Start · Ctrl = Select. Gamepads work too.':
-      'Pfeiltasten = Steuerkreuz · X = A · Y/Z = B · Enter = Start · Strg = Select. Gamepads gehen auch.',
+    'Arrows = D-pad · X = A · Y/Z = B · Enter = Start · Ctrl = Select · M = sound. Gamepads work too.':
+      'Pfeiltasten = Steuerkreuz · X = A · Y/Z = B · Enter = Start · Strg = Select · M = Ton. Gamepads gehen auch.',
+    Volume: 'Lautstärke', 'Sound on': 'Ton an', Muted: 'Stumm', 'Sound on / off': 'Ton an / aus',
+    'Double-click: back to {v}': 'Doppelklick: zurück auf {v}',
     connecting: 'verbinde …', live: 'Matrix verbunden', offline: 'Matrix getrennt, neuer Versuch …',
     login: 'Bitte in Pyxel anmelden', 'Not a ROM this page can play': 'Keine ROM, die diese Seite abspielen kann',
     'Could not start the ROM: ': 'ROM lässt sich nicht starten: ',
@@ -97,7 +99,39 @@
         read = (read + 1) % RING
       }
     }
-    node.connect(audio.destination)
+    gain = audio.createGain()
+    node.connect(gain).connect(audio.destination)
+    showSound()
+  }
+
+  // --- volume and mute (kept per browser) ----------------------------------------------------------
+  let gain = null
+  let volume = Number(localStorage.getItem('pyxel.retro.volume') ?? 80)
+  let muted = localStorage.getItem('pyxel.retro.muted') === '1'
+  function showSound() {
+    if (gain) gain.gain.value = muted ? 0 : (volume / 100) ** 2 // squared: the slider feels even to the ear
+    const icon = muted || !volume ? '🔇' : '🔊'
+    $('mute').textContent = `${icon} ${t(muted ? 'Muted' : 'Sound on')}`
+    $('mute').setAttribute('aria-pressed', String(muted))
+    $('mute').classList.toggle('off', muted)
+    for (const b of document.querySelectorAll('.mutebtn')) b.textContent = icon
+    $('volume').value = volume
+    paintSlider($('volume'), `${volume} %`)
+    localStorage.setItem('pyxel.retro.volume', volume)
+    localStorage.setItem('pyxel.retro.muted', muted ? '1' : '0')
+  }
+  $('mute').addEventListener('click', () => { muted = !muted; showSound() })
+  $('volume').addEventListener('input', (e) => { volume = Number(e.target.value); muted = false; showSound() })
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyM' && !e.repeat && !e.target.closest?.('input, select, textarea')) $('mute').click()
+  })
+
+  // sliders: the filled part of the bar and the value next to the name; amber = changed
+  function paintSlider(el, text, changed = false) {
+    el.style.setProperty('--p', `${((el.value - el.min) * 100) / (el.max - el.min)}%`)
+    const out = el.parentElement.querySelector('output')
+    out.textContent = text
+    out.classList.toggle('changed', changed)
   }
 
   // --- systems ---------------------------------------------------------------------------------
@@ -664,18 +698,24 @@
     const g = look.gamma / 100, c = look.contrast / 100, k = look.bright / 100
     for (let i = 0; i < 256; i++) lut[i] = (((i / 255) ** g - 0.5) * c + 0.5) * k * 255
     for (const el of sliders) {
-      const v = (el.value = look[el.dataset.look])
-      el.nextElementSibling.textContent = el.dataset.look === 'gamma' ? (v / 100).toFixed(1) : `${v} %`
+      const key = el.dataset.look, v = (el.value = look[key])
+      paintSlider(el, key === 'gamma' ? (v / 100).toFixed(1) : `${v} %`, v !== LOOK_NEUTRAL[key])
     }
     localStorage.setItem('pyxel.retro.look', JSON.stringify(look))
     if (sys) renderMini() // also while paused
   }
-  for (const el of sliders) el.addEventListener('input', () => { look[el.dataset.look] = Number(el.value); showLook() })
+  for (const el of sliders) {
+    el.addEventListener('input', () => { look[el.dataset.look] = Number(el.value); showLook() })
+    const neutral = LOOK_NEUTRAL[el.dataset.look]
+    el.parentElement.title = t('Double-click: back to {v}', { v: el.dataset.look === 'gamma' ? (neutral / 100).toFixed(1) : `${neutral} %` })
+    el.addEventListener('dblclick', () => { look[el.dataset.look] = neutral; showLook() })
+  }
   for (const btn of document.querySelectorAll('[data-preset]')) {
     btn.addEventListener('click', () => { Object.assign(look, btn.dataset.preset === 'led' ? LOOK_LED : LOOK_NEUTRAL); showLook() })
   }
   for (const id of ['fit', 'smooth']) $(id).addEventListener('change', () => sys && renderMini())
   showLook()
+  showSound()
 
   function send() {
     const rgba = renderMini()

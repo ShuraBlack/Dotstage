@@ -151,7 +151,8 @@ is scaled to the matrix (*fill*: the middle, sides cut; *whole picture*: letterb
 top of the playlist until you pause or close the page. **Matrix look** tunes that picture (the
 preview shows the result): zoom into the middle, brightness, contrast, depth (gamma: darker mid
 tones, against the bright blob many games become on LEDs), saturation and sharpen (keeps thin
-lines after downscaling); **LED preset** is a good start. ROMs are not included; a ROM you open stays
+lines after downscaling); **LED preset** is a good start, a double-click puts a slider back. **Sound**: mute button
+(also `M` and in the controller bar) and a volume slider, kept per browser. ROMs are not included; a ROM you open stays
 in the browser unless you keep it in the **library**: after opening one the page asks whether to
 save it on the Pi, and **Upload ROMs** adds several at once (`<data>/mod-data/retro/roms/`, max.
 8 MB each, only behind your login). The library shows each game with a picture of where you last

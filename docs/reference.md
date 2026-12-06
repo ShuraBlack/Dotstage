@@ -13,6 +13,7 @@ Fields shared by all elements: `name`, `x`, `y`, `visible`, `update_hz`, `render
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `r` | int | `4` |  |
 | `fill` | str \| None | `None` |  |
 | `outline` | str \| None | `#ffffff` |  |
@@ -25,6 +26,7 @@ Local time via strftime, e.g. "%H:%M:%S"; %a/%A/%b/%B are written in lang.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `format` | str | `%H:%M` |  |
@@ -44,6 +46,7 @@ Lines from a list in the data store, e.g. key "calendar._events" with prefix "{w
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `key` | str | `calendar._events` |  |
@@ -65,6 +68,7 @@ Lines from a list in the data store, e.g. key "calendar._events" with prefix "{w
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `format` | str | `%d.%m.%Y` |  |
@@ -84,6 +88,7 @@ Daily forecast from the weather service's _daily list: one column per day with w
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `service` | str | `weather` |  |
@@ -102,6 +107,7 @@ Animated GIF/WebP; frame timing comes from the file.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `asset` | str |  |  |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
@@ -114,6 +120,7 @@ Color gradient over w x h (0 = to the parent's edge). Colors may be transparent,
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `colors` | list[str] |  |  |
@@ -126,6 +133,7 @@ Chart of a list from the data store (key, e.g. "weather._hourly", with field "te
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `key` | str |  |  |
 | `field` | str |  |  |
 | `value` | str |  |  |
@@ -146,6 +154,7 @@ Chart of a list from the data store (key, e.g. "weather._hourly", with field "te
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 
@@ -156,6 +165,7 @@ Icon in one color (optionally a gradient): one of the small pixel icons or any L
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `icon` | str | `bell` | pixel icon (e.g. "bell") or "lucide:<name>" |
 | `size` | int | `16` | Lucide icons: width and height in pixels |
 | `color` | str | `#ffb224` |  |
@@ -169,6 +179,7 @@ Image from the asset manager. fit "none" keeps the original size; otherwise it i
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `asset` | str |  |  |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
@@ -181,6 +192,7 @@ Text in a box with optional background and border. w/h of 0 = parent size.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `text` | str | `Label` |  |
@@ -203,6 +215,7 @@ Text in a box with optional background and border. w/h of 0 = parent size.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `x2` | int | `0` |  |
 | `y2` | int | `0` |  |
 | `color` | str | `#ffffff` |  |
@@ -215,6 +228,7 @@ Current moon phase from the weather service (moon_phase) as a lit disc. size 0 =
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `service` | str | `weather` |  |
 | `size` | int | `0` |  |
 
@@ -225,6 +239,7 @@ Latest notifications, one per line: marker in the notification's color, time, ti
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `font` | str |  |  |
@@ -243,6 +258,7 @@ Latest notifications, one per line: marker in the notification's color, time, ti
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `color` | str | `#ffffff` |  |
 
 ### `polygon`
@@ -252,6 +268,7 @@ points are relative to (x, y).
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `points` | list[list[any]] | `[[0, 0], [4, 0], [2, 4]]` |  |
 | `fill` | str \| None | `None` |  |
 | `outline` | str \| None | `#ffffff` |  |
@@ -264,6 +281,7 @@ Bar for a value between min and max: a placeholder like "{system.load}" or a tim
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `value` | str | `%S` |  |
 | `min` | float | `0` |  |
 | `max` | float | `59` |  |
@@ -280,6 +298,7 @@ w/h of 0 = up to the parent's edge.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `8` |  |
 | `h` | int | `8` |  |
 | `fill` | str \| None | `None` |  |
@@ -294,6 +313,7 @@ Root of what is on screen. duration is the default time in the playlist.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `background` | str | `#000000` |  |
@@ -308,6 +328,7 @@ Marquee. The text is drawn twice so the loop has no hole. Text that fits stays c
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `text` | str | `Hello from Pyxel` |  |
@@ -327,6 +348,7 @@ Animated background: sky color by time of day, stars at night, drifting clouds, 
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `service` | str | `weather` |  |
 | `particles` | int | `24` | raindrops / snowflakes / stars |
 
@@ -337,6 +359,7 @@ Images one after another with a cross-fade. Empty list = all uploaded images.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `assets` | list[str] | `[]` |  |
 | `interval` | float | `8` | seconds per image |
 | `fade` | float | `1` | cross-fade seconds |
@@ -351,6 +374,7 @@ Text with data placeholders, e.g. "{weather.temp:.0f}Â°C". Set update_hz to refr
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `text` | str | `Pyxel` |  |
 | `font` | str |  |  |
 | `color` | str | `#ffffff` |  |
@@ -366,6 +390,7 @@ Video from Assets -> Videos (mp4, webm, mkv, mov). Needs ffmpeg on the system.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `asset` | str |  |  |
 | `fit` | `none` \| `stretch` \| `cover` \| `contain` | `cover` |  |
 | `w` | int | `0` |  |
@@ -381,6 +406,7 @@ Animated icon for the current weather. size 0 = height of the parent.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `service` | str | `weather` |  |
 | `size` | int | `0` |  |
 
@@ -393,6 +419,7 @@ Analog clock: dial with hour marks, smooth (anti-aliased) hands and a seconds do
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `color` | str | `#f4eee4` | hands |
@@ -408,6 +435,7 @@ Text with an animation and a color effect. Intro animations (typewriter, decode,
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `text` | str | `Pyxel` |  |
 | `font` | str |  |  |
 | `scale` | int | `1` | enlarge the font; smoothed (EPX) |
@@ -427,6 +455,7 @@ Air quality index on the official color scale (six levels) with a marker at the 
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `service` | str | `air` |  |
 | `w` | int | `0` |  |
 | `h` | int | `6` |  |
@@ -440,6 +469,7 @@ A small aquarium: pixel fish swim and turn around, bubbles rise, seaweed sways o
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `water` | str | `#0a3d62` | color at the surface; it gets darker towards the bottom |
@@ -454,6 +484,7 @@ Northern lights: glowing curtains that sway and ripple over a starry sky.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `aurora` |  |
@@ -466,6 +497,7 @@ Binary clock: one column per digit of HH MM SS, bits 8-4-2-1 from top to bottom.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `color` | str | `#ffb224` |  |
@@ -481,6 +513,7 @@ Text bouncing around its area (DVD-logo style).
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `text` | str | `Hello!` |  |
@@ -495,6 +528,7 @@ The latest picture of a camera_snapshot service, scaled to w x h (0 = parent siz
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `service` | str | `camera` |  |
 | `fit` | `none` \| `stretch` \| `cover` \| `contain` | `cover` |  |
 | `w` | int | `0` |  |
@@ -507,6 +541,7 @@ Days/hours/minutes/seconds until target: a date and time "2026-12-24 18:00", a y
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `target` | str | `12-24` | "2026-12-24 18:00", yearly "12-24" or "{var.timer_end}" |
@@ -526,6 +561,7 @@ Departure board for the transit service: colored line badge, destination (long o
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `service` | str | `transit` |  |
@@ -546,6 +582,7 @@ Spectrum bars that dance like a music visualizer (random, not real audio).
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `vu` |  |
@@ -559,6 +596,7 @@ Time until the next event of a calendar service: "in 2h 15m", "Tomorrow", "in 3 
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `service` | str | `calendar` |  |
@@ -577,6 +615,7 @@ Flames: a heat gradient from below, carved into tongues by two layers of tall no
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `ember` |  |
@@ -590,6 +629,7 @@ Rockets rise and burst into falling sparks that fade out.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `rate` | float | `1.2` | rockets per second |
@@ -602,6 +642,7 @@ Ring/dial for a value between min and max (placeholder or time format like the p
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `value` | str | `%S` |  |
 | `min` | float | `0` |  |
 | `max` | float | `59` |  |
@@ -626,6 +667,7 @@ Soft metaballs that rise, merge and sink again, lit from below.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `sunset` |  |
@@ -639,6 +681,7 @@ Conway's Game of Life on a wrapping grid. Cells change color as they age, dead c
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `neon` |  |
@@ -653,6 +696,7 @@ The picture from a Live page (also usable in your own scenes).
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 
 ### `mandelbrot`
 
@@ -661,6 +705,7 @@ Endless slow zoom into the Mandelbrot set, visiting a few spots in turn. Each do
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `sunset` |  |
@@ -673,6 +718,7 @@ Falling glyph trails with bright heads; the trails fade out behind them.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `color` | str | `#00ff46` |  |
@@ -688,6 +734,7 @@ A maze carves itself (randomized depth-first search), then a solver walks from t
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `color` | str | `#1f6bff` | passages |
@@ -703,6 +750,7 @@ Nixie tubes: glowing digits in glass tubes with a mesh, ":" as neon dots. format
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `format` | str | `%H:%M` |  |
@@ -717,6 +765,7 @@ Cover, title, artist, progress bar; the background takes its tint from the cover
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `service` | str | `spotify` |  |
@@ -735,6 +784,7 @@ Text with placeholders whose changed characters roll up to the new ones, like a 
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `text` | str | `{system.cpu:.0f}` |  |
 | `font` | str |  |  |
 | `color` | str | `#ffffff` |  |
@@ -749,6 +799,7 @@ Demo-scene plasma: three sine fields drift against each other, the palette cycle
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `rainbow` |  |
@@ -761,6 +812,7 @@ Pollen types, strongest first: name and a four-step bar that lights up green, ye
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `service` | str | `air` |  |
 | `font` | str | `4x6` |  |
 | `lines` | int | `3` |  |
@@ -776,6 +828,7 @@ Pomodoro timer: phase (focus / break / long break), time left and a progress rin
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `focus` | int | `25` | focus minutes |
@@ -795,6 +848,7 @@ Pong as a clock: two paddles play by themselves, the score shows the hours (left
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `color` | str | `#f4f4f4` | ball and paddles |
@@ -808,6 +862,7 @@ QR code of a text with placeholders (URL, "WIFI:T:WPA;S:<name>;P:<password>;;" â
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `text` | str | `https://example.com` |  |
 | `color` | str | `#000000` |  |
 | `background` | str | `#ffffff` |  |
@@ -822,6 +877,7 @@ The game picture from the Retro page (also usable in your own scenes).
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 
 ### `ripples`
 
@@ -830,6 +886,7 @@ Raindrops on water: rings spread out and fade.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `ocean` |  |
@@ -842,6 +899,7 @@ Falling sand: grains rain from a wandering spout in slowly shifting colors and p
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `rainbow` |  |
@@ -855,6 +913,7 @@ Glitter: pixels flash up and fade out, like starlight or snow in the sun.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `color` | str | `#9fd8ff` |  |
@@ -868,6 +927,7 @@ Animation from a spritesheet image: frames of frame_w x frame_h, left to right, 
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `asset` | str |  |  |
 | `frame_w` | int | `0` | 0 = the sheet's height |
 | `frame_h` | int | `0` | 0 = the sheet's height |
@@ -882,6 +942,7 @@ Flying through stars; at high speed they stretch into warp streaks.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `color` | str | `#ffffff` |  |
@@ -895,6 +956,7 @@ Flight through a striped, twisting tunnel (demo-scene classic).
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `neon` |  |
@@ -908,6 +970,7 @@ Next waste collections from an iCal service with the town's pickup calendar: a b
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `service` | str | `waste` |  |
@@ -928,6 +991,7 @@ Word clock: the words of the time light up in 5-minute steps ("IT IS HALF PAST T
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `lang` | `en` \| `de` | `en` |  |

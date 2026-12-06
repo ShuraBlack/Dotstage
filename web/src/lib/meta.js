@@ -135,6 +135,7 @@ export const FIELDS = {
   transition: F('Transition', 'General', 'How this scene appears; empty = default from the settings'),
   transition_time: F('Transition time', 'General', 'Seconds; empty = default from the settings'),
   filters: F('Filters', 'Filters', 'Applied top to bottom to what this element draws'),
+  motion: F('Animation', 'Animation', 'Simple movements, combined; they start when the scene appears'),
   update_hz: F('Update rate', 'Timing', 'How often per second data/motion is updated (0 = once)'),
   render_hz: F('Max. redraw', 'Timing', 'Redraw at most this often per second (0 = unlimited)'),
   // services
@@ -147,7 +148,7 @@ export const FIELDS = {
   values: F('Values', 'Values', 'Name → value; numbers, true/false and JSON lists are read as such'),
   replaces: F('Replaces service', 'Values', 'ID of a real service (e.g. weather): this one takes its place while it is on; empty = own ID'),
 }
-export const GROUP_ORDER = ['General', 'Content', 'Location', 'Sign-in', 'Fetching', 'Position', 'Appearance', 'Motion', 'More', 'Filters', 'Timing'].map((g) => t(g))
+export const GROUP_ORDER = ['General', 'Content', 'Location', 'Sign-in', 'Fetching', 'Position', 'Appearance', 'Motion', 'More', 'Filters', 'Animation', 'Timing'].map((g) => t(g))
 export const COLLAPSED_GROUPS = [t('Timing')]
 
 // matrix/settings fields

@@ -9,6 +9,7 @@
   import AssetInput from './ui/AssetInput.svelte'
   import ColorInput from './ui/ColorInput.svelte'
   import FilterList from './ui/FilterList.svelte'
+  import MotionList from './ui/MotionList.svelte'
   import FontInput from './ui/FontInput.svelte'
   import ConditionInput from './ui/ConditionInput.svelte'
   import IconInput from './ui/IconInput.svelte'
@@ -63,6 +64,7 @@
     } else if (s.type === 'array' && key === 'assets') kind = 'assets'
     else if (s.type === 'array' && key === 'colors') kind = 'colors'
     else if (s.type === 'array' && key === 'filters') kind = 'filters'
+    else if (s.type === 'array' && key === 'motion') kind = 'motion'
     else if (s.type === 'array' && resolve(s.items)?.type === 'string') kind = 'lines'
     else if (s.type === 'array' && resolve(s.items)?.properties) kind = 'objects'
     else if (s.type === 'object' && s.properties) kind = 'object'
@@ -230,6 +232,8 @@
     />
   {:else if f.kind === 'filters'}
     <FilterList value={value[f.key]} onchange={(v) => set(f.key, v)} />
+  {:else if f.kind === 'motion'}
+    <MotionList value={value[f.key]} onchange={(v) => set(f.key, v)} />
   {:else if f.kind === 'lines'}
     <!-- one entry per line; applied on blur so new lines can be typed -->
     <textarea class="input mono" rows={Math.max(2, (value[f.key]?.length ?? 0) + 1)} value={(value[f.key] ?? []).join('\n')}

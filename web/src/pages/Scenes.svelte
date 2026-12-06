@@ -15,6 +15,7 @@
   let previews = $state({})
   let chosen = $state('')
   let newName = $state('')
+  let autoName = $state(true) // the name follows the chosen template until you type your own
   let query = $state('')
   let serviceIds = $state(new Set())
 
@@ -33,6 +34,7 @@
     creating = true
     chosen = ''
     newName = ''
+    autoName = true
     query = ''
     serviceIds = new Set((await api('/services')).map((s) => s.id))
     if (Object.keys(templates).length) return
@@ -57,6 +59,11 @@
       creating = false
       location.hash = `#/scenes/${id}`
     }
+  }
+
+  function pick(name) {
+    chosen = name
+    if (autoName) newName = name ? templates[name].name ?? tplLabel(name) : ''
   }
 
   async function remove(id) {
@@ -135,7 +142,7 @@
     <span class="label">Name</span>
     <!-- svelte-ignore a11y_autofocus -->
     <input class="input" bind:value={newName} placeholder={t('e.g. Living room clock')} autofocus
-      onkeydown={(e) => e.key === 'Enter' && create()} />
+      oninput={() => (autoName = !newName)} onkeydown={(e) => e.key === 'Enter' && create()} />
     {#if newName}<span class="mono muted">ID: {slug(newName) || '–'}</span>{/if}
   </label>
   <div class="tplhead">
@@ -143,7 +150,7 @@
     <input class="input search" type="search" bind:value={query} placeholder={t('Search…')} aria-label={t('Search…')} />
   </div>
   <div class="templates">
-    <button class="tpl" class:on={chosen === ''} onclick={() => (chosen = '')}>
+    <button class="tpl" class:on={chosen === ''} onclick={() => pick('')}>
       <div class="blank" style:aspect-ratio="{st?.display.width ?? 64} / {st?.display.height ?? 32}"><Plus size={22} /></div>
       <span>{t('Empty scene')}</span>
     </button>
@@ -152,7 +159,7 @@
     <h4 class="cat">{t(cat)}</h4>
     <div class="templates">
       {#each names as name (name)}
-        <button class="tpl" class:on={chosen === name} onclick={() => { chosen = name; if (!newName) newName = templates[name].name ?? '' }}>
+        <button class="tpl" class:on={chosen === name} onclick={() => pick(name)}>
           <Thumb src={previews[name]} />
           <span>{templates[name].name ?? tplLabel(name)}</span>
           <small class="mono muted">{name.split('/')[0]}</small>
@@ -164,6 +171,7 @@
     </div>
   {/each}
   {#snippet footer()}
+    <span class="what muted">{chosen ? t('From template: {name}', { name: templates[chosen]?.name ?? tplLabel(chosen) }) : t('Empty scene')}</span>
     <button class="btn ghost" onclick={() => (creating = false)}>{t('Cancel')}</button>
     <button class="btn primary" disabled={!ID_OK.test(slug(newName))} onclick={create}>{t('Create')}</button>
   {/snippet}
@@ -193,6 +201,7 @@
   }
   .tpl:hover { border-color: var(--line-2); color: var(--text); }
   .tpl.on { border-color: var(--amber); color: var(--amber); box-shadow: var(--glow); }
+  .what { margin-right: auto; font-size: 0.82rem; }
   .missing { color: var(--amber); font: 500 0.72rem var(--font-body); }
   .blank { display: grid; place-items: center; border: 1px dashed var(--line-2); border-radius: 4px; color: var(--muted); }
 </style>

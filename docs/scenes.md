@@ -279,6 +279,32 @@ Example: `"filters": [{"type": "color_key", "color": "#ffffff", "amount": 30}, {
 cuts out a white image background and draws a black outline around what is left. Filters that make
 pixels transparent have no effect on the scene itself (there is nothing behind it).
 
+## Animation
+
+Every element (and group) has a `motion` list; in the editor under **Animation**. Several entries
+add up, e.g. bob + pulse. The time starts when the scene appears. Each entry is
+`{"type", "amount", "speed", "edge"}`; an empty `amount` uses the default of the type.
+
+| `type` | Effect | `amount` (default) |
+|---|---|---|
+| `wiggle` | restless jitter | px (1) |
+| `bob` | floats up and down | px (2) |
+| `sway` | moves left and right | px (2) |
+| `bounce` | hops up like a ball | px (3) |
+| `pulse` | fades out and back in | % faded at the low point (70) |
+| `blink` | on half of the time, off the other half | – |
+| `slide_in` | comes in from `edge` (`left`, `right`, `top`, `bottom`) | px; empty = from off screen |
+| `fade_in` | fades in | – |
+
+`speed` is cycles per second (default 1). For `slide_in`/`fade_in` it is 1 / seconds the
+entrance takes; the editor shows it in seconds. An element is only redrawn when its pixel offset or
+opacity changes, so a slow bob costs a few redraws per second. Many moving elements on a Pi 3: limit
+the scene with `render_hz`.
+
+```json
+{"type": "text", "text": "{weather.temp}°", "motion": [{"type": "bob", "amount": 1, "speed": 0.5}]}
+```
+
 ## Animated text (built-in mod `textfx`)
 
 `animated_text` is text (with placeholders, `font`, `scale`, `align`, `shadow`) plus two settings

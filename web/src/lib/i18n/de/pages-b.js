@@ -31,6 +31,7 @@ export default {
   'e.g. Living room clock': 'z. B. Wohnzimmer Uhr',
   'Template': 'Vorlage',
   'Empty scene': 'Leere Szene',
+  'From template: {name}': 'Aus Vorlage: {name}',
   'Create': 'Erstellen',
 
   // SceneEditor

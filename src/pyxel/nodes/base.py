@@ -26,9 +26,12 @@ from pydantic import (
     model_serializer,
 )
 
-from .filters import Filter, apply_filters
+from .filters import Filter, _opacity, apply_filters
+from .motion import Motion
+from .motion import offset as motion_offset
 
 log = logging.getLogger(__name__)
+NO_SHIFT = (0, 0, 100)  # motion: (dx, dy, opacity %)
 
 
 def _num(x: Any) -> float | None:
@@ -171,6 +174,7 @@ class Node(BaseModel):
     update_hz: float = Field(0, ge=0)
     render_hz: float = Field(0, ge=0)
     filters: list[Filter] = Field([], description="applied in order to what this element draws")
+    motion: list[Motion] = Field([], description="simple animations, combined")
 
     _started: bool = PrivateAttr(False)
     _dirty: bool = PrivateAttr(True)
@@ -178,6 +182,8 @@ class Node(BaseModel):
     _unbound: dict | None = PrivateAttr(None)  # placeholder colors while colors_bound() draws
     _next_update: float = PrivateAttr(0.0)
     _next_render: float = PrivateAttr(0.0)
+    _t0: float = PrivateAttr(0.0)  # when the node started: time base of its motion
+    _shift: tuple[int, int, int] = PrivateAttr(NO_SHIFT)
 
     @model_serializer(mode="wrap")
     def _keep_placeholders(self, handler):
@@ -229,6 +235,12 @@ class Node(BaseModel):
             self._when_met = not self._when_met
             self._dirty = True  # the parent has to draw it again, or leave it out
         if not self._started:
+            self._t0 = now
+        shift = motion_offset(self.motion, now - self._t0, size) if self.motion else NO_SHIFT
+        if shift != self._shift:
+            self._shift = shift
+            self._dirty = True  # the parent draws it at the new place
+        if not self._started:
             self._started = True
             self._run_update(now, ctx)
             self._dirty = True
@@ -251,6 +263,15 @@ class Node(BaseModel):
             log.exception("update failed in %s %r", self.type, self.name)
 
 
+def _paste(dst: Image.Image, src: Image.Image, x: int, y: int, opacity: int) -> None:
+    """alpha_composite at (x, y), which may be partly or fully outside dst; opacity in %."""
+    if opacity <= 0 or x >= dst.width or y >= dst.height or -x >= src.width or -y >= src.height:
+        return
+    if opacity < 100:
+        src = _opacity(src.copy(), opacity, None)
+    dst.alpha_composite(src, dest=(max(0, x), max(0, y)), source=(max(0, -x), max(0, -y)))
+
+
 class Container(Node):
     """Node with its own cached layer. w/h of 0 = size of the parent."""
 
@@ -271,14 +292,14 @@ class Container(Node):
             p.reset()
 
     def tick(self, now: float, ctx: Context, size: tuple[int, int]) -> bool:
-        size = self.layer_size(size)
+        inner = self.layer_size(size)
         changed = False
         for p in self.parts():
-            changed |= p.tick(now, ctx, size)  # no short-circuit: every child must tick
+            changed |= p.tick(now, ctx, inner)  # no short-circuit: every child must tick
         if changed:
             self._dirty = True
-        if super().tick(now, ctx, size) or self._layer is None:
-            self._render(ctx, size)
+        if super().tick(now, ctx, size) or self._layer is None:  # parent size: for its own motion
+            self._render(ctx, inner)
             return True
         return False
 
@@ -296,12 +317,16 @@ class Container(Node):
                 continue
             try:
                 with colors_bound(p, ctx):
-                    if p.filters and not isinstance(p, Container):  # containers filter their own layer
+                    dx, dy, opacity = p._shift
+                    if isinstance(p, Container) and p._shift != NO_SHIFT:  # it filtered its own layer
+                        if p._layer is not None:
+                            _paste(self._layer, p._layer, p.x + dx, p.y + dy, opacity)
+                    elif not isinstance(p, Container) and (p.filters or p._shift != NO_SHIFT):
                         own = Image.new("RGBA", size)
                         own_draw = ImageDraw.Draw(own)
                         own_draw.fontmode = "1"
                         p.draw(own, own_draw, ctx)
-                        self._layer.alpha_composite(apply_filters(own, p.filters))
+                        _paste(self._layer, apply_filters(own, p.filters), dx, dy, opacity)
                     else:
                         p.draw(self._layer, draw, ctx)
             except Exception:

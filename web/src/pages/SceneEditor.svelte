@@ -263,7 +263,7 @@
         .filter((t) => t !== 'scene' && nodeMeta(t, schemaOf(t)).cat === cat),
     ]).filter(([, list]) => list.length),
   )
-  const ROOT_SKIP = ['type', 'children', 'x', 'y', 'w', 'h', 'visible', 'when', 'update_hz', 'render_hz', 'name']
+  const ROOT_SKIP = ['type', 'children', 'x', 'y', 'w', 'h', 'visible', 'when', 'update_hz', 'render_hz', 'name', 'motion']
 </script>
 
 {#snippet tree(nodes, path, depth)}

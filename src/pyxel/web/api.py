@@ -27,14 +27,14 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, SecretStr, ValidationError
 from starlette.requests import HTTPConnection
 
-from .. import __version__, config, updater
+from .. import __version__, config, screens, updater
 from .. import auth_oauth as oauth
 from ..assets import KINDS, check_name
 from ..editor import element_bounds, render_png
 from ..i18n import LANGS
 from ..nodes import REGISTRY
 from ..notifications import Notification
-from ..scenes import Playlist, check_id
+from ..scenes import SCREENS, Playlist, check_id
 from ..services import SERVICE_TYPES, dump_with_secrets, service_from_dict
 from ..transitions import TRANSITIONS
 from .auth import COOKIE, Sessions, hash_password, verify_password
@@ -385,6 +385,21 @@ def create_api(app: App) -> FastAPI:
             raise bad_request(exc) from exc
         app.services.put(svc)
         return {"ok": True}
+
+    # --- built-in screens you can redesign (boot, notification, update) ---------------------------
+    @api.get("/api/screens", dependencies=auth)
+    async def list_screens() -> list[dict[str, Any]]:
+        return [{"id": s, "custom": s in app.scenes.scenes} for s in SCREENS]
+
+    @api.post("/api/screens/{screen}", dependencies=auth)
+    async def customize_screen(screen: str) -> dict[str, str]:
+        """Your own scene for this screen, starting from the built-in look (kept if it exists)."""
+        if screen not in SCREENS:
+            raise HTTPException(404, "unknown screen")
+        if screen not in app.scenes.scenes:
+            size = (app.display.width, app.display.height)
+            app.scenes.save(screen, app.scenes.parse_dict(screens.template(screen, size)))
+        return {"id": screen}
 
     @api.post("/api/services/{service_id}/rename", dependencies=auth)
     async def rename_service(service_id: str, body: NewId) -> dict[str, Any]:

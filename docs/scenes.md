@@ -157,6 +157,20 @@ plays the Pyxel logo. `boot_animation` in the settings: `pyxel` (built-in), the 
 image or GIF, or empty for off. The built-in animation is also available as the image asset
 `pyxel-boot`, e.g. for a `gif` element.
 
+## Screens (boot, notification, update)
+
+System → **Screens** lets you redesign three built-in screens as ordinary scenes: **Edit** creates
+the scene from the built-in look (in your matrix size) and opens it in the editor, **Reset** deletes
+it again. The scene ids are fixed:
+
+| Id | Shown | Notes |
+|---|---|---|
+| `boot` | while Pyxel starts | replaces the boot animation setting; shown for its *duration* (at most 6 s more than starting takes). It starts once the mods are loaded, so the matrix stays dark for about a second first |
+| `notification` | over everything when a notification comes in | placeholders `{notify.last_title}`, `{notify.last_text}`, `{notify.last_color}`, `{notify.last_time}`; **Test** sends one |
+| `update` | while an update installs | until the update is done |
+
+They never play in the normal rotation (only if you add them to a playlist yourself).
+
 ## Clocks (built-in mod `clocks`)
 
 Six clock faces, each with templates for 64x32 and 64x64 (`clocks/word-clock`, `clocks/analog`,
@@ -306,7 +320,7 @@ dark. Templates: **Neon sign**, **Typewriter**, **Decode**, **Rainbow wave**, **
   permanently until "Playlist" is selected again.
 - **Overlays** take priority for a certain time, e.g. notifications. Afterwards the playlist
   continues. The look of a notification is a regular scene with the id `notification`
-  (see [Services](services.md#notifications)).
+  (see [Screens](#screens-boot-notification-update)).
 
 ## Templates
 

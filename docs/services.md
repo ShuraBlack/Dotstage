@@ -241,9 +241,9 @@ rest_command:
 - From a **mod**: `api.notify("Title", "Text")`.
 
 Data: `notify.count`, `notify.last_title`, `notify.last_text`, `notify.last_color`,
-`notify.last_time`, `notify._list`. **Custom overlay:** create a scene with the id `notification`;
-it is then shown instead of the built-in overlay (which has its own layouts for wide and for
-square matrices).
+`notify.last_time`, `notify._list`. **Custom overlay:** System → Screens → Notification → **Edit**
+(a scene with the id `notification`, starting from the built-in look); it is then shown instead of
+the built-in overlay. See [Screens](scenes.md#screens-boot-notification-update).
 
 ## Variables
 

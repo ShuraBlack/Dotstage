@@ -24,6 +24,9 @@ log = logging.getLogger(__name__)
 
 SCENE_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
+SCREENS = ("boot", "notification", "update")  # scene ids that replace built-in screens (pyxel.screens)
+
+
 def default_scene(size: tuple[int, int]) -> dict:
     """First scene of a fresh install, right after the boot logo: "Welcome" typed out
     (a clock if the textfx mod is off, so the scene always loads)."""
@@ -256,7 +259,7 @@ class SceneManager:
     # --- engine thread -----------------------------------------------------------
     def _rotation(self) -> list[PlaylistItem]:
         items = [i for i in self.playlist.items if i.scene in self.scenes]
-        return items or [PlaylistItem(scene=sid) for sid in self.scenes]
+        return items or [PlaylistItem(scene=sid) for sid in self.scenes if sid not in SCREENS]
 
     def _next(self, rotation: list[PlaylistItem]) -> int | None:
         """Index of the next item whose time window and condition hold, None if none does."""

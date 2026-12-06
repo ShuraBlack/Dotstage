@@ -22,6 +22,7 @@ from .mods import ModManager
 from .nodes import Context
 from .notifications import NotificationCenter
 from .scenes import SceneManager
+from .screens import SceneScreen
 from .secrets_store import SecretStore
 from .services import ServiceManager
 
@@ -36,8 +37,10 @@ class App:
         self.display = display.create(backend or self.settings.backend, self.settings.matrix)
         if hasattr(os, "geteuid") and os.geteuid() == 0:
             log.warning("still running as root (preview backend or drop_priv_user unset)")
-        # boot animation on the matrix while everything else loads (no hardware -> nothing to show)
-        self.boot = None if self.display.name == "preview" else BootScreen.start(
+        # boot animation on the matrix while everything else loads (no hardware -> nothing to show);
+        # your own boot scene needs the mods for its elements, so it starts once they are loaded
+        own_boot = (data_dir / "scenes" / "boot.json").is_file()
+        self.boot = None if self.display.name == "preview" or own_boot else BootScreen.start(
             self.display, self.settings.boot_animation, data_dir / "assets")
         self.assets = AssetManager(data_dir / "assets")
         self.ctx = Context(data={}, assets=self.assets)
@@ -56,6 +59,8 @@ class App:
         self.mods = ModManager(self, data_dir, mod_paths)
         self.mods.load_all()
         self.scenes = SceneManager(data_dir, self.ctx.data, (self.display.width, self.display.height))
+        if own_boot and self.display.name != "preview" and "boot" in self.scenes.scenes:
+            self.boot = SceneScreen(self.display, self.scenes.scenes["boot"], self.ctx)
         self.notifications = NotificationCenter(self)
         if not self.settings.notify_token:
             self.settings.notify_token = secrets.token_urlsafe(24)
@@ -168,7 +173,8 @@ class App:
             installing = (status.get("state") == "installing"
                           and time.time() - status.get("updated_at", 0) < 1800)
             if installing and screen is None:
-                screen = await asyncio.to_thread(
+                own = self.scenes.scenes.get("update")
+                screen = SceneScreen(self.display, own, self.ctx) if own else await asyncio.to_thread(
                     BootScreen.start, self.display, self.settings.boot_animation or "pyxel",
                     self.data_dir / "assets", "Updating", self.assets.font(""))
                 self.engine.hold = screen is not None

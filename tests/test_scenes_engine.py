@@ -232,3 +232,24 @@ def test_playlist_triggers_jump_in_and_hold(tmp_path):
     assert mgr.current(35) is mgr.scenes["print"]
     data["printer.printing"] = False
     assert mgr.current(41) in (mgr.scenes["welcome"], mgr.scenes["a"])  # back to the rotation
+
+
+def test_own_screens_render_and_stay_out_of_the_rotation(tmp_path):
+    import time
+
+    from pyxel import screens
+    from pyxel.scenes import SCREENS
+
+    mgr = SceneManager(tmp_path, size=(64, 32))
+    for screen in SCREENS:  # the built-in looks load as scenes, for both sizes
+        mgr.save(screen, mgr.parse_dict(screens.template(screen, (64, 32))))
+        mgr.parse_dict(screens.template(screen, (64, 64)))
+    assert {i.scene for i in mgr._rotation()} == {"welcome"}  # empty playlist: all but the screens
+
+    shown = []
+    display = PreviewDisplay(MatrixConfig(rows=32, cols=64))
+    display.show = shown.append
+    screen = screens.SceneScreen(display, Scene(background="#ff0000", duration=0.2, children=[]), Context())
+    time.sleep(0.1)
+    screen.finish()
+    assert shown and shown[0].getpixel((0, 0)) == (255, 0, 0) and not screen._thread.is_alive()

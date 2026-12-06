@@ -281,3 +281,14 @@ def test_rename_service_rewrites_scenes_and_playlists(tmp_path):
     assert app.ctx.data["wetter.temp"] == 3 and "weather.temp" not in app.ctx.data
     assert app.secrets.get("oauth:wetter") == {"token": "t"} and app.secrets.get("oauth:weather") is None
     assert "wetter" in {s["id"] for s in client.get("/api/services").json()}
+
+
+def test_screens_start_from_the_built_in_look(client):
+    assert client.get("/api/screens").json() == [
+        {"id": "boot", "custom": False}, {"id": "notification", "custom": False}, {"id": "update", "custom": False}]
+    assert client.post("/api/screens/update").json() == {"id": "update"}
+    assert client.get("/api/scenes/update").json()["name"] == "Update"
+    client.put("/api/scenes/update", json={"type": "scene", "name": "Mine", "children": []})
+    client.post("/api/screens/update")  # an existing one is kept
+    assert client.get("/api/scenes/update").json()["name"] == "Mine"
+    assert client.post("/api/screens/nope").status_code == 404

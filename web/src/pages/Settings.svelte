@@ -1,5 +1,5 @@
 <script>
-  import { Copy, Download, KeyRound, Plus, RefreshCw, RotateCcw, RotateCw, Save, Trash } from '@lucide/svelte'
+  import { Bell, Copy, Download, KeyRound, Pencil, Plus, Power, RefreshCw, RotateCcw, RotateCw, Save, Send, Trash } from '@lucide/svelte'
   import SchemaForm from '../lib/SchemaForm.svelte'
   import NumberInput from '../lib/ui/NumberInput.svelte'
   import Segmented from '../lib/ui/Segmented.svelte'
@@ -23,11 +23,29 @@
     https = r.https
     saved = JSON.stringify(r.settings)
   }
+  // built-in screens you can redesign as scenes
+  let screens = $state([])
+  const loadScreens = async () => { screens = await api('/screens') }
+  const SCREENS = {
+    boot: { icon: Power, label: t('Boot'), text: t('While Pyxel starts. Your own scene replaces the boot animation setting.') },
+    notification: { icon: Bell, label: t('Notification'), text: t('Shown over everything when a notification comes in.') },
+    update: { icon: Download, label: t('Update'), text: t('While an update installs.') },
+  }
+  async function editScreen(id) {
+    if (await attempt(() => api(`/screens/${id}`, { method: 'POST' }))) location.hash = `#/scenes/${id}`
+  }
+  async function resetScreen(id) {
+    if (!(await confirmDialog({ title: t('Reset to the built-in look?'), text: t('Your scene "{id}" will be deleted.', { id }), confirm: t('Reset'), danger: true }))) return
+    if (await attempt(() => api(`/scenes/${id}`, { method: 'DELETE' }), t('Reset'))) loadScreens()
+  }
+  const testNotification = () => attempt(() => api('/notify', { method: 'POST', body: { title: t('Front door'), text: t('Someone rang the bell') } }), t('Sent'))
+
   async function loadUpdate() {
     update = await api('/update')
   }
   $effect(() => {
     load()
+    loadScreens()
     loadUpdate()
     const t = setInterval(loadUpdate, 2000)
     return () => clearInterval(t)
@@ -63,7 +81,7 @@
   }
 
   const sections = [
-    ['matrix', t('Matrix hardware')], ['display', t('Display & server')], ['schedule', t('Schedule')], ['notify', t('Notifications')],
+    ['matrix', t('Matrix hardware')], ['display', t('Display & server')], ['schedule', t('Schedule')], ['screens', t('Screens')], ['notify', t('Notifications')],
     ['updates', 'Updates'], ['security', t('Security')],
   ]
   let os = $state(/Win/.test(navigator.userAgent) ? 'windows' : 'linux')
@@ -147,6 +165,30 @@
                 <div class="bright"><NumberInput bind:value={rule.brightness} min={0} max={100} step={5} /></div>
                 <span class="label">{rule.brightness === 0 ? t('Off') : '%'}</span>
                 <button class="btn icon ghost" title={t('Remove')} onclick={() => settings.schedule.splice(i, 1)}><Trash size={15} /></button>
+              </div>
+            {/each}
+          </div>
+        </section>
+
+        <section class="panel" id="screens">
+          <div class="panel-head"><span class="label">{t('Screens')}</span></div>
+          <div class="panel-body grid">
+            <p class="note">{t('Design these like any scene. Edit starts from the built-in look; reset brings it back.')}</p>
+            {#each screens as s (s.id)}
+              {@const m = SCREENS[s.id]}
+              <div class="screen">
+                <m.icon size={18} />
+                <div class="grow">
+                  <strong>{m.label}</strong> <span class="chip" class:own={s.custom}>{s.custom ? t('Own scene') : t('Built-in')}</span>
+                  <p class="note">{m.text}</p>
+                </div>
+                {#if s.id === 'notification'}
+                  <button class="btn sm ghost" onclick={testNotification}><Send size={14} /> {t('Test')}</button>
+                {/if}
+                <button class="btn sm" onclick={() => editScreen(s.id)}><Pencil size={14} /> {t('Edit')}</button>
+                {#if s.custom}
+                  <button class="btn sm ghost" title={t('Reset to the built-in look')} onclick={() => resetScreen(s.id)}><RotateCcw size={14} /></button>
+                {/if}
               </div>
             {/each}
           </div>
@@ -245,6 +287,12 @@
   .dim { margin: 0; display: flex; align-items: center; gap: 0.5rem; }
   .notes { max-height: 14rem; overflow: auto; }
   .console { font: 0.72rem/1.5 var(--font-mono); }
+  .screen { display: flex; align-items: center; gap: 0.8rem; padding: 0.6rem 0; border-top: 1px solid var(--line); color: var(--text-2); }
+  .screen .grow { flex: 1; min-width: 0; }
+  .screen strong { color: var(--text); }
+  .screen .note { margin: 0.15rem 0 0; }
+  .screen .chip { margin-left: 0.4rem; }
+  .chip.own { color: var(--amber); border-color: var(--amber); }
   .tls { display: grid; gap: 0.6rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
   .tls p { margin: 0; }
   .steps { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; }

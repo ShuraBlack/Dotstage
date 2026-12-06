@@ -203,6 +203,14 @@ export default {
   'Frame rate': 'Bildrate',
   'Web address': 'Web-Adresse',
   'Web port': 'Web-Port',
+  'Encrypted access; needed for app install, camera and microphone. Browsers are sent there.':
+    'Verschlüsselter Zugriff; nötig für App-Installation, Kamera und Mikrofon. Browser werden dorthin umgeleitet.',
+  'HTTPS port': 'HTTPS-Port',
+  'Own certificate': 'Eigenes Zertifikat',
+  "Optional: path to a PEM file on the Pi (e.g. from Tailscale or Let's Encrypt); empty = Pyxel's own":
+    "Optional: Pfad zu einer PEM-Datei auf dem Pi (z. B. von Tailscale oder Let's Encrypt); leer = Pyxels eigenes",
+  'Own key': 'Eigener Schlüssel',
+  'Its private key (PEM path)': 'Der private Schlüssel dazu (PEM-Pfad)',
   'Automatic updates': 'Automatische Updates',
   'Webhook token': 'Webhook-Token',
 

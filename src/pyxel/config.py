@@ -79,6 +79,10 @@ class Settings(BaseModel):
     matrix: MatrixConfig = MatrixConfig()
     web_host: str = "0.0.0.0"
     web_port: int = 80
+    https: bool = Field(False, description="also serve the web UI over HTTPS; browsers are sent there")
+    https_port: int = Field(443, ge=1, le=65535)
+    https_cert: str = Field("", description="own certificate file (PEM); empty = Pyxel's own certificate")
+    https_key: str = Field("", description="private key file of your own certificate (PEM)")
     password_hash: str = ""
     notify_token: str = Field("", description="token for POST /api/notify (webhooks), set on first start")
     transition: str = Field("fade", description="default transition between scenes ('none' = hard cut)")

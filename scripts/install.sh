@@ -148,7 +148,7 @@ install_packages() {
   # python3-pil: the matrix bindings compile against its Imaging.h, so Pyxel's venv must use this
   # exact Pillow at runtime too (venv with --system-site-packages, see install_release)
   DEBIAN_FRONTEND=noninteractive apt-get install -y -q \
-    git curl ca-certificates python3-venv python3-dev python3-pil build-essential cmake whiptail
+    git curl ca-certificates openssl python3-venv python3-dev python3-pil build-essential cmake whiptail
   if ! command -v ffmpeg >/dev/null && ask_yesno "Install ffmpeg for video playback (~100 MB)?" yes; then
     DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends ffmpeg
   fi
@@ -352,10 +352,10 @@ EOF
   if [[ " $opts " == *" port80 "* ]]; then
     echo "net.ipv4.ip_unprivileged_port_start=80" >/etc/sysctl.d/99-pyxel.conf
     sysctl -q -p /etc/sysctl.d/99-pyxel.conf
-    pyxel_cli config web_port=80 >/dev/null
+    pyxel_cli config web_port=80 https_port=443 >/dev/null
   else
     rm -f /etc/sysctl.d/99-pyxel.conf
-    pyxel_cli config web_port=8080 >/dev/null
+    pyxel_cli config web_port=8080 https_port=8443 >/dev/null
   fi
 
   if [[ " $opts " == *" ntp "* ]]; then timedatectl set-ntp false; state_set ntp_disabled 1; fi

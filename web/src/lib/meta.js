@@ -164,6 +164,10 @@ export const SETTINGS_FIELDS = {
   drop_priv_user: F('Drop privileges to', 'System'), drop_priv_group: F('Group', 'System'),
   backend: F('Output', 'Display', 'auto uses the matrix if available'), fps: F('Frame rate', 'Display'),
   web_host: F('Web address', 'Server'), web_port: F('Web port', 'Server'),
+  https: F('HTTPS', 'Server', 'Encrypted access; needed for app install, camera and microphone. Browsers are sent there.'),
+  https_port: F('HTTPS port', 'Server'),
+  https_cert: F('Own certificate', 'Server', "Optional: path to a PEM file on the Pi (e.g. from Tailscale or Let's Encrypt); empty = Pyxel's own"),
+  https_key: F('Own key', 'Server', 'Its private key (PEM path)'),
   auto_update: F('Automatic updates', 'Updates'), notify_token: F('Webhook token', 'Notifications'),
 }
 

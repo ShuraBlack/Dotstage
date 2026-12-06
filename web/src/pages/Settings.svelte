@@ -14,11 +14,13 @@
   let saved = $state('')
   let update = $state(null)
   let pw = $state({ old: '', new: '', repeat: '' })
+  let https = $state(null) // { port, error, own_ca } of the running process
 
   async function load() {
     const r = await api('/settings')
     settings = r.settings
     schema = r.schema
+    https = r.https
     saved = JSON.stringify(r.settings)
   }
   async function loadUpdate() {
@@ -113,6 +115,22 @@
               skip={['matrix', 'password_hash', 'notify_token', 'auto_update', 'schedule']}
               groupOrder={['Display', 'Server'].map((g) => t(g))} collapsed={[]}
             />
+            {#if settings.https || https?.port}
+              <div class="tls">
+                {#if https?.port}<p class="dim"><span class="led-dot on"></span> {t('HTTPS is active on port {port}.', { port: https.port })}</p>
+                {:else if https?.error}<p class="err">{t('HTTPS is not running: {error}', { error: https.error })}</p>
+                {:else}<p class="dim">{t('HTTPS starts after a restart.')}</p>{/if}
+                {#if https?.own_ca && !settings.https_cert}
+                  <p class="note">{t('Install it once on each device, then the browser trusts Pyxel without a warning.')}</p>
+                  <div class="row"><a class="btn sm" href="/api/tls/ca.crt" download="pyxel-ca.crt"><Download size={14} /> {t('Download certificate')}</a></div>
+                  <ul class="note steps">
+                    <li>{t('iPhone: open the file, Settings → Profile downloaded → Install, then Settings → General → About → Certificate Trust Settings → turn on.')}</li>
+                    <li>{t('Android: Settings → Security → Encryption & credentials → Install a certificate → CA certificate.')}</li>
+                    <li>{t('Windows: open the file → Install certificate → Local machine → "Trusted Root Certification Authorities". macOS: open it in Keychain Access and set it to "Always trust".')}</li>
+                  </ul>
+                {/if}
+              </div>
+            {/if}
           </div>
         </section>
 
@@ -227,6 +245,9 @@
   .dim { margin: 0; display: flex; align-items: center; gap: 0.5rem; }
   .notes { max-height: 14rem; overflow: auto; }
   .console { font: 0.72rem/1.5 var(--font-mono); }
+  .tls { display: grid; gap: 0.6rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  .tls p { margin: 0; }
+  .steps { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; }
   .pw { display: grid; gap: 0.5rem; max-width: 24rem; }
   .pw .btn { justify-self: start; }
   .pw .note { margin: 0; }

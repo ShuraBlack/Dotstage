@@ -86,6 +86,7 @@ root-owned files).
 └── install.state                repo, previous, disabled services …
 /etc/pyxel/github-token          (root, 0600, only for a private fork)
 /var/lib/pyxel/                  (pyxel)
+├── tls/                         own CA and HTTPS certificate (ca.crt, server.crt, keys)
 ├── settings.json                settings (matrix, port, password hash, notify_token …)
 ├── scenes/<id>.json, playlists/<id>.json (+ playlists/active)
 ├── services.json, secrets.json (0600: OAuth tokens)

@@ -89,6 +89,24 @@ sudo /opt/pyxel/current/venv/bin/python -m pyxel --data /var/lib/pyxel set-passw
 
 After `config`/`set-password` as root: `sudo chown -R pyxel: /var/lib/pyxel`.
 
+## HTTPS
+
+System → Server → **HTTPS** (then restart) serves the web UI encrypted on port 443 (8443 without
+the port-80 option) and sends browsers there; `/api/` stays reachable over plain HTTP, so webhooks and
+scripts keep working. Pyxel makes its own small certificate authority with `openssl` and a certificate
+for the Pi's name, `name.local` and IP address (renewed automatically when the address changes).
+Browsers warn until you install the CA once per device: **Download certificate** under System, then
+
+- **iPhone:** open the file, Settings → *Profile downloaded* → Install, then Settings → General →
+  About → *Certificate Trust Settings* → turn it on.
+- **Android:** Settings → Security → *Encryption & credentials* → Install a certificate → *CA certificate*.
+- **Windows:** open the file → Install certificate → Local machine → *Trusted Root Certification
+  Authorities*. **macOS:** open it in Keychain Access, set it to *Always trust*.
+
+With your own certificate (Tailscale `tailscale cert`, Let's Encrypt, …) enter the paths of the PEM
+certificate and key instead; the files must be readable by the `pyxel` user. If HTTPS cannot start
+(port taken, missing files), Pyxel stays on HTTP and System shows why.
+
 ## On the phone as an app
 
 The web UI is a PWA. **iPhone (Safari):** Share → *Add to Home Screen*; it opens fullscreen

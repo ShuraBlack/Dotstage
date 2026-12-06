@@ -215,3 +215,30 @@ def test_several_playlists(tmp_path):
     client.post("/api/playlists/default/activate")
     assert client.delete("/api/playlists/night").json()["ok"]
     assert client.get("/api/playlists/night").status_code == 404
+
+
+def test_https_redirect_and_ca_download(tmp_path):
+    import shutil
+
+    import pytest
+    from fastapi.testclient import TestClient
+
+    from pyxel import tls
+    from pyxel.app import App
+    from pyxel.web.api import create_api
+
+    app = App(tmp_path, backend="preview")
+    client = TestClient(create_api(app))
+    assert client.get("/api/tls/ca.crt").status_code == 404
+    app.https_port = 8443  # as while the HTTPS server runs
+    r = client.get("/playlist?x=1", follow_redirects=False)
+    assert r.status_code == 307 and r.headers["location"] == "https://testserver:8443/playlist?x=1"
+    app.https_port = 443
+    assert client.get("/", follow_redirects=False).headers["location"] == "https://testserver/"
+    assert client.get("/api/status").status_code == 200  # webhooks and scripts stay on HTTP
+    assert tls.san(["pyxel.local", "192.168.1.5"]) == "DNS:pyxel.local,IP:192.168.1.5"
+    if not shutil.which("openssl"):
+        pytest.skip("openssl not installed")
+    tls.ensure(tmp_path, ["pyxel.local", "127.0.0.1"])
+    r = client.get("/api/tls/ca.crt")
+    assert r.status_code == 200 and b"BEGIN CERTIFICATE" in r.content

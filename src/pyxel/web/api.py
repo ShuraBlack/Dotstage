@@ -22,7 +22,7 @@ from fastapi import (
     WebSocket,
     WebSocketException,
 )
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, SecretStr, ValidationError
 from starlette.requests import HTTPConnection
@@ -61,7 +61,7 @@ MAX_VIDEO = 300 * 1024 * 1024
 PREVIEW_FPS = 15
 UPDATE_UNIT = Path("/etc/systemd/system/pyxel-update.path")
 MASK = "**********"  # how pydantic serializes SecretStr
-RESTART_KEYS = {"backend", "fps", "matrix", "web_host", "web_port"}
+RESTART_KEYS = {"backend", "fps", "matrix", "web_host", "web_port", "https", "https_port", "https_cert", "https_key"}
 
 
 class Password(BaseModel):
@@ -114,6 +114,26 @@ def create_api(app: App) -> FastAPI:
                             httponly=True, samesite="strict")
 
     auth = [Depends(require_auth)]
+
+    @api.middleware("http")
+    async def to_https(request: Request, call_next):
+        """With HTTPS on, browsers are sent there; /api/ stays on HTTP for webhooks and scripts."""
+        port = app.https_port
+        if (port and request.url.scheme == "http" and request.method in ("GET", "HEAD")
+                and not request.url.path.startswith("/api/")):
+            host = request.url.hostname or ""
+            host = f"[{host}]" if ":" in host else host
+            url = request.url.replace(scheme="https", netloc=host if port == 443 else f"{host}:{port}")
+            return RedirectResponse(str(url), status_code=307)
+        return await call_next(request)
+
+    @api.get("/api/tls/ca.crt")
+    async def tls_ca() -> FileResponse:
+        """Pyxel's CA certificate (public), to install on phones and PCs so they trust HTTPS."""
+        path = app.data_dir / "tls" / "ca.crt"
+        if not path.is_file():
+            raise HTTPException(404, "no certificate yet: turn on HTTPS and restart")
+        return FileResponse(path, media_type="application/x-x509-ca-cert", filename="pyxel-ca.crt")
 
     # --- auth ------------------------------------------------------------------
     @api.get("/api/status")
@@ -564,6 +584,8 @@ def create_api(app: App) -> FastAPI:
             "settings": app.settings.model_dump(mode="json", exclude={"password_hash"}),
             "schema": config.Settings.model_json_schema(),
             "restart_required": app.restart_required,
+            "https": {"port": app.https_port, "error": app.https_error,
+                      "own_ca": (app.data_dir / "tls" / "ca.crt").is_file()},
         }
 
     @api.put("/api/settings", dependencies=auth)

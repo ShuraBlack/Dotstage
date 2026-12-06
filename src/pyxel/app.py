@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 import os
@@ -65,7 +66,9 @@ class App:
                              transition=lambda: (self.settings.transition, self.settings.transition_time))
         self.editor = EditorPreview(self.ctx, (self.display.width, self.display.height))
         self.restart_required = False
-        self._server = None
+        self._servers: list = []
+        self.https_port: int | None = None  # set while HTTPS is being served
+        self.https_error = ""
 
     def templates_for(self, size: tuple[int, int], lang: str = "en") -> dict[str, dict]:
         """One template per name: the "name@WxH" variant matching the display, else the plain one,
@@ -80,8 +83,8 @@ class App:
     def request_restart(self) -> None:
         """Exit cleanly; systemd (Restart=always) starts the new process."""
         log.info("restart requested")
-        if self._server:
-            self._server.should_exit = True
+        for server in self._servers:
+            server.should_exit = True
 
     async def _schedule(self) -> None:
         """Applies settings.schedule when its target changes (window start/end, edits); manual
@@ -102,6 +105,43 @@ class App:
                 else:
                     self.services.resume()
             await asyncio.sleep(2)
+
+    async def _serve_https(self, web) -> None:
+        """Second server with TLS next to the plain HTTP one (webhooks keep working over HTTP).
+        Errors (no openssl, port taken, bad files) only disable HTTPS, shown under System."""
+        import socket
+
+        import uvicorn
+
+        from . import tls
+
+        class Quiet(uvicorn.Server):  # the HTTP server owns the signal handlers
+            def capture_signals(self):
+                return contextlib.nullcontext()
+
+        s = self.settings
+        try:
+            if s.https_cert or s.https_key:
+                cert, key = Path(s.https_cert), Path(s.https_key)
+                if not (cert.is_file() and key.is_file()):
+                    raise ValueError("certificate or key file not found")
+            else:
+                cert, key = await asyncio.to_thread(tls.ensure, self.data_dir)
+            server = Quiet(uvicorn.Config(web, ssl_certfile=str(cert), ssl_keyfile=str(key), lifespan="off",
+                                          log_level="warning", access_log=False))
+            server.config.load()  # raises on unreadable or mismatched files
+            sock = socket.create_server((s.web_host, s.https_port))  # raises if the port is taken
+        except Exception as exc:  # noqa: BLE001 - any failure: stay on HTTP and show why
+            self.https_error = str(exc) or type(exc).__name__
+            log.error("HTTPS disabled: %s", self.https_error)
+            return
+        self._servers.append(server)
+        self.https_port = s.https_port
+        log.info("web UI on https://%s:%d", s.web_host, s.https_port)
+        try:
+            await server.serve(sockets=[sock])
+        finally:
+            self.https_port = None
 
     def set_globals(self, values: dict, save: bool = True) -> None:
         """Your own values (colors, texts, numbers) -> placeholders {global.<name>} everywhere."""
@@ -150,16 +190,23 @@ class App:
             self.boot = None
         self.engine.start()
         self.services.start()
+        web = create_api(self)
         server_config = uvicorn.Config(
-            create_api(self), host=self.settings.web_host, port=self.settings.web_port,
+            web, host=self.settings.web_host, port=self.settings.web_port,
             log_level="warning", access_log=False,
         )
-        self._server = uvicorn.Server(server_config)
+        self._servers = [uvicorn.Server(server_config)]
         log.info("web UI on http://%s:%d", self.settings.web_host, self.settings.web_port)
         tasks = [asyncio.create_task(self._update_screen()), asyncio.create_task(self._schedule())]
+        if self.settings.https:
+            tasks.append(asyncio.create_task(self._serve_https(web)))
         try:
-            await self._server.serve()
+            await self._servers[0].serve()
         finally:
+            for server in self._servers[1:]:
+                server.should_exit = True
+            if self.settings.https:
+                await asyncio.wait([tasks[-1]], timeout=3)  # the HTTPS server closes its connections
             for task in tasks:
                 task.cancel()
             await self.services.stop()

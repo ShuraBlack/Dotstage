@@ -152,4 +152,16 @@ export default {
   'Change': 'Ändern',
   'Signs out all other browsers.': 'Meldet alle anderen Browser ab.',
   'How to set it up': 'So richtest du es ein',
+  'HTTPS is active on port {port}.': 'HTTPS ist aktiv auf Port {port}.',
+  'HTTPS is not running: {error}': 'HTTPS läuft nicht: {error}',
+  'HTTPS starts after a restart.': 'HTTPS startet nach einem Neustart.',
+  'Download certificate': 'Zertifikat herunterladen',
+  'Install it once on each device, then the browser trusts Pyxel without a warning.':
+    'Einmal auf jedem Gerät installieren, dann vertraut der Browser Pyxel ohne Warnung.',
+  'iPhone: open the file, Settings → Profile downloaded → Install, then Settings → General → About → Certificate Trust Settings → turn on.':
+    'iPhone: Datei öffnen, Einstellungen → Profil geladen → Installieren, dann Einstellungen → Allgemein → Info → Zertifikatsvertrauenseinstellungen → einschalten.',
+  'Android: Settings → Security → Encryption & credentials → Install a certificate → CA certificate.':
+    'Android: Einstellungen → Sicherheit → Verschlüsselung & Anmeldedaten → Zertifikat installieren → CA-Zertifikat.',
+  'Windows: open the file → Install certificate → Local machine → "Trusted Root Certification Authorities". macOS: open it in Keychain Access and set it to "Always trust".':
+    'Windows: Datei öffnen → Zertifikat installieren → Lokaler Computer → „Vertrauenswürdige Stammzertifizierungsstellen“. macOS: in der Schlüsselbundverwaltung öffnen und auf „Immer vertrauen“ stellen.',
 }

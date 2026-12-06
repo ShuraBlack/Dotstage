@@ -71,6 +71,7 @@ class App:
         self.engine = Engine(self.display, self.scenes, self.ctx, self.settings.fps,
                              transition=lambda: (self.settings.transition, self.settings.transition_time))
         self.editor = EditorPreview(self.ctx, (self.display.width, self.display.height))
+        self.engine.live_ok = self.editor.alive
         self.restart_required = False
         self._servers: list = []
         self.https_port: int | None = None  # set while HTTPS is being served

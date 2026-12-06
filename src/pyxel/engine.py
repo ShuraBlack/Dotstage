@@ -30,6 +30,10 @@ class Engine:
         self.transition = transition  # () -> (default name, seconds), read live from the settings
         self._trans: tuple | None = None  # (function, frozen old frame, start, seconds)
         self.hold = False  # True while the update screen owns the display
+        # live edit: the editor's unsaved scene replaces the playlist while live_ok() (editor open)
+        self.live: Scene | None = None
+        self.live_ok: Callable[[], bool] = lambda: True
+        self._was_live = False
         self.paused = False  # display off: no ticks at all
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, name="pyxel-engine", daemon=True)
@@ -47,14 +51,18 @@ class Engine:
 
     def step(self, now: float) -> bool:
         """One tick. True if a new frame went to the display."""
-        scene = self.scenes.current(now)
+        if self.live is not None and not self.live_ok():
+            self.live = None  # editor closed without switching live edit off
+        live = self.live
+        scene = live or self.scenes.current(now)
         if scene is None:
             return False
         if scene is not self._scene:
             scene.reset()  # fresh timers and a full redraw for the incoming scene
-            if self._scene is not None:
+            if self._scene is not None and not (live and self._was_live):  # edits swap without one
                 self._start_transition(scene, now)
             self._scene = scene
+        self._was_live = live is not None
         changed = scene.tick(now, self.ctx, self.size)
         if self._trans:
             fn, old, start, seconds = self._trans

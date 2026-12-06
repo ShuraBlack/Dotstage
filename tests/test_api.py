@@ -324,3 +324,22 @@ def test_lucide_icons(client):
     assert img.crop((0, 0, 20, 20)).getbbox() and not img.crop((21, 0, 64, 32)).getbbox()
     scene["children"][0]["icon"] = "lucide:nope"
     assert client.post("/api/render", json=scene).status_code in (400, 422)
+
+
+def test_live_edit(client, app):
+    import time
+
+    scene = {"type": "scene", "background": "#ff0000", "children": []}
+    client.put("/api/editor/scene?live=true", json=scene)
+    assert client.get("/api/status").json()["live_edit"] and app.engine.live is not None
+    assert app.engine.live is not app.editor.scene  # each thread ticks its own copy
+    app.engine.step(time.monotonic())
+    assert app.engine.frame.getpixel((0, 0)) == (255, 0, 0)  # on the matrix instead of the playlist
+    client.put("/api/editor/scene", json=scene)  # without live: the matrix keeps the last live scene
+    assert app.engine.live is not None
+    client.delete("/api/editor/live")
+    assert not client.get("/api/status").json()["live_edit"]
+    client.put("/api/editor/scene?live=true", json=scene)
+    app.engine.live_ok = lambda: False  # the editor was closed without switching it off
+    app.engine.step(time.monotonic())
+    assert app.engine.live is None

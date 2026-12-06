@@ -348,5 +348,7 @@ export default {
   'No icon found.': 'Kein Icon gefunden.',
   'Loading…': 'Lädt…',
   'Resume playlist': 'Playlist fortsetzen',
+  'Live edit': 'Live-Edit',
+  'Show every change on the matrix right away, until you switch it off or leave the editor': 'Jede Änderung sofort auf der Matrix zeigen, bis du es ausschaltest oder den Editor verlässt',
   'Unpin and continue the playlist': 'Lösen und die Playlist weiterlaufen lassen',
 }

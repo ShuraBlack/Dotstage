@@ -43,6 +43,10 @@ class EditorPreview:
                 self._thread = threading.Thread(target=self._run, name="pyxel-editor", daemon=True)
                 self._thread.start()
 
+    def alive(self) -> bool:
+        """A browser still has the editor open (its preview stream calls watch())."""
+        return time.monotonic() - self._watched < IDLE_STOP
+
     def _run(self) -> None:
         current = None
         while time.monotonic() - self._watched < IDLE_STOP:

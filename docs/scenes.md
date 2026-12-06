@@ -85,6 +85,14 @@ field of every element (also from mods); invalid colors are shown in magenta.
 appear in every color picker; change one centrally and every scene using it follows. Stored in
 `<data>/globals.json`; API: `GET`/`PUT /api/globals` (login required, the whole set at once).
 
+## Live edit
+
+**Live edit** in the editor's header puts the scene you are editing on the matrix, unsaved, and
+every change shows up there right away. The playlist pauses (the top bar says *Live edit*) until
+you switch it off or leave the editor; if the browser just closes, it ends after 5 seconds. Saving
+is separate: switching it off without saving throws nothing away in the editor, but the matrix goes
+back to the playlist. API: `PUT /api/editor/scene?live=true`, `DELETE /api/editor/live`.
+
 ## Conditions on elements
 
 Every element can have a `when`: it is only drawn while a data key matches, with the same

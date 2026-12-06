@@ -138,7 +138,7 @@
         <span class="live"><span class="led-dot on pulse"></span><span class="label">Live</span></span>
         <span class="now">
           <span class="label">{t('Now')}</span>
-          <span class="mono">{sceneName(st?.current)}</span>
+          {#if !st?.live_edit}<span class="mono">{sceneName(st?.current)}</span>{/if}
           {#if st?.pinned}
             <span class="chip amber">{t('pinned')}</span>
             <button class="btn sm ghost resume" title={t('Unpin and continue the playlist')}
@@ -147,8 +147,9 @@
             </button>
           {/if}
           {#if st?.overlay}<span class="chip amber">Overlay</span>{/if}
+          {#if st?.live_edit}<span class="chip live-chip">{t('Live edit')}</span>{/if}
         </span>
-        {#if st?.next && !st?.pinned}
+        {#if st?.next && !st?.pinned && !st?.live_edit}
           <span class="next">
             <SkipForward size={13} />
             <span class="mono dim">{st.next}</span>
@@ -270,6 +271,7 @@
   .now .mono { color: var(--text); }
   .spacer { flex: 1; }
   .resume { color: var(--amber); }
+  .live-chip { color: var(--green); border-color: rgba(62, 229, 142, 0.45); }
   .bright { display: grid; gap: 0.4rem; padding: 0.5rem; }
   .restart { margin: 1rem 1.6rem 0; }
   main { width: 100%; max-width: 1240px; margin: 0 auto; padding: 1.8rem 1.6rem 4rem; }

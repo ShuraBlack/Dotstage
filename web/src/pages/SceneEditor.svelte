@@ -1,6 +1,6 @@
 <script>
   import {
-    ArrowLeft, ChevronDown, ChevronUp, Code, Copy, Eye, EyeOff, Funnel, Grid3x3, MonitorPlay, Plus, Redo2, Save,
+    ArrowLeft, ChevronDown, ChevronUp, Code, Copy, Eye, EyeOff, Funnel, Grid3x3, MonitorPlay, Plus, Radio, Redo2, Save,
     SquareDashed, Trash, Undo2,
   } from '@lucide/svelte'
   import { neededServices, typeForId } from '../lib/needs.js'
@@ -54,15 +54,27 @@
     }).catch((e) => attempt(async () => { throw e }))
   })
 
+  // live edit: every change also goes onto the matrix until it is switched off or the editor is left
+  let liveEdit = $state(false)
+  function toggleLive() {
+    liveEdit = !liveEdit
+    if (!liveEdit) {
+      clearTimeout(pushTimer) // a queued push must not switch it back on
+      api('/editor/live', { method: 'DELETE' }).catch(() => {})
+    }
+  }
+  $effect(() => () => { if (liveEdit) api('/editor/live', { method: 'DELETE' }).catch(() => {}) })
+
   // every change: render it live (editor stream) and refresh the element boxes
   let pushTimer
   $effect(() => {
     if (!snap) return
     const body = snap
+    const live = liveEdit
     clearTimeout(pushTimer)
     pushTimer = setTimeout(async () => {
       try {
-        bounds = (await api('/editor/scene', { method: 'PUT', body: JSON.parse(body) })).bounds
+        bounds = (await api(`/editor/scene${live ? '?live=true' : ''}`, { method: 'PUT', body: JSON.parse(body) })).bounds
       } catch {
         /* invalid intermediate state while typing; the inspector shows the problem on save */
       }
@@ -285,6 +297,10 @@
     <button class="btn icon ghost" title={t('Undo (Ctrl+Z)')} disabled={!undoStack.length} onclick={undo}><Undo2 size={17} /></button>
     <button class="btn icon ghost" title={t('Redo (Ctrl+Y)')} disabled={!redoStack.length} onclick={redo}><Redo2 size={17} /></button>
     <button class="btn ghost" class:on={jsonMode} onclick={toggleJson}><Code size={15} /> {jsonMode ? 'Editor' : 'JSON'}</button>
+    <button class="btn" class:live-on={liveEdit} aria-pressed={liveEdit} onclick={toggleLive}
+      title={t('Show every change on the matrix right away, until you switch it off or leave the editor')}>
+      <Radio size={15} /> {t('Live edit')}
+    </button>
     <button class="btn" onclick={() => save(true)} title={t('Save and keep showing on the matrix')}><MonitorPlay size={15} /> {t('Show on matrix')}</button>
     <button class="btn primary" onclick={() => save()} disabled={!dirty}><Save size={15} /> {t('Save')}</button>
   </header>
@@ -449,6 +465,7 @@
   .row.sel .rowmain { color: var(--amber); }
   .rlabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cond { display: inline-flex; margin-left: auto; color: var(--amber); }
+  .live-on { border-color: var(--green); color: var(--green); box-shadow: 0 0 10px rgba(62, 229, 142, 0.25); }
   .eye { opacity: 0; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0.3rem; display: grid; }
   .row:hover .eye, .row.off .eye { opacity: 1; }
   .hint { color: var(--muted); font-size: 0.85rem; padding: 0.5rem; }

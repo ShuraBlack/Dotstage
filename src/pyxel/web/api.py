@@ -155,6 +155,7 @@ def create_api(app: App) -> FastAPI:
                         "height": app.display.height, "brightness": app.display.brightness},
             "current": scenes.current_id(),
             "pinned": scenes.pinned,
+            "live_edit": app.engine.live is not None,
             "playlist": scenes.playlist.name or scenes.active,
             **scenes.upcoming(time.monotonic()),
             "restart_required": app.restart_required,
@@ -248,12 +249,21 @@ def create_api(app: App) -> FastAPI:
             raise bad_request(exc) from exc
 
     @api.put("/api/editor/scene", dependencies=auth)
-    async def editor_scene(body: dict[str, Any]) -> dict[str, Any]:
-        """Scene open in the editor -> live stream (WS /api/preview?source=editor) + element boxes."""
+    async def editor_scene(body: dict[str, Any], live: bool = False) -> dict[str, Any]:
+        """Scene open in the editor -> live stream (WS /api/preview?source=editor) + element boxes.
+        live=true: also on the matrix (live edit) until DELETE /api/editor/live or the editor closes."""
         scene = _parse(body)
         bounds = element_bounds(scene, app.ctx, _size())
         app.editor.set_scene(scene)
+        if live:
+            app.editor.watch()  # counts as open right away, before its stream connects
+            app.engine.live = _parse(body)  # own copy: the editor thread ticks the other one
         return {"bounds": bounds}
+
+    @api.delete("/api/editor/live", dependencies=auth)
+    async def editor_live_off() -> dict[str, bool]:
+        app.engine.live = None
+        return {"ok": True}
 
     @api.post("/api/render", dependencies=auth)
     async def render(body: dict[str, Any]) -> Response:

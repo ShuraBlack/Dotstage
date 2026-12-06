@@ -70,12 +70,13 @@ def setup(api) -> None:
               '`nowcast` passt die Vorlage **Regenvorschau**.',
         }
 
-        latitude: float = Field(52.52, ge=-90, le=90)
-        longitude: float = Field(13.41, ge=-180, le=180)
+        latitude: float | None = Field(None, ge=-90, le=90, description="empty = location from the settings")
+        longitude: float | None = Field(None, ge=-180, le=180, description="empty = location from the settings")
         lang: Lang = Field("en", description="language of the summary")
         interval: float = Field(600, ge=300)
 
         async def fetch(self) -> dict[str, Any]:
-            data = await api.get_json(f"{URL}?latitude={self.latitude}&longitude={self.longitude}"
+            lat, lon = self.place()
+            data = await api.get_json(f"{URL}?latitude={lat}&longitude={lon}"
                                       f"&minutely_15=precipitation&forecast_minutely_15={SLOTS}&timezone=auto")
             return summarize(data, self.lang)

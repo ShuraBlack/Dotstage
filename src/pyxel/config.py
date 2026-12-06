@@ -92,6 +92,8 @@ class Settings(BaseModel):
     auto_update: Literal["off", "check", "install"] = Field(
         "check", description="daily: off, only check, or check and install new releases")
     schedule: list[ScheduleRule] = Field([], description="brightness by time of day; first match wins")
+    latitude: float = Field(52.52, ge=-90, le=90, description="your place: services without own coordinates use it")
+    longitude: float = Field(13.41, ge=-180, le=180)
 
     def brightness_at(self, t: time.struct_time) -> int:
         """Brightness the schedule asks for at local time t, else the matrix setting."""

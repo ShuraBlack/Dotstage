@@ -72,9 +72,9 @@ def setup(api) -> None:
               'Bedingung `iss.visible` **gesetzt** zeigen.',
         }
 
-        latitude: float = Field(52.52, ge=-90, le=90)
-        longitude: float = Field(13.41, ge=-180, le=180)
+        latitude: float | None = Field(None, ge=-90, le=90, description="empty = location from the settings")
+        longitude: float | None = Field(None, ge=-180, le=180, description="empty = location from the settings")
         interval: float = Field(30, ge=5)
 
         async def fetch(self) -> dict[str, Any]:
-            return summarize(await api.get_json(URL), self.latitude, self.longitude)
+            return summarize(await api.get_json(URL), *self.place())

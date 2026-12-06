@@ -197,16 +197,17 @@ class WeatherService(Service):
           '`moon_name`. Das Element `moon` zeichnet die Mondphase. Vorlage: **Sonne & Mond**.',
     }
 
-    latitude: float = Field(52.52, ge=-90, le=90)
-    longitude: float = Field(13.41, ge=-180, le=180)
+    latitude: float | None = Field(None, ge=-90, le=90, description="empty = location from the settings")
+    longitude: float | None = Field(None, ge=-180, le=180, description="empty = location from the settings")
     lang: Lang = Field("en", description="language of text")
     days: int = Field(4, ge=1, le=16, description="days in the forecast list _daily, today included")
     interval: float = Field(900, ge=60)
 
     async def fetch(self) -> dict[str, Any]:
+        lat, lon = self.place()
         url = (
             "https://api.open-meteo.com/v1/forecast"
-            f"?latitude={self.latitude}&longitude={self.longitude}"
+            f"?latitude={lat}&longitude={lon}"
             "&current=temperature_2m,apparent_temperature,relative_humidity_2m,"
             "wind_speed_10m,weather_code,is_day"
             "&daily=temperature_2m_min,temperature_2m_max,sunrise,sunset,weather_code,"

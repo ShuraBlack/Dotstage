@@ -137,8 +137,8 @@ export const FIELDS = {
   update_hz: F('Update rate', 'Timing', 'How often per second data/motion is updated (0 = once)'),
   render_hz: F('Max. redraw', 'Timing', 'Redraw at most this often per second (0 = unlimited)'),
   // services
-  enabled: F('Active', 'General'), latitude: F('Latitude', 'Location', 'e.g. 52.52 for Berlin (north is positive)'),
-  longitude: F('Longitude', 'Location', 'e.g. 13.41 for Berlin (east is positive)'),
+  enabled: F('Active', 'General'), latitude: F('Latitude', 'Location', 'Empty = your place from the settings; e.g. 52.52 for Berlin (north is positive)'),
+  longitude: F('Longitude', 'Location', 'Empty = your place from the settings; e.g. 13.41 for Berlin (east is positive)'),
   url: F('URL', 'Fetching'), headers: F('Headers', 'Fetching'), fields: F('Fields', 'Fetching', 'Name → path in the JSON, e.g. data.0.price'),
   client_id: F('Client ID', 'Sign-in'), client_secret: F('Client secret', 'Sign-in'),
   calendar_id: F('Calendar ID', 'Fetching'), days: F('Days ahead', 'Fetching'), max_events: F('Max. events', 'Fetching'),
@@ -171,6 +171,8 @@ export const SETTINGS_FIELDS = {
   https_cert: F('Own certificate', 'Server', "Optional: path to a PEM file on the Pi (e.g. from Tailscale or Let's Encrypt); empty = Pyxel's own"),
   https_key: F('Own key', 'Server', 'Its private key (PEM path)'),
   auto_update: F('Automatic updates', 'Updates'), notify_token: F('Webhook token', 'Notifications'),
+  latitude: F('Latitude', 'Location', 'Your place: weather, air quality, rain, fuel … use it unless a service has its own coordinates. In Google Maps: right-click your place, the first entry shows both numbers'),
+  longitude: F('Longitude', 'Location', 'e.g. 13.41 for Berlin (east is positive)'),
 }
 
 // Extensions (built-in mods): lib/meta/<name>.js -> export default {

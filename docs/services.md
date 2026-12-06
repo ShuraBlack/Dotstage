@@ -18,6 +18,10 @@ Services fetch data in the background and put it into the **data store** as flat
 
 ## Built-in services
 
+**Your place:** set it once under *Settings → Location*. Every service with `latitude`/`longitude`
+(weather, air quality, rain, aircraft, fuel prices, weather warnings, ISS) uses it while those
+fields are empty; fill them in only for a service that should look somewhere else.
+
 ### `system`
 `hostname`, `ip`, `cpu_temp` (°C), `load`, `uptime_h`, `time`.
 

@@ -87,16 +87,17 @@ def setup(api) -> None:
 
         # not "api_key": UI field labels are shared, and that one already explains the DHL key
         tankerkoenig_key: SecretStr = Field(SecretStr(""), description="free key from creativecommons.tankerkoenig.de")
-        latitude: float = Field(52.52, ge=-90, le=90)
-        longitude: float = Field(13.41, ge=-180, le=180)
+        latitude: float | None = Field(None, ge=-90, le=90, description="empty = location from the settings")
+        longitude: float | None = Field(None, ge=-180, le=180, description="empty = location from the settings")
         search_radius: float = Field(5, gt=0, le=25, description="search radius in km")
         fuel: Literal["e5", "e10", "diesel"] = "e10"
         interval: float = Field(600, ge=300)
 
         async def fetch(self) -> dict[str, Any]:
+            lat, lon = self.place()
             key = self.tankerkoenig_key.get_secret_value().strip()
             if not key:
                 raise ValueError("no Tankerkönig API key (see help)")
-            query = {"lat": self.latitude, "lng": self.longitude, "rad": self.search_radius,
+            query = {"lat": lat, "lng": lon, "rad": self.search_radius,
                      "sort": "price", "type": self.fuel, "apikey": key}
             return summarize(await api.get_json(f"{URL}?{urlencode(query)}"))

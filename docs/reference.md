@@ -959,8 +959,8 @@ Air quality index, particulate matter, ozone, UV and pollen for one place.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `interval` | float | `1800` |  |
-| `latitude` | float | `52.52` |  |
-| `longitude` | float | `13.41` |  |
+| `latitude` | float \| None | `None` | empty = location from the settings |
+| `longitude` | float \| None | `None` | empty = location from the settings |
 | `aqi_index` | `european` \| `us` | `european` | scale of aqi and its levels |
 | `lang` | `en` \| `de` | `en` | language of the level texts |
 
@@ -1044,8 +1044,8 @@ Aircraft near a place: count and the nearest one's callsign, type, altitude (m),
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `interval` | float | `15` |  |
-| `latitude` | float | `52.52` |  |
-| `longitude` | float | `13.41` |  |
+| `latitude` | float \| None | `None` | empty = location from the settings |
+| `longitude` | float \| None | `None` | empty = location from the settings |
 | `radius_km` | float | `15` | around the place (API maximum: 250 nm) |
 
 ### `formula` (Mod)
@@ -1065,8 +1065,8 @@ Cheapest fuel price around a place from Tankerkönig, see the module docstring f
 |---|---|---|---|
 | `interval` | float | `600` |  |
 | `tankerkoenig_key` | str |  | free key from creativecommons.tankerkoenig.de |
-| `latitude` | float | `52.52` |  |
-| `longitude` | float | `13.41` |  |
+| `latitude` | float \| None | `None` | empty = location from the settings |
+| `longitude` | float \| None | `None` | empty = location from the settings |
 | `search_radius` | float | `5` | search radius in km |
 | `fuel` | `e5` \| `e10` \| `diesel` | `e10` |  |
 
@@ -1147,8 +1147,8 @@ Current ISS position and its distance to your place, see the module docstring fo
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `interval` | float | `30` |  |
-| `latitude` | float | `52.52` |  |
-| `longitude` | float | `13.41` |  |
+| `latitude` | float \| None | `None` | empty = location from the settings |
+| `longitude` | float \| None | `None` | empty = location from the settings |
 
 ### `jellyfin` (Mod)
 
@@ -1255,8 +1255,8 @@ Rain in the next 2 hours in 15-minute steps, see the module docstring for the ke
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `interval` | float | `600` |  |
-| `latitude` | float | `52.52` |  |
-| `longitude` | float | `13.41` |  |
+| `latitude` | float \| None | `None` | empty = location from the settings |
+| `longitude` | float \| None | `None` | empty = location from the settings |
 | `lang` | `en` \| `de` | `en` | language of the summary |
 
 ### `onthisday` (Mod)
@@ -1438,8 +1438,8 @@ Current weather from open-meteo.com (no API key): temp, feels_like, humidity, wi
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `interval` | float | `900` |  |
-| `latitude` | float | `52.52` |  |
-| `longitude` | float | `13.41` |  |
+| `latitude` | float \| None | `None` | empty = location from the settings |
+| `longitude` | float \| None | `None` | empty = location from the settings |
 | `lang` | `en` \| `de` | `en` | language of text |
 | `days` | int | `4` | days in the forecast list _daily, today included |
 
@@ -1450,8 +1450,8 @@ Official DWD weather warnings for a place in Germany via Bright Sky, see the mod
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `interval` | float | `600` |  |
-| `latitude` | float | `52.52` |  |
-| `longitude` | float | `13.41` |  |
+| `latitude` | float \| None | `None` | empty = location from the settings |
+| `longitude` | float \| None | `None` | empty = location from the settings |
 | `lang` | `en` \| `de` | `en` | language of the warning texts |
 
 ### `youtube` (Mod)

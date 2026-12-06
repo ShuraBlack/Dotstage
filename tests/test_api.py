@@ -343,3 +343,16 @@ def test_live_edit(client, app):
     app.engine.live_ok = lambda: False  # the editor was closed without switching it off
     app.engine.step(time.monotonic())
     assert app.engine.live is None
+
+
+def test_settings_location_is_the_services_default(client, app):
+    from pyxel.services import SERVICE_TYPES
+
+    weather = SERVICE_TYPES["weather"](id="weather")
+    assert weather.latitude is None and weather.place() == (52.52, 13.41)
+    s = client.get("/api/settings").json()["settings"]
+    s["latitude"], s["longitude"] = 48.14, 11.58
+    assert client.put("/api/settings", json=s).json()["restart_required"] is False
+    assert weather.place() == (48.14, 11.58)  # applies right away, no restart
+    own = SERVICE_TYPES["weather"](id="w2", latitude=50.0, longitude=8.0)
+    assert own.place() == (50.0, 8.0)  # own coordinates win

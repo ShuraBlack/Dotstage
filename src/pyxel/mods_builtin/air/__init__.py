@@ -128,16 +128,17 @@ def setup(api) -> None:
               'und **Pollen**.',
         }
 
-        latitude: float = Field(52.52, ge=-90, le=90)
-        longitude: float = Field(13.41, ge=-180, le=180)
+        latitude: float | None = Field(None, ge=-90, le=90, description="empty = location from the settings")
+        longitude: float | None = Field(None, ge=-180, le=180, description="empty = location from the settings")
         aqi_index: Literal["european", "us"] = Field("european", description="scale of aqi and its levels")
         lang: Lang = Field("en", description="language of the level texts")
         interval: float = Field(1800, ge=300)
 
         async def fetch(self) -> dict[str, Any]:
+            lat, lon = self.place()
             fields = ["european_aqi", "us_aqi", "pm10", "pm2_5", "nitrogen_dioxide", "ozone", "uv_index",
                       *(f"{k}_pollen" for k in POLLEN)]
-            data = await api.get_json(f"{URL}?latitude={self.latitude}&longitude={self.longitude}"
+            data = await api.get_json(f"{URL}?latitude={lat}&longitude={lon}"
                                       f"&current={','.join(fields)}&timezone=auto")
             return summarize((data or {}).get("current") or {}, self.aqi_index, self.lang)
 

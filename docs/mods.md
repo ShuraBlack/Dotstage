@@ -64,6 +64,7 @@ def setup(api):
 | `has_service(svc)` | Whether this service object is still active (stop background threads when not) |
 | `add_template(name, scene_dict)` | Template from code (in addition to `templates/`) |
 | `log`, `mod_dir`, `name` | Logger, folder and name of the mod |
+| `self.place()` (in a service) | `(latitude, longitude)`: the service's own fields, or the place from the settings while they are `None` |
 
 Keep the `api` parameter in a variable if you need it later (e.g. in `fetch()`); classes defined
 in `setup()` see it through the closure anyway.

@@ -14,6 +14,7 @@ import ssl
 import time
 import urllib.parse
 import urllib.request
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -40,6 +41,10 @@ def register_service(type_name: str):
     return deco
 
 
+# latitude/longitude from the settings; the app points this at its live settings
+home_location: Callable[[], tuple[float, float]] = lambda: (52.52, 13.41)
+
+
 class Service(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -64,6 +69,11 @@ class Service(BaseModel):
     async def fetch(self) -> dict[str, Any]:
         """Return the current values; keys become "<id>.<key>"."""
         return {}
+
+    def place(self) -> tuple[float, float]:
+        """The service's own latitude/longitude, or the location from the settings if they are empty."""
+        lat, lon = getattr(self, "latitude", None), getattr(self, "longitude", None)
+        return (lat, lon) if lat is not None and lon is not None else home_location()
 
 
 def service_from_dict(data: dict[str, Any]) -> Service:

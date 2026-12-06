@@ -71,11 +71,12 @@ def setup(api) -> None:
               '`flights.count > 0` zeigen.',
         }
 
-        latitude: float = Field(52.52, ge=-90, le=90)
-        longitude: float = Field(13.41, ge=-180, le=180)
+        latitude: float | None = Field(None, ge=-90, le=90, description="empty = location from the settings")
+        longitude: float | None = Field(None, ge=-180, le=180, description="empty = location from the settings")
         radius_km: float = Field(15, gt=0, le=460, description="around the place (API maximum: 250 nm)")
         interval: float = Field(15, ge=10)
 
         async def fetch(self) -> dict[str, Any]:
+            lat, lon = self.place()
             nm = round(self.radius_km / NM, 1)
-            return summarize(await api.get_json(f"{URL}/{self.latitude}/{self.longitude}/{nm}"))
+            return summarize(await api.get_json(f"{URL}/{lat}/{lon}/{nm}"))

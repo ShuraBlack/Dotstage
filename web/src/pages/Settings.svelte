@@ -131,7 +131,7 @@
             <SchemaForm
               {schema} value={settings} fields={SETTINGS_FIELDS}
               skip={['matrix', 'password_hash', 'notify_token', 'auto_update', 'schedule']}
-              groupOrder={['Display', 'Server'].map((g) => t(g))} collapsed={[]}
+              groupOrder={['Display', 'Location', 'Server'].map((g) => t(g))} collapsed={[]}
             />
             {#if settings.https || https?.port}
               <div class="tls">

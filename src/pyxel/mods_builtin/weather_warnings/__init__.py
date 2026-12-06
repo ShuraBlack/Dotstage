@@ -107,14 +107,15 @@ def setup(api) -> None:
               'Playlist-Bedingung `weather_warnings.active` **gesetzt** geben.',
         }
 
-        latitude: float = Field(52.52, ge=-90, le=90)
-        longitude: float = Field(13.41, ge=-180, le=180)
+        latitude: float | None = Field(None, ge=-90, le=90, description="empty = location from the settings")
+        longitude: float | None = Field(None, ge=-180, le=180, description="empty = location from the settings")
         lang: Lang = Field("en", description="language of the warning texts")
         interval: float = Field(600, ge=120)
 
         async def fetch(self) -> dict[str, Any]:
+            lat, lon = self.place()
             try:
-                data = await api.get_json(f"{URL}?lat={self.latitude}&lon={self.longitude}")
+                data = await api.get_json(f"{URL}?lat={lat}&lon={lon}")
             except urllib.error.HTTPError as e:
                 if e.code == 404:
                     raise ValueError("this place is not covered by the DWD (Germany only)") from None

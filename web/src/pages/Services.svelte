@@ -225,7 +225,7 @@
   </section>
 
   {#if services.length}
-    <div class="tools">
+    <div class="tools sticky-tools">
       <input class="input search" type="search" bind:value={query} placeholder={t('Search…')} aria-label={t('Search…')} />
       <Segmented size="sm" bind:value={show} options={[
         { value: 'all', label: `${t('All')} ${services.length}` },

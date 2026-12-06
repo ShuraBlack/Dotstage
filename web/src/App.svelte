@@ -6,6 +6,9 @@
   import { api } from './lib/api.js'
   import { attempt, catalog, dialog, loadCatalog, restartPyxel, session, toasts } from './lib/state.svelte.js'
   import Modal from './lib/ui/Modal.svelte'
+
+  let barH = $state(0) // sticky toolbars sit right below the top bar, whose height wraps on phones
+  $effect(() => document.documentElement.style.setProperty('--bar-h', `${barH}px`))
   import Popover from './lib/ui/Popover.svelte'
   import Segmented from './lib/ui/Segmented.svelte'
   import Slider from './lib/ui/Slider.svelte'
@@ -131,7 +134,7 @@
     </aside>
 
     <div class="main">
-      <header class="bar">
+      <header class="bar" bind:clientHeight={barH}>
         <span class="live"><span class="led-dot on pulse"></span><span class="label">Live</span></span>
         <span class="now">
           <span class="label">{t('Now')}</span>

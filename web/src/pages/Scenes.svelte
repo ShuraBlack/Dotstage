@@ -183,7 +183,8 @@
   .namefield { display: grid; gap: 0.35rem; margin-bottom: 1.1rem; }
   .templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 0.7rem; margin-top: 0.5rem; }
   .cat { margin: 1.2rem 0 0; color: var(--text-2); font: 600 0.8rem var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
-  .tplhead { display: flex; align-items: center; gap: 0.8rem; }
+  /* the template search stays at the top while the templates scroll (-1.1rem = the modal's padding) */
+  .tplhead { display: flex; align-items: center; gap: 0.8rem; position: sticky; top: -1.1rem; z-index: 1; padding: 0.5rem 0; background: var(--panel); }
   .tplhead .search { margin-left: auto; width: 14rem; }
   .tpl {
     display: grid; align-content: start; gap: 0.35rem; padding: 0.5rem; cursor: pointer; text-align: left;

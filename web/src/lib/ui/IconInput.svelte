@@ -40,14 +40,14 @@
       <span>{label(value) || t('Choose icon…')}</span>
     </button>
   {/snippet}
-  <label class="search">
+  <label class="search pop-search">
     <Search size={14} />
     <input class="input" bind:value={query} placeholder={t('Search icons (English), e.g. heart, car')} use:focus />
   </label>
   {#if !list}
     <p class="muted hint">{t('Loading…')}</p>
   {:else}
-    <div class="scroll">
+    <div>
       {#if pixel.length}
         <p class="sub">{t('Pixel icons')}</p>
         <div class="grid">
@@ -82,9 +82,8 @@
   .pick { display: flex; align-items: center; gap: 0.55rem; cursor: pointer; text-align: left; }
   .pick img { width: 1.25rem; height: 1.25rem; object-fit: contain; }
   .pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .search { display: flex; align-items: center; gap: 0.4rem; color: var(--muted); margin-bottom: 0.4rem; }
+  .search { display: flex; align-items: center; gap: 0.4rem; color: var(--muted); }
   .search .input { flex: 1; }
-  .scroll { max-height: 18rem; overflow-y: auto; }
   .sub { margin: 0.3rem 0 0.25rem; font-size: 0.75rem; color: var(--text-2); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.4rem, 1fr)); gap: 0.25rem; }
   .tile {

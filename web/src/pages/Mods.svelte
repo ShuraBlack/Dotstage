@@ -67,7 +67,7 @@
 
   <ModResources />
 
-  <div class="tools">
+  <div class="tools sticky-tools">
     <input class="input search" type="search" bind:value={query} placeholder={t('Search…')} aria-label={t('Search…')} />
     <Segmented size="sm" bind:value={show}
       options={[{ value: 'all', label: `${t('All')} ${mods.length}` }, { value: 'on', label: `${t('Active')} ${active}` }, { value: 'off', label: `${t('Off')} ${mods.length - active}` }]} />

@@ -33,7 +33,7 @@
       <Braces size={15} />
     </button>
   {/snippet}
-  <input class="input search" placeholder={t('Search data…')} bind:value={query} />
+  <div class="pop-search"><input class="input search" placeholder={t('Search data…')} bind:value={query} /></div>
   {#each keys as [k, v] (k)}
     <button type="button" class="row" onclick={() => insert(k, v)}>
       <span class="mono key">{k}</span><span class="mono val">{fmt(v)}</span>
@@ -44,7 +44,7 @@
 </Popover>
 
 <style>
-  .search { height: 2rem; margin-bottom: 0.3rem; }
+  .search { width: 100%; height: 2rem; }
   .row {
     display: flex; justify-content: space-between; gap: 0.6rem; width: 100%; padding: 0.4rem 0.5rem;
     background: none; border: 0; border-radius: 4px; cursor: pointer; text-align: left;

@@ -48,7 +48,7 @@
   {/snippet}
   {#if options.length > 8}
     <!-- svelte-ignore a11y_autofocus -->
-    <input class="input search" placeholder={t('Search…')} bind:value={query} onkeydown={key} autofocus />
+    <div class="pop-search"><input class="input search" placeholder={t('Search…')} bind:value={query} onkeydown={key} autofocus /></div>
   {/if}
   {#each filtered as o, i (o.value)}
     <button
@@ -70,7 +70,7 @@
   .val { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ph { color: #565b63; }
   .sel :global(.chev) { color: var(--muted); flex: none; }
-  .search { margin-bottom: 0.3rem; height: 2rem; }
+  .search { width: 100%; height: 2rem; }
   .opt {
     display: flex; align-items: center; gap: 0.55rem; width: 100%; padding: 0.45rem 0.6rem;
     background: none; border: 0; border-radius: 4px; color: var(--text-2); font: inherit; font-size: 0.88rem;

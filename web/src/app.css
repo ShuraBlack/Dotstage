@@ -149,6 +149,11 @@ textarea.input { height: auto; padding: 0.55rem 0.7rem; resize: vertical; line-h
 }
 .pixelated { image-rendering: pixelated; }
 
+/* search stays reachable while lists scroll: page toolbars stick under the top bar (--bar-h, set by
+   App), the search in a popover sticks to the menu's top (-0.3rem = the menu's padding) */
+.sticky-tools { position: sticky; top: var(--bar-h, 0px); z-index: 10; padding: 0.55rem 0; background: var(--bg); }
+.pop-search { position: sticky; top: -0.3rem; z-index: 1; margin: -0.3rem -0.3rem 0.3rem; padding: 0.3rem; background: var(--panel-2); }
+
 /* page header + staggered entrance */
 /* "backwards", not "both": a transform left over after the animation would turn every page into the
    containing block of fixed popovers/modals and its own compositing layer */

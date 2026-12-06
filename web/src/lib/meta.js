@@ -89,6 +89,7 @@ export const FIELDS = {
   style: F('Style', 'Appearance'),
   name: F('Name', 'General', 'Only for you, shown in the layer list'),
   visible: F('Visible', 'General'),
+  when: F('Condition', 'General', 'Only drawn while this holds, e.g. spotify.is_playing is set'),
   x: F('X', 'Position'), y: F('Y', 'Position'),
   x2: F('X end', 'Position'), y2: F('Y end', 'Position'),
   w: F('Width', 'Position', '0 = as wide as the parent element'),

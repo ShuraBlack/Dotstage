@@ -155,3 +155,22 @@ def test_color_fields_take_placeholders_in_every_element():
         assert scene.children[0].fill == "#ff2d78"
         assert scene.model_dump()["children"][0]["fill"] == "{global.accent}"
         assert '"{global.accent}"' in scene.model_dump_json()
+
+
+def test_element_condition_hides_and_shows_it():
+    scene = Scene(children=[
+        from_dict({"type": "rect", "w": 4, "h": 4, "fill": "#ff0000", "when": {"key": "spotify.is_playing"}}),
+        from_dict({"type": "group", "x": 10, "w": 4, "h": 4, "when": {"key": "n", "op": ">", "value": "2"},
+                   "children": [{"type": "rect", "w": 4, "h": 4, "fill": "#00ff00"}]}),
+    ])
+    ctx = Context(data={"spotify.is_playing": False, "n": 1})
+    scene.tick(0, ctx, (16, 8))
+    assert scene._layer.getpixel((1, 1))[:3] == scene._layer.getpixel((11, 1))[:3] == (0, 0, 0)  # neither holds
+    ctx.data.update({"spotify.is_playing": True, "n": 3})
+    assert scene.tick(0.1, ctx, (16, 8))  # a flipped condition redraws without anything else changing
+    assert scene._layer.getpixel((1, 1))[:3] == (255, 0, 0) and scene._layer.getpixel((11, 1))[:3] == (0, 255, 0)
+    ctx.data["spotify.is_playing"] = ""
+    scene.tick(0.2, ctx, (16, 8))
+    assert scene._layer.getpixel((1, 1))[:3] == (0, 0, 0) and scene._layer.getpixel((11, 1))[:3] == (0, 255, 0)
+    assert scene.model_dump()["children"][0]["when"]["key"] == "spotify.is_playing"
+    assert from_dict({"type": "rect", "when": {"key": "", "op": "set"}}).when is None  # empty = no condition

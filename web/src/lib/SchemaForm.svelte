@@ -10,6 +10,7 @@
   import ColorInput from './ui/ColorInput.svelte'
   import FilterList from './ui/FilterList.svelte'
   import FontInput from './ui/FontInput.svelte'
+  import ConditionInput from './ui/ConditionInput.svelte'
   import IconInput from './ui/IconInput.svelte'
   import KeyValue from './ui/KeyValue.svelte'
   import NumberInput from './ui/NumberInput.svelte'
@@ -43,7 +44,8 @@
       s = { ...resolve(inner[0]), description: prop.description }
     }
     let kind = 'json'
-    if (s.enum) kind = 'enum'
+    if (key === 'when') kind = 'condition'
+    else if (s.enum) kind = 'enum'
     else if (s.type === 'boolean') kind = 'bool'
     else if (s.type === 'integer' || s.type === 'number') kind = 'number'
     else if (s.type === 'string') {
@@ -170,6 +172,8 @@
     <FontInput value={value[f.key]} onchange={(v) => set(f.key, v)} />
   {:else if f.kind === 'asset'}
     <AssetInput value={value[f.key]} kind={assetKind} onchange={(v) => set(f.key, v)} />
+  {:else if f.kind === 'condition'}
+    <ConditionInput value={value[f.key]} onchange={(v) => set(f.key, v)} />
   {:else if f.kind === 'icon'}
     <IconInput value={value[f.key]} onchange={(v) => set(f.key, v)} />
   {:else if f.kind === 'assets'}
@@ -245,7 +249,7 @@
         {#if isOpen(group)}
           <div class="fields" class:pos={group === t('Position')}>
             {#each list as f (f.key)}
-              <div class="field" class:wide={['text', 'format', 'kv', 'json', 'assets', 'colors'].includes(f.kind)}>
+              <div class="field" class:wide={['text', 'format', 'kv', 'json', 'assets', 'colors', 'condition'].includes(f.kind)}>
                 <span class="flabel">
                   {f.label}
                   {#if f.help}<span class="help" title={f.help}><CircleHelp size={12} /></span>{/if}

@@ -85,6 +85,14 @@ field of every element (also from mods); invalid colors are shown in magenta.
 appear in every color picker; change one centrally and every scene using it follows. Stored in
 `<data>/globals.json`; API: `GET`/`PUT /api/globals` (login required, the whole set at once).
 
+## Conditions on elements
+
+Every element can have a `when`: it is only drawn while a data key matches, with the same
+operators as playlist conditions (`set`, `unset`, `==`, `!=`, `>`, `<`), e.g. a text only while a
+song plays: `"when": {"key": "spotify.is_playing", "op": "set"}`. On a `group` it hides everything
+inside. In the editor: **Condition** under *General*; elements with one get a funnel in the layer
+list. The editor preview uses the live data, so a hidden element stays selectable in the list.
+
 ## Fonts
 
 | Name | Meaning |

@@ -13,7 +13,7 @@ import re
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from functools import cache
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Literal
 
 from PIL import Image, ImageColor, ImageDraw, ImageFont
 from pydantic import (
@@ -29,6 +29,31 @@ from pydantic import (
 from .filters import Filter, apply_filters
 
 log = logging.getLogger(__name__)
+
+
+def _num(x: Any) -> float | None:
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return None
+
+
+class Condition(BaseModel):
+    """Data condition, e.g. "spotify.is_playing" is set: for playlist items and for elements."""
+
+    key: str = Field(min_length=1)
+    op: Literal["set", "unset", "==", "!=", ">", "<"] = "set"
+    value: str = ""
+
+    def check(self, data: dict[str, Any]) -> bool:
+        v = data.get(self.key)
+        if self.op in ("set", "unset"):
+            return bool(v) == (self.op == "set")  # missing, "", 0 and False count as unset
+        a, b = _num(v), _num(self.value)
+        if self.op in (">", "<"):
+            return a is not None and b is not None and (a > b if self.op == ">" else a < b)
+        same = a == b if a is not None and b is not None else str(v).lower() == self.value.strip().lower()
+        return same == (self.op == "==")
 
 REGISTRY: dict[str, type[Node]] = {}
 
@@ -142,12 +167,14 @@ class Node(BaseModel):
     x: int = 0
     y: int = 0
     visible: bool = True
+    when: Condition | None = Field(None, description="only drawn while this data condition holds")
     update_hz: float = Field(0, ge=0)
     render_hz: float = Field(0, ge=0)
     filters: list[Filter] = Field([], description="applied in order to what this element draws")
 
     _started: bool = PrivateAttr(False)
     _dirty: bool = PrivateAttr(True)
+    _when_met: bool = PrivateAttr(True)  # result of `when` at the last tick
     _unbound: dict | None = PrivateAttr(None)  # placeholder colors while colors_bound() draws
     _next_update: float = PrivateAttr(0.0)
     _next_render: float = PrivateAttr(0.0)
@@ -159,6 +186,11 @@ class Node(BaseModel):
         if unbound and isinstance(data, dict):
             data.update(unbound)
         return data
+
+    @field_validator("when", mode="before")
+    @classmethod
+    def _no_empty_condition(cls, v: Any) -> Any:
+        return None if isinstance(v, dict) and not v.get("key") else v  # just added in the editor
 
     def model_post_init(self, _ctx: Any) -> None:
         if not self.type:
@@ -193,6 +225,9 @@ class Node(BaseModel):
 
     def tick(self, now: float, ctx: Context, size: tuple[int, int]) -> bool:
         """Run due updates. True if the node changed and may be re-rendered now."""
+        if self.when is not None and self.when.check(ctx.data) != self._when_met:
+            self._when_met = not self._when_met
+            self._dirty = True  # the parent has to draw it again, or leave it out
         if not self._started:
             self._started = True
             self._run_update(now, ctx)
@@ -257,7 +292,7 @@ class Container(Node):
         with colors_bound(self, ctx):
             self.draw_background(self._layer, draw, ctx)
         for p in self.parts():
-            if not p.visible:
+            if not p.visible or not p._when_met:
                 continue
             try:
                 with colors_bound(p, ctx):

@@ -1,6 +1,6 @@
 <script>
   import {
-    ArrowLeft, ChevronDown, ChevronUp, Code, Copy, Eye, EyeOff, Grid3x3, MonitorPlay, Plus, Redo2, Save,
+    ArrowLeft, ChevronDown, ChevronUp, Code, Copy, Eye, EyeOff, Funnel, Grid3x3, MonitorPlay, Plus, Redo2, Save,
     SquareDashed, Trash, Undo2,
   } from '@lucide/svelte'
   import { neededServices, typeForId } from '../lib/needs.js'
@@ -251,7 +251,7 @@
         .filter((t) => t !== 'scene' && nodeMeta(t, schemaOf(t)).cat === cat),
     ]).filter(([, list]) => list.length),
   )
-  const ROOT_SKIP = ['type', 'children', 'x', 'y', 'w', 'h', 'visible', 'update_hz', 'render_hz', 'name']
+  const ROOT_SKIP = ['type', 'children', 'x', 'y', 'w', 'h', 'visible', 'when', 'update_hz', 'render_hz', 'name']
 </script>
 
 {#snippet tree(nodes, path, depth)}
@@ -262,6 +262,7 @@
       <button class="rowmain" onclick={() => (selected = p)}>
         <meta.icon size={14} />
         <span class="rlabel">{labelOf(node)}</span>
+        {#if node.when}<span class="cond" title={t('Has a condition')}><Funnel size={11} /></span>{/if}
       </button>
       <button class="eye" title={node.visible === false ? t('Show') : t('Hide')}
         onclick={() => (node.visible = node.visible === false)}>
@@ -447,6 +448,7 @@
   }
   .row.sel .rowmain { color: var(--amber); }
   .rlabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cond { display: inline-flex; margin-left: auto; color: var(--amber); }
   .eye { opacity: 0; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0.3rem; display: grid; }
   .row:hover .eye, .row.off .eye { opacity: 1; }
   .hint { color: var(--muted); font-size: 0.85rem; padding: 0.5rem; }

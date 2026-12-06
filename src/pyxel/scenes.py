@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 
 from .config import TimeWindow
 from .nodes import Scene, from_dict
-from .nodes.base import REGISTRY
+from .nodes.base import REGISTRY, Condition
 
 log = logging.getLogger(__name__)
 
@@ -39,13 +39,6 @@ def default_scene(size: tuple[int, int]) -> dict:
     }]}
 
 
-def _num(x: Any) -> float | None:
-    try:
-        return float(x)
-    except (TypeError, ValueError):
-        return None
-
-
 def rename_refs(value: Any, old: str, new: str, key: str = "") -> Any:
     """A scene or playlist dump with the service `old` renamed to `new`: placeholders {old.…},
     `service` fields, data keys in `key`/`keys` fields ("old.x") and its cover image "old_cover"."""
@@ -62,24 +55,6 @@ def rename_refs(value: Any, old: str, new: str, key: str = "") -> Any:
     if key == "asset" and value == f"{old}_cover":
         return f"{new}_cover"
     return value.replace("{" + old + ".", "{" + new + ".")
-
-
-class Condition(BaseModel):
-    """Play a playlist item only if a data key (e.g. "spotify.is_playing") matches."""
-
-    key: str = Field(min_length=1)
-    op: Literal["set", "unset", "==", "!=", ">", "<"] = "set"
-    value: str = ""
-
-    def check(self, data: dict[str, Any]) -> bool:
-        v = data.get(self.key)
-        if self.op in ("set", "unset"):
-            return bool(v) == (self.op == "set")  # missing, "", 0 and False count as unset
-        a, b = _num(v), _num(self.value)
-        if self.op in (">", "<"):
-            return a is not None and b is not None and (a > b if self.op == ">" else a < b)
-        same = a == b if a is not None and b is not None else str(v).lower() == self.value.strip().lower()
-        return same == (self.op == "==")
 
 
 class PlaylistItem(BaseModel):

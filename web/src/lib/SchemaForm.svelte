@@ -109,7 +109,7 @@
   // new list item: schema defaults, else an empty value of the field's type
   const EMPTY = { string: '', number: 0, integer: 0, boolean: false, array: [], object: {} }
   const blank = (s) => Object.fromEntries(Object.entries(s.properties)
-    .map(([k, p]) => [k, p.default !== undefined ? structuredClone(p.default) : (EMPTY[resolve(p).type] ?? null)]))
+    .map(([k, p]) => [k, p.default !== undefined ? $state.snapshot(p.default) : (EMPTY[resolve(p).type] ?? null)]))
   function insertText(key, snippet) {
     set(key, (value[key] ?? '') + snippet)
   }

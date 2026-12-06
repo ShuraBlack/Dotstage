@@ -94,7 +94,7 @@ def test_paused_engine_shows_nothing_then_redraws(tmp_path):
     display = PreviewDisplay(MatrixConfig(rows=8, cols=8))
     display.show = shown.append
     mgr = SceneManager(tmp_path)
-    mgr.save("static", Scene(children=[]))
+    mgr.save("static", Scene(background="#ff0000", children=[]))
     mgr.pin("static")
     engine = Engine(display, mgr, Context(), fps=100)
     engine.start()
@@ -102,6 +102,7 @@ def test_paused_engine_shows_nothing_then_redraws(tmp_path):
     assert len(shown) == 1  # static scene: drawn once
     engine.paused = True
     time.sleep(0.6)
+    assert len(shown) == 2 and shown[-1].getbbox() is None  # cleared once, not frozen on the last frame
     shown.clear()
     engine.paused = False
     time.sleep(0.7)

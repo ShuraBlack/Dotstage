@@ -87,11 +87,16 @@ class Engine:
         self.frame_id += 1
 
     def _run(self) -> None:
+        dark = False
         while not self._stop.is_set():
             if self.paused:
+                if not dark:  # the panel keeps its last frame: brightness only applies to new pixels
+                    self._show(Image.new("RGB", self.size))
+                    dark = True
                 self._scene = None  # full redraw without a transition once it resumes
                 self._stop.wait(0.5)
                 continue
+            dark = False
             start = time.monotonic()
             try:
                 self.step(start)

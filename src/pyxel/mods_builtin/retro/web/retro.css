@@ -79,16 +79,20 @@ select { padding: 0.45rem; border: 1px solid var(--line-2); border-radius: 8px; 
   .ab button { width: var(--ab); height: var(--ab); border-radius: 50%; font-size: 1.2rem; color: var(--amber); }
 
   /* controller mode: the matrix is the screen, the phone is the gamepad */
+  /* sizes shared by the pad and the screen between its two halves */
   body.controller { overflow: hidden; }
+  body.controller, body.controller .pad { --cell: min(15vh, 13vw, 6rem); --ab: min(22vh, 17vw, 7.5rem); --edge: 2rem; }
   body.controller header, body.controller .side { display: none; }
   body.controller main { padding: 0; }
+  /* as big as fits: full height above the middle buttons, as wide as the gap between the halves */
   body.controller .stage {
     position: fixed; top: 0.5rem; left: 50%; transform: translateX(-50%); z-index: 1;
-    height: 34vh; width: auto; max-width: 40vw; border-radius: 6px;
+    height: min(calc(100dvh - 7.5rem), calc((100vw - 2 * (2 * var(--ab) + var(--edge) + 1.5rem)) * 240 / 256));
+    width: auto; border-radius: 6px;
   }
+  /* --edge keeps A and the D-pad out of the phone's edge-swipe (back/home) zones */
   body.controller .pad {
-    --cell: min(15vh, 13vw, 6rem); --ab: min(22vh, 17vw, 7.5rem);
-    inset: 0; padding: 1rem calc(1.2rem + env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) calc(1.2rem + env(safe-area-inset-left));
+    inset: 0; padding: 1rem calc(var(--edge) + env(safe-area-inset-right)) calc(1.4rem + env(safe-area-inset-bottom)) calc(var(--edge) + env(safe-area-inset-left));
     align-items: flex-end; background: var(--bg);
   }
   body.controller .dpad button { font-size: 1.6rem; }
@@ -97,7 +101,7 @@ select { padding: 0.45rem; border: 1px solid var(--line-2); border-radius: 8px; 
   body.controller .bar button { width: 2.6rem; height: 2.6rem; border-radius: 50%; font-size: 1rem; }
   body.controller .ss button { padding: 0.6rem 1rem; font-size: 0.75rem; }
   @media (orientation: portrait) {
-    body.controller .stage { height: auto; width: 70vw; max-width: none; }
+    body.controller .stage { height: min(calc((100vw - 1rem) * 240 / 256), calc(100dvh - 2 * var(--cell) - 3 * var(--ab) - 4rem)); }
     body.controller .pad { flex-wrap: wrap; align-content: flex-end; row-gap: 1.5rem; }
     body.controller .mid { order: -1; width: 100%; }
   }

@@ -361,9 +361,11 @@
   function thumb(e) {
     const r = dpad.getBoundingClientRect()
     const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5
-    const ax = Math.abs(x), ay = Math.abs(y), dead = 0.1 // middle: nothing; 22-68° off an axis: diagonal
-    return { LEFT: x < -dead && ax > ay * 0.4, RIGHT: x > dead && ax > ay * 0.4,
-             UP: y < -dead && ay > ax * 0.4, DOWN: y > dead && ay > ax * 0.4 }
+    // middle: nothing; only 35-55° off an axis (the empty corners) is a diagonal, so a thumb low on ▶
+    // stays ▶ and does not also press ▼ (ducking in many games)
+    const ax = Math.abs(x), ay = Math.abs(y), dead = 0.1
+    return { LEFT: x < -dead && ax > ay * 0.7, RIGHT: x > dead && ax > ay * 0.7,
+             UP: y < -dead && ay > ax * 0.7, DOWN: y > dead && ay > ax * 0.7 }
   }
   dpad.addEventListener('pointerdown', (e) => { e.preventDefault(); dpad.setPointerCapture(e.pointerId); setDirs(thumb(e)) })
   dpad.addEventListener('pointermove', (e) => { if (dpad.hasPointerCapture(e.pointerId)) setDirs(thumb(e)) })

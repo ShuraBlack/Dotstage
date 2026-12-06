@@ -72,6 +72,7 @@ are marked and reverted by `--uninstall`.
 | `bluetooth` | `dtoverlay=disable-bt`, services off | Saves CPU and interrupts |
 | `services` | disable `triggerhappy ModemManager cups …` | Less background load |
 | `port80` | `net.ipv4.ip_unprivileged_port_start=80` | The UI runs on port 80 after dropping privileges; otherwise on port 8080 |
+| `firewall` *(off)* | `ufw`: deny incoming, allow SSH (rate-limited), web port, HTTPS port, mDNS `5353/udp` | Only Pyxel and SSH reachable. Other services on the Pi (Pi-hole …) need their own `ufw allow`; after changing the web port under System: `sudo ufw allow <port>/tcp` |
 | `ntp` *(off)* | Disable time synchronization | Less flicker, but clocks drift. Only for pure graphics displays |
 
 A **reboot is required** after changes; the installer asks for it.

@@ -308,7 +308,7 @@ tune_os() {
     governor "CPU governor 'performance' (steadier refresh)" on \
     bluetooth "Disable Bluetooth" on \
     services "Disable unneeded services ($OPTIONAL_SERVICES)" on \
-    port80 "Allow the web UI on port 80 without root" on \
+    port80 "Allow the web UI on port 80 without root" on     firewall "Firewall (ufw): only SSH, the web UI and mDNS reachable" off \
     ntp "Disable NTP time sync (less flicker, but clocks drift!)" off)"
   if ! interactive && [[ -n ${PYXEL_OS_OPTIONS+x} ]]; then opts="$PYXEL_OS_OPTIONS"; fi
   log "Applying OS settings: sound ${opts}"
@@ -358,10 +358,30 @@ EOF
     pyxel_cli config web_port=8080 https_port=8443 >/dev/null
   fi
 
+  if [[ " $opts " == *" firewall "* ]]; then setup_firewall; fi
+
   if [[ " $opts " == *" ntp "* ]]; then timedatectl set-ntp false; state_set ntp_disabled 1; fi
 
   [[ "$(cat "$CONFIG_TXT" "$CMDLINE_TXT")" == "$before" ]] || REBOOT=1
   if lsmod | grep -q '^snd_bcm2835'; then REBOOT=1; fi
+}
+
+# ufw: deny incoming except SSH (rate-limited), the web UI ports and mDNS (name.local); other
+# services on this Pi (e.g. Pi-hole) need their own "ufw allow". Run after the port choice.
+setup_firewall() {
+  log "Setting up the firewall (ufw)"
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -q ufw
+  local ssh_port web https
+  ssh_port="$(sshd -T 2>/dev/null | awk '/^port /{print $2; exit}')"
+  read -r web https < <(pyxel_cli config | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["web_port"], d["https_port"])')
+  ufw default deny incoming >/dev/null
+  ufw default allow outgoing >/dev/null
+  ufw limit "${ssh_port:-22}/tcp" comment 'SSH' >/dev/null  # first, so an SSH session survives "enable"
+  ufw allow "$web/tcp" comment 'Pyxel web UI' >/dev/null
+  ufw allow "$https/tcp" comment 'Pyxel HTTPS' >/dev/null
+  ufw allow 5353/udp comment 'mDNS (name.local)' >/dev/null
+  ufw --force enable >/dev/null
+  state_set firewall "$web $https"
 }
 
 install_service() {
@@ -398,6 +418,10 @@ uninstall() {
   sed -i "s| $ISOL||" "$CMDLINE_TXT"
   rm -f /etc/modprobe.d/pyxel-blacklist.conf /etc/sysctl.d/99-pyxel.conf
   for s in $(state_get disabled_services); do systemctl enable "$s" &>/dev/null || true; done
+  if [[ -n $(state_get firewall) ]] && command -v ufw >/dev/null; then  # Pyxel's rules; ufw and SSH stay
+    local web https; read -r web https <<<"$(state_get firewall)"
+    for r in "$web/tcp" "$https/tcp" 5353/udp; do ufw delete allow "$r" >/dev/null || true; done
+  fi
   [[ $(state_get ntp_disabled) == 1 ]] && timedatectl set-ntp true
   rm -rf "$PREFIX"
   if ask_yesno "Also delete scenes, assets and settings in $DATA?" no; then

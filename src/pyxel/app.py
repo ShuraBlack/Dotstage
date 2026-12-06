@@ -9,10 +9,11 @@ import logging
 import os
 import secrets
 import time
+from collections import deque
 from importlib.resources import files
 from pathlib import Path
 
-from . import config, display, updater
+from . import config, display, sysinfo, updater
 from .assets import AssetManager
 from .boot import BootScreen
 from .editor import EditorPreview
@@ -74,6 +75,7 @@ class App:
         self._servers: list = []
         self.https_port: int | None = None  # set while HTTPS is being served
         self.https_error = ""
+        self.ram_history: deque[tuple[float, float]] = deque(maxlen=90)  # (time, % used), 15 min
 
     def templates_for(self, size: tuple[int, int], lang: str = "en") -> dict[str, dict]:
         """One template per name: the "name@WxH" variant matching the display, else the plain one,
@@ -95,8 +97,11 @@ class App:
         """Applies settings.schedule when its target changes (window start/end, edits); manual
         brightness changes in between stay until the next change. At brightness 0 (scheduled or
         manual) rendering and service fetching pause."""
-        applied = None
+        applied, ticks = None, 0
         while True:
+            if ticks % 5 == 0 and (mem := sysinfo.memory())["total"]:  # every 10 s, for the Mods page
+                self.ram_history.append((time.time(), 100 * (mem["total"] - mem["available"]) / mem["total"]))
+            ticks += 1
             target = self.settings.brightness_at(time.localtime())
             if target != applied:
                 self.display.set_brightness(target)

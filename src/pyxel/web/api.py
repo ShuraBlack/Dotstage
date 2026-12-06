@@ -27,7 +27,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, SecretStr, ValidationError
 from starlette.requests import HTTPConnection
 
-from .. import __version__, config, screens, updater
+from .. import __version__, config, screens, sysinfo, updater
 from .. import auth_oauth as oauth
 from ..assets import KINDS, check_name
 from ..editor import element_bounds, render_png
@@ -521,6 +521,17 @@ def create_api(app: App) -> FastAPI:
     @api.get("/api/templates", dependencies=auth)
     async def templates(lang: str = "en") -> dict[str, Any]:
         return app.templates_for((app.display.width, app.display.height), lang if lang in LANGS else "en")
+
+    # --- SD card and RAM (Assets and Mods pages) --------------------------------------------------
+    @api.get("/api/system/storage", dependencies=auth)
+    async def storage() -> dict[str, Any]:
+        return await asyncio.to_thread(sysinfo.storage, app.data_dir, app.assets.root, KINDS,
+                                       list(app.mods.mods.values()))
+
+    @api.get("/api/system/memory", dependencies=auth)
+    async def memory() -> dict[str, Any]:
+        """Now, plus % used every 10 s over the last 15 minutes ([[unix time, %], …])."""
+        return {**sysinfo.memory(), "history": list(app.ram_history)}
 
     @api.get("/api/mods", dependencies=auth)
     async def list_mods() -> list[dict[str, Any]]:

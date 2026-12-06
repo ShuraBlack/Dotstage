@@ -3,11 +3,13 @@
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
   import { attempt, catalog, confirmDialog, loadCatalog } from '../lib/state.svelte.js'
+  import SdCard from '../lib/SdCard.svelte'
   import Dropzone from '../lib/ui/Dropzone.svelte'
   import Segmented from '../lib/ui/Segmented.svelte'
 
   let tab = $state('images')
   let uploading = $state(0)
+  let changed = $state(0) // reloads the SD card figures
 
   const KINDS = {
     images: { label: t('Images'), drop: t('Drop images here or click'), icon: Image, accept: '.png,.jpg,.jpeg,.gif,.bmp,.webp', hint: t('PNG, JPG, GIF (animated too), WebP, max. 10 MB') },
@@ -26,12 +28,14 @@
       await attempt(() => api(`/assets/${tab}`, { method: 'POST', form }), t('{name} uploaded', { name: file.name }))
       uploading--
     }
+    changed++
     loadCatalog(api)
   }
 
   async function remove(name) {
     if (!(await confirmDialog({ title: t('Delete file?'), text: t('{name} will be deleted. Scenes that use it will no longer show it.', { name }), confirm: t('Delete'), danger: true }))) return
     await attempt(() => api(`/assets/${tab}/${encodeURIComponent(name)}`, { method: 'DELETE' }))
+    changed++
     loadCatalog(api)
   }
   const stem = (f) => f.replace(/\.\w+$/, '')
@@ -46,6 +50,8 @@
     </div>
     <Segmented bind:value={tab} options={tabs} />
   </div>
+
+  <SdCard refresh={changed} />
 
   <div class="stagger">
     <Dropzone accept={KINDS[tab].accept} onfiles={upload}

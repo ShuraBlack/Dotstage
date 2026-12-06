@@ -292,3 +292,18 @@ def test_screens_start_from_the_built_in_look(client):
     client.post("/api/screens/update")  # an existing one is kept
     assert client.get("/api/scenes/update").json()["name"] == "Mine"
     assert client.post("/api/screens/nope").status_code == 404
+
+
+def test_storage_and_memory(client, tmp_path):
+    from pyxel import sysinfo
+
+    s = client.get("/api/system/storage").json()
+    assert s["total"] >= s["used"] > 0 and set(s["assets"]) == {"images", "videos", "fonts"}
+    assert s["mods"] and s["mods"][0]["bytes"] >= s["mods"][-1]["bytes"] > 0  # biggest first
+    assert set(client.get("/api/system/memory").json()) == {"total", "available", "process", "history"}
+
+    (tmp_path / "self").mkdir()  # a fake /proc
+    (tmp_path / "meminfo").write_text("MemTotal:  948304 kB\nMemFree: 1 kB\nMemAvailable:  512000 kB\n")
+    (tmp_path / "self" / "status").write_text("Name:\tpython\nVmRSS:\t   81920 kB\n")
+    assert sysinfo.memory(tmp_path) == {"total": 948304 * 1024, "available": 512000 * 1024, "process": 81920 * 1024}
+    assert sysinfo.memory(tmp_path / "nope") == {"total": None, "available": None, "process": None}

@@ -1,4 +1,5 @@
 <script>
+  import ModResources from '../lib/ModResources.svelte'
   import { ExternalLink, ShieldAlert, Trash } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
@@ -63,6 +64,8 @@
       <p>{t('Extensions add new elements, data sources and templates. Guide: docs/mods.md')}</p>
     </div>
   </div>
+
+  <ModResources />
 
   <div class="tools">
     <input class="input search" type="search" bind:value={query} placeholder={t('Search…')} aria-label={t('Search…')} />

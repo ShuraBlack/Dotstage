@@ -72,7 +72,7 @@ export function serviceMeta(type, schema) {
 export const serviceCat = (type) => SERVICE_META[type]?.cat ?? MOD_CAT[type] ?? 'Other'
 export function templateCat(name) {
   const [mod, rest] = name.split('/')
-  return (mod === 'pyxel' ? PYXEL_TEMPLATE_CAT[rest] ?? 'Media & news' : MOD_CAT[mod]) ?? 'Other'
+  return (mod === 'pyxel' ? PYXEL_TEMPLATE_CAT[rest] ?? 'Media & news' : PYXEL_TEMPLATE_CAT[name] ?? MOD_CAT[mod]) ?? 'Other'
 }
 /** [[category, names], …] in PICK_CATEGORIES order; categories of third-party mods go before "Other". */
 export function byCategory(names, catOf) {
@@ -184,6 +184,7 @@ export const SETTINGS_FIELDS = {
 //   page: 'Pomodoro timer for the phone',          mods with a web page: short text in the Apps menu
 //   app: 'Pomodoro',                               its name there (default: label)
 //   categories: ['Clocks'],                       new palette categories (English)
+//   templateCats: { 'my-clock': 'Clocks' },        a template's own picker category (default: cat)
 //   nodes: { type: { label, icon, cat, desc } },   English strings, translated here
 //   services: { type: { label, icon, desc } },
 //   fields: { key: [label, group, help?] },
@@ -193,6 +194,7 @@ const TYPE_FIELDS = {} // node/service type -> its mod's own field labels
 for (const [path, ext] of Object.entries(import.meta.glob('./meta/*.js', { eager: true, import: 'default' }))) {
   const mod = path.slice(7, -3) // './meta/<mod>.js'
   if (ext.cat) MOD_CAT[mod] = ext.cat
+  for (const [name, cat] of Object.entries(ext.templateCats ?? {})) PYXEL_TEMPLATE_CAT[`${mod}/${name}`] = cat
   const first = Object.values(ext.services ?? {})[0] ?? Object.values(ext.nodes ?? {})[0]
   const label = t(ext.label ?? first?.label ?? mod)
   MOD_META[mod] = { label, app: ext.app ? t(ext.app) : label, icon: ext.icon ?? first?.icon, page: t(ext.page ?? '') }

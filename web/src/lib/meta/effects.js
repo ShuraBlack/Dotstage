@@ -5,6 +5,8 @@ export default {
   label: 'Effects', icon: Sparkles,
   cat: 'Effects',
   categories: ['Effects'],
+  // templates that are clocks first, effect second
+  templateCats: { ambient: 'Clocks', fireplace: 'Clocks', 'matrix-clock': 'Clocks', 'plasma-clock': 'Clocks' },
   nodes: {
     plasma: { label: 'Plasma', icon: Rainbow, cat: 'Effects', desc: 'Flowing color plasma, also as a background' },
     lava_lamp: { label: 'Lava lamp', icon: Lamp, cat: 'Effects', desc: 'Soft wax blobs that rise, merge and sink' },

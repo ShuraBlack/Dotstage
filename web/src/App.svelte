@@ -1,6 +1,6 @@
 <script>
   import {
-    Image, Layers, LayoutDashboard, ListOrdered, LogOut, Puzzle, RotateCw, Settings, SkipForward, Sun, Zap,
+    Image, Layers, LayoutDashboard, ListOrdered, LogOut, Play, Puzzle, RotateCw, Settings, SkipForward, Sun, Zap,
   } from '@lucide/svelte'
   import { fly } from 'svelte/transition'
   import { api } from './lib/api.js'
@@ -139,7 +139,13 @@
         <span class="now">
           <span class="label">{t('Now')}</span>
           <span class="mono">{sceneName(st?.current)}</span>
-          {#if st?.pinned}<span class="chip amber">{t('pinned')}</span>{/if}
+          {#if st?.pinned}
+            <span class="chip amber">{t('pinned')}</span>
+            <button class="btn sm ghost resume" title={t('Unpin and continue the playlist')}
+              onclick={async () => { await attempt(() => api('/unpin', { method: 'POST' })); session.status = await api('/status') }}>
+              <Play size={13} /> {t('Resume playlist')}
+            </button>
+          {/if}
           {#if st?.overlay}<span class="chip amber">Overlay</span>{/if}
         </span>
         {#if st?.next && !st?.pinned}
@@ -263,6 +269,7 @@
   .live .label { color: var(--green); }
   .now .mono { color: var(--text); }
   .spacer { flex: 1; }
+  .resume { color: var(--amber); }
   .bright { display: grid; gap: 0.4rem; padding: 0.5rem; }
   .restart { margin: 1rem 1.6rem 0; }
   main { width: 100%; max-width: 1240px; margin: 0 auto; padding: 1.8rem 1.6rem 4rem; }

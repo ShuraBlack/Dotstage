@@ -347,4 +347,6 @@ export default {
   '{n} more: search to narrow down': '{n} weitere: zum Eingrenzen suchen',
   'No icon found.': 'Kein Icon gefunden.',
   'Loading…': 'Lädt…',
+  'Resume playlist': 'Playlist fortsetzen',
+  'Unpin and continue the playlist': 'Lösen und die Playlist weiterlaufen lassen',
 }

@@ -43,7 +43,7 @@ body {
   color: var(--text);
   font: 15px/1.5 var(--font-body);
   background:
-    radial-gradient(1200px 600px at 70% -10%, rgba(255, 178, 36, 0.06), transparent 60%),
+    radial-gradient(1200px 600px at 70% -10%, rgba(255, 178, 36, 0.06), transparent 60%) no-repeat, /* glow once at the top, not per screen height */
     radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.035) 1px, transparent 1.4px) 0 0 / 18px 18px,
     var(--bg);
   -webkit-font-smoothing: antialiased;

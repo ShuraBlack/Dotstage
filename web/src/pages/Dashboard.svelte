@@ -1,8 +1,8 @@
 <script>
-  import { Bell, ListOrdered, Lock, Pencil, Send, Trash } from '@lucide/svelte'
+  import { Bell, ChevronRight, ListOrdered, Lock, Pencil, Send, Trash } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
-  import { appsOf, modMeta } from '../lib/meta.js'
+  import { appsOf, modMeta, serviceMeta } from '../lib/meta.js'
   import { attempt, catalog, session } from '../lib/state.svelte.js'
   import ColorInput from '../lib/ui/ColorInput.svelte'
   import Matrix from '../lib/ui/Matrix.svelte'
@@ -14,9 +14,20 @@
   let data = $state({})
   let stamp = $state(Date.now())
   let note = $state({ title: '', text: '', color: '#ffb224', duration: 10 })
+  let types = $state({}) // service id -> type, for the icon
+  let query = $state('')
+  // live data: one line per service, opened ones show all values (kept per browser)
+  let opened = $state(new Set(JSON.parse(localStorage.getItem('pyxel.dash.open') ?? '[]')))
+  function toggle(svc) {
+    opened.has(svc) ? opened.delete(svc) : opened.add(svc)
+    opened = new Set(opened)
+    localStorage.setItem('pyxel.dash.open', JSON.stringify([...opened]))
+  }
 
   async function load() {
-    ;[scenes, notes, data] = await Promise.all([api('/scenes'), api('/notifications'), api('/data')])
+    let services
+    ;[scenes, notes, data, services] = await Promise.all([api('/scenes'), api('/notifications'), api('/data'), api('/services')])
+    types = Object.fromEntries(services.map((s) => [s.id, s.type]))
   }
   $effect(() => {
     load()
@@ -47,8 +58,11 @@
       if (key.startsWith('_') || svc === 'notify' || typeof v === 'object') continue
       ;(out[svc] ??= []).push([key, v])
     }
-    return Object.entries(out)
+    const q = query.trim().toLowerCase()
+    return Object.entries(out).filter(([svc, values]) => !q || svc.toLowerCase().includes(q)
+      || values.some(([k, v]) => k.toLowerCase().includes(q) || String(v).toLowerCase().includes(q)))
   })
+  const total = $derived(new Set(Object.keys(data).map((k) => k.split('.')[0]).filter((s) => s !== 'notify')).size)
   const fmt = (v) => (typeof v === 'number' ? Math.round(v * 10) / 10 : typeof v === 'boolean' ? (v ? t('yes') : t('no')) : v)
   const st = $derived(session.status)
   const noData = t('No data sources. Add one under {link}.').split('{link}')
@@ -136,17 +150,42 @@
       </section>
 
       <section class="panel">
-        <div class="panel-head"><span class="label">{t('Live data')}</span></div>
-        <div class="panel-body data">
+        <div class="panel-head">
+          <span class="label">{t('Live data')}</span>
+          {#if total}<span class="chip">{total}</span>{/if}
+          <span class="spacer"></span>
+          {#if total > 5}
+            <input class="input search" type="search" bind:value={query} placeholder={t('Search…')} aria-label={t('Search…')} />
+          {/if}
+        </div>
+        <div class="data">
           {#each groups as [svc, values] (svc)}
-            <div class="svc">
-              <span class="label">{svc}</span>
-              {#each values.slice(0, 6) as [k, v]}
-                <div class="kv"><span class="dim">{k}</span><span class="mono">{fmt(v)}</span></div>
-              {/each}
+            {@const Icon = serviceMeta(types[svc]).icon}
+            {@const open = opened.has(svc) || (query.trim() !== '' && groups.length <= 3)}
+            <div class="svc" class:open>
+              <button type="button" class="svc-head" onclick={() => toggle(svc)} aria-expanded={open}>
+                <ChevronRight size={14} class="chev" />
+                <Icon size={15} />
+                <span class="name">{svc}</span>
+                {#if data[`${svc}._error`]}<span class="err" title={data[`${svc}._error`]}></span>{/if}
+                {#if !open}
+                  <span class="peek">
+                    {#each values.slice(0, 2) as [k, v]}<span class="mono" title={k}>{fmt(v)}</span>{/each}
+                  </span>
+                {:else}
+                  <span class="muted count">{values.length}</span>
+                {/if}
+              </button>
+              {#if open}
+                <div class="kvs">
+                  {#each values as [k, v]}
+                    <div class="kv"><span class="dim">{k}</span><span class="mono">{fmt(v)}</span></div>
+                  {/each}
+                </div>
+              {/if}
             </div>
           {:else}
-            <div class="quiet">{noData[0]}<a href="#/services">Services</a>{noData[1]}</div>
+            <div class="quiet">{#if total}{t('No matches')}{:else}{noData[0]}<a href="#/services">Services</a>{noData[1]}{/if}</div>
           {/each}
         </div>
       </section>
@@ -195,9 +234,26 @@
   .note strong { font-family: var(--font-display); letter-spacing: 0.03em; }
   .note p { margin: 0.1rem 0 0; color: var(--text-2); font-size: 0.88rem; }
   .quiet { display: flex; gap: 0.5rem; align-items: center; padding: 0.9rem 1rem; color: var(--muted); font-size: 0.86rem; }
-  .data { display: grid; gap: 0.9rem; }
-  .svc { display: grid; gap: 0.2rem; }
-  .kv { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.86rem; padding: 0.1rem 0; border-bottom: 1px dotted var(--line); }
-  .kv .mono { color: var(--amber); }
+  .search { width: 9rem; height: 1.9rem; }
+  /* one line per service; the list scrolls inside the panel instead of stretching the page */
+  .data { max-height: 28rem; overflow-y: auto; overscroll-behavior: contain; }
+  .svc { border-bottom: 1px solid var(--line); }
+  .svc:last-child { border-bottom: 0; }
+  .svc-head {
+    display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.55rem 1rem; min-width: 0;
+    background: none; border: 0; color: var(--text-2); cursor: pointer; text-align: left; font-size: 0.86rem;
+  }
+  .svc-head:hover { background: var(--inset); color: var(--text); }
+  .svc-head :global(.chev) { flex: none; color: var(--muted); transition: transform 0.15s; }
+  .svc.open .svc-head :global(.chev) { transform: rotate(90deg); }
+  .name { flex: none; font-family: var(--font-display); letter-spacing: 0.03em; color: var(--text); }
+  .peek { flex: 1; min-width: 0; display: flex; justify-content: flex-end; gap: 0.6rem; overflow: hidden; }
+  .peek .mono { color: var(--amber); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 50%; }
+  .count { margin-left: auto; font-size: 0.78rem; }
+  .err { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--red); box-shadow: 0 0 6px var(--red); }
+  .kvs { padding: 0 1rem 0.6rem 2.6rem; }
+  .kv { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.84rem; padding: 0.1rem 0; border-bottom: 1px dotted var(--line); min-width: 0; }
+  .kv .dim { flex: none; }
+  .kv .mono { color: var(--amber); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
 </style>

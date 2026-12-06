@@ -280,6 +280,7 @@ export default {
   'Remove color': 'Farbe entfernen',
   '+ Color': '+ Farbe',
   '+ Add': '+ Hinzufügen',
+  'Turn off only for a device on your network with a self-signed certificate (https)': 'Nur ausschalten für ein Gerät in deinem Netz mit selbst signiertem Zertifikat (https)',
   Remove: 'Entfernen',
   '+ Image': '+ Bild',
 

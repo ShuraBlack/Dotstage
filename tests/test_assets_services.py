@@ -141,3 +141,26 @@ def test_service_manager(tmp_path):
         assert "g.old" not in data and data["g.value"] == 42 and "g._updated" in data
 
     asyncio.run(run())
+
+
+def test_get_json_verify_switch(monkeypatch):
+    from pyxel.services import base
+
+    seen = []
+
+    class Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    def fake_urlopen(req, timeout, context=None):
+        seen.append(context)
+        return Resp(b'{"ok": 1}')
+
+    monkeypatch.setattr(base.urllib.request, "urlopen", fake_urlopen)
+    assert asyncio.run(base.get_json("https://pve:8006/x")) == {"ok": 1}
+    asyncio.run(base.get_json("https://pve:8006/x", verify=False))
+    assert seen == [None, base._UNVERIFIED]  # default context checks certificates
+    assert base._UNVERIFIED.verify_mode.name == "CERT_NONE"

@@ -950,6 +950,7 @@ Pi-hole or AdGuard Home: queries, blocked, percent, enabled, color.
 | `address` | str | `http://pi.hole` | e.g. http://pi.hole |
 | `user` | str |  | AdGuard Home only |
 | `password` | str |  | Pi-hole: app password or API token, AdGuard: password |
+| `verify_tls` | bool | `True` | off for a self-signed certificate (https only) |
 
 ### `air` (Mod)
 
@@ -1113,6 +1114,7 @@ States of the listed entities: <entity_id> (number or text), <entity_id>.unit an
 | `interval` | float | `30` |  |
 | `base_url` | str | `http://homeassistant.local:8123` | address of Home Assistant |
 | `token` | str |  | long-lived access token |
+| `verify_tls` | bool | `True` | off for a self-signed certificate (https only) |
 | `entities` | list[str] |  | one per line, e.g. sensor.outdoor_temperature |
 
 ### `http_json`
@@ -1307,6 +1309,7 @@ OctoPrint or Moonraker: state, printing, progress, file, time_left, hotend, bed.
 | `software` | `octoprint` \| `moonraker` | `octoprint` |  |
 | `address` | str | `http://octopi.local` | e.g. http://octopi.local |
 | `printer_key` | str |  | OctoPrint: required, Moonraker: optional |
+| `verify_tls` | bool | `True` | off for a self-signed certificate (https only) |
 
 ### `proxmox` (Mod)
 

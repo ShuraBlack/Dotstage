@@ -83,6 +83,7 @@ export function byCategory(names, catOf) {
 // Group names are matching keys for GROUP_ORDER/COLLAPSED_GROUPS and pages' groupOrder: compare t() results.
 const F = (label, group, help = '') => ({ label: t(label), group: t(group), help: help && t(help) })
 export const FIELDS = {
+  verify_tls: F('Verify TLS', 'Sign-in', 'Turn off only for a device on your network with a self-signed certificate (https)'),
   field: F('Field', 'Content', 'For lists of objects: which value, e.g. temp'),
   every: F('Sample every', 'Content', 'Seconds between two points'),
   points: F('Points', 'Content', 'How many of the newest values are shown'),

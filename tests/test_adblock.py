@@ -47,11 +47,11 @@ def test_parsers():
 def test_pihole6_session_is_reused_and_renewed(app, monkeypatch):
     logins, gets, expired = [], [], {"now": False}
 
-    async def fake_post(url, payload, timeout=10):
+    async def fake_post(url, payload, timeout=10, verify=True):
         logins.append((url, payload))
         return {"session": {"valid": True, "sid": f"sid{len(logins)}", "validity": 1800}}
 
-    async def fake_get(url, headers=None, timeout=10):
+    async def fake_get(url, headers=None, timeout=10, verify=True):
         gets.append((url, headers))
         if expired["now"] and headers == {"X-FTL-SID": "sid1"}:
             raise HTTPError(url, 401, "Unauthorized", None, None)
@@ -77,7 +77,7 @@ def test_pihole6_session_is_reused_and_renewed(app, monkeypatch):
 def test_pihole5_and_adguard_fetch(app, monkeypatch):
     calls = []
 
-    async def fake_get(url, headers=None, timeout=10):
+    async def fake_get(url, headers=None, timeout=10, verify=True):
         calls.append((url, headers))
         if "api.php" in url:
             return PIHOLE5
@@ -93,7 +93,7 @@ def test_pihole5_and_adguard_fetch(app, monkeypatch):
     assert asyncio.run(ag.fetch())["percent"] == 25.0
     assert calls[-2] == ("http://192.168.1.2:3000/control/stats", {"Authorization": "Basic YWRtaW46cHc="})
 
-    async def too_big(url, headers=None, timeout=10):
+    async def too_big(url, headers=None, timeout=10, verify=True):
         raise ValueError(f"response from {url} is larger than 2097152 bytes")
 
     monkeypatch.setattr(ModAPI, "get_json", staticmethod(too_big))

@@ -10,6 +10,7 @@ import asyncio
 import json
 import logging
 import os
+import ssl
 import time
 import urllib.parse
 import urllib.request
@@ -73,34 +74,42 @@ def service_from_dict(data: dict[str, Any]) -> Service:
     return cls.model_validate(data)
 
 
+# for verify=False: self-signed certificates of devices on the LAN (Proxmox, Pi-hole, OctoPi ...)
+_UNVERIFIED = ssl.create_default_context()
+_UNVERIFIED.check_hostname = False
+_UNVERIFIED.verify_mode = ssl.CERT_NONE
+
+
 def _get(url: str, headers: dict[str, str], timeout: float, data: bytes | None = None,
-         limit: int = MAX_RESPONSE) -> bytes:
+         limit: int = MAX_RESPONSE, verify: bool = True) -> bytes:
     req = urllib.request.Request(
         url, data=data, headers={"User-Agent": f"Pyxel/{__version__}", **headers})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with urllib.request.urlopen(req, timeout=timeout, context=None if verify else _UNVERIFIED) as resp:
         body = resp.read(limit + 1)
     if len(body) > limit:
         raise ValueError(f"response from {url} is larger than {limit} bytes")
     return body
 
 
-async def get_json(url: str, headers: dict[str, str] | None = None, timeout: float = 10) -> Any:
-    """GET and parse JSON; None for an empty body (e.g. HTTP 204)."""
-    body = await asyncio.to_thread(_get, url, headers or {}, timeout)
+async def get_json(url: str, headers: dict[str, str] | None = None, timeout: float = 10,
+                   verify: bool = True) -> Any:
+    """GET and parse JSON; None for an empty body (e.g. HTTP 204). verify=False accepts any TLS
+    certificate (only behind a user's "Verify TLS" switch)."""
+    body = await asyncio.to_thread(_get, url, headers or {}, timeout, None, MAX_RESPONSE, verify)
     return json.loads(body) if body.strip() else None
 
 
 async def get_bytes(url: str, headers: dict[str, str] | None = None, timeout: float = 10,
-                    limit: int = MAX_RESPONSE) -> bytes:
+                    limit: int = MAX_RESPONSE, verify: bool = True) -> bytes:
     """GET raw bytes; limit = maximum size (raise it only for sources that need it)."""
-    return await asyncio.to_thread(_get, url, headers or {}, timeout, None, limit)
+    return await asyncio.to_thread(_get, url, headers or {}, timeout, None, limit, verify)
 
 
 async def post_form(url: str, data: dict[str, str], headers: dict[str, str] | None = None,
-                    timeout: float = 10) -> Any:
+                    timeout: float = 10, verify: bool = True) -> Any:
     body = urllib.parse.urlencode(data).encode()
     hdrs = {"Content-Type": "application/x-www-form-urlencoded", **(headers or {})}
-    return json.loads(await asyncio.to_thread(_get, url, hdrs, timeout, body))
+    return json.loads(await asyncio.to_thread(_get, url, hdrs, timeout, body, MAX_RESPONSE, verify))
 
 
 def dump_with_secrets(svc: Service) -> dict[str, Any]:

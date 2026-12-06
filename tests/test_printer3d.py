@@ -65,7 +65,7 @@ def test_parsers():
 def test_fetch(app, monkeypatch):
     calls = []
 
-    async def fake_get(url, headers=None, timeout=10):
+    async def fake_get(url, headers=None, timeout=10, verify=True):
         calls.append((url, headers))
         if url.endswith("/api/printer"):
             raise HTTPError(url, 409, "Conflict", None, None)  # printer not connected

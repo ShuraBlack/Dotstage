@@ -108,6 +108,7 @@ def setup(api) -> None:
         software: Literal["octoprint", "moonraker"] = "octoprint"
         address: str = Field("http://octopi.local", pattern=r"^https?://\S+$", description="e.g. http://octopi.local")
         printer_key: SecretStr = Field(SecretStr(""), description="OctoPrint: required, Moonraker: optional")
+        verify_tls: bool = Field(True, description="off for a self-signed certificate (https only)")
         interval: float = Field(15, ge=5)
 
         async def fetch(self) -> dict[str, Any]:
@@ -115,15 +116,16 @@ def setup(api) -> None:
             headers = {"X-Api-Key": key} if key else {}
             if self.software == "moonraker":
                 return moonraker(await api.get_json(
-                    f"{base}/printer/objects/query?print_stats&display_status&extruder&heater_bed", headers))
+                    f"{base}/printer/objects/query?print_stats&display_status&extruder&heater_bed", headers,
+                    verify=self.verify_tls))
 
             async def printer() -> Any:
                 try:
-                    return await api.get_json(f"{base}/api/printer", headers)
+                    return await api.get_json(f"{base}/api/printer", headers, verify=self.verify_tls)
                 except HTTPError as e:  # 409: printer not connected, the job info still works
                     if e.code != 409:
                         raise
                     return None
 
-            job, state = await asyncio.gather(api.get_json(f"{base}/api/job", headers), printer())
+            job, state = await asyncio.gather(api.get_json(f"{base}/api/job", headers, verify=self.verify_tls), printer())
             return octoprint(job, state)

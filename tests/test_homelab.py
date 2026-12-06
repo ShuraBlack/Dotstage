@@ -81,23 +81,18 @@ def test_docker_and_speedtest():
 def test_proxmox_fetch(app, monkeypatch):
     calls = []
 
-    async def fake_get_json(url, headers=None, timeout=10):
-        calls.append(("verified", url, headers))
-        return PVE
-
-    def fake_unverified(url, headers):
-        calls.append(("unverified", url, headers))
+    async def fake_get_json(url, headers=None, timeout=10, verify=True):
+        calls.append((verify, url, headers))
         return PVE
 
     monkeypatch.setattr(ModAPI, "get_json", staticmethod(fake_get_json))
-    monkeypatch.setattr(sys.modules["pyxel_mods.homelab"], "get_unverified", fake_unverified)  # the copy the app loaded
     svc = SERVICE_TYPES["proxmox"](id="proxmox", address="https://pve:8006/", token_id="root@pam!pyxel", token="s3cret")
     assert asyncio.run(svc.fetch())["running"] == 2
     auth = {"Authorization": "PVEAPIToken=root@pam!pyxel=s3cret"}
-    assert calls == [("unverified", "https://pve:8006/api2/json/cluster/resources", auth)]  # self-signed by default
+    assert calls == [(False, "https://pve:8006/api2/json/cluster/resources", auth)]  # self-signed by default
     svc.verify_tls = True
     asyncio.run(svc.fetch())
-    assert calls[-1][0] == "verified"
+    assert calls[-1][0] is True
     assert "s3cret" not in svc.model_dump_json() and dump_with_secrets(svc)["token"] == "s3cret"
     with pytest.raises(ValueError):
         SERVICE_TYPES["proxmox"](id="proxmox", token_id="root@pam")  # no token name

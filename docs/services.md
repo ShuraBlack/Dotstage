@@ -113,8 +113,8 @@ States of selected [Home Assistant](https://www.home-assistant.io) entities via 
 Needs the address (e.g. `http://homeassistant.local:8123`), a long-lived access token (HA profile →
 Security) and the entity ids, one per line. Values: `{homeassistant.sensor.outdoor_temperature}`
 (numbers stay numbers, so they can be formatted and compared in playlist conditions; `on`/`off`
-as text), plus `….unit` and `….name`. The template **Home Assistant** uses example ids that you
-adjust in the editor.
+as text), plus `….unit` and `….name`. For `https://` with a self-signed certificate, turn off
+**Verify TLS**. The template **Home Assistant** uses example ids that you adjust in the editor.
 
 ### GitHub (`github`, built-in mod)
 Status of a repository (`owner/name`): the latest Actions run on the default branch as `ci`
@@ -202,10 +202,10 @@ Official warnings of the German Weather Service (DWD) for your place, via [Brigh
 Checks whether your servers are reachable, one target per row with an optional name: an http(s) address is up when it answers with a status below 400 (redirects are followed), `host:port` (e.g. `192.168.1.1:53`, `[::1]:22`) when a TCP connection opens. No ping (ICMP needs root); each check waits at most 5 seconds. Values: `up`, `down`, `all_up`, `down_names` (comma-separated), `status` (`OK` or `2 DOWN`), `color` (green/red) and the list `_checks` with `{name, up, ms, color}`, down ones first. Template: **Server status**; with the playlist condition `uptime.down` *is set* it only shows when something is down.
 
 ### Ad blocker (`adblock`, built-in mod)
-Stats from Pi-hole v6 (sign in with the web password or an app password; empty if the Pi-hole has none), older Pi-hole v5 (`pihole5`, with the API token) or AdGuard Home (`adguard`, user and password). Values: `queries`, `blocked`, `percent` (blocked share, one decimal), `enabled` (blocking on) and `color` (green when on, red when off). Pi-hole counts today; AdGuard Home counts over its statistics period (24 h by default). Template: **Ad blocker**.
+Stats from Pi-hole v6 (sign in with the web password or an app password; empty if the Pi-hole has none), older Pi-hole v5 (`pihole5`, with the API token) or AdGuard Home (`adguard`, user and password). Values: `queries`, `blocked`, `percent` (blocked share, one decimal), `enabled` (blocking on) and `color` (green when on, red when off). Pi-hole counts today; AdGuard Home counts over its statistics period (24 h by default). With `https://` and the self-signed certificate of Pi-hole v6, turn off **Verify TLS**. Template: **Ad blocker**.
 
 ### 3D printer (`printer3d`, built-in mod)
-Print progress from OctoPrint (API key from Settings → Application Keys) or Klipper via Moonraker (Mainsail/Fluidd; key only if Moonraker requires sign-in). Values: `state` (`idle`, `printing`, `paused`, `done`, `error`), `printing` (true while printing), `progress` (0-100), `file`, `time_left` (e.g. `1h05m`, empty when unknown), `hotend` and `bed` (°C, `--` when the printer is offline). Template: **3D printer** (progress bar and time left); with the playlist condition `printer3d.printing` *is set* it only shows while printing.
+Print progress from OctoPrint (API key from Settings → Application Keys) or Klipper via Moonraker (Mainsail/Fluidd; key only if Moonraker requires sign-in). Values: `state` (`idle`, `printing`, `paused`, `done`, `error`), `printing` (true while printing), `progress` (0-100), `file`, `time_left` (e.g. `1h05m`, empty when unknown), `hotend` and `bed` (°C, `--` when the printer is offline). For `https://` with a self-signed certificate (e.g. OctoPi), turn off **Verify TLS**. Template: **3D printer** (progress bar and time left); with the playlist condition `printer3d.printing` *is set* it only shows while printing.
 
 ### DHL parcels (`parcels`, built-in mod)
 Tracks DHL shipments with the "Shipment Tracking - Unified" API; the free API key comes from

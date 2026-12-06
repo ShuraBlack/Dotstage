@@ -68,6 +68,7 @@ def setup(api) -> None:
         base_url: str = Field("http://homeassistant.local:8123", pattern=r"^https?://\S+$",
                               description="address of Home Assistant")
         token: SecretStr = Field(SecretStr(""), description="long-lived access token")
+        verify_tls: bool = Field(True, description="off for a self-signed certificate (https only)")
         entities: list[str] = Field(default_factory=list, description="one per line, e.g. sensor.outdoor_temperature")
         interval: float = Field(30, ge=5)
 
@@ -86,7 +87,7 @@ def setup(api) -> None:
 
             async def state(entity_id: str) -> Any:
                 try:
-                    return await api.get_json(f"{base}/api/states/{entity_id}", headers)
+                    return await api.get_json(f"{base}/api/states/{entity_id}", headers, verify=self.verify_tls)
                 except HTTPError as e:  # 404 = unknown entity: name it in the error
                     raise ValueError(f"{entity_id}: {e}") from e
 

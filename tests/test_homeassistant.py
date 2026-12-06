@@ -39,8 +39,9 @@ def test_parse_state():
 def test_fetch_publishes_states(app, monkeypatch):
     calls = []
 
-    async def fake_get_json(url, headers=None, timeout=10):
+    async def fake_get_json(url, headers=None, timeout=10, verify=True):
         calls.append((url, headers))
+        assert verify is svc.verify_tls
         return STATES[url.rsplit("/", 1)[1]]
 
     monkeypatch.setattr(ModAPI, "get_json", staticmethod(fake_get_json))
@@ -57,9 +58,11 @@ def test_fetch_publishes_states(app, monkeypatch):
         "light.living_room": "on", "light.living_room.name": "Living room",
         "sensor.broken": "unavailable",
     }
+    svc.verify_tls = False  # self-signed certificate: reaches get_json
+    asyncio.run(svc.fetch())
     assert "abc" not in svc.model_dump_json() and dump_with_secrets(svc)["token"] == "abc"
 
-    async def not_found(url, headers=None, timeout=10):
+    async def not_found(url, headers=None, timeout=10, verify=True):
         raise HTTPError(url, 404, "Not Found", None, None)
 
     monkeypatch.setattr(ModAPI, "get_json", staticmethod(not_found))

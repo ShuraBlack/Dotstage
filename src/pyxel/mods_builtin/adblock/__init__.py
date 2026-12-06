@@ -16,14 +16,15 @@ from urllib.parse import quote
 from pydantic import Field, PrivateAttr, SecretStr
 
 from pyxel.services import pick
-from pyxel.services.base import _get
+from pyxel.services.base import MAX_RESPONSE, _get
 
 GREEN, RED = "#3ddc97", "#ff4d4d"
 
 
-async def post_json(url: str, payload: dict[str, Any], timeout: float = 10) -> Any:
+async def post_json(url: str, payload: dict[str, Any], timeout: float = 10, verify: bool = True) -> Any:
     body = json.dumps(payload).encode()
-    return json.loads(await asyncio.to_thread(_get, url, {"Content-Type": "application/json"}, timeout, body))
+    return json.loads(await asyncio.to_thread(
+        _get, url, {"Content-Type": "application/json"}, timeout, body, MAX_RESPONSE, verify))
 
 
 def values(queries: Any, blocked: Any, enabled: bool) -> dict[str, Any]:
@@ -94,33 +95,34 @@ def setup(api) -> None:
         address: str = Field("http://pi.hole", pattern=r"^https?://\S+$", description="e.g. http://pi.hole")
         user: str = Field("", description="AdGuard Home only")
         password: SecretStr = Field(SecretStr(""), description="Pi-hole: app password or API token, AdGuard: password")
+        verify_tls: bool = Field(True, description="off for a self-signed certificate (https only)")
         interval: float = Field(60, ge=10)
 
         _sid: str | None = PrivateAttr(None)  # Pi-hole v6 session, reused: it has few session slots
 
         async def fetch(self) -> dict[str, Any]:
-            base, pw = self.address.rstrip("/"), self.password.get_secret_value()
+            base, pw, v = self.address.rstrip("/"), self.password.get_secret_value(), self.verify_tls
             if self.blocker == "adguard":
                 auth = base64.b64encode(f"{self.user}:{pw}".encode()).decode()
                 headers = {"Authorization": f"Basic {auth}"}
-                stats, status = await asyncio.gather(api.get_json(f"{base}/control/stats", headers),
-                                                     api.get_json(f"{base}/control/status", headers))
+                stats, status = await asyncio.gather(api.get_json(f"{base}/control/stats", headers, verify=v),
+                                                     api.get_json(f"{base}/control/status", headers, verify=v))
                 return adguard(stats, status)
             if self.blocker == "pihole5":
                 try:
-                    return pihole5(await api.get_json(f"{base}/admin/api.php?summaryRaw&auth={quote(pw)}"))
+                    return pihole5(await api.get_json(f"{base}/admin/api.php?summaryRaw&auth={quote(pw)}", verify=v))
                 except ValueError as e:  # e.g. "response from <url> is too large": the URL holds the token
                     raise ValueError(str(e).replace(quote(pw), "***") if pw else str(e)) from None
 
             async def login() -> None:
-                answer = await post_json(f"{base}/api/auth", {"password": pw})
+                answer = await post_json(f"{base}/api/auth", {"password": pw}, verify=v)
                 self._sid = ((answer or {}).get("session") or {}).get("sid")
 
             async def stats() -> dict[str, Any]:
                 headers = {"X-FTL-SID": self._sid} if self._sid else {}
                 summary, blocking = await asyncio.gather(
-                    api.get_json(f"{base}/api/stats/summary", headers),
-                    api.get_json(f"{base}/api/dns/blocking", headers))
+                    api.get_json(f"{base}/api/stats/summary", headers, verify=v),
+                    api.get_json(f"{base}/api/dns/blocking", headers, verify=v))
                 return pihole6(summary, blocking)
 
             if pw and self._sid is None:

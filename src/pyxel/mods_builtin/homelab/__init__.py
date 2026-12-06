@@ -18,8 +18,6 @@ import asyncio
 import http.client
 import json
 import socket
-import ssl
-import urllib.request
 from typing import Any, ClassVar
 
 from pydantic import Field, SecretStr
@@ -30,22 +28,12 @@ from pyxel.services.base import MAX_RESPONSE
 GREEN, RED, GRAY = "#3ddc97", "#ff4d4d", "#8a96ad"
 TIMEOUT = 10
 URL = r"^https?://\S+$"
-_UNVERIFIED = ssl.create_default_context()
-_UNVERIFIED.check_hostname = False
-_UNVERIFIED.verify_mode = ssl.CERT_NONE
 
 
 def _json(body: bytes, source: str) -> Any:
     if len(body) > MAX_RESPONSE:
         raise ValueError(f"response from {source} is larger than {MAX_RESPONSE} bytes")
     return json.loads(body)
-
-
-def get_unverified(url: str, headers: dict[str, str]) -> Any:
-    """GET JSON without checking the TLS certificate (Proxmox ships a self-signed one)."""
-    req = urllib.request.Request(url, headers={"User-Agent": f"Pyxel/{__version__}", **headers})
-    with urllib.request.urlopen(req, timeout=TIMEOUT, context=_UNVERIFIED) as resp:
-        return _json(resp.read(MAX_RESPONSE + 1), url)
 
 
 def get_unix(sock_path: str, path: str) -> Any:
@@ -178,9 +166,7 @@ def setup(api) -> None:
         async def fetch(self) -> dict[str, Any]:
             url = f"{self.address.rstrip('/')}/api2/json/cluster/resources"
             headers = {"Authorization": f"PVEAPIToken={self.token_id}={self.token.get_secret_value()}"}
-            if self.verify_tls:
-                return proxmox(await api.get_json(url, headers))
-            return proxmox(await asyncio.to_thread(get_unverified, url, headers))
+            return proxmox(await api.get_json(url, headers, verify=self.verify_tls))
 
     @api.register_service("docker")
     class DockerService(api.Service):

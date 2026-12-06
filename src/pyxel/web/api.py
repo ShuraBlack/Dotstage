@@ -27,7 +27,7 @@ from fastapi import (
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
-from pydantic import BaseModel, SecretStr, ValidationError
+from pydantic import BaseModel, Field, SecretStr, ValidationError, field_validator
 from starlette.requests import HTTPConnection
 
 from .. import __version__, config, screens, sysinfo, updater
@@ -41,6 +41,7 @@ from ..notifications import Notification
 from ..scenes import SCREENS, Playlist, check_id
 from ..services import SERVICE_TYPES, dump_with_secrets, service_from_dict
 from ..transitions import TRANSITIONS
+from ..wifi import WifiError
 from .auth import COOKIE, Sessions, hash_password, verify_password
 
 VAR_NAME = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
@@ -91,6 +92,19 @@ class NewId(BaseModel):
 
 class Brightness(BaseModel):
     value: int
+
+
+class WifiNetwork(BaseModel):
+    ssid: str = Field(min_length=1, max_length=32)
+    password: str = Field("", pattern=r"^$|^[ -~]{8,63}$", description="WPA2: 8-63 characters; empty = open")
+    connect: bool = True
+
+    @field_validator("ssid")
+    @classmethod
+    def _ssid_bytes(cls, v: str) -> str:
+        if len(v.encode()) > 32:
+            raise ValueError("network names have at most 32 bytes")
+        return v
 
 
 def bad_request(exc: Exception) -> HTTPException:
@@ -691,6 +705,54 @@ def create_api(app: App) -> FastAPI:
     @api.post("/api/restart", dependencies=auth)
     async def restart() -> dict[str, bool]:
         app.request_restart()
+        return {"ok": True}
+
+    # --- Wi-Fi (NetworkManager, see pyxel.wifi) ---------------------------------------------
+    async def nm(fn, *args):
+        if not app.wifi.enabled:
+            raise HTTPException(400, "Wi-Fi management needs NetworkManager (Raspberry Pi OS)")
+        try:
+            return await asyncio.to_thread(fn, *args)
+        except WifiError as exc:
+            raise HTTPException(400, str(exc)) from None
+
+    async def saved_network(name: str) -> str:
+        """Only saved Wi-Fi networks, never the hotspot or a wired connection."""
+        if name not in {n["name"] for n in await nm(app.wifi.nm.saved)}:
+            raise HTTPException(404, "no saved Wi-Fi network with this name")
+        return name
+
+    @api.get("/api/wifi", dependencies=auth)
+    async def wifi_state() -> dict[str, Any]:
+        w = app.wifi
+        ssid, psk = w.credentials()
+        saved = await nm(w.nm.saved) if w.enabled else []
+        return {"available": w.enabled, "status": w.status, "saved": saved, "error": w.error,
+                "hotspot": {"ssid": ssid, "password": psk, "ip": "10.42.0.1"}}
+
+    @api.get("/api/wifi/scan", dependencies=auth)
+    async def wifi_scan() -> list[dict[str, Any]]:
+        if app.wifi.status["mode"] == "hotspot":  # the chip can't scan while it is the access point
+            return app.wifi.last_scan
+        found = await nm(app.wifi.nm.scan)
+        app.wifi.last_scan = found
+        return found
+
+    @api.post("/api/wifi", dependencies=auth)
+    async def wifi_add(body: WifiNetwork) -> dict[str, bool]:
+        await nm(app.wifi.nm.add, body.ssid, body.password)
+        if body.connect:
+            app.wifi.task = asyncio.create_task(app.wifi.connect_later(body.ssid))
+        return {"ok": True}
+
+    @api.post("/api/wifi/{name}/connect", dependencies=auth)
+    async def wifi_connect(name: str) -> dict[str, bool]:
+        app.wifi.task = asyncio.create_task(app.wifi.connect_later(await saved_network(name)))
+        return {"ok": True}
+
+    @api.delete("/api/wifi/{name}", dependencies=auth)
+    async def wifi_delete(name: str) -> dict[str, bool]:
+        await nm(app.wifi.nm.delete, await saved_network(name))
         return {"ok": True}
 
     # --- updates (performed by the root updater service, see pyxel.updater) -------------------

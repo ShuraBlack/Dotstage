@@ -72,7 +72,8 @@ are marked and reverted by `--uninstall`.
 | `bluetooth` | `dtoverlay=disable-bt`, services off | Saves CPU and interrupts |
 | `services` | disable `triggerhappy ModemManager cups …` | Less background load |
 | `port80` | `net.ipv4.ip_unprivileged_port_start=80` | The UI runs on port 80 after dropping privileges; otherwise on port 8080 |
-| `firewall` *(off)* | `ufw`: deny incoming, allow SSH (rate-limited), web port, HTTPS port, mDNS `5353/udp` | Only Pyxel and SSH reachable. Other services on the Pi (Pi-hole …) need their own `ufw allow`; after changing the web port under System: `sudo ufw allow <port>/tcp` |
+| `wifi` | polkit rule `/etc/polkit-1/rules.d/50-pyxel-network.rules`, packages `dnsmasq-base iw` | Pyxel may manage Wi-Fi through NetworkManager: networks in the web UI, the setup hotspot. See [Wi-Fi away from home](#wi-fi-away-from-home) |
+| `firewall` *(off)* | `ufw`: deny incoming, allow SSH (rate-limited), web port, HTTPS port, mDNS `5353/udp`, DHCP/DNS on `wlan0` for the setup hotspot | Only Pyxel and SSH reachable. Other services on the Pi (Pi-hole …) need their own `ufw allow`; after changing the web port under System: `sudo ufw allow <port>/tcp` |
 | `ntp` *(off)* | Disable time synchronization | Less flicker, but clocks drift. Only for pure graphics displays |
 
 A **reboot is required** after changes; the installer asks for it.
@@ -107,6 +108,30 @@ Browsers warn until you install the CA once per device: **Download certificate**
 With your own certificate (Tailscale `tailscale cert`, Let's Encrypt, …) enter the paths of the PEM
 certificate and key instead; the files must be readable by the `pyxel` user. If HTTPS cannot start
 (port taken, missing files), Pyxel stays on HTTP and System shows why.
+
+## Wi-Fi away from home
+
+**System → Wi-Fi** shows the connection and the saved networks; add one (search or by name) or
+switch to it there. Saved networks are joined automatically wherever they are in reach, so add
+your phone's hotspot or a friend's Wi-Fi before you leave.
+
+- **IP address on the matrix:** after a reboot and whenever the network changes, the matrix shows
+  the network name and address for a few seconds. Turn off **Show the IP address** under
+  System → Wi-Fi.
+- **Setup hotspot:** if no known network is in reach for a minute, Pyxel opens its own Wi-Fi
+  `Pyxel-<hostname>` and shows a QR code on the matrix (name, password and `http://10.42.0.1` scroll
+  next to it). Scan it with the phone, open `http://10.42.0.1`, log in and pick the network under
+  System → Wi-Fi; the matrix then shows the new address. The password is made once per device and
+  is also shown under System → Wi-Fi. With nobody on the hotspot, Pyxel closes it every 5 minutes
+  and tries the known networks again (e.g. after a power cut at home, when the router boots slower
+  than the Pi). Turn it off with **Setup hotspot**.
+
+Scenes can show the connection with `{wifi.ssid}`, `{wifi.ip}` and `{wifi.mode}` (`wifi`, `ethernet`,
+`hotspot` or `offline`).
+
+This needs NetworkManager (Raspberry Pi OS Bookworm or newer) and the installer option `wifi`.
+Phones may warn that the hotspot has no internet: stay connected anyway. While the brightness
+schedule has the display off, the QR code can't be seen either.
 
 ## On the phone as an app
 
@@ -144,6 +169,8 @@ sudo ./scripts/install.sh --uninstall     # asks whether scenes/assets should be
 | Updater reports errors | Status in the UI, `journalctl -u pyxel-update`; private repo → check the token |
 | A service can't reach `something.local` that works on your PC | See [Local names and certificates](#local-names-and-certificates) below |
 | A service reports `CERTIFICATE_VERIFY_FAILED` | See [Local names and certificates](#local-names-and-certificates) below |
+| System → Wi-Fi says *Not authorized* | The installer option `wifi` is missing: `sudo ./scripts/install.sh --local` again and tick it |
+| Setup hotspot does not appear | `journalctl -u pyxel \| grep wifi`; `nmcli connection show pyxel-hotspot` |
 
 The matrix options correspond to the library's `--led-*` options; its
 [README](https://github.com/hzeller/rpi-rgb-led-matrix#changing-parameters-via-command-line-flags)

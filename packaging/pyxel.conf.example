@@ -14,5 +14,5 @@ PYXEL_MAPPING=regular    # regular, adafruit-hat, adafruit-hat-pwm, compute-modu
 PYXEL_PASSWORD=
 
 PYXEL_AUTO_UPDATE=check  # off, check, install
-#PYXEL_OS_OPTIONS="onewire isolcpus governor bluetooth services port80"
+#PYXEL_OS_OPTIONS="onewire isolcpus governor bluetooth services port80 wifi"
 #GITHUB_TOKEN=           # only while the GitHub repo is private

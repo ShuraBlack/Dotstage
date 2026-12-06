@@ -27,6 +27,7 @@ from .screens import SceneScreen
 from .secrets_store import SecretStore
 from .services import ServiceManager
 from .services import base as services_base
+from .wifi import WifiWatch
 
 log = logging.getLogger(__name__)
 
@@ -70,6 +71,7 @@ class App:
             config.save(data_dir, self.settings)
         self.secrets = SecretStore(data_dir / "secrets.json")
         self.services = ServiceManager(data_dir, self.ctx.data, self.secrets)
+        self.wifi = WifiWatch(self)
         self.engine = Engine(self.display, self.scenes, self.ctx, self.settings.fps,
                              transition=lambda: (self.settings.transition, self.settings.transition_time))
         self.editor = EditorPreview(self.ctx, (self.display.width, self.display.height))
@@ -211,7 +213,8 @@ class App:
         )
         self._servers = [uvicorn.Server(server_config)]
         log.info("web UI on http://%s:%d", self.settings.web_host, self.settings.web_port)
-        tasks = [asyncio.create_task(self._update_screen()), asyncio.create_task(self._schedule())]
+        tasks = [asyncio.create_task(self._update_screen()), asyncio.create_task(self._schedule()),
+                 asyncio.create_task(self.wifi.run())]
         if self.settings.https:
             tasks.append(asyncio.create_task(self._serve_https(web)))
         try:

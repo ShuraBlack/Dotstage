@@ -1454,6 +1454,16 @@ Fixed values for trying out a scene, e.g. values={"temp": "-12"} -> {<id>.temp} 
 | `values` | dict | `{}` |  |
 | `replaces` | str |  | ID of a real service to stand in for while this one is on |
 
+### `time`
+
+Local date and time as values, and named time windows that are true/false (for conditions).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `5` | seconds between updates |
+| `windows` | list[NamedWindow] |  |  |
+| `lang` | `en` \| `de` | `de` | language of weekday_name |
+
 ### `todo` (Mod)
 
 Open Todoist tasks matching a filter: count, title, _items.

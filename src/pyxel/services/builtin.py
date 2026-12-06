@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import datetime
 import json
 import math
 import os
@@ -14,6 +15,7 @@ from typing import Any, ClassVar
 
 from pydantic import Field
 
+from ..config import TimeWindow
 from ..i18n import Lang, strftime, text
 from .base import Service, get_json, pick, register_service
 
@@ -164,6 +166,53 @@ class TestDataService(Service):
 
     async def fetch(self) -> dict[str, Any]:
         return {key: _test_value(value) for key, value in self.values.items()}
+
+
+class NamedWindow(TimeWindow):
+    name: str = Field(pattern=r"^\w+$", description="data key: true inside the window, false outside")
+
+
+@register_service("time")
+class TimeService(Service):
+    """Local date and time as values, and named time windows that are true/false (for conditions)."""
+
+    help: ClassVar = {
+        "en": 'Date and time as values, mainly to show or hide elements by time: give an element the '
+          '**condition** `time.night` *is set*.\n\n- **Time windows**: each has a **name**, from/to and the '
+          'days; its value is `true` inside the window, otherwise `false`. *To* before *from* runs over '
+          'midnight (e.g. 22:00 to 06:00), the night then belongs to the evening\'s weekday.\n- Always there: '
+          '`hour`, `minute`, `hhmm` (e.g. `1430`, so `time.hhmm > 2200` works), `time` (`14:30`), `date` '
+          '(`2026-12-24`), `day`, `month`, `year`, `weekday` (1 = Monday … 7 = Sunday), `weekday_name`, '
+          '`week`, `day_of_year`, `weekend` (`true` on Saturday and Sunday).\n\nWith the ID `time` the '
+          'values are `{time.hour}`, `{time.night}` …; they update every few seconds.',
+        "de": 'Datum und Uhrzeit als Werte, vor allem um Elemente nach Zeit ein- und auszublenden: gib '
+          'einem Element die **Bedingung** `time.night` *ist gesetzt*.\n\n- **Zeitfenster**: jedes hat '
+          'einen **Namen**, von/bis und die Tage; sein Wert ist `true` innerhalb des Fensters, sonst '
+          '`false`. *Bis* vor *von* geht über Mitternacht (z. B. 22:00 bis 06:00), die Nacht zählt dann zum '
+          'Wochentag des Abends.\n- Immer da: `hour`, `minute`, `hhmm` (z. B. `1430`, so klappt '
+          '`time.hhmm > 2200`), `time` (`14:30`), `date` (`2026-12-24`), `day`, `month`, `year`, '
+          '`weekday` (1 = Montag … 7 = Sonntag), `weekday_name`, `week`, `day_of_year`, `weekend` (`true` '
+          'am Samstag und Sonntag).\n\nMit der ID `time` heißen die Werte `{time.hour}`, `{time.night}` …; '
+          'sie werden alle paar Sekunden aktualisiert.',
+    }
+
+    windows: list[NamedWindow] = Field(default_factory=list)
+    lang: Lang = Field("de", description="language of weekday_name")
+    interval: float = Field(5, ge=1, le=60, description="seconds between updates")
+
+    async def fetch(self) -> dict[str, Any]:
+        return self.values(time.localtime())
+
+    def values(self, t: time.struct_time) -> dict[str, Any]:
+        out: dict[str, Any] = {
+            "hour": t.tm_hour, "minute": t.tm_min, "hhmm": t.tm_hour * 100 + t.tm_min,
+            "time": f"{t.tm_hour:02d}:{t.tm_min:02d}", "date": f"{t.tm_year}-{t.tm_mon:02d}-{t.tm_mday:02d}",
+            "day": t.tm_mday, "month": t.tm_mon, "year": t.tm_year, "weekday": t.tm_wday + 1,
+            "weekday_name": strftime("%A", self.lang, t),
+            "week": datetime.date(t.tm_year, t.tm_mon, t.tm_mday).isocalendar().week,
+            "day_of_year": t.tm_yday, "weekend": t.tm_wday >= 5,
+        }
+        return out | {w.name: w.active(t) for w in self.windows}
 
 
 MOON = [("new moon", "Neumond"), ("waxing crescent", "zunehmende Sichel"),

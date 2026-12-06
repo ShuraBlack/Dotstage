@@ -187,3 +187,33 @@ def test_testdata_stands_in_for_a_service(tmp_path):
         await mgr.stop()
 
     asyncio.run(run())
+
+
+def test_time_service_values_and_windows():
+    import time as _time
+
+    from pyxel.nodes.base import Condition
+
+    time_svc = svc({"type": "time", "id": "time", "windows": [
+        {"name": "night", "start": "22:00", "end": "06:00", "days": [4]},  # Friday night
+        {"name": "lunch", "start": "12:00", "end": "13:00", "days": []}]})
+    fri_late = _time.strptime("2026-12-04 23:30", "%Y-%m-%d %H:%M")
+    sat_early = _time.strptime("2026-12-05 05:59", "%Y-%m-%d %H:%M")
+    sat_late = _time.strptime("2026-12-05 23:30", "%Y-%m-%d %H:%M")
+    v = time_svc.values(fri_late)
+    assert v["night"] is True and v["lunch"] is False and v["hhmm"] == 2330 and v["time"] == "23:30"
+    assert v["weekday"] == 5 and v["weekday_name"] == "Freitag" and v["weekend"] is False
+    assert v["date"] == "2026-12-04" and v["week"] == 49
+    assert time_svc.values(sat_early)["night"] is True  # after midnight: still Friday's night
+    assert time_svc.values(sat_late)["night"] is False and time_svc.values(sat_late)["weekend"] is True
+    data = {f"time.{k}": x for k, x in time_svc.values(fri_late).items()}
+    assert Condition(key="time.night", op="set").check(data)
+    assert Condition(key="time.hhmm", op=">", value="2200").check(data)
+    assert not Condition(key="time.lunch", op="set").check(data)
+
+
+def test_time_service_rejects_bad_windows():
+    with pytest.raises(ValueError):
+        svc({"type": "time", "id": "t", "windows": [{"name": "bad name", "start": "22:00", "end": "06:00"}]})
+    with pytest.raises(ValueError):
+        svc({"type": "time", "id": "t", "windows": [{"name": "x", "start": "25:00", "end": "06:00"}]})

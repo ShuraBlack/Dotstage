@@ -63,6 +63,7 @@ export const SERVICE_META = {
   http_json: { label: t('JSON API'), icon: Link, cat: 'Smart home & system', desc: t('Values from any JSON API') },
   spotify: { label: t('Spotify'), icon: AudioLines, cat: 'Media & news', desc: t("What's playing right now (sign-in required)") },
   google_calendar: { label: t('Google Calendar'), icon: Calendar, cat: 'Calendar', desc: t('Upcoming events (sign-in required)') },
+  time: { label: t('Date & time'), icon: Clock, cat: 'Smart home & system', desc: t('Hour, weekday … and time windows to show or hide elements') },
   testdata: { label: t('Test data'), icon: FlaskConical, cat: 'Smart home & system', desc: t('Fixed values to try out a scene') },
   dice: { label: t('Dice'), icon: Dice5, desc: t('Example mod: rolls dice regularly') },
 }
@@ -191,7 +192,13 @@ export const SETTINGS_FIELDS = {
 //   fields: { key: [label, group, help?] },
 // } with German texts in lib/i18n/de/<name>.js. Plain data only: these files must not import meta.js.
 const MOD_META = {}
-const TYPE_FIELDS = {} // node/service type -> its mod's own field labels
+const TYPE_FIELDS = { // node/service type -> its own field labels (mods: from their meta file)
+  time: {
+    windows: F('Time windows', 'Time windows', 'Each one is true inside, false outside; to before from runs over midnight'),
+    name: F('Name', 'Time windows', 'Data key, e.g. night gives {time.night}'),
+    start: F('From', 'Time windows'), end: F('To', 'Time windows'), days: F('Days', 'Time windows', 'None selected = every day'),
+  },
+}
 for (const [path, ext] of Object.entries(import.meta.glob('./meta/*.js', { eager: true, import: 'default' }))) {
   const mod = path.slice(7, -3) // './meta/<mod>.js'
   if (ext.cat) MOD_CAT[mod] = ext.cat

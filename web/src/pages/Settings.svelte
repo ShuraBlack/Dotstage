@@ -1,6 +1,7 @@
 <script>
   import { Bell, Copy, Download, KeyRound, Pencil, Plus, Power, RefreshCw, RotateCcw, RotateCw, Save, Send, Trash } from '@lucide/svelte'
   import SchemaForm from '../lib/SchemaForm.svelte'
+  import WifiPanel from '../lib/WifiPanel.svelte'
   import NumberInput from '../lib/ui/NumberInput.svelte'
   import Segmented from '../lib/ui/Segmented.svelte'
   import TimeWindow from '../lib/ui/TimeWindow.svelte'
@@ -81,7 +82,7 @@
   }
 
   const sections = [
-    ['matrix', t('Matrix hardware')], ['display', t('Display & server')], ['schedule', t('Schedule')], ['screens', t('Screens')], ['notify', t('Notifications')],
+    ['matrix', t('Matrix hardware')], ['display', t('Display & server')], ['wifi', t('Wi-Fi')], ['schedule', t('Schedule')], ['screens', t('Screens')], ['notify', t('Notifications')],
     ['updates', 'Updates'], ['security', t('Security')],
   ]
   let os = $state(/Win/.test(navigator.userAgent) ? 'windows' : 'linux')
@@ -130,7 +131,7 @@
           <div class="panel-body">
             <SchemaForm
               {schema} value={settings} fields={SETTINGS_FIELDS}
-              skip={['matrix', 'password_hash', 'notify_token', 'auto_update', 'schedule']}
+              skip={['matrix', 'password_hash', 'notify_token', 'auto_update', 'schedule', 'show_ip', 'wifi_hotspot']}
               groupOrder={['Display', 'Location', 'Server'].map((g) => t(g))} collapsed={[]}
             />
             {#if settings.https || https?.port}
@@ -150,6 +151,11 @@
               </div>
             {/if}
           </div>
+        </section>
+
+        <section class="panel" id="wifi">
+          <div class="panel-head"><span class="label">{t('Wi-Fi')}</span></div>
+          <div class="panel-body"><WifiPanel {settings} /></div>
         </section>
 
         <section class="panel" id="schedule">

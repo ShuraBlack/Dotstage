@@ -22,6 +22,7 @@ MARK_END="# <<< pyxel <<<"
 DISABLED="#pyxel-disabled# "
 ISOL="isolcpus=domain,managed_irq,3 nohz_full=3 rcu_nocbs=3 irqaffinity=0,1,2"
 OPTIONAL_SERVICES="bluetooth hciuart triggerhappy ModemManager cups cups-browsed"
+POLKIT_RULE=/etc/polkit-1/rules.d/50-pyxel-network.rules
 
 SOURCE=release
 BRANCH=main
@@ -308,7 +309,9 @@ tune_os() {
     governor "CPU governor 'performance' (steadier refresh)" on \
     bluetooth "Disable Bluetooth" on \
     services "Disable unneeded services ($OPTIONAL_SERVICES)" on \
-    port80 "Allow the web UI on port 80 without root" on     firewall "Firewall (ufw): only SSH, the web UI and mDNS reachable" off \
+    port80 "Allow the web UI on port 80 without root" on \
+    wifi "Wi-Fi from the web UI + setup hotspot when no known network" on \
+    firewall "Firewall (ufw): only SSH, the web UI and mDNS reachable" off \
     ntp "Disable NTP time sync (less flicker, but clocks drift!)" off)"
   if ! interactive && [[ -n ${PYXEL_OS_OPTIONS+x} ]]; then opts="$PYXEL_OS_OPTIONS"; fi
   log "Applying OS settings: sound ${opts}"
@@ -358,12 +361,40 @@ EOF
     pyxel_cli config web_port=8080 https_port=8443 >/dev/null
   fi
 
+  if [[ " $opts " == *" wifi "* ]]; then setup_wifi_access; else remove_wifi_access; fi
+
   if [[ " $opts " == *" firewall "* ]]; then setup_firewall; fi
 
   if [[ " $opts " == *" ntp "* ]]; then timedatectl set-ntp false; state_set ntp_disabled 1; fi
 
   [[ "$(cat "$CONFIG_TXT" "$CMDLINE_TXT")" == "$before" ]] || REBOOT=1
   if lsmod | grep -q '^snd_bcm2835'; then REBOOT=1; fi
+}
+
+# Lets the pyxel user manage networks via NetworkManager (polkit): saved Wi-Fi networks in the web
+# UI and the setup hotspot (see pyxel/wifi.py). Reading the network state needs no rights.
+setup_wifi_access() {
+  if ! command -v nmcli >/dev/null; then
+    warn "NetworkManager (nmcli) not found: Wi-Fi management and the setup hotspot stay off."
+    pyxel_cli config wifi_hotspot=false >/dev/null
+    return
+  fi
+  # dnsmasq-base: DHCP/DNS for the hotspot ("shared" mode); iw: counts the devices on it
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends dnsmasq-base iw
+  mkdir -p "$(dirname "$POLKIT_RULE")"
+  cat >"$POLKIT_RULE" <<'EOF'
+// Pyxel: its service user may manage networks (saved Wi-Fi, setup hotspot) via NetworkManager
+polkit.addRule(function (action, subject) {
+  if (subject.user == "pyxel" && action.id.indexOf("org.freedesktop.NetworkManager.") == 0) {
+    return polkit.Result.YES;
+  }
+});
+EOF
+}
+
+remove_wifi_access() {
+  rm -f "$POLKIT_RULE"
+  pyxel_cli config wifi_hotspot=false >/dev/null
 }
 
 # ufw: deny incoming except SSH (rate-limited), the web UI ports and mDNS (name.local); other
@@ -380,6 +411,9 @@ setup_firewall() {
   ufw allow "$web/tcp" comment 'Pyxel web UI' >/dev/null
   ufw allow "$https/tcp" comment 'Pyxel HTTPS' >/dev/null
   ufw allow 5353/udp comment 'mDNS (name.local)' >/dev/null
+  # the setup hotspot hands out addresses and names to the phone that joins it
+  ufw allow in on wlan0 to any port 67 proto udp comment 'Pyxel setup hotspot (DHCP)' >/dev/null
+  ufw allow in on wlan0 to any port 53 comment 'Pyxel setup hotspot (DNS)' >/dev/null
   ufw --force enable >/dev/null
   state_set firewall "$web $https"
 }
@@ -421,8 +455,12 @@ uninstall() {
   if [[ -n $(state_get firewall) ]] && command -v ufw >/dev/null; then  # Pyxel's rules; ufw and SSH stay
     local web https; read -r web https <<<"$(state_get firewall)"
     for r in "$web/tcp" "$https/tcp" 5353/udp; do ufw delete allow "$r" >/dev/null || true; done
+    ufw delete allow in on wlan0 to any port 67 proto udp >/dev/null || true
+    ufw delete allow in on wlan0 to any port 53 >/dev/null || true
   fi
   [[ $(state_get ntp_disabled) == 1 ]] && timedatectl set-ntp true
+  rm -f "$POLKIT_RULE"
+  if command -v nmcli >/dev/null; then nmcli connection delete pyxel-hotspot &>/dev/null || true; fi
   rm -rf "$PREFIX"
   if ask_yesno "Also delete scenes, assets and settings in $DATA?" no; then
     rm -rf "$DATA"; userdel "$SVC_USER" &>/dev/null || true

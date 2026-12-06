@@ -44,6 +44,19 @@ Any JSON API. `url`, optional `headers` and `fields`: name → path in the JSON.
 
 gives `{btc.price}`. List indices work too: `items.0.name`.
 
+### `time`
+Local date and time as values, mainly for showing or hiding elements by time (element **condition**
+`time.night` *is set*). `windows`: named time windows `{name, start, end, days}` (`days`: 0 = Monday,
+empty = every day); each gives `<name>` = `true` inside, `false` outside. End before start runs over
+midnight, the night then counts to the evening's weekday (same rules as the brightness schedule).
+Always there: `hour`, `minute`, `hhmm` (`1430`; `time.hhmm > 2200` works in a condition), `time`
+(`14:30`), `date` (`2026-12-24`), `day`, `month`, `year`, `weekday` (1 = Monday … 7 = Sunday),
+`weekday_name` (in `lang`), `week` (ISO), `day_of_year`, `weekend`. Default interval 5 s.
+
+```json
+{"type": "time", "id": "time", "windows": [{"name": "night", "start": "22:00", "end": "06:00", "days": []}]}
+```
+
 ### `testdata`
 Fixed values for trying out a scene. `values`: name → value; numbers, `true`/`false` and JSON lists
 (`[{"hour": "14", "temp": 3}]`) are read as such, everything else is text. Saving shows them right away.

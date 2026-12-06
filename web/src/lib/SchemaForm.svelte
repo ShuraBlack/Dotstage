@@ -10,6 +10,7 @@
   import ColorInput from './ui/ColorInput.svelte'
   import FilterList from './ui/FilterList.svelte'
   import MotionList from './ui/MotionList.svelte'
+  import DayPicker from './ui/DayPicker.svelte'
   import FontInput from './ui/FontInput.svelte'
   import ConditionInput from './ui/ConditionInput.svelte'
   import IconInput from './ui/IconInput.svelte'
@@ -60,11 +61,13 @@
       else if (key === 'text') kind = 'text'
       else if (key === 'transition') kind = 'transition'
       else if (key === 'boot_animation') kind = 'boot'
+      else if (s.pattern?.endsWith(':[0-5]\\d$')) kind = 'time' // HH:MM
       else kind = 'string'
     } else if (s.type === 'array' && key === 'assets') kind = 'assets'
     else if (s.type === 'array' && key === 'colors') kind = 'colors'
     else if (s.type === 'array' && key === 'filters') kind = 'filters'
     else if (s.type === 'array' && key === 'motion') kind = 'motion'
+    else if (s.type === 'array' && key === 'days' && resolve(s.items)?.type === 'integer') kind = 'days'
     else if (s.type === 'array' && resolve(s.items)?.type === 'string') kind = 'lines'
     else if (s.type === 'array' && resolve(s.items)?.properties) kind = 'objects'
     else if (s.type === 'object' && s.properties) kind = 'object'
@@ -250,6 +253,10 @@
       <button type="button" class="btn sm ghost"
         onclick={() => set(f.key, [...(value[f.key] ?? []), blank(resolve(f.s.items))])}>{t('+ Add')}</button>
     </div>
+  {:else if f.kind === 'time'}
+    <input class="input mono" type="time" required value={value[f.key]} onchange={(e) => e.target.value && set(f.key, e.target.value)} />
+  {:else if f.kind === 'days'}
+    <DayPicker value={value[f.key]} onchange={(v) => set(f.key, v)} />
   {:else if f.kind === 'kv'}
     <KeyValue value={value[f.key]} onchange={(v) => set(f.key, v)} />
   {:else}

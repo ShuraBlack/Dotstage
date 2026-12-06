@@ -104,7 +104,7 @@ Bitmap fonts support Latin-1 (ä, ö, ü, ß, ° …).
 | **Large text** | `scale` 2–4 on `text`, `label`, `clock`, `date`, `scrolling_text`. Enlarged with EPX/Scale2x, so diagonals stay round instead of jagged. `5x7` × 2 makes a bold clock for 64×32, `6x10` × 2 one for 64×64. |
 | **Gradient text** | `color2`: gradient from `color` at the top to `color2` at the bottom. |
 | **Gradient** | `gradient` with 1–6 `colors`, `vertical`/`horizontal`/`diagonal`. Colors with alpha (`#000000b0` → `#00000000`) darken photos behind text. |
-| **Icons** | `icon`: small pixel icons (`bell`, `music`, `calendar`, `clock`, `home`, `mail`, `heart`, `thermo`, `drop`, `wind`, `sun`, `moon`, `cloud`, `up`, `down`, `play`, `pause`, `dot`), single color or with `color2`. |
+| **Icons** | `icon`: small pixel icons (`bell`, `music`, `calendar`, `clock`, `home`, `mail`, `heart`, `thermo`, `drop`, `wind`, `sun`, `moon`, `cloud`, `up`, `down`, `play`, `pause`, `dot`) or any of the 2000+ [Lucide](https://lucide.dev/icons) icons as `lucide:<name>` (e.g. `lucide:gamepad-2`) at `size` px (16 or 24 look sharpest), single color or with `color2`. The editor has a picker with search. |
 | **Bars** | `progress`: `value` is a placeholder (`{system.load}`) or a time format (`%S` = seconds), plus `min`/`max`. |
 | **Graphs** | `graph` draws a list from a service (`key` `weather._hourly`, `field` `temp`) or a single value over time (`value` `{system.cpu_temp}`, sampled every `every` seconds while the scene is shown) as `area`, `line` or `bars`; `min`/`max` empty = automatic. |
 | **Clock** | `blink` makes the colon blink (use `update_hz` 2). `%a %A %b %B` are written in the element's `lang`, regardless of the system locale. |

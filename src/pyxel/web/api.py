@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import hmac
+import io
 import logging
 import re
 import struct
@@ -16,6 +17,7 @@ from fastapi import (
     Depends,
     FastAPI,
     HTTPException,
+    Query,
     Request,
     Response,
     UploadFile,
@@ -24,6 +26,7 @@ from fastapi import (
 )
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from PIL import Image
 from pydantic import BaseModel, SecretStr, ValidationError
 from starlette.requests import HTTPConnection
 
@@ -33,6 +36,7 @@ from ..assets import KINDS, check_name
 from ..editor import element_bounds, render_png
 from ..i18n import LANGS
 from ..nodes import REGISTRY
+from ..nodes.decor import ICONS, icon_mask, is_icon, lucide_names
 from ..notifications import Notification
 from ..scenes import SCREENS, Playlist, check_id
 from ..services import SERVICE_TYPES, dump_with_secrets, service_from_dict
@@ -255,6 +259,22 @@ def create_api(app: App) -> FastAPI:
     async def render(body: dict[str, Any]) -> Response:
         png = await asyncio.to_thread(render_png, _parse(body), app.ctx, _size())
         return Response(png, media_type="image/png")
+
+    @api.get("/api/icons", dependencies=auth)
+    async def icons() -> dict[str, list[str]]:
+        """Names for the icon node: the pixel icons and all Lucide icons (use as "lucide:<name>")."""
+        return {"pixel": list(ICONS), "lucide": list(lucide_names())}
+
+    @api.get("/api/icons/{name}.png", dependencies=auth)
+    async def icon_png(name: str, size: int = Query(24, ge=6, le=48)) -> Response:
+        """White icon on transparent, for the picker."""
+        if not is_icon(name):
+            raise HTTPException(404, "no such icon")
+        img = Image.new("RGBA", icon_mask(name, size).size, (255, 255, 255, 0))
+        img.putalpha(icon_mask(name, size))
+        buf = io.BytesIO()
+        img.save(buf, "PNG")
+        return Response(buf.getvalue(), media_type="image/png", headers={"Cache-Control": "max-age=86400"})
 
     @api.get("/api/scenes/{scene_id}/thumb.png", dependencies=auth)
     async def scene_thumb(scene_id: str) -> Response:

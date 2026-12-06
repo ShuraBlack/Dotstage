@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import time
+from functools import cache, lru_cache
+from importlib.resources import files
+from pathlib import Path
 from typing import Literal
 
 from PIL import Image, ImageColor
-from pydantic import Field, PrivateAttr
+from pydantic import Field, PrivateAttr, field_validator
 
 from .base import Context, Node, bind, register
 
@@ -167,10 +170,35 @@ ICONS: dict[str, list[str]] = {
     "pause": ["##.##", "##.##", "##.##", "##.##", "##.##"],
     "dot": [".##.", "####", "####", ".##."],
 }
-IconName = Literal[tuple(ICONS)]  # type: ignore[valid-type]
+
+# All Lucide icons (the web UI's set, ISC) as "lucide:<name>", pre-rendered by scripts/build_icons.py
+LUCIDE = Path(str(files("pyxel") / "assets_builtin" / "icons"))
+LUCIDE_CELL, LUCIDE_COLS = 48, 64
 
 
-def icon_mask(name: str) -> Image.Image:
+@cache
+def lucide_names() -> dict[str, int]:
+    """name -> position in the atlas."""
+    return {n: i for i, n in enumerate((LUCIDE / "lucide.txt").read_text(encoding="utf-8").split())}
+
+
+@cache
+def _lucide_atlas() -> Image.Image:
+    with Image.open(LUCIDE / "lucide.png") as atlas:
+        return atlas.convert("L")
+
+
+def is_icon(name: str) -> bool:
+    return name in ICONS or (name.startswith("lucide:") and name[7:] in lucide_names())
+
+
+@lru_cache(maxsize=256)
+def icon_mask(name: str, size: int = 16) -> Image.Image:
+    """Mask of a pixel icon (its own size) or of a Lucide icon at size x size. Do not modify it."""
+    if name.startswith("lucide:") and (i := lucide_names().get(name[7:])) is not None:
+        x, y = (i % LUCIDE_COLS) * LUCIDE_CELL, (i // LUCIDE_COLS) * LUCIDE_CELL
+        cell = _lucide_atlas().crop((x, y, x + LUCIDE_CELL, y + LUCIDE_CELL))
+        return cell.resize((size, size), Image.Resampling.BOX)  # averaging the big cell = antialiasing
     rows = ICONS.get(name) or ICONS["dot"]
     mask = Image.new("L", (max(len(r) for r in rows), len(rows)))
     mask.putdata([255 if ch == "#" else 0 for r in rows for ch in r.ljust(mask.width, ".")])
@@ -179,15 +207,24 @@ def icon_mask(name: str) -> Image.Image:
 
 @register("icon")
 class Icon(Node):
-    """Small built-in pixel icon in one color (optionally a gradient). scale enlarges it."""
+    """Icon in one color (optionally a gradient): one of the small pixel icons or any Lucide icon
+    ("lucide:<name>", drawn at size). scale enlarges it."""
 
-    icon: IconName = "bell"
+    icon: str = Field("bell", description='pixel icon (e.g. "bell") or "lucide:<name>"')
+    size: int = Field(16, ge=6, le=48, description="Lucide icons: width and height in pixels")
     color: str = "#ffb224"
     color2: str | None = Field(None, description="second color: gradient from top to bottom")
     scale: int = Field(1, ge=1, le=4)
 
+    @field_validator("icon")
+    @classmethod
+    def _known(cls, v: str) -> str:
+        if not is_icon(v):
+            raise ValueError(f"unknown icon {v!r}")
+        return v
+
     def _mask(self) -> Image.Image:
-        return scale_mask(icon_mask(self.icon), self.scale, smooth=False)
+        return scale_mask(icon_mask(self.icon, self.size), self.scale, smooth=False)
 
     def bounds(self, ctx, parent):
         m = self._mask()

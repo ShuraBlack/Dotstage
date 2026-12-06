@@ -136,7 +136,9 @@ called at the next allowed render time.
 
 Useful helpers in `pyxel.nodes.decor`: `gradient(size, colors, direction)` returns an RGBA
 gradient image, `paint(img, mask, x, y, color, color2)` fills a mask with a color or gradient,
-`scale_mask(mask, k)` enlarges a 1-bit mask with EPX smoothing, and `ICONS` holds the pixel icons.
+`scale_mask(mask, k)` enlarges a 1-bit mask with EPX smoothing, `ICONS` holds the pixel icons and
+`icon_mask(name, size)` returns the mask of any icon (also `lucide:<name>`). The Lucide atlas in
+`assets_builtin/icons/` is rebuilt with `python scripts/build_icons.py` after updating `@lucide/svelte`.
 
 **Rules for elements** (they run in the render thread):
 - Nothing blocking in `update()`/`draw()`: no network, no large files. That is what services are for.

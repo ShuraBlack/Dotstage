@@ -307,3 +307,20 @@ def test_storage_and_memory(client, tmp_path):
     (tmp_path / "self" / "status").write_text("Name:\tpython\nVmRSS:\t   81920 kB\n")
     assert sysinfo.memory(tmp_path) == {"total": 948304 * 1024, "available": 512000 * 1024, "process": 81920 * 1024}
     assert sysinfo.memory(tmp_path / "nope") == {"total": None, "available": None, "process": None}
+
+
+def test_lucide_icons(client):
+    import io
+
+    from PIL import Image
+
+    names = client.get("/api/icons").json()
+    assert "bell" in names["pixel"] and len(names["lucide"]) > 2000 and "gamepad-2" in names["lucide"]
+    png = client.get("/api/icons/lucide:gamepad-2.png?size=16")
+    assert png.status_code == 200 and Image.open(io.BytesIO(png.content)).size == (16, 16)
+    assert client.get("/api/icons/lucide:nope.png").status_code == 404
+    scene = {"type": "scene", "children": [{"type": "icon", "icon": "lucide:heart", "size": 20, "color": "#ff0000"}]}
+    img = Image.open(io.BytesIO(client.post("/api/render", json=scene).content)).convert("RGB")
+    assert img.crop((0, 0, 20, 20)).getbbox() and not img.crop((21, 0, 64, 32)).getbbox()
+    scene["children"][0]["icon"] = "lucide:nope"
+    assert client.post("/api/render", json=scene).status_code in (400, 422)

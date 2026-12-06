@@ -10,6 +10,7 @@
   import ColorInput from './ui/ColorInput.svelte'
   import FilterList from './ui/FilterList.svelte'
   import FontInput from './ui/FontInput.svelte'
+  import IconInput from './ui/IconInput.svelte'
   import KeyValue from './ui/KeyValue.svelte'
   import NumberInput from './ui/NumberInput.svelte'
   import PlaceholderPicker from './ui/PlaceholderPicker.svelte'
@@ -50,6 +51,7 @@
       else if (COLOR.test(key)) kind = 'color'
       else if (/font$/.test(key)) kind = 'font'
       else if (key === 'asset') kind = 'asset'
+      else if (key === 'icon') kind = 'icon'
       else if (key === 'format') kind = 'format'
       else if (key === 'text') kind = 'text'
       else if (key === 'transition') kind = 'transition'
@@ -168,6 +170,8 @@
     <FontInput value={value[f.key]} onchange={(v) => set(f.key, v)} />
   {:else if f.kind === 'asset'}
     <AssetInput value={value[f.key]} kind={assetKind} onchange={(v) => set(f.key, v)} />
+  {:else if f.kind === 'icon'}
+    <IconInput value={value[f.key]} onchange={(v) => set(f.key, v)} />
   {:else if f.kind === 'assets'}
     <div class="chips">
       {#each value[f.key] ?? [] as a, i}

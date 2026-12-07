@@ -29,6 +29,9 @@ HOTSPOT = "pyxel-hotspot"  # name of NetworkManager's connection for the setup h
 HOTSPOT_IP = "10.42.0.1"  # NetworkManager's address for "shared" connections
 GRACE = 60  # seconds without a network before the hotspot opens (booting + joining takes a while)
 RETRY = 300  # seconds of hotspot without anyone on it before trying the known networks again
+# even with someone on it: a phone that remembers the hotspot and rejoins it must not keep the Pi
+# off the home network forever
+MAX_HOTSPOT = 900
 POLL = 10
 IP_SECONDS = 10  # how long the address stays on the matrix
 PSK_CHARS = "abcdefghjkmnpqrstuvwxyz23456789"  # nothing that reads ambiguously on a matrix
@@ -75,15 +78,18 @@ class NetworkManager:
         return next((d for d, typ, *_ in self.rows("-f", "DEVICE,TYPE", "device") if typ == "wifi"), None)
 
     def status(self) -> dict[str, Any]:
-        """{"mode": "wifi" | "ethernet" | "hotspot" | "offline", "ssid", "ip", "device"}."""
+        """{"mode": "wifi" | "ethernet" | "hotspot" | "offline", "ssid", "ip", "device", "hotspot": bool}.
+        A real connection wins over the hotspot, which is then still reported (to close it)."""
         devices = self.rows("-f", "DEVICE,TYPE,STATE,CONNECTION", "device")
-        for dev, typ, state, conn in devices:
-            if typ in ("wifi", "ethernet") and state == "connected":
-                ip = self.run("-g", "IP4.ADDRESS", "device", "show", dev).split("|")[0].strip().split("/")[0]
-                mode = "hotspot" if conn == HOTSPOT else typ
-                return {"mode": mode, "ssid": conn if typ == "wifi" else "", "ip": ip, "device": dev}
+        up = [(d, typ, conn) for d, typ, state, conn in devices if typ in ("wifi", "ethernet") and state == "connected"]
+        hotspot = next((d for d, _, conn in up if conn == HOTSPOT), "")
+        for dev, typ, conn in [u for u in up if u[2] != HOTSPOT] + [u for u in up if u[2] == HOTSPOT]:
+            ip = self.run("-g", "IP4.ADDRESS", "device", "show", dev).split("|")[0].strip().split("/")[0]
+            mode = "hotspot" if conn == HOTSPOT else typ
+            return {"mode": mode, "ssid": conn if typ == "wifi" else "", "ip": ip, "device": dev,
+                    "hotspot": bool(hotspot)}
         wifi = next((d for d, typ, *_ in devices if typ == "wifi"), "")
-        return {"mode": "offline", "ssid": "", "ip": "", "device": wifi}
+        return {"mode": "offline", "ssid": "", "ip": "", "device": wifi, "hotspot": False}
 
     def clients(self, device: str) -> int:
         """Devices on the hotspot (iw if installed, else the neighbor table)."""
@@ -126,6 +132,9 @@ class NetworkManager:
         dev = self.wifi_device()
         if not dev:
             raise WifiError("no Wi-Fi device")
+        if not (shutil.which("dnsmasq") or Path("/usr/sbin/dnsmasq").exists()):
+            # NetworkManager's "shared" mode hands out addresses with dnsmasq
+            raise WifiError("dnsmasq-base is not installed: phones could join but would get no address")
         settings = ["ssid", ssid, "wifi-sec.psk", psk]
         if any(name == HOTSPOT for name, *_ in self.rows("-f", "NAME", "connection", "show")):
             self.run("connection", "modify", HOTSPOT, *settings)
@@ -223,9 +232,13 @@ class WifiWatch:
         self.status = st
         self.app.ctx.data.update({"wifi.mode": st["mode"], "wifi.ssid": st["ssid"], "wifi.ip": st["ip"]})
         settings = self.app.settings
+        if st.get("hotspot") and st["mode"] != "hotspot":  # e.g. a cable got plugged in: not needed anymore
+            log.info("wifi: connected (%s), closing the setup hotspot", st["mode"])
+            await asyncio.to_thread(self.nm.hotspot_off)
         if st["mode"] == "hotspot":
             idle = await asyncio.to_thread(self.nm.clients, st["device"]) == 0
-            if not settings.wifi_hotspot or (idle and now - self._hotspot_since >= RETRY):
+            age = now - self._hotspot_since
+            if not settings.wifi_hotspot or age >= MAX_HOTSPOT or (idle and age >= RETRY):
                 log.info("wifi: closing the setup hotspot, trying the known networks")
                 await asyncio.to_thread(self.nm.hotspot_off)
                 self._offline_since = now

@@ -124,7 +124,10 @@ your phone's hotspot or a friend's Wi-Fi before you leave.
   System → Wi-Fi; the matrix then shows the new address. The password is made once per device and
   is also shown under System → Wi-Fi. With nobody on the hotspot, Pyxel closes it every 5 minutes
   and tries the known networks again (e.g. after a power cut at home, when the router boots slower
-  than the Pi). Turn it off with **Setup hotspot**.
+  than the Pi). Even with a phone on it, it closes after 15 minutes for a minute, so a phone that
+remembers the hotspot can't keep the Pi off your network; a cable that gets plugged in closes it at
+once. Without `dnsmasq-base` Pyxel doesn't open it (phones would get no address). Turn it off with
+**Setup hotspot**.
 
 Scenes can show the connection with `{wifi.ssid}`, `{wifi.ip}` and `{wifi.mode}` (`wifi`, `ethernet`,
 `hotspot` or `offline`).

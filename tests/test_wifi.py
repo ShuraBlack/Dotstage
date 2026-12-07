@@ -10,6 +10,7 @@ from pyxel.web.api import create_api
 from pyxel.wifi import (
     GRACE,
     HOTSPOT,
+    MAX_HOTSPOT,
     RETRY,
     NetworkManager,
     WifiWatch,
@@ -44,11 +45,11 @@ def test_status_parses_connected_wifi_and_hotspot():
             "lo:loopback:connected (externally):lo\neth0:ethernet:unavailable:\nwlan0:wifi:connected:Home Net\n",
         ("-g", "IP4.ADDRESS", "device", "show", "wlan0"): "192.168.1.23/24 | 10.0.0.5/8\n",
     })
-    assert nm.status() == {"mode": "wifi", "ssid": "Home Net", "ip": "192.168.1.23", "device": "wlan0"}
+    assert nm.status() == {"mode": "wifi", "ssid": "Home Net", "ip": "192.168.1.23", "device": "wlan0", "hotspot": False}
     nm.answers[("-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device")] = f"wlan0:wifi:connected:{HOTSPOT}\n"
     assert nm.status()["mode"] == "hotspot"
     nm.answers[("-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device")] = "wlan0:wifi:disconnected:\n"
-    assert nm.status() == {"mode": "offline", "ssid": "", "ip": "", "device": "wlan0"}
+    assert nm.status() == {"mode": "offline", "ssid": "", "ip": "", "device": "wlan0", "hotspot": False}
 
 
 def test_saved_hides_the_hotspot_and_wired_and_scan_dedupes():
@@ -205,3 +206,46 @@ def test_api_without_networkmanager(app):
     if not app.wifi.enabled:  # Windows/macOS/CI
         assert c.get("/api/wifi").json()["available"] is False
         assert c.post("/api/wifi", json={"ssid": "Cafe", "connect": False}).status_code == 400
+
+
+def test_status_prefers_a_real_connection_over_the_hotspot():
+    nm = FakeNmcli({
+        ("-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device"):
+            f"wlan0:wifi:connected:{HOTSPOT}\neth0:ethernet:connected:Wired connection 1\n",
+        ("-g", "IP4.ADDRESS", "device", "show", "eth0"): "192.168.1.9/24\n",
+    })
+    assert nm.status() == {"mode": "ethernet", "ssid": "", "ip": "192.168.1.9", "device": "eth0", "hotspot": True}
+
+
+def test_cable_closes_the_hotspot(app, monkeypatch):
+    monkeypatch.setattr(wifi, "_uptime", lambda: 9999)
+    nm = FakeNM()
+    w = WifiWatch(app, nm)
+    asyncio.run(w.step(0))
+    asyncio.run(w.step(GRACE))
+    assert nm.log[-1][0] == "on"
+    nm.status_value = {"mode": "ethernet", "ssid": "", "ip": "192.168.1.9", "device": "eth0", "hotspot": True}
+    asyncio.run(w.step(GRACE + 10))
+    assert nm.log[-1] == ("off",)
+
+
+def test_hotspot_closes_after_max_even_with_a_phone_on_it(app, monkeypatch):
+    monkeypatch.setattr(wifi, "_uptime", lambda: 9999)
+    nm = FakeNM()
+    nm.n_clients = 1  # a phone that remembers the hotspot keeps rejoining
+    w = WifiWatch(app, nm)
+    asyncio.run(w.step(0))
+    asyncio.run(w.step(GRACE))
+    asyncio.run(w.step(GRACE + MAX_HOTSPOT - 1))
+    assert nm.log[-1][0] == "on"
+    asyncio.run(w.step(GRACE + MAX_HOTSPOT))
+    assert nm.log[-1] == ("off",)
+
+
+def test_no_hotspot_without_dnsmasq(monkeypatch):
+    nm = FakeNmcli({("-t", "-f", "DEVICE,TYPE", "device"): "wlan0:wifi\n"})
+    monkeypatch.setattr(wifi.shutil, "which", lambda name: None)
+    monkeypatch.setattr(wifi.Path, "exists", lambda self: False)
+    with pytest.raises(wifi.WifiError, match="dnsmasq"):
+        nm.hotspot_on("Pyxel-x", "abcdefghjk")
+    assert not any("up" in c for c in nm.calls)

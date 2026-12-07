@@ -714,7 +714,10 @@ def create_api(app: App) -> FastAPI:
         try:
             return await asyncio.to_thread(fn, *args)
         except WifiError as exc:
-            raise HTTPException(400, str(exc)) from None
+            msg = str(exc)
+            if "privileges" in msg.lower() or "not authorized" in msg.lower():
+                msg += " (Pyxel may not change networks yet: run the installer again with the option 'wifi')"
+            raise HTTPException(400, msg) from None
 
     async def saved_network(name: str) -> str:
         """Only saved Wi-Fi networks, never the hotspot or a wired connection."""

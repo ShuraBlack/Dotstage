@@ -169,7 +169,7 @@ sudo ./scripts/install.sh --uninstall     # asks whether scenes/assets should be
 | Updater reports errors | Status in the UI, `journalctl -u pyxel-update`; private repo → check the token |
 | A service can't reach `something.local` that works on your PC | See [Local names and certificates](#local-names-and-certificates) below |
 | A service reports `CERTIFICATE_VERIFY_FAILED` | See [Local names and certificates](#local-names-and-certificates) below |
-| System → Wi-Fi says *Not authorized* | The installer option `wifi` is missing: `sudo ./scripts/install.sh --local` again and tick it |
+| System → Wi-Fi says *Not authorized* / *Insufficient privileges* | The installer option `wifi` is missing, or polkit is not installed: run `sudo /opt/pyxel/current/src/scripts/install.sh` and tick `wifi`. Check with `sudo -u pyxel nmcli general permissions` (the `settings.modify` lines must say `yes`) |
 | Setup hotspot does not appear | `journalctl -u pyxel \| grep wifi`; `nmcli connection show pyxel-hotspot` |
 
 The matrix options correspond to the library's `--led-*` options; its

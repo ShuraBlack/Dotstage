@@ -379,8 +379,9 @@ setup_wifi_access() {
     pyxel_cli config wifi_hotspot=false >/dev/null
     return
   fi
-  # dnsmasq-base: DHCP/DNS for the hotspot ("shared" mode); iw: counts the devices on it
-  DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends dnsmasq-base iw
+  # polkitd: evaluates the rule below (Lite images may lack it; without it NetworkManager refuses every
+  # change by non-root users); dnsmasq-base: DHCP/DNS for the hotspot; iw: counts the devices on it
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends polkitd dnsmasq-base iw
   mkdir -p "$(dirname "$POLKIT_RULE")"
   cat >"$POLKIT_RULE" <<'EOF'
 // Pyxel: its service user may manage networks (saved Wi-Fi, setup hotspot) via NetworkManager
@@ -390,6 +391,7 @@ polkit.addRule(function (action, subject) {
   }
 });
 EOF
+  systemctl restart polkit 2>/dev/null || true  # picks the rule up right away
 }
 
 remove_wifi_access() {

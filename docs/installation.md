@@ -27,9 +27,9 @@ The installer can be run any number of times (update, reconfiguration). It:
 2. Installs packages: `git curl python3-venv python3-dev python3-pil build-essential cmake whiptail`, optionally `ffmpeg` (video).
    The matrix bindings are compiled against the `Imaging.h` of `python3-pil`, so Dotstage's venv uses
    that system Pillow (`--system-site-packages`) instead of installing its own.
-3. Creates the system user `pyxel` and the directories (see [Architecture](architecture.md#data-layout)).
+3. Creates the system user `dotstage` and the directories (see [Architecture](architecture.md#data-layout)).
 4. Builds rpi-rgb-led-matrix at a **pinned commit** once as a Python wheel
-   (Pi 3: a few minutes). The source code stays in `/opt/pyxel/vendor/` (GPL).
+   (Pi 3: a few minutes). The source code stays in `/opt/dotstage/vendor/` (GPL).
 5. Installs Dotstage: the latest GitHub release, or the current checkout with `--local`.
 6. Asks for the basic matrix settings and the admin password.
 7. Applies OS tuning (checklist, see below).
@@ -42,17 +42,17 @@ The installer can be run any number of times (update, reconfiguration). It:
 | `--local` | Install from the checkout the script lives in |
 | `--branch NAME` | Install the state of a branch (without a prebuilt web UI) |
 | `--repo OWNER/NAME` | Use a different GitHub repo (default: `ShuraBlack/Dotstage`) |
-| `--yes` | No questions; use defaults or values from `pyxel.conf` |
+| `--yes` | No questions; use defaults or values from `dotstage.conf` |
 | `--skip-os` | Leave the operating system alone |
 | `--reconfigure` | Ask the matrix questions again |
 | `--uninstall` | Remove everything and revert the OS changes |
 
-For unattended installs the installer reads `PYXEL_*` variables from the environment or from
-`/boot/firmware/pyxel.conf` (template: [`packaging/pyxel.conf.example`](../packaging/pyxel.conf.example)).
+For unattended installs the installer reads `DOTSTAGE_*` variables from the environment or from
+`/boot/firmware/dotstage.conf` (template: [`packaging/dotstage.conf.example`](../packaging/dotstage.conf.example)).
 
 **Private fork:** to install from a private repo (`--repo`), the installer needs a token
 (fine-grained, read access to *Contents*): `export GITHUB_TOKEN=...`, or it asks for one.
-It is stored readable by root only in `/etc/pyxel/github-token`; the updater uses it too.
+It is stored readable by root only in `/etc/dotstage/github-token`; the updater uses it too.
 
 **Web UI with `--local`:** the built interface is not stored in the repo. Either install a
 release, or run `cd web && npm ci && npm run build` on your PC first and copy
@@ -60,7 +60,7 @@ release, or run `cd web && npm ci && npm run build` on your PC first and copy
 
 ## OS tuning
 
-`config.txt` and `cmdline.txt` are backed up before any change (`*.pyxel-orig`). All changes
+`config.txt` and `cmdline.txt` are backed up before any change (`*.dotstage-orig`). All changes
 are marked and reverted by `--uninstall`.
 
 | Option | What | Why |
@@ -72,7 +72,7 @@ are marked and reverted by `--uninstall`.
 | `bluetooth` | `dtoverlay=disable-bt`, services off | Saves CPU and interrupts |
 | `services` | disable `triggerhappy ModemManager cups …` | Less background load |
 | `port80` | `net.ipv4.ip_unprivileged_port_start=80` | The UI runs on port 80 after dropping privileges; otherwise on port 8080 |
-| `wifi` | polkit rule `/etc/polkit-1/rules.d/50-pyxel-network.rules`, packages `dnsmasq-base iw` | Dotstage may manage Wi-Fi through NetworkManager: networks in the web UI, the setup hotspot. See [Wi-Fi away from home](#wi-fi-away-from-home) |
+| `wifi` | polkit rule `/etc/polkit-1/rules.d/50-dotstage-network.rules`, packages `dnsmasq-base iw` | Dotstage may manage Wi-Fi through NetworkManager: networks in the web UI, the setup hotspot. See [Wi-Fi away from home](#wi-fi-away-from-home) |
 | `firewall` *(off)* | `ufw`: deny incoming, allow SSH (rate-limited), web port, HTTPS port, mDNS `5353/udp`, DHCP/DNS on `wlan0` for the setup hotspot | Only Dotstage and SSH reachable. Other services on the Pi (Pi-hole …) need their own `ufw allow`; after changing the web port under System: `sudo ufw allow <port>/tcp` |
 | `ntp` *(off)* | Disable time synchronization | Less flicker, but clocks drift. Only for pure graphics displays |
 
@@ -81,15 +81,15 @@ A **reboot is required** after changes; the installer asks for it.
 ## Operation
 
 ```sh
-sudo systemctl status pyxel          # is it running?
-sudo journalctl -u pyxel -f          # live log
-sudo systemctl restart pyxel
-/opt/pyxel/current/venv/bin/python -m dotstage --data /var/lib/pyxel config               # show settings
-sudo /opt/pyxel/current/venv/bin/python -m dotstage --data /var/lib/pyxel config matrix.rows=16
-sudo /opt/pyxel/current/venv/bin/python -m dotstage --data /var/lib/pyxel set-password    # forgot the password
+sudo systemctl status dotstage          # is it running?
+sudo journalctl -u dotstage -f          # live log
+sudo systemctl restart dotstage
+/opt/dotstage/current/venv/bin/python -m dotstage --data /var/lib/dotstage config               # show settings
+sudo /opt/dotstage/current/venv/bin/python -m dotstage --data /var/lib/dotstage config matrix.rows=16
+sudo /opt/dotstage/current/venv/bin/python -m dotstage --data /var/lib/dotstage set-password    # forgot the password
 ```
 
-After `config`/`set-password` as root: `sudo chown -R pyxel: /var/lib/pyxel`.
+After `config`/`set-password` as root: `sudo chown -R dotstage: /var/lib/dotstage`.
 
 ## HTTPS
 
@@ -106,7 +106,7 @@ Browsers warn until you install the CA once per device: **Download certificate**
   Authorities*. **macOS:** open it in Keychain Access, set it to *Always trust*.
 
 With your own certificate (Tailscale `tailscale cert`, Let's Encrypt, …) enter the paths of the PEM
-certificate and key instead; the files must be readable by the `pyxel` user. If HTTPS cannot start
+certificate and key instead; the files must be readable by the `dotstage` user. If HTTPS cannot start
 (port taken, missing files), Dotstage stays on HTTP and System shows why.
 
 ## Wi-Fi away from home
@@ -119,7 +119,7 @@ your phone's hotspot or a friend's Wi-Fi before you leave.
   the network name and address for a few seconds. Turn off **Show the IP address** under
   System → Wi-Fi.
 - **Setup hotspot:** if no known network is in reach for a minute, Dotstage opens its own Wi-Fi
-  `Pyxel-<hostname>` and shows a QR code on the matrix (name, password and `http://10.42.0.1` scroll
+  `Dotstage-<hostname>` and shows a QR code on the matrix (name, password and `http://10.42.0.1` scroll
   next to it). Scan it with the phone, open `http://10.42.0.1`, log in and pick the network under
   System → Wi-Fi; the matrix then shows the new address. The password is made once per device and
   is also shown under System → Wi-Fi. With nobody on the hotspot, Dotstage closes it every 5 minutes
@@ -151,7 +151,7 @@ the Pi's address exactly as you open it (e.g. `http://dotstage.local`), restart 
 - `auto_update` (settings): `off`, `check` (only show, default), `install` (daily, automatic).
 - Flow: download the release archive → verify SHA-256 → new venv → switch the symlink → restart.
   The previous version is kept for rollback. Details: [Architecture](architecture.md#updater).
-- Manually: `sudo /opt/pyxel/current/venv/bin/python -m dotstage --data /var/lib/pyxel update check|apply|rollback`.
+- Manually: `sudo /opt/dotstage/current/venv/bin/python -m dotstage --data /var/lib/dotstage update check|apply|rollback`.
 
 ## Uninstalling
 
@@ -168,14 +168,14 @@ sudo ./scripts/install.sh --uninstall     # asks whether scenes/assets should be
 | Only every other row / wrong areas | Try `matrix.multiplexing`, `matrix.row_address_type`, `matrix.panel_type` (`FM6126A`) |
 | Chained panels in the wrong order | `matrix.pixel_mapper_config`, e.g. `U-mapper`, `Rotate:180` |
 | `snd_bcm2835` loaded / start aborts | The reboot after installing is missing |
-| UI not reachable | `journalctl -u pyxel`; without the `port80` option it runs on port 8080 |
-| Updater reports errors | Status in the UI, `journalctl -u pyxel-update`; private repo → check the token |
+| UI not reachable | `journalctl -u dotstage`; without the `port80` option it runs on port 8080 |
+| Updater reports errors | Status in the UI, `journalctl -u dotstage-update`; private repo → check the token |
 | Update fails at `pip install` with `SSLError` for `www.piwheels.org` | piwheels (an extra package index Raspberry Pi OS sets in `/etc/pip.conf`) dropped the connection. Since 0.8.1 the updater then retries with PyPI alone; on older versions run the update that way yourself: `sudo env PIP_CONFIG_FILE=/dev/null /opt/pyxel/current/venv/bin/python -m pyxel --data /var/lib/pyxel update apply` |
 | A service can't reach `something.local` that works on your PC | See [Local names and certificates](#local-names-and-certificates) below |
 | A service reports `CERTIFICATE_VERIFY_FAILED` | See [Local names and certificates](#local-names-and-certificates) below |
-| System → Wi-Fi says *Not authorized* / *Insufficient privileges* | The installer option `wifi` is missing, or polkit is not installed: run `sudo /opt/pyxel/current/src/scripts/install.sh` and tick `wifi`. Check with `sudo -u pyxel nmcli general permissions` (the `settings.modify` lines must say `yes`) |
+| System → Wi-Fi says *Not authorized* / *Insufficient privileges* | The installer option `wifi` is missing, or polkit is not installed: run `sudo /opt/dotstage/current/src/scripts/install.sh` and tick `wifi`. Check with `sudo -u dotstage nmcli general permissions` (the `settings.modify` lines must say `yes`) |
 | Phone joins the setup hotspot but gets no IP address | The firewall was set up before the hotspot existed: `sudo ufw allow in on wlan0 to any port 67 proto udp` and `sudo ufw allow in on wlan0 to any port 53` (or run the installer again with `firewall` ticked) |
-| Setup hotspot does not appear | `journalctl -u pyxel \| grep wifi`; `nmcli connection show pyxel-hotspot` |
+| Setup hotspot does not appear | `journalctl -u dotstage \| grep wifi`; `nmcli connection show dotstage-hotspot` |
 
 The matrix options correspond to the library's `--led-*` options; its
 [README](https://github.com/hzeller/rpi-rgb-led-matrix#changing-parameters-via-command-line-flags)

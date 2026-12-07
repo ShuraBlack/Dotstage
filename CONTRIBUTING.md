@@ -8,7 +8,7 @@ Open an issue with:
 
 - Dotstage version (**System** page or `src/dotstage/__init__.py`), Pi model, OS (`cat /etc/os-release`)
 - Panel setup: rows/cols, chain, parallel, GPIO mapping
-- What happened vs. what you expected, and the log: `journalctl -u pyxel -n 100`
+- What happened vs. what you expected, and the log: `journalctl -u dotstage -n 100`
 
 Security problems please don't post publicly, see [SECURITY.md](SECURITY.md).
 

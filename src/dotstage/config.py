@@ -11,6 +11,23 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 
+def service_user() -> str:
+    """"dotstage", or "pyxel" on installs the updater hasn't renamed yet (from before 0.9)."""
+    try:
+        import pwd
+
+        pwd.getpwnam("dotstage")
+    except ImportError:  # Windows: development only
+        return "dotstage"
+    except KeyError:
+        try:
+            pwd.getpwnam("pyxel")
+            return "pyxel"
+        except KeyError:
+            pass
+    return "dotstage"
+
+
 class MatrixConfig(BaseModel):
     """Field names match rgbmatrix.RGBMatrixOptions attributes; None = library default.
 
@@ -41,8 +58,8 @@ class MatrixConfig(BaseModel):
     disable_hardware_pulsing: bool | None = None
     show_refresh_rate: bool | None = None
     inverse_colors: bool | None = None
-    drop_priv_user: str | None = "pyxel"
-    drop_priv_group: str | None = "pyxel"
+    drop_priv_user: str | None = Field(default_factory=service_user)
+    drop_priv_group: str | None = Field(default_factory=service_user)
 
 
 HHMM = r"^([01]\d|2[0-3]):[0-5]\d$"
@@ -103,7 +120,8 @@ class Settings(BaseModel):
 
 
 def default_data_dir() -> Path:
-    return Path("/var/lib/pyxel") if Path("/var/lib/pyxel").is_dir() else Path("data")
+    # /var/lib/pyxel: installs from before 0.9 until the updater renames them
+    return next((p for p in (Path("/var/lib/dotstage"), Path("/var/lib/pyxel")) if p.is_dir()), Path("data"))
 
 
 def load(data_dir: Path) -> Settings:

@@ -64,7 +64,6 @@ log = logging.getLogger(__name__)
 MAX_UPLOAD = 10 * 1024 * 1024
 MAX_VIDEO = 300 * 1024 * 1024
 PREVIEW_FPS = 15
-UPDATE_UNIT = Path("/etc/systemd/system/pyxel-update.path")
 MASK = "**********"  # how pydantic serializes SecretStr
 RESTART_KEYS = {"backend", "fps", "matrix", "web_host", "web_port", "https", "https_port", "https_cert", "https_key"}
 
@@ -764,7 +763,7 @@ def create_api(app: App) -> FastAPI:
         state = updater.read_state(updater.PREFIX)
         return {
             **updater.read_status(app.data_dir),
-            "installed": UPDATE_UNIT.exists(),
+            "installed": updater.installed(),
             "running_version": __version__,
             "repo": state.get("repo", ""),
             "previous": Path(state["previous"]).name if state.get("previous") else "",
@@ -774,7 +773,7 @@ def create_api(app: App) -> FastAPI:
 
     @api.post("/api/update/{action}", dependencies=auth)
     async def update_action(action: str) -> dict[str, bool]:
-        if not UPDATE_UNIT.exists():
+        if not updater.installed():
             raise HTTPException(409, "updater not installed (install.sh sets it up)")
         try:
             updater.request(app.data_dir, action)

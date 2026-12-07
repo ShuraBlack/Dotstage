@@ -106,3 +106,16 @@ def test_pip_is_retried_without_pip_conf(tmp_path, monkeypatch):
     monkeypatch.setattr(updater.subprocess, "run", run)
     Updater(tmp_path, tmp_path / "opt").install_venv(tmp_path / "rel")
     assert len(envs) == 3 and envs[1] is None and envs[2]["PIP_CONFIG_FILE"] == os.devnull
+
+
+def test_install_from_before_the_rename_is_migrated_first(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(updater, "needs_migration", lambda: True)
+    monkeypatch.setattr(Updater, "sh", lambda self, *cmd, env=None: calls.append(cmd))
+    monkeypatch.setattr(Updater, "apply", lambda self: pytest.fail("migrate instead of the request"))
+    updater.request(tmp_path, "apply")
+    Updater(tmp_path, tmp_path / "opt").run()
+    (cmd,) = calls
+    assert cmd[0] == "bash" and cmd[1].endswith("install.sh") and cmd[2] == "--migrate"
+    assert updater.read_status(tmp_path)["state"] == "done"
+    assert not (tmp_path / updater.REQUEST).exists()

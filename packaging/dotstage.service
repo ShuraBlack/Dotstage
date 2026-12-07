@@ -5,9 +5,9 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-# Starts as root for GPIO timing; rgbmatrix drops to the user "pyxel" right after init.
-ExecStart=/opt/pyxel/current/venv/bin/python -m dotstage --data /var/lib/pyxel run --backend rgbmatrix
-WorkingDirectory=/var/lib/pyxel
+# Starts as root for GPIO timing; rgbmatrix drops to the user "dotstage" right after init.
+ExecStart=/opt/dotstage/current/venv/bin/python -m dotstage --data /var/lib/dotstage run --backend rgbmatrix
+WorkingDirectory=/var/lib/dotstage
 Restart=always
 RestartSec=3
 # The updater and "apply settings" exit the process on purpose; systemd brings it back.

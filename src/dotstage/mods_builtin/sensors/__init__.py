@@ -37,7 +37,7 @@ class I2C:
             self.fd = os.open(f"/dev/i2c-{bus}", os.O_RDWR)
         except OSError as exc:
             raise RuntimeError(f"cannot open /dev/i2c-{bus}: {exc.strerror} (turn I²C on with raspi-config; "
-                               "the user pyxel needs the group i2c)") from None
+                               "the user dotstage needs the group i2c)") from None
         self.addr = addr
         fcntl.ioctl(self.fd, I2C_SLAVE, addr)
 

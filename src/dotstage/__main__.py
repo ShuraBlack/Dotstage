@@ -25,7 +25,7 @@ def main(argv: list[str] | None = None) -> int:
     cfg = sub.add_parser("config", help="show or change settings")
     cfg.add_argument("assignments", nargs="*", metavar="KEY=VALUE", help="e.g. matrix.rows=32")
     sub.add_parser("set-password", help="set the web UI admin password (reads stdin if piped)")
-    upd = sub.add_parser("update", help="self-update (root; normally run by pyxel-update.service)")
+    upd = sub.add_parser("update", help="self-update (root; normally run by dotstage-update.service)")
     upd.add_argument("action", nargs="?", default="run", choices=["run", "check", "apply", "rollback"],
                      help="run = handle a pending request from the web UI, else follow auto_update")
     args = parser.parse_args(argv)

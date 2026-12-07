@@ -8,21 +8,22 @@
 # Safe to run again: it updates Dotstage and re-applies OS settings without duplicating them.
 set -euo pipefail
 
-PYXEL_REPO="${PYXEL_REPO:-ShuraBlack/Dotstage}"
-PYXEL_PASSWORD="${PYXEL_PASSWORD:-}"
+# PYXEL_*: the names from before the rename still work (see compat_vars)
+DOTSTAGE_REPO="${DOTSTAGE_REPO:-${PYXEL_REPO:-ShuraBlack/Dotstage}}"
+DOTSTAGE_PASSWORD="${DOTSTAGE_PASSWORD:-${PYXEL_PASSWORD:-}}"
 RGBMATRIX_REPO="https://github.com/hzeller/rpi-rgb-led-matrix.git"
 RGBMATRIX_COMMIT="a8dd6854580b7e2b18d0f697cec94415dd8824cd"  # pinned: upstream is barely maintained
-PREFIX=/opt/pyxel
-DATA=/var/lib/pyxel
-SVC_USER=pyxel
+PREFIX=/opt/dotstage
+DATA=/var/lib/dotstage
+SVC_USER=dotstage
 STATE="$PREFIX/install.state"
-TOKEN_FILE=/etc/pyxel/github-token
-MARK_BEGIN="# >>> pyxel >>>"
-MARK_END="# <<< pyxel <<<"
-DISABLED="#pyxel-disabled# "
+TOKEN_FILE=/etc/dotstage/github-token
+MARK_BEGIN="# >>> dotstage >>>"
+MARK_END="# <<< dotstage <<<"
+DISABLED="#dotstage-disabled# "
 ISOL="isolcpus=domain,managed_irq,3 nohz_full=3 rcu_nocbs=3 irqaffinity=0,1,2"
 OPTIONAL_SERVICES="bluetooth hciuart triggerhappy ModemManager cups cups-browsed"
-POLKIT_RULE=/etc/polkit-1/rules.d/50-pyxel-network.rules
+POLKIT_RULE=/etc/polkit-1/rules.d/50-dotstage-network.rules
 
 SOURCE=release
 BRANCH=main
@@ -37,12 +38,13 @@ usage() {
 Usage: install.sh [options]
   --local           install from the checkout containing this script
   --branch NAME     install from a branch snapshot (no prebuilt web UI)
-  --repo OWNER/NAME GitHub repository (default: $PYXEL_REPO)
+  --repo OWNER/NAME GitHub repository (default: $DOTSTAGE_REPO)
                     private fork: export GITHUB_TOKEN=... (or you will be asked)
   --yes             unattended, accept all defaults
   --skip-os         do not change OS settings
   --reconfigure     ask for matrix settings even if settings.json exists
   --uninstall       remove Dotstage and revert OS changes
+  --migrate         only rename an install from before the rename (Pyxel), as the updater does
 EOF
 }
 
@@ -50,11 +52,12 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --local) SOURCE=local ;;
     --branch) SOURCE=branch; BRANCH="$2"; shift ;;
-    --repo) PYXEL_REPO="$2"; shift ;;
+    --repo) DOTSTAGE_REPO="$2"; shift ;;
     --yes|-y) UNATTENDED=1 ;;
     --skip-os) SKIP_OS=1 ;;
     --reconfigure) RECONFIGURE=1 ;;
     --uninstall) ACTION=uninstall ;;
+    --migrate) ACTION=migrate; UNATTENDED=1 ;;
     -h|--help) usage; exit 0 ;;
     *) usage; exit 1 ;;
   esac
@@ -118,6 +121,15 @@ ask_checklist() {
     3>&1 1>/dev/tty 2>&3 </dev/tty | tr '\n' ' '
 }
 
+# presets and environment from before the rename: PYXEL_ROWS works like DOTSTAGE_ROWS
+compat_vars() {
+  local v new old
+  for v in REPO PASSWORD ROWS COLS CHAIN PARALLEL MAPPING SLOWDOWN AUTO_UPDATE OS_OPTIONS; do
+    new="DOTSTAGE_$v"; old="PYXEL_$v"
+    if [[ -z ${!new:-} && -n ${!old:-} ]]; then printf -v "$new" '%s' "${!old}"; fi
+  done
+}
+
 state_set() { mkdir -p "$PREFIX"; touch "$STATE"; sed -i "/^$1=/d" "$STATE"; echo "$1=$2" >>"$STATE"; }
 state_get() { [[ -f $STATE ]] && sed -n "s/^$1=//p" "$STATE" | tail -1 || true; }
 
@@ -134,12 +146,15 @@ detect_system() {
   esac
   BOOT=/boot/firmware; [[ -f $BOOT/config.txt ]] || BOOT=/boot
   CONFIG_TXT="$BOOT/config.txt"; CMDLINE_TXT="$BOOT/cmdline.txt"
-  # presets for unattended installs (ready-made images): PYXEL_ROWS=32 etc., see docs/image.md
-  if [[ -f $BOOT/pyxel.conf ]]; then
-    log "Reading presets from $BOOT/pyxel.conf"
-    # shellcheck disable=SC1091
-    . "$BOOT/pyxel.conf"
+  # presets for unattended installs (ready-made images): DOTSTAGE_ROWS=32 etc., see docs/image.md
+  CONF_FILE="$BOOT/dotstage.conf"
+  [[ -f $CONF_FILE ]] || CONF_FILE="$BOOT/pyxel.conf"  # its name before the rename
+  if [[ -f $CONF_FILE ]]; then
+    log "Reading presets from $CONF_FILE"
+    # shellcheck disable=SC1090
+    . "$CONF_FILE"
   fi
+  compat_vars
   case "$MODEL" in
     *"Pi 5"*) SLOWDOWN=null ;;
     *"Pi 4"*|*"Compute Module 4"*) SLOWDOWN=4 ;;
@@ -163,7 +178,7 @@ install_packages() {
 create_user_and_dirs() {
   id "$SVC_USER" &>/dev/null || useradd --system --home-dir "$DATA" --shell /usr/sbin/nologin "$SVC_USER"
   mkdir -p "$PREFIX/releases" "$PREFIX/wheels" "$PREFIX/vendor" "$DATA/assets/fonts"
-  # code stays root-owned (the service starts as root); only data is writable by the pyxel user
+  # code stays root-owned (the service starts as root); only data is writable by the service user
   chown -R "$SVC_USER:$SVC_USER" "$DATA"
 }
 
@@ -198,7 +213,7 @@ gh_curl() {
 
 # prints "<tag> <tarball api url> <sha256 api url>" of the latest release
 latest_release() {
-  gh_curl "https://api.github.com/repos/$PYXEL_REPO/releases/latest" 2>/dev/null | python3 -c '
+  gh_curl "https://api.github.com/repos/$DOTSTAGE_REPO/releases/latest" 2>/dev/null | python3 -c '
 import json, sys
 d = json.load(sys.stdin)
 v = d["tag_name"].removeprefix("v")
@@ -206,7 +221,7 @@ a = {x["name"]: x["url"] for x in d.get("assets", [])}
 print(d["tag_name"], a[f"dotstage-{v}.tar.gz"], a[f"dotstage-{v}.tar.gz.sha256"])' 2>/dev/null
 }
 
-fetch_pyxel() {
+fetch_release() {
   WORK="$(mktemp -d)"
   if [[ $SOURCE == local ]]; then
     SRC_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -215,10 +230,10 @@ fetch_pyxel() {
     return
   fi
   GITHUB_TOKEN="${GITHUB_TOKEN:-$(cat "$TOKEN_FILE" 2>/dev/null || true)}"
-  if ! gh_curl "https://api.github.com/repos/$PYXEL_REPO" >/dev/null 2>&1; then
-    interactive || die "Cannot access $PYXEL_REPO. Private repo? Set GITHUB_TOKEN=..."
-    GITHUB_TOKEN="$(ask_password "Cannot access $PYXEL_REPO. If it is private, enter a GitHub token with read access (contents):")"
-    gh_curl "https://api.github.com/repos/$PYXEL_REPO" >/dev/null || die "Still no access to $PYXEL_REPO"
+  if ! gh_curl "https://api.github.com/repos/$DOTSTAGE_REPO" >/dev/null 2>&1; then
+    interactive || die "Cannot access $DOTSTAGE_REPO. Private repo? Set GITHUB_TOKEN=..."
+    GITHUB_TOKEN="$(ask_password "Cannot access $DOTSTAGE_REPO. If it is private, enter a GitHub token with read access (contents):")"
+    gh_curl "https://api.github.com/repos/$DOTSTAGE_REPO" >/dev/null || die "Still no access to $DOTSTAGE_REPO"
   fi
   if [[ -n ${GITHUB_TOKEN:-} ]]; then  # the root updater needs it later, too
     install -d -m 700 "$(dirname "$TOKEN_FILE")"
@@ -230,17 +245,17 @@ fetch_pyxel() {
     if read -r tag tar_url sha_url < <(latest_release); then
       VERSION="${tag#v}"
       log "Downloading Dotstage $VERSION"
-      gh_curl "$tar_url" application/octet-stream >"$WORK/pyxel.tar.gz"
-      gh_curl "$sha_url" application/octet-stream >"$WORK/pyxel.tar.gz.sha256"
-      (cd "$WORK" && echo "$(cut -d' ' -f1 pyxel.tar.gz.sha256)  pyxel.tar.gz" | sha256sum -c --quiet)         || die "Checksum mismatch for the release download"
-      mkdir "$WORK/src" && tar -xzf "$WORK/pyxel.tar.gz" -C "$WORK/src" --strip-components=1
+      gh_curl "$tar_url" application/octet-stream >"$WORK/dotstage.tar.gz"
+      gh_curl "$sha_url" application/octet-stream >"$WORK/dotstage.tar.gz.sha256"
+      (cd "$WORK" && echo "$(cut -d' ' -f1 dotstage.tar.gz.sha256)  dotstage.tar.gz" | sha256sum -c --quiet)         || die "Checksum mismatch for the release download"
+      mkdir "$WORK/src" && tar -xzf "$WORK/dotstage.tar.gz" -C "$WORK/src" --strip-components=1
       SRC_DIR="$WORK/src"
       return
     fi
-    warn "No release found for $PYXEL_REPO, installing branch '$BRANCH' instead (web UI not prebuilt)"
+    warn "No release found for $DOTSTAGE_REPO, installing branch '$BRANCH' instead (web UI not prebuilt)"
   fi
   VERSION="$BRANCH-$(date +%Y%m%d%H%M)"
-  gh_curl "https://api.github.com/repos/$PYXEL_REPO/tarball/$BRANCH" >"$WORK/src.tar.gz"
+  gh_curl "https://api.github.com/repos/$DOTSTAGE_REPO/tarball/$BRANCH" >"$WORK/src.tar.gz"
   mkdir "$WORK/src" && tar -xzf "$WORK/src.tar.gz" -C "$WORK/src" --strip-components=1
   SRC_DIR="$WORK/src"
 }
@@ -269,35 +284,35 @@ install_release() {
   done
 }
 
-pyxel_cli() { "$PREFIX/current/venv/bin/python" -m dotstage --data "$DATA" "$@"; }
+dotstage_cli() { "$PREFIX/current/venv/bin/python" -m dotstage --data "$DATA" "$@"; }
 
 configure() {
   if [[ ! -f $DATA/settings.json || $RECONFIGURE -eq 1 ]]; then
     log "Matrix setup (can be changed later in the web UI)"
     local rows cols chain parallel mapping slowdown
-    rows="$(ask_input "Rows per panel" "${PYXEL_ROWS:-32}")"
-    cols="$(ask_input "Columns per panel" "${PYXEL_COLS:-64}")"
-    chain="$(ask_input "Panels per chain (--led-chain)" "${PYXEL_CHAIN:-1}")"
-    parallel="$(ask_input "Parallel chains 1-3 (--led-parallel)" "${PYXEL_PARALLEL:-1}")"
-    mapping="$(ask_input "GPIO mapping: regular, adafruit-hat, adafruit-hat-pwm, compute-module" "${PYXEL_MAPPING:-regular}")"
-    slowdown="$(ask_input "GPIO slowdown (Pi 3: 2, Pi 4: 4, Pi 5: null)" "${PYXEL_SLOWDOWN:-$SLOWDOWN}")"
-    pyxel_cli config matrix.rows="$rows" matrix.cols="$cols" matrix.chain_length="$chain" \
+    rows="$(ask_input "Rows per panel" "${DOTSTAGE_ROWS:-32}")"
+    cols="$(ask_input "Columns per panel" "${DOTSTAGE_COLS:-64}")"
+    chain="$(ask_input "Panels per chain (--led-chain)" "${DOTSTAGE_CHAIN:-1}")"
+    parallel="$(ask_input "Parallel chains 1-3 (--led-parallel)" "${DOTSTAGE_PARALLEL:-1}")"
+    mapping="$(ask_input "GPIO mapping: regular, adafruit-hat, adafruit-hat-pwm, compute-module" "${DOTSTAGE_MAPPING:-regular}")"
+    slowdown="$(ask_input "GPIO slowdown (Pi 3: 2, Pi 4: 4, Pi 5: null)" "${DOTSTAGE_SLOWDOWN:-$SLOWDOWN}")"
+    dotstage_cli config matrix.rows="$rows" matrix.cols="$cols" matrix.chain_length="$chain" \
       matrix.parallel="$parallel" matrix.hardware_mapping="$mapping" matrix.gpio_slowdown="$slowdown" \
       >/dev/null
   fi
   if ! grep -q '"password_hash": "scrypt' "$DATA/settings.json" 2>/dev/null; then
     local pw=""
-    if [[ ${#PYXEL_PASSWORD} -ge 6 ]]; then
-      pw="$PYXEL_PASSWORD"
+    if [[ ${#DOTSTAGE_PASSWORD} -ge 6 ]]; then
+      pw="$DOTSTAGE_PASSWORD"
     elif interactive; then
       while [[ ${#pw} -lt 6 ]]; do pw="$(ask_password "Web UI admin password (min. 6 characters)")"; done
     else
       pw="$(head -c 12 /dev/urandom | base64 | tr -d '/+=' | head -c 12)"
       log "Generated web UI password: $pw"
     fi
-    printf '%s\n' "$pw" | pyxel_cli set-password
+    printf '%s\n' "$pw" | dotstage_cli set-password
     # do not leave the password readable on the FAT boot partition
-    if [[ -f $BOOT/pyxel.conf ]]; then sed -i "s/^PYXEL_PASSWORD=.*/PYXEL_PASSWORD=/" "$BOOT/pyxel.conf"; fi
+    if [[ -f $CONF_FILE ]]; then sed -i -E "s/^(DOTSTAGE|PYXEL)_PASSWORD=.*/\1_PASSWORD=/" "$CONF_FILE"; fi
   fi
   chown -R "$SVC_USER:$SVC_USER" "$DATA"
 }
@@ -318,10 +333,10 @@ tune_os() {
     wifi "Wi-Fi from the web UI + setup hotspot when no known network" on \
     firewall "Firewall (ufw): only SSH, the web UI and mDNS reachable" off \
     ntp "Disable NTP time sync (less flicker, but clocks drift!)" off)"
-  if ! interactive && [[ -n ${PYXEL_OS_OPTIONS+x} ]]; then opts="$PYXEL_OS_OPTIONS"; fi
+  if ! interactive && [[ -n ${DOTSTAGE_OS_OPTIONS+x} ]]; then opts="$DOTSTAGE_OS_OPTIONS"; fi
   log "Applying OS settings: sound ${opts}"
-  [[ -f $CONFIG_TXT.pyxel-orig ]] || cp "$CONFIG_TXT" "$CONFIG_TXT.pyxel-orig"
-  [[ -f $CMDLINE_TXT.pyxel-orig ]] || cp "$CMDLINE_TXT" "$CMDLINE_TXT.pyxel-orig"
+  [[ -f $CONFIG_TXT.dotstage-orig ]] || cp "$CONFIG_TXT" "$CONFIG_TXT.dotstage-orig"
+  [[ -f $CMDLINE_TXT.dotstage-orig ]] || cp "$CMDLINE_TXT" "$CMDLINE_TXT.dotstage-orig"
   local before; before="$(cat "$CONFIG_TXT" "$CMDLINE_TXT")"
 
   sed -i "/^$MARK_BEGIN\$/,/^$MARK_END\$/d" "$CONFIG_TXT"
@@ -330,13 +345,13 @@ tune_os() {
   if [[ " $opts " == *" onewire "* ]]; then comment_out "dtoverlay=w1-gpio" "$CONFIG_TXT"; fi
   if [[ " $opts " == *" bluetooth "* ]]; then block+=$'\n'"dtoverlay=disable-bt"; fi
   printf '%s\n%s\n%s\n' "$MARK_BEGIN" "$block" "$MARK_END" >>"$CONFIG_TXT"
-  echo "blacklist snd_bcm2835" >/etc/modprobe.d/pyxel-blacklist.conf
+  echo "blacklist snd_bcm2835" >/etc/modprobe.d/dotstage-blacklist.conf
 
   sed -i "s| $ISOL||" "$CMDLINE_TXT"
   if [[ " $opts " == *" isolcpus "* ]]; then sed -i "1 s|\$| $ISOL|" "$CMDLINE_TXT"; fi
 
   if [[ " $opts " == *" governor "* ]]; then
-    cat >/etc/systemd/system/pyxel-cpu-performance.service <<'EOF'
+    cat >/etc/systemd/system/dotstage-cpu-performance.service <<'EOF'
 [Unit]
 Description=Dotstage: CPU governor performance
 [Service]
@@ -345,7 +360,7 @@ ExecStart=/bin/sh -c 'for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_gove
 [Install]
 WantedBy=multi-user.target
 EOF
-    systemctl daemon-reload; systemctl enable --now pyxel-cpu-performance.service
+    systemctl daemon-reload; systemctl enable --now dotstage-cpu-performance.service
   fi
 
   if [[ " $opts " == *" services "* || " $opts " == *" bluetooth "* ]]; then
@@ -358,12 +373,12 @@ EOF
   fi
 
   if [[ " $opts " == *" port80 "* ]]; then
-    echo "net.ipv4.ip_unprivileged_port_start=80" >/etc/sysctl.d/99-pyxel.conf
-    sysctl -q -p /etc/sysctl.d/99-pyxel.conf
-    pyxel_cli config web_port=80 https_port=443 >/dev/null
+    echo "net.ipv4.ip_unprivileged_port_start=80" >/etc/sysctl.d/99-dotstage.conf
+    sysctl -q -p /etc/sysctl.d/99-dotstage.conf
+    dotstage_cli config web_port=80 https_port=443 >/dev/null
   else
-    rm -f /etc/sysctl.d/99-pyxel.conf
-    pyxel_cli config web_port=8080 https_port=8443 >/dev/null
+    rm -f /etc/sysctl.d/99-dotstage.conf
+    dotstage_cli config web_port=8080 https_port=8443 >/dev/null
   fi
 
   if [[ " $opts " == *" wifi "* ]]; then setup_wifi_access; else remove_wifi_access; fi
@@ -376,12 +391,12 @@ EOF
   if lsmod | grep -q '^snd_bcm2835'; then REBOOT=1; fi
 }
 
-# Lets the pyxel user manage networks via NetworkManager (polkit): saved Wi-Fi networks in the web
-# UI and the setup hotspot (see pyxel/wifi.py). Reading the network state needs no rights.
+# Lets the service user manage networks via NetworkManager (polkit): saved Wi-Fi networks in the web
+# UI and the setup hotspot (see dotstage/wifi.py). Reading the network state needs no rights.
 setup_wifi_access() {
   if ! command -v nmcli >/dev/null; then
     warn "NetworkManager (nmcli) not found: Wi-Fi management and the setup hotspot stay off."
-    pyxel_cli config wifi_hotspot=false >/dev/null
+    dotstage_cli config wifi_hotspot=false >/dev/null
     return
   fi
   # polkitd: evaluates the rule below (Lite images may lack it; without it NetworkManager refuses every
@@ -391,7 +406,7 @@ setup_wifi_access() {
   cat >"$POLKIT_RULE" <<'EOF'
 // Dotstage: its service user may manage networks (saved Wi-Fi, setup hotspot) via NetworkManager
 polkit.addRule(function (action, subject) {
-  if (subject.user == "pyxel" && action.id.indexOf("org.freedesktop.NetworkManager.") == 0) {
+  if (subject.user == "dotstage" && action.id.indexOf("org.freedesktop.NetworkManager.") == 0) {
     return polkit.Result.YES;
   }
 });
@@ -401,7 +416,7 @@ EOF
 
 remove_wifi_access() {
   rm -f "$POLKIT_RULE"
-  pyxel_cli config wifi_hotspot=false >/dev/null
+  dotstage_cli config wifi_hotspot=false >/dev/null
 }
 
 # ufw: deny incoming except SSH (rate-limited), the web UI ports and mDNS (name.local); other
@@ -411,7 +426,7 @@ setup_firewall() {
   DEBIAN_FRONTEND=noninteractive apt-get install -y -q ufw
   local ssh_port web https
   ssh_port="$(sshd -T 2>/dev/null | awk '/^port /{print $2; exit}')"
-  read -r web https < <(pyxel_cli config | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["web_port"], d["https_port"])')
+  read -r web https < <(dotstage_cli config | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["web_port"], d["https_port"])')
   ufw default deny incoming >/dev/null
   ufw default allow outgoing >/dev/null
   ufw limit "${ssh_port:-22}/tcp" comment 'SSH' >/dev/null  # first, so an SSH session survives "enable"
@@ -425,30 +440,117 @@ setup_firewall() {
   state_set firewall "$web $https"
 }
 
+install_units() {
+  local u
+  for u in dotstage.service dotstage-update.service dotstage-update.path dotstage-update.timer; do
+    install -m 644 "$PREFIX/current/src/packaging/$u" "/etc/systemd/system/$u"
+  done
+  systemctl daemon-reload
+  systemctl enable dotstage.service dotstage-update.path dotstage-update.timer
+  systemctl start dotstage-update.path dotstage-update.timer
+}
+
 install_service() {
-  state_set repo "$PYXEL_REPO"  # read by the root updater; deliberately not in settings.json
+  state_set repo "$DOTSTAGE_REPO"  # read by the root updater; deliberately not in settings.json
   if ask_yesno "Start Dotstage automatically at boot (systemd service)?" yes; then
-    install -m 644 "$PREFIX/current/src/packaging/pyxel.service" /etc/systemd/system/pyxel.service
-    for u in pyxel-update.service pyxel-update.path pyxel-update.timer; do
-      install -m 644 "$PREFIX/current/src/packaging/$u" "/etc/systemd/system/$u"
-    done
+    install_units
     local mode
-    mode="$(ask_input "Automatic updates from GitHub releases: off, check (notify in UI), install" "${PYXEL_AUTO_UPDATE:-check}")"
+    mode="$(ask_input "Automatic updates from GitHub releases: off, check (notify in UI), install" "${DOTSTAGE_AUTO_UPDATE:-check}")"
     case "$mode" in off|check|install) ;; *) mode=check ;; esac
-    pyxel_cli config auto_update="$mode" >/dev/null
+    dotstage_cli config auto_update="$mode" >/dev/null
     chown "$SVC_USER:$SVC_USER" "$DATA/settings.json"
-    systemctl daemon-reload
-    systemctl enable pyxel.service pyxel-update.path pyxel-update.timer
-    systemctl start pyxel-update.path pyxel-update.timer
-    if [[ ${REBOOT:-0} -eq 0 ]]; then systemctl restart pyxel.service; fi
+    if [[ ${REBOOT:-0} -eq 0 ]]; then systemctl restart dotstage.service; fi
   fi
+}
+
+# --- installs from before the rename (Pyxel, up to 0.8) ---------------------------------
+# Moves /opt/pyxel, /var/lib/pyxel and /etc/pyxel to the new names and leaves a link at each old path
+# (the venvs, the previous release for rollback and paths you entered keep working), renames the user
+# "pyxel" (same UID, so file owners stay), the units and the OS files. Every step can run again, so
+# the next run finishes a migration that stopped half-way. The /opt move and the old units go last:
+# the updater (needs_migration in updater.py) and this script treat either as "not migrated yet".
+needs_migration() { [[ -d /opt/pyxel && ! -L /opt/pyxel ]] || [[ -f /etc/systemd/system/pyxel.service ]]; }
+
+# move_with_link OLD NEW
+move_with_link() {
+  if [[ -d $1 && ! -L $1 && ! -e $2 ]]; then mv "$1" "$2" && ln -s "$2" "$1"; fi
+}
+
+migrate_from_pyxel() {
+  needs_migration || return 0
+  log "Renaming the Pyxel installation to Dotstage"
+  local units=/etc/systemd/system enabled=0 cur f u
+  if systemctl is-enabled pyxel.service &>/dev/null; then enabled=1; fi
+  # not pyxel-update.service: the updater may be running this script from it
+  systemctl stop pyxel.service pyxel-update.path pyxel-update.timer &>/dev/null || true
+
+  if id pyxel &>/dev/null && ! id "$SVC_USER" &>/dev/null; then
+    usermod -l "$SVC_USER" -d "$DATA" pyxel
+    if getent group pyxel >/dev/null; then groupmod -n "$SVC_USER" pyxel; fi
+  fi
+  move_with_link /var/lib/pyxel "$DATA"
+  move_with_link /etc/pyxel "$(dirname "$TOKEN_FILE")"
+  if [[ -f $DATA/settings.json ]]; then
+    sed -i -E 's/"drop_priv_(user|group)": "pyxel"/"drop_priv_\1": "dotstage"/' "$DATA/settings.json"
+  fi
+
+  if [[ -f /etc/modprobe.d/pyxel-blacklist.conf ]]; then
+    mv /etc/modprobe.d/pyxel-blacklist.conf /etc/modprobe.d/dotstage-blacklist.conf
+  fi
+  if [[ -f /etc/sysctl.d/99-pyxel.conf ]]; then mv /etc/sysctl.d/99-pyxel.conf /etc/sysctl.d/99-dotstage.conf; fi
+  if [[ -f $units/pyxel-cpu-performance.service ]]; then
+    systemctl disable pyxel-cpu-performance.service &>/dev/null || true
+    mv "$units/pyxel-cpu-performance.service" "$units/dotstage-cpu-performance.service"
+    systemctl daemon-reload
+    systemctl enable dotstage-cpu-performance.service &>/dev/null
+  fi
+  if [[ -f /etc/polkit-1/rules.d/50-pyxel-network.rules ]]; then
+    sed 's/subject.user == "pyxel"/subject.user == "dotstage"/' /etc/polkit-1/rules.d/50-pyxel-network.rules >"$POLKIT_RULE"
+    rm /etc/polkit-1/rules.d/50-pyxel-network.rules
+    systemctl restart polkit 2>/dev/null || true
+  fi
+  sed -i -e 's/^# >>> pyxel >>>$/# >>> dotstage >>>/' -e 's/^# <<< pyxel <<<$/# <<< dotstage <<</' \
+    -e 's/^#pyxel-disabled# /#dotstage-disabled# /' "$CONFIG_TXT"
+  for f in "$CONFIG_TXT" "$CMDLINE_TXT"; do
+    if [[ -f $f.pyxel-orig ]]; then mv "$f.pyxel-orig" "$f.dotstage-orig"; fi
+  done
+  if [[ -f $BOOT/pyxel.conf && ! -f $BOOT/dotstage.conf ]]; then
+    sed -E 's/^(#?)PYXEL_/\1DOTSTAGE_/' "$BOOT/pyxel.conf" >"$BOOT/dotstage.conf"
+    rm "$BOOT/pyxel.conf"
+    CONF_FILE="$BOOT/dotstage.conf"
+  fi
+  # the app creates the new one when it needs it; saved Wi-Fi networks stay
+  if command -v nmcli >/dev/null; then nmcli connection delete pyxel-hotspot &>/dev/null || true; fi
+
+  move_with_link /opt/pyxel "$PREFIX"
+  cur="$(readlink "$PREFIX/current" 2>/dev/null || true)"
+  if [[ $cur == /opt/pyxel/* ]]; then
+    ln -sfn "$PREFIX/${cur#/opt/pyxel/}" "$PREFIX/current.new" && mv -T "$PREFIX/current.new" "$PREFIX/current"
+  fi
+  if [[ -f $STATE ]]; then
+    sed -i -e "s|=/opt/pyxel/|=$PREFIX/|" -e 's|^repo=ShuraBlack/Pyxel$|repo=ShuraBlack/Dotstage|' "$STATE"
+  fi
+  # your own additions, e.g. "systemctl edit pyxel" for the sensor groups (docs/services.md)
+  if [[ -d $units/pyxel.service.d && ! -e $units/dotstage.service.d ]]; then
+    mv "$units/pyxel.service.d" "$units/dotstage.service.d"
+  fi
+  # new units only from a release that ships them; an older one gets them from install_service
+  if [[ -f $units/pyxel.service && -f $PREFIX/current/src/packaging/dotstage.service ]]; then install_units; fi
+  for u in pyxel.service pyxel-update.path pyxel-update.timer pyxel-update.service; do
+    systemctl disable "$u" &>/dev/null || true
+    rm -f "$units/$u"
+  done
+  systemctl daemon-reload
+  if [[ $ACTION == migrate && $enabled -eq 1 ]]; then systemctl start dotstage.service; fi
+  log "Renamed to Dotstage. The old paths stay as links to the new ones."
 }
 
 uninstall() {
   [[ $EUID -eq 0 ]] || die "Please run with sudo."
   detect_system
   ask_yesno "Remove Dotstage and revert its OS changes?" yes || exit 0
-  for u in pyxel.service pyxel-cpu-performance.service pyxel-update.path pyxel-update.timer pyxel-update.service; do
+  migrate_from_pyxel  # an install from before the rename: from here on it has the names below
+  for u in dotstage.service dotstage-cpu-performance.service dotstage-update.path dotstage-update.timer dotstage-update.service; do
     systemctl disable --now "$u" &>/dev/null || true
     rm -f "/etc/systemd/system/$u"
   done
@@ -457,7 +559,7 @@ uninstall() {
   sed -i "/^$MARK_BEGIN\$/,/^$MARK_END\$/d" "$CONFIG_TXT"
   sed -i "s|^$DISABLED||" "$CONFIG_TXT"
   sed -i "s| $ISOL||" "$CMDLINE_TXT"
-  rm -f /etc/modprobe.d/pyxel-blacklist.conf /etc/sysctl.d/99-pyxel.conf
+  rm -f /etc/modprobe.d/dotstage-blacklist.conf /etc/sysctl.d/99-dotstage.conf
   for s in $(state_get disabled_services); do systemctl enable "$s" &>/dev/null || true; done
   if [[ -n $(state_get firewall) ]] && command -v ufw >/dev/null; then  # Dotstage's rules; ufw and SSH stay
     local web https; read -r web https <<<"$(state_get firewall)"
@@ -467,10 +569,13 @@ uninstall() {
   fi
   [[ $(state_get ntp_disabled) == 1 ]] && timedatectl set-ntp true
   rm -f "$POLKIT_RULE"
-  if command -v nmcli >/dev/null; then nmcli connection delete pyxel-hotspot &>/dev/null || true; fi
+  if command -v nmcli >/dev/null; then nmcli connection delete dotstage-hotspot &>/dev/null || true; fi
   rm -rf "$PREFIX"
+  if [[ -L /opt/pyxel ]]; then rm /opt/pyxel; fi  # links left by the migration
+  if [[ -L /etc/pyxel ]]; then rm /etc/pyxel; fi
   if ask_yesno "Also delete scenes, assets and settings in $DATA?" no; then
     rm -rf "$DATA"; userdel "$SVC_USER" &>/dev/null || true
+    if [[ -L /var/lib/pyxel ]]; then rm /var/lib/pyxel; fi
   fi
   log "Dotstage removed. Reboot to apply the boot config changes."
 }
@@ -478,17 +583,19 @@ uninstall() {
 main() {
   if [[ $ACTION == uninstall ]]; then uninstall; exit 0; fi
   detect_system
+  if [[ $ACTION == migrate ]]; then migrate_from_pyxel; exit 0; fi
   REBOOT=0
+  migrate_from_pyxel  # an install from before the rename gets the new names first
   install_packages
   create_user_and_dirs
   build_rgbmatrix
-  fetch_pyxel
+  fetch_release
   install_release
   configure
   if [[ $SKIP_OS -eq 0 ]]; then tune_os; fi
   chown -R "$SVC_USER:$SVC_USER" "$DATA"  # the CLI above ran as root
   install_service
-  local port; port="$(pyxel_cli config | python3 -c 'import json,sys; print(json.load(sys.stdin)["web_port"])')"
+  local port; port="$(dotstage_cli config | python3 -c 'import json,sys; print(json.load(sys.stdin)["web_port"])')"
   log "Done. Web UI: http://$(hostname).local:$port"
   if [[ $REBOOT -eq 1 ]]; then
     warn "A reboot is required for the OS changes."

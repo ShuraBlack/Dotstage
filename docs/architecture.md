@@ -3,7 +3,7 @@
 ## Process and threads
 
 ```
-dotstage (one process, starts as root, then runs as user "pyxel")
+dotstage (one process, starts as root, then runs as user "dotstage")
 ├── C++ refresh thread (rpi-rgb-led-matrix)   isolated CPU core 3, no GIL: shifts bits out to the panels
 ├── engine thread (engine.py)                 render loop: tick scenes, compose layers, swap frames
 ├── editor preview thread (editor.py)         only while the web editor is open: renders the edited scene
@@ -65,27 +65,27 @@ to the matrix).
 
 | Step | User |
 |---|---|
-| systemd starts `pyxel.service` | root (the library needs direct hardware access) |
-| `RGBMatrix()` initializes the hardware and drops privileges | → `pyxel` (`drop_priv_user`) |
-| Loading mods, scenes, services, web server | `pyxel` |
-| Installing updates | root, but in a **separate** service (`pyxel-update.service`) |
+| systemd starts `dotstage.service` | root (the library needs direct hardware access) |
+| `RGBMatrix()` initializes the hardware and drops privileges | → `dotstage` (`drop_priv_user`) |
+| Loading mods, scenes, services, web server | `dotstage` |
+| Installing updates | root, but in a **separate** service (`dotstage-update.service`) |
 
-The program code in `/opt/pyxel` is owned by root; the user `pyxel` can only write to
-`/var/lib/pyxel`. A hijacked Dotstage process can therefore neither change the code that runs as
+The program code in `/opt/dotstage` is owned by root; the user `dotstage` can only write to
+`/var/lib/dotstage`. A hijacked Dotstage process can therefore neither change the code that runs as
 root on the next start, nor point the updater at a different repo (repo and token live in
 root-owned files).
 
 ## Data layout
 
 ```
-/opt/pyxel/                      (root)
+/opt/dotstage/                      (root)
 ├── current -> releases/<ver>    active version (symlink, switched atomically)
 ├── releases/<ver>/{src,venv}    current + previous version (rollback)
 ├── wheels/rgbmatrix-*.whl       matrix library, built once
 ├── vendor/rpi-rgb-led-matrix/   its source code (GPL)
 └── install.state                repo, previous, disabled services …
-/etc/pyxel/github-token          (root, 0600, only for a private fork)
-/var/lib/pyxel/                  (pyxel)
+/etc/dotstage/github-token          (root, 0600, only for a private fork)
+/var/lib/dotstage/                  (dotstage)
 ├── tls/                         own CA and HTTPS certificate (ca.crt, server.crt, keys)
 ├── settings.json                settings (matrix, port, password hash, notify_token …)
 ├── scenes/<id>.json, playlists/<id>.json (+ playlists/active)
@@ -127,14 +127,14 @@ SameSite=Strict, HMAC-signed, 30 days). Interactive docs: `http://<pi>/api/docs`
 ## Updater
 
 ```
-UI "install update" → POST /api/update/apply → file /var/lib/pyxel/update-request
-        → pyxel-update.path (systemd) starts pyxel-update.service (root)
+UI "install update" → POST /api/update/apply → file /var/lib/dotstage/update-request
+        → dotstage-update.path (systemd) starts dotstage-update.service (root)
         → GitHub API: latest release → download dotstage-X.Y.Z.tar.gz + .sha256, verify checksum
         → extract safely (no links, no paths outside) → releases/X.Y.Z/src
         → new venv: install the rgbmatrix wheel + Dotstage
         → switch the current symlink atomically, remember the old version as "previous", delete older ones
-        → systemctl restart pyxel → status in update-status.json (shown in the UI)
+        → systemctl restart dotstage → status in update-status.json (shown in the UI)
 ```
 
-`pyxel-update.timer` starts the same service daily; without a request, `auto_update` applies.
+`dotstage-update.timer` starts the same service daily; without a request, `auto_update` applies.
 Releases are built by `.github/workflows/release.yml` on a `v*` tag (including the web UI).

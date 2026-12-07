@@ -32,7 +32,7 @@ Open `http://127.0.0.1:8765` and set a password on the first visit. `data/` is i
 | `dotstage set-password` | set the admin password (reads stdin when piped) |
 | `dotstage update [run\|check\|apply\|rollback]` | updater (root, normally via systemd) |
 
-Always run as `python -m dotstage --data <folder> …`; without `--data`, `/var/lib/pyxel` is used if it
+Always run as `python -m dotstage --data <folder> …`; without `--data`, `/var/lib/dotstage` is used if it
 exists, otherwise `./data`.
 
 ## Tests & quality
@@ -74,7 +74,7 @@ src/dotstage/
 └── assets_builtin/    bundled BDF fonts
 web/                   Svelte 5 UI (Vite)
 scripts/               install.sh, build-image.sh, gen_docs.py
-packaging/             systemd units, pyxel.conf.example
+packaging/             systemd units, dotstage.conf.example
 examples/mods/hello    example mod
 ```
 

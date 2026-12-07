@@ -197,6 +197,10 @@ class App:
 
     async def run(self) -> None:
         log.info("display %s %dx%d", self.display.name, self.display.width, self.display.height)
+        if updater.needs_migration() and updater.installed():
+            # paths, user and units still carry the old name: the root updater renames them right away
+            log.info("installed as Pyxel, asking the updater to rename it to Dotstage")
+            updater.request(self.data_dir, "check")
         import uvicorn
 
         from .web.api import create_api

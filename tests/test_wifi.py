@@ -170,7 +170,7 @@ def test_screens_render_and_the_qr_code_fits(size):
 def test_credentials_are_made_once(app):
     w = WifiWatch(app, FakeNM())
     ssid, psk = w.credentials()
-    assert ssid.startswith("Pyxel-")  # renamed with the hotspot in release B
+    assert ssid.startswith("Dotstage-")
     assert len(ssid) <= 16 and len(psk) >= 8
     assert WifiWatch(app, FakeNM()).credentials() == (ssid, psk)
 

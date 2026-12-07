@@ -16,10 +16,10 @@ Only the latest release gets security fixes.
   for remote access.
 - The webhook endpoints (`/api/notify`, `/api/vars`) accept the notify token instead of a login.
   Treat it like a password. If it leaks, clear it with
-  `sudo /opt/pyxel/current/venv/bin/python -m dotstage --data /var/lib/pyxel config notify_token=`
-  then `sudo chown -R pyxel: /var/lib/pyxel && sudo systemctl restart pyxel`; a new token is
+  `sudo /opt/dotstage/current/venv/bin/python -m dotstage --data /var/lib/dotstage config notify_token=`
+  then `sudo chown -R dotstage: /var/lib/dotstage && sudo systemctl restart dotstage`; a new token is
   created on start.
 - Mods are plain Python and run with Dotstage's rights. Only install mods you trust.
-- Service secrets (OAuth tokens, client secrets) are stored in `/var/lib/pyxel/secrets.json`,
-  readable only by the `pyxel` user, and are never sent back to the browser. iCal addresses are
+- Service secrets (OAuth tokens, client secrets) are stored in `/var/lib/dotstage/secrets.json`,
+  readable only by the `dotstage` user, and are never sent back to the browser. iCal addresses are
   stored as normal settings, so treat a "secret iCal address" accordingly.

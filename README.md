@@ -75,7 +75,7 @@ Built-in mods add clocks, effects and more data sources:
 ## Quick start
 
 **Option A – ready-made image** (easiest): build or download the image, flash it with
-Raspberry Pi Imager, edit `pyxel.conf` on the SD card, boot.
+Raspberry Pi Imager, edit `dotstage.conf` on the SD card, boot.
 → [docs/image.md](docs/image.md)
 
 **Option B – on an existing Raspberry Pi OS Lite (64-bit):**
@@ -100,19 +100,22 @@ Open `http://127.0.0.1:8765` and set a password on the first visit. → [docs/de
 
 ## Coming from Pyxel?
 
-The project was renamed because "Pyxel" is already a well-known Python game engine. The rename
-comes in two releases, and installed Pis go through both with the normal updater:
+The project was renamed because "Pyxel" is already a well-known Python game engine. Installed Pis
+follow with the normal updater, in two steps:
 
-- **0.8.0 renames the software.** The Python package and command are now `dotstage`
-  (`python -m dotstage …`); `python -m pyxel …` keeps working, so the installed systemd service
-  needs no change. Mods with `from pyxel…` imports and `min_pyxel` in `mod.json` still load;
-  new mods use `dotstage` and `min_dotstage`. Your scenes, settings and the Home Assistant
-  devices of the MQTT mod stay as they are.
-- **A later release renames what lives on the Pi:** `/opt/pyxel`, `/var/lib/pyxel`,
-  `/etc/pyxel`, the `pyxel` user and service, `pyxel.conf` and the `PYXEL_*` presets. The
-  updater will move them on its own. Until then, the commands in these docs use the
-  current names (`systemctl status pyxel`, `/var/lib/pyxel`, …).
+- **0.8.0 renamed the software.** The Python package and command are `dotstage`
+  (`python -m dotstage …`). Mods with `from pyxel…` imports and `min_pyxel` in `mod.json` still
+  load; new mods use `dotstage` and `min_dotstage`.
+- **0.9.0 renames what lives on the Pi.** Right after the update, the updater moves `/opt/pyxel`,
+  `/var/lib/pyxel` and `/etc/pyxel` to `/opt/dotstage`, `/var/lib/dotstage` and `/etc/dotstage`,
+  renames the `pyxel` user and the `pyxel*` systemd services to `dotstage`, and `pyxel.conf` on the
+  boot partition to `dotstage.conf`. It takes a few seconds; the matrix restarts once. The old
+  paths stay as links to the new ones, so scripts and paths you entered keep working. Your scenes,
+  settings, saved Wi-Fi networks and the Home Assistant devices of the MQTT mod stay as they are.
+  The setup hotspot is now called `Dotstage-<hostname>`. A Pi without the updater (installed
+  with "no" to the systemd service) is renamed the next time you run `install.sh`.
 
+From 0.9 on, the commands in these docs use the new names (`systemctl status dotstage`, …).
 Old links to `github.com/ShuraBlack/Pyxel` and the old install URL forward to this repository.
 
 ## Documentation
@@ -120,7 +123,7 @@ Old links to `github.com/ShuraBlack/Pyxel` and the old install URL forward to th
 | Topic | Contents |
 |---|---|
 | [Installation](docs/installation.md) | Hardware, installer, OS tuning, service, updates, troubleshooting |
-| [Ready-made Pi image](docs/image.md) | Building the SD image, `pyxel.conf`, first boot |
+| [Ready-made Pi image](docs/image.md) | Building the SD image, `dotstage.conf`, first boot |
 | [Scenes](docs/scenes.md) | Elements, rates, placeholders, fonts, design tools, images, playlist, overlays |
 | [Services & data](docs/services.md) | Built-in services, webhook, setting up Spotify/Google |
 | [Writing mods](docs/mods.md) | Your own elements, services, OAuth, templates, packaging & installing |
@@ -149,5 +152,5 @@ Security issues please report privately, see [SECURITY.md](SECURITY.md).
 ## License
 
 MIT (see [LICENSE](LICENSE)). The matrix library is GPL-2.0 and is not bundled: the installer
-downloads it and keeps its source code in `/opt/pyxel/vendor/`.
+downloads it and keeps its source code in `/opt/dotstage/vendor/`.
 The bundled BDF fonts (`src/dotstage/assets_builtin/fonts`) are public domain.

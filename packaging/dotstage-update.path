@@ -2,8 +2,8 @@
 Description=Dotstage: run the updater when the web UI requests it
 
 [Path]
-PathExists=/var/lib/pyxel/update-request
-Unit=pyxel-update.service
+PathExists=/var/lib/dotstage/update-request
+Unit=dotstage-update.service
 
 [Install]
 WantedBy=multi-user.target

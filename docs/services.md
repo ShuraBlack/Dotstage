@@ -258,7 +258,7 @@ Sensors wired to the Pi. I²C (SDA GPIO 2, SCL GPIO 3) has to be turned on with 
 - `motion`: PIR sensor on a GPIO pin (default 19, free with one chain on common adapters; needs `python3-libgpiod` v2 or `python3-lgpio`) → `motion`, `last_motion`. Turns the display off after *off after* minutes without motion and restores it at the next motion. A display you turned off stays off, and so does one the brightness schedule turned off.
 
 Dotstage drops root rights after start, so its process needs the `i2c` and `gpio` groups:
-`sudo systemctl edit pyxel`, add `[Service]` and `SupplementaryGroups=i2c gpio`, then restart.
+`sudo systemctl edit dotstage`, add `[Service]` and `SupplementaryGroups=i2c gpio`, then restart.
 
 ### Rain in the next 2 hours (`nowcast`, built-in mod)
 Rain in 15-minute steps from open-meteo.com; free, no API key. Values: `summary` (e.g. *Rain in 30 min*, *Dry for 2 h*), `rain_now`, `rain_mm` (current 15 min), `total_mm` (next 2 h), `minutes` (until rain starts/stops) and the list `_rain` (8 values in mm) for a `graph` with style *bars*. Template: **Rain forecast**.
@@ -357,7 +357,7 @@ cannot receive. Dotstage therefore uses a **"paste the address"** flow:
    The page does not load, **that is intended**.
 4. Paste the complete address from the address bar into Dotstage → **Finish**.
 
-Tokens are stored in `<data>/secrets.json` (readable only by the user `pyxel`) and are refreshed
+Tokens are stored in `<data>/secrets.json` (readable only by the user `dotstage`) and are refreshed
 automatically.
 
 ### Spotify

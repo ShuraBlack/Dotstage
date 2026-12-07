@@ -4,13 +4,13 @@
 # (needs internet there: set Wi-Fi/SSH/user with Raspberry Pi Imager's OS customisation).
 #
 #   cd web && npm ci && npm run build && cd ..
-#   sudo scripts/build-image.sh [--image raspios-lite-arm64.img.xz] [--conf my.conf] [--out pyxel.img]
+#   sudo scripts/build-image.sh [--image raspios-lite-arm64.img.xz] [--conf my.conf] [--out dotstage.img]
 set -euo pipefail
 
 URL="https://downloads.raspberrypi.com/raspios_lite_arm64_latest"
 IMAGE=""
 CONF=""
-OUT="pyxel.img"
+OUT="dotstage.img"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 while [[ $# -gt 0 ]]; do
@@ -54,31 +54,31 @@ mount "${LOOP}p1" "$WORK/boot"
 mount "${LOOP}p2" "$WORK/root"
 
 echo "Adding Dotstage..."
-mkdir -p "$WORK/root/opt/pyxel-installer"
+mkdir -p "$WORK/root/opt/dotstage-installer"
 tar -C "$REPO_DIR" --exclude=.git --exclude=.venv --exclude=node_modules --exclude=data \
-  --exclude='*.img' --exclude='*.img.xz' -cf - . | tar -C "$WORK/root/opt/pyxel-installer" -xf -
-cp "${CONF:-$REPO_DIR/packaging/pyxel.conf.example}" "$WORK/boot/pyxel.conf"
+  --exclude='*.img' --exclude='*.img.xz' -cf - . | tar -C "$WORK/root/opt/dotstage-installer" -xf -
+cp "${CONF:-$REPO_DIR/packaging/dotstage.conf.example}" "$WORK/boot/dotstage.conf"
 
-cat >"$WORK/root/etc/systemd/system/pyxel-firstboot.service" <<'UNIT'
+cat >"$WORK/root/etc/systemd/system/dotstage-firstboot.service" <<'UNIT'
 [Unit]
 Description=Dotstage installation on first boot
 After=network-online.target time-sync.target
 Wants=network-online.target
-ConditionPathExists=/opt/pyxel-installer
+ConditionPathExists=/opt/dotstage-installer
 
 [Service]
 Type=oneshot
 # on failure the unit stays enabled and simply tries again on the next boot
-ExecStart=/bin/bash -c '/opt/pyxel-installer/scripts/install.sh --local --yes >>/var/log/pyxel-firstboot.log 2>&1 && rm -rf /opt/pyxel-installer && systemctl disable pyxel-firstboot.service && systemctl reboot'
+ExecStart=/bin/bash -c '/opt/dotstage-installer/scripts/install.sh --local --yes >>/var/log/dotstage-firstboot.log 2>&1 && rm -rf /opt/dotstage-installer && systemctl disable dotstage-firstboot.service && systemctl reboot'
 TimeoutStartSec=2h
 
 [Install]
 WantedBy=multi-user.target
 UNIT
-ln -sf /etc/systemd/system/pyxel-firstboot.service \
-  "$WORK/root/etc/systemd/system/multi-user.target.wants/pyxel-firstboot.service"
+ln -sf /etc/systemd/system/dotstage-firstboot.service \
+  "$WORK/root/etc/systemd/system/multi-user.target.wants/dotstage-firstboot.service"
 
 sync
 echo "Done: $OUT"
 echo "Flash it with Raspberry Pi Imager (\"Use custom\"), set Wi-Fi/SSH in the OS customisation,"
-echo "edit pyxel.conf on the boot partition, then boot. The first start takes 10-20 minutes on a Pi 3."
+echo "edit dotstage.conf on the boot partition, then boot. The first start takes 10-20 minutes on a Pi 3."

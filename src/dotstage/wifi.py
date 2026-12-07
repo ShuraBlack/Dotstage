@@ -1,7 +1,7 @@
 """Wi-Fi via NetworkManager (nmcli): saved networks, scanning, the IP on the matrix and a setup
 hotspot when no known network is in reach.
 
-Dotstage runs as the user "pyxel"; the installer's polkit rule lets it change networks (reading the
+Dotstage runs as the user "dotstage"; the installer's polkit rule lets it change networks (reading the
 state needs no rights). Without nmcli (Windows, macOS, other Linux setups) all of this stays off.
 """
 
@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-HOTSPOT = "pyxel-hotspot"  # name of NetworkManager's connection for the setup hotspot
+HOTSPOT = "dotstage-hotspot"  # name of NetworkManager's connection for the setup hotspot
 HOTSPOT_IP = "10.42.0.1"  # NetworkManager's address for "shared" connections
 GRACE = 60  # seconds without a network before the hotspot opens (booting + joining takes a while)
 RETRY = 300  # seconds of hotspot without anyone on it before trying the known networks again
@@ -220,7 +220,7 @@ class WifiWatch:
         if not psk:
             psk = "".join(secrets.choice(PSK_CHARS) for _ in range(10))
             store.set("wifi_hotspot_psk", psk)
-        return f"Pyxel-{socket.gethostname()}"[:16], psk  # short: the join QR code must fit in 32 px
+        return f"Dotstage-{socket.gethostname()}"[:16], psk  # short: the join QR code must fit in 32 px
 
     async def run(self) -> None:
         if not self.enabled:

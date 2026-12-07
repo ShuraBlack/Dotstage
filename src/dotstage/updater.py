@@ -1,12 +1,15 @@
 """Self-update from GitHub releases.
 
-Runs as root in pyxel-update.service. The app (user "pyxel") never installs code itself: it drops
+Runs as root in dotstage-update.service. The app (user "dotstage") never installs code itself: it drops
 <data>/update-request ({"action": "check"|"apply"|"rollback"}), a systemd path unit starts the
 updater, and the result lands in <data>/update-status.json. A daily timer runs the same service
 without a request, which then follows settings.auto_update.
 
-Repo and token come from root-owned files (install.state, /etc/pyxel/github-token), so the
-pyxel user can't point the root updater at someone else's code.
+Repo and token come from root-owned files (install.state, /etc/dotstage/github-token), so the
+service user can't point the root updater at someone else's code.
+
+Installs from before the rename (Pyxel, up to 0.8) still use /opt/pyxel, the user "pyxel" and the
+pyxel*.service units until the first run of this updater moves them (install.sh --migrate).
 """
 
 from __future__ import annotations
@@ -30,8 +33,24 @@ from . import __version__, config
 
 log = logging.getLogger(__name__)
 
-PREFIX = Path("/opt/pyxel")
-TOKEN_FILE = Path("/etc/pyxel/github-token")
+UNITS = Path("/etc/systemd/system")
+OLD_PREFIX = Path("/opt/pyxel")
+
+
+def needs_migration() -> bool:
+    """Still laid out as Pyxel: /opt/pyxel is a real folder, or the old service unit is left over
+    (a migration that stopped half-way)."""
+    return (OLD_PREFIX.is_dir() and not OLD_PREFIX.is_symlink()) or (UNITS / "pyxel.service").exists()
+
+
+def installed() -> bool:
+    """The updater's systemd units are set up (install.sh does that)."""
+    return any((UNITS / f"{n}-update.path").exists() for n in ("dotstage", "pyxel"))
+
+
+PREFIX = OLD_PREFIX if OLD_PREFIX.is_dir() and not OLD_PREFIX.is_symlink() else Path("/opt/dotstage")
+TOKEN_FILE = next((p for p in (Path("/etc/dotstage/github-token"), Path("/etc/pyxel/github-token")) if p.exists()),
+                  Path("/etc/dotstage/github-token"))
 REQUEST = "update-request"
 STATUS = "update-status.json"
 LOG = "update.log"  # console output of the last run, shown in the UI
@@ -209,12 +228,20 @@ class Updater:
                 current=Path(previous).name)
 
     def restart(self) -> None:
-        self.say("restarting pyxel.service")
+        unit = "dotstage.service" if (UNITS / "dotstage.service").exists() else "pyxel.service"
+        self.say(f"restarting {unit}")
         if shutil.which("systemctl"):
-            subprocess.run(["systemctl", "restart", "--no-block", "pyxel.service"], check=False)
+            subprocess.run(["systemctl", "restart", "--no-block", unit], check=False)
+
+    def migrate(self) -> None:
+        """Rename an install from before the rename; the script of this release starts the service."""
+        _status(self.data_dir, state="installing", message="renaming Pyxel to Dotstage")
+        self.sh("bash", str(Path(sys.prefix).parent / "src" / "scripts" / "install.sh"), "--migrate")
+        _status(self.data_dir, state="done", message="renamed to Dotstage")
 
     def run(self) -> None:
-        """Entry point of pyxel-update.service: a pending request, else the auto_update setting."""
+        """Entry point of the update service: a pending request, else the auto_update setting. An install
+        from before the rename is migrated first, instead of the request."""
         req_path = self.data_dir / REQUEST
         if req_path.exists():
             try:
@@ -223,14 +250,17 @@ class Updater:
                 req_path.unlink(missing_ok=True)
         else:
             action = {"check": "check", "install": "apply"}.get(config.load(self.data_dir).auto_update)
+        if needs_migration():
+            action = "migrate"
         if not action:
             return
-        # root writes into the pyxel user's dir: never follow a planted symlink
+        # root writes into the service user's dir: never follow a planted symlink
         flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
         fd = os.open(self.data_dir / LOG, flags, 0o644)
         with os.fdopen(fd, "w", buffering=1) as self.out:
             try:
-                _status(self.data_dir, state="checking" if action == "check" else "installing", message="")
+                if action != "migrate":
+                    _status(self.data_dir, state="checking" if action == "check" else "installing", message="")
                 getattr(self, action)()
                 if action == "check":
                     _status(self.data_dir, state="idle")

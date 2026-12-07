@@ -175,7 +175,7 @@ def setup(api) -> None:
         help: ClassVar = {
             "en": 'Counts the running, stopped and unhealthy containers of a Docker host.\n\n'
               '**Address:** `unix:///var/run/docker.sock` for Docker on this Pi (the user '
-              '`pyxel` must be in the group `docker`), or `http://host:2375` for another host. '
+              '`dotstage` must be in the group `docker`), or `http://host:2375` for another host. '
               'Do not open the Docker API itself to the network: put a read-only socket proxy '
               'in front, e.g. [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) '
               'with `CONTAINERS=1`.\n\nValues: `{docker.running}`, `{docker.stopped}`, '
@@ -185,7 +185,7 @@ def setup(api) -> None:
               'the template **Homelab**.',
             "de": 'Zählt die laufenden, gestoppten und ungesunden Container eines Docker-Hosts.\n\n'
               '**Adresse:** `unix:///var/run/docker.sock` für Docker auf diesem Pi (der Benutzer '
-              '`pyxel` muss in der Gruppe `docker` sein), oder `http://host:2375` für einen '
+              '`dotstage` muss in der Gruppe `docker` sein), oder `http://host:2375` für einen '
               'anderen Host. Öffne die Docker-API nicht selbst im Netz: stell einen '
               'Socket-Proxy mit Lesezugriff davor, z. B. '
               '[docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) mit '

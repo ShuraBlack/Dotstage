@@ -261,7 +261,7 @@ cd examples/mods && zip -r hello.zip hello        # mod.json at the root or in e
 **Mods → install mod** uploads the ZIP, then **System → restart**.
 Mods can also be disabled and deleted there (built-in ones can only be disabled).
 
-> **Security:** mods are Python code and run with the privileges of the user `pyxel`.
+> **Security:** mods are Python code and run with the privileges of the user `dotstage`.
 > Only install mods from sources you trust.
 
 ## Transitions

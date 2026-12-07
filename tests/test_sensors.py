@@ -8,9 +8,9 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from pyxel.app import App
-from pyxel.mods_builtin import sensors
-from pyxel.mods_builtin.sensors import (
+from dotstage.app import App
+from dotstage.mods_builtin import sensors
+from dotstage.mods_builtin.sensors import (
     Presence,
     brightness_for,
     calibration,
@@ -18,8 +18,8 @@ from pyxel.mods_builtin.sensors import (
     compensate,
     lux,
 )
-from pyxel.nodes import Context
-from pyxel.services import SERVICE_TYPES
+from dotstage.nodes import Context
+from dotstage.services import SERVICE_TYPES
 
 # Bosch BMP280 datasheet, 3.12 (same temperature/pressure formulas as the BME280)
 T = (27504, 26435, -1000)

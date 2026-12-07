@@ -2,5 +2,5 @@
   "name": "hello",
   "version": "1.0.0",
   "description": "Example mod: bouncing text + dice service",
-  "min_pyxel": "0.1.0"
+  "min_dotstage": "0.1.0"
 }

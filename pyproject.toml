@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "pyxel-matrix"  # "pyxel" is taken on PyPI; the import name stays pyxel
+name = "dotstage"
 dynamic = ["version"]
 description = "Modular scene framework for HUB75 RGB LED matrices on the Raspberry Pi"
 license = "MIT"
@@ -21,21 +21,21 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/ShuraBlack/Pyxel"
-Documentation = "https://github.com/ShuraBlack/Pyxel/tree/main/docs"
-Issues = "https://github.com/ShuraBlack/Pyxel/issues"
+Homepage = "https://github.com/ShuraBlack/Dotstage"
+Documentation = "https://github.com/ShuraBlack/Dotstage/tree/main/docs"
+Issues = "https://github.com/ShuraBlack/Dotstage/issues"
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff", "httpx"]
 
 [tool.setuptools.dynamic]
-version = { attr = "pyxel.__version__" }
+version = { attr = "dotstage.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-pyxel = ["web/dist/**/*", "templates/*.json", "mods_builtin/**/*", "assets_builtin/**/*"]
+dotstage = ["web/dist/**/*", "templates/*.json", "mods_builtin/**/*", "assets_builtin/**/*"]
 
 [tool.ruff]
 line-length = 100

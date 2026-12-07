@@ -71,7 +71,7 @@ export function promptDialog({ title, text = '', value = '', placeholder = '', c
 }
 
 // api passed in like loadCatalog (api.js imports this module)
-export async function restartPyxel(api) {
+export async function restartDotstage(api) {
   if (!(await attempt(() => api('/restart', { method: 'POST' })))) return
   session.status = { ...session.status, restart_required: false }
   for (let i = 0; i < 40; i++) {

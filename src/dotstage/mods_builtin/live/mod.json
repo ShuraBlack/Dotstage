@@ -1,0 +1,6 @@
+{
+  "name": "live",
+  "version": "1.0.0",
+  "description": "Stream pictures from the browser onto the matrix: mirror a screen, tab or camera, draw pixel art live, or show a music visualizer from the microphone.",
+  "min_dotstage": "0.4.1"
+}

@@ -1,0 +1,6 @@
+{
+  "name": "google_calendar",
+  "version": "1.0.0",
+  "description": "Google Calendar: upcoming events (OAuth) + scene template",
+  "min_dotstage": "0.1.0"
+}

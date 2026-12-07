@@ -6,7 +6,7 @@ Thanks for helping! Bug reports, ideas, mods and pull requests are all welcome.
 
 Open an issue with:
 
-- Dotstage version (**System** page or `src/pyxel/__init__.py`), Pi model, OS (`cat /etc/os-release`)
+- Dotstage version (**System** page or `src/dotstage/__init__.py`), Pi model, OS (`cat /etc/os-release`)
 - Panel setup: rows/cols, chain, parallel, GPIO mapping
 - What happened vs. what you expected, and the log: `journalctl -u pyxel -n 100`
 
@@ -37,7 +37,7 @@ python scripts/gen_docs.py       # if you changed elements, services or template
 
 Most ideas fit into a **mod**, which doesn't need a change to Dotstage itself:
 [docs/mods.md](docs/mods.md). Share it as a ZIP or its own repo. Mods that are useful to
-almost everyone and need no account can become built-in mods (`src/pyxel/mods_builtin/`);
+almost everyone and need no account can become built-in mods (`src/dotstage/mods_builtin/`);
 open an issue first so we can talk about it.
 
 ## License

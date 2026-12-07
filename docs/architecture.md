@@ -3,7 +3,7 @@
 ## Process and threads
 
 ```
-pyxel (one process, starts as root, then runs as user "pyxel")
+dotstage (one process, starts as root, then runs as user "pyxel")
 ├── C++ refresh thread (rpi-rgb-led-matrix)   isolated CPU core 3, no GIL: shifts bits out to the panels
 ├── engine thread (engine.py)                 render loop: tick scenes, compose layers, swap frames
 ├── editor preview thread (editor.py)         only while the web editor is open: renders the edited scene
@@ -102,7 +102,7 @@ root-owned files).
   registry by a decorator. That gives JSON (de)serialization, validation and the JSON schema
   from which the UI builds its forms (`GET /api/types`).
 - Mods (`mods.py`) are loaded **before** scenes and services so their types are already known.
-  Built-in mods live in `src/pyxel/mods_builtin/`, user mods in `<data>/mods/`.
+  Built-in mods live in `src/dotstage/mods_builtin/`, user mods in `<data>/mods/`.
 - Scene templates are JSON files; `name@WxH.json` is a size variant, and `App.templates_for(size)`
   picks the one matching the display.
 
@@ -129,7 +129,7 @@ SameSite=Strict, HMAC-signed, 30 days). Interactive docs: `http://<pi>/api/docs`
 ```
 UI "install update" → POST /api/update/apply → file /var/lib/pyxel/update-request
         → pyxel-update.path (systemd) starts pyxel-update.service (root)
-        → GitHub API: latest release → download pyxel-X.Y.Z.tar.gz + .sha256, verify checksum
+        → GitHub API: latest release → download dotstage-X.Y.Z.tar.gz + .sha256, verify checksum
         → extract safely (no links, no paths outside) → releases/X.Y.Z/src
         → new venv: install the rgbmatrix wheel + Dotstage
         → switch the current symlink atomically, remember the old version as "previous", delete older ones

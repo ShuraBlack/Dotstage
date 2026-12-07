@@ -1,0 +1,6 @@
+{
+  "name": "f1",
+  "version": "1.0.0",
+  "description": "Formula 1 from the Jolpica (Ergast) API: next race with countdown, last podium and driver standings (no API key) + scene templates",
+  "min_dotstage": "0.1.0"
+}

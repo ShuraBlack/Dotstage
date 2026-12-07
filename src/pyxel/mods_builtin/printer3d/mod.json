@@ -1,6 +1,0 @@
-{
-  "name": "printer3d",
-  "version": "1.0.0",
-  "description": "3D printer: progress, time left and temperatures from OctoPrint or Klipper (Moonraker) + scene templates",
-  "min_pyxel": "0.1.0"
-}

@@ -4,11 +4,11 @@ import copy
 import pytest
 from pydantic import ValidationError
 
-from pyxel.app import App
-from pyxel.mods import ModAPI
-from pyxel.mods_builtin.streams import parse_channel, parse_stream
-from pyxel.nodes import Context
-from pyxel.services import SERVICE_TYPES
+from dotstage.app import App
+from dotstage.mods import ModAPI
+from dotstage.mods_builtin.streams import parse_channel, parse_stream
+from dotstage.nodes import Context
+from dotstage.services import SERVICE_TYPES
 
 # documented answer formats: dev.twitch.tv/docs/api/reference/#get-streams and
 # developers.google.com/youtube/v3/docs/channels/list

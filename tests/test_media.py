@@ -1,8 +1,8 @@
 from PIL import Image
 
-from pyxel.assets import AssetManager
-from pyxel.nodes import Context, Scene, from_dict
-from pyxel.nodes.primitives import fit_image
+from dotstage.assets import AssetManager
+from dotstage.nodes import Context, Scene, from_dict
+from dotstage.nodes.primitives import fit_image
 
 
 def test_fit_modes():
@@ -39,8 +39,8 @@ def test_text_shadow():
 
 
 def test_notification_overlay_and_list_render(tmp_path):
-    from pyxel.app import App
-    from pyxel.notifications import Notification
+    from dotstage.app import App
+    from dotstage.notifications import Notification
 
     app = App(tmp_path, backend="preview")
     app.notifications.push(Notification(title="Hallo", text="Welt", color="#ff0000", duration=3))

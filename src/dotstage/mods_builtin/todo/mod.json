@@ -1,0 +1,6 @@
+{
+  "name": "todo",
+  "version": "1.0.0",
+  "description": "Open Todoist tasks for today and overdue (or any filter) + scene template",
+  "min_dotstage": "0.1.0"
+}

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Dotstage Retro</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="retro.css" />
+</head>
+<body>
+  <header>
+    <a class="back" href="/#/mods" data-t="← Dotstage">← Dotstage</a>
+    <h1>Retro</h1>
+    <span id="status" class="chip"></span>
+  </header>
+
+  <div id="libask" class="libask" hidden>
+    <span id="libasktext"></span>
+    <button id="libyes" class="btn primary" data-t="Save"></button>
+    <button id="libno" class="btn" data-t="Not now"></button>
+  </div>
+
+  <main>
+    <section class="stage">
+      <div id="nes" class="nes"></div>
+      <label id="drop" class="drop">
+        <input id="file" type="file" accept=".nes,.gb,.gbc" hidden />
+        <strong data-t="Drop a ROM (.nes, .gb, .gbc) here or click to choose one"></strong>
+        <small data-t="The file stays in your browser unless you add it to the library."></small>
+      </label>
+    </section>
+
+    <aside class="side">
+      <div class="matrix">
+        <canvas id="mini" width="64" height="64"></canvas>
+        <span class="label" data-t="On the matrix"></span>
+      </div>
+      <div class="row">
+        <button id="pause" class="btn" disabled data-t="Pause"></button>
+        <button id="reset" class="btn" disabled data-t="Reset"></button>
+        <label class="btn"><input id="file2" type="file" accept=".nes,.gb,.gbc" hidden /><span data-t="Other ROM"></span></label>
+      </div>
+      <div class="row">
+        <button id="qsave" class="btn" disabled data-t="Quick save"></button>
+        <button id="qload" class="btn" disabled data-t="Quick load"></button>
+      </div>
+      <p id="saveinfo" class="keys"></p>
+      <div class="sound">
+        <button id="mute" class="btn icon-btn" aria-pressed="false"></button>
+        <label class="slider"><span class="name" data-t="Volume"></span><output></output><input id="volume" type="range" min="0" max="100" step="5" /></label>
+      </div>
+      <button id="ctrlmode" class="btn primary touch-only" data-t="Controller mode"></button>
+      <label class="field"><span class="label" data-t="Picture"></span>
+        <select id="fit">
+          <option value="fill" data-t="Fill (middle, sides cut)"></option>
+          <option value="fit" data-t="Whole picture"></option>
+        </select>
+      </label>
+      <label class="check"><input id="smooth" type="checkbox" checked /> <span data-t="Smooth scaling"></span></label>
+      <details class="look" open>
+        <summary class="label" data-t="Matrix look"></summary>
+        <label class="slider"><span class="name">Zoom</span><output></output><input type="range" data-look="zoom" min="100" max="300" step="10" /></label>
+        <label class="slider"><span class="name" data-t="Brightness"></span><output></output><input type="range" data-look="bright" min="20" max="150" step="5" /></label>
+        <label class="slider"><span class="name" data-t="Contrast"></span><output></output><input type="range" data-look="contrast" min="50" max="200" step="5" /></label>
+        <label class="slider"><span class="name" data-t="Depth (gamma)"></span><output></output><input type="range" data-look="gamma" min="50" max="300" step="10" /></label>
+        <label class="slider"><span class="name" data-t="Saturation"></span><output></output><input type="range" data-look="sat" min="0" max="200" step="10" /></label>
+        <label class="slider"><span class="name" data-t="Sharpen"></span><output></output><input type="range" data-look="sharp" min="0" max="150" step="10" /></label>
+        <div class="row">
+          <button class="btn" data-preset="led" data-t="LED preset"></button>
+          <button class="btn" data-preset="neutral" data-t="Neutral"></button>
+        </div>
+      </details>
+      <div id="gbcolors" class="field" hidden>
+        <span class="label" data-t="Game Boy colors"></span>
+        <button id="palette" class="btn" data-t="Palette"></button>
+      </div>
+      <p class="keys" data-t="Arrows = D-pad · X = A · Y/Z = B · Enter = Start · Ctrl = Select · M = sound. Gamepads work too."></p>
+    </aside>
+  </main>
+
+  <section class="library">
+    <div class="libhead">
+      <h2 data-t="Library"></h2><span id="libcount" class="count"></span>
+      <label class="btn"><input id="libadd" type="file" accept=".nes,.gb,.gbc" multiple hidden /><span data-t="Upload ROMs"></span></label>
+    </div>
+    <p id="libempty" class="keys" data-t="Your games, kept on Dotstage: open them from any device. Upload ROMs or open one and keep it."></p>
+    <div id="library" class="libgrid"></div>
+  </section>
+
+  <div id="pad" class="pad" aria-hidden="true">
+    <div class="dpad">
+      <button data-b="UP" class="up">▲</button><button data-b="LEFT" class="left">◀</button>
+      <button data-b="RIGHT" class="right">▶</button><button data-b="DOWN" class="down">▼</button>
+    </div>
+    <div class="mid">
+      <div class="bar">
+        <button data-do="pause" data-title="Pause / resume">⏯</button><button data-do="qsave" data-title="Quick save">💾</button>
+        <button data-do="qload" data-title="Quick load">⟲</button><button data-do="mute" data-title="Sound on / off" class="mutebtn">🔊</button><button data-do="exit" data-title="Leave controller mode">✕</button>
+      </div>
+      <div class="ss"><button data-b="SELECT">SELECT</button><button data-b="START">START</button></div>
+    </div>
+    <div class="ab"><button data-b="B" class="b">B</button><button data-b="A" class="a">A</button></div>
+  </div>
+
+  <script src="vendor/jsnes.min.js"></script>
+  <script src="vendor/binjgb.js"></script>
+  <script src="retro.js"></script>
+</body>
+</html>

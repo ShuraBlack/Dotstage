@@ -1,7 +1,7 @@
 [Unit]
-Description=Pyxel updater (check, install or roll back releases)
+Description=Dotstage updater (check, install or roll back releases)
 
 [Service]
 Type=oneshot
-ExecStart=/opt/pyxel/current/venv/bin/python -m pyxel --data /var/lib/pyxel update run
+ExecStart=/opt/pyxel/current/venv/bin/python -m dotstage --data /var/lib/pyxel update run
 TimeoutStartSec=30min

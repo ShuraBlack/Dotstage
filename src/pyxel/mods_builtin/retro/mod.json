@@ -1,6 +1,0 @@
-{
-  "name": "retro",
-  "version": "1.0.0",
-  "description": "Play NES, Game Boy and Game Boy Color games in the browser and show them on the matrix (emulators: jsnes, Apache-2.0; binjgb, MIT). Bring your own ROMs; they stay in the browser unless you keep them in the library on the Pi.",
-  "min_pyxel": "0.3.1"
-}

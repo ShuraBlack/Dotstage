@@ -5,9 +5,9 @@ import pytest
 from PIL import Image
 from pydantic import ValidationError
 
-from pyxel.app import App
-from pyxel.mods import ModAPI
-from pyxel.mods_builtin.media import (
+from dotstage.app import App
+from dotstage.mods import ModAPI
+from dotstage.mods_builtin.media import (
     hms_ms,
     mpd_query,
     mpd_values,
@@ -17,8 +17,8 @@ from pyxel.mods_builtin.media import (
     parse_plex,
     parse_sonos,
 )
-from pyxel.nodes import Context
-from pyxel.services import SERVICE_TYPES
+from dotstage.nodes import Context
+from dotstage.services import SERVICE_TYPES
 
 IDLE = ({"is_playing": False, "title": "", "artist": "", "track_id": ""}, "")
 

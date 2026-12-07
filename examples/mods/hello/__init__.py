@@ -1,7 +1,7 @@
 """Example mod: a widget and a service. Copy this folder to start your own mod.
 
 Try it without hardware:
-    python -m pyxel --data data run --backend preview --mods examples/mods/hello
+    python -m dotstage --data data run --backend preview --mods examples/mods/hello
 then add a "dice" service with id "dice" and create a scene from template "hello/bounce".
 """
 
@@ -12,7 +12,7 @@ from typing import ClassVar
 
 from pydantic import Field, PrivateAttr
 
-from pyxel.nodes.primitives import Text
+from dotstage.nodes.primitives import Text
 
 
 def setup(api) -> None:
@@ -24,10 +24,10 @@ def setup(api) -> None:
 
         help: ClassVar = {
             "en": 'Example service from the [hello '
-              'mod](https://github.com/ShuraBlack/Pyxel/tree/main/examples/mods/hello): rolls a die '
+              'mod](https://github.com/ShuraBlack/Dotstage/tree/main/examples/mods/hello): rolls a die '
               'every `interval` seconds, shown with `{dice.value}`.',
             "de": 'Beispiel-Service aus dem '
-              '[hello-Mod](https://github.com/ShuraBlack/Pyxel/tree/main/examples/mods/hello): '
+              '[hello-Mod](https://github.com/ShuraBlack/Dotstage/tree/main/examples/mods/hello): '
               'würfelt alle `interval` Sekunden, anzeigen mit `{dice.value}`.',
         }
 

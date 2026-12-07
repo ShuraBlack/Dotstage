@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Dotstage Pomodoro</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    /* Dotstage look without the app's build: same colors as the retro page, system fonts. */
+    :root {
+      --bg: #0a0b0d; --panel: #15171b; --panel-2: #1b1e23; --line: #24282e; --line-2: #30353d;
+      --text: #ece7dc; --text-2: #b4b0a7; --muted: #747982; --amber: #ffb224; --green: #3ee58e; --red: #ff5d52;
+      --phase: #ff4d3d; --mono: ui-monospace, 'Cascadia Mono', Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, sans-serif; }
+    header { display: flex; align-items: center; gap: 1rem; padding: 0.7rem 1.2rem; border-bottom: 1px solid var(--line); }
+    h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--amber); text-shadow: 0 0 8px rgba(255, 178, 36, 0.5); }
+    .back { color: var(--text-2); text-decoration: none; }
+    .chip { margin-left: auto; padding: 0.2rem 0.6rem; border: 1px solid var(--line-2); border-radius: 99px; font: 0.75rem var(--mono); color: var(--muted); }
+    .chip.err { color: var(--red); border-color: rgba(255, 93, 82, 0.4); }
+    .chip a { color: inherit; }
+    main { display: grid; justify-items: center; gap: 1.4rem; padding: 1.5rem 1.2rem calc(1.5rem + env(safe-area-inset-bottom)); max-width: 28rem; margin: 0 auto; }
+    .dial { position: relative; width: min(78vw, 19rem); aspect-ratio: 1; }
+    .dial svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .dial circle { fill: none; stroke-width: 7; }
+    .track { stroke: var(--line); }
+    .arc { stroke: var(--phase); stroke-linecap: round; filter: drop-shadow(0 0 6px var(--phase)); transition: stroke-dashoffset 0.3s linear; }
+    .face { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.3rem; }
+    #phase { font: 600 0.85rem var(--mono); letter-spacing: 0.2em; color: var(--phase); }
+    #time { font: 600 clamp(3rem, 17vw, 4.4rem)/1 var(--mono); font-variant-numeric: tabular-nums; }
+    #time.paused { color: var(--muted); }
+    #dots { display: flex; gap: 0.35rem; }
+    #dots span { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--line-2); }
+    #dots span.done { background: var(--phase); }
+    #dots span.now { box-shadow: inset 0 0 0 2px var(--phase); }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; width: 100%; }
+    .btn {
+      padding: 0.9rem; border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel-2); color: var(--text);
+      font: 600 1rem system-ui, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--amber); }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+    .btn.primary { grid-column: 1 / -1; padding: 1.3rem; font-size: 1.35rem; background: var(--phase); border-color: var(--phase); color: #000; }
+    .hint { margin: 0; color: var(--muted); font-size: 0.82rem; text-align: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="back" href="/#/mods" data-t="← Dotstage">← Dotstage</a>
+    <h1>Pomodoro</h1>
+    <span id="status" class="chip"></span>
+  </header>
+  <main>
+    <div class="dial">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="track" cx="50" cy="50" r="45" />
+        <circle id="arc" class="arc" cx="50" cy="50" r="45" pathLength="100" stroke-dasharray="100" />
+      </svg>
+      <div class="face">
+        <span id="phase"></span>
+        <span id="time">--:--</span>
+        <span id="dots"></span>
+      </div>
+    </div>
+    <div class="controls">
+      <button id="toggle" class="btn primary" disabled data-t="Start"></button>
+      <button id="skip" class="btn" disabled data-t="Skip"></button>
+      <button id="reset" class="btn" disabled data-t="Reset"></button>
+    </div>
+    <p class="hint" data-t="Add the Pomodoro template to a scene to see the timer on the matrix. Minutes and rounds are set on that element."></p>
+  </main>
+  <script src="pomodoro.js"></script>
+</body>
+</html>

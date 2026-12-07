@@ -8,11 +8,11 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from pyxel.app import App
-from pyxel.mods_builtin import uptime
-from pyxel.mods_builtin.uptime import check, name_of, summarize
-from pyxel.nodes import Context
-from pyxel.services import SERVICE_TYPES
+from dotstage.app import App
+from dotstage.mods_builtin import uptime
+from dotstage.mods_builtin.uptime import check, name_of, summarize
+from dotstage.nodes import Context
+from dotstage.services import SERVICE_TYPES
 
 
 @pytest.fixture

@@ -5,8 +5,8 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from pyxel.app import App
-from pyxel.web.api import create_api
+from dotstage.app import App
+from dotstage.web.api import create_api
 
 
 @pytest.fixture
@@ -148,7 +148,7 @@ def test_service_types_carry_help(client):
 
 
 def test_vars_webhook(app, client):
-    from pyxel.web.api import var_value
+    from dotstage.web.api import var_value
 
     assert var_value("+25m", 1000) == 1000 + 1500 and var_value("hello", 0) == "hello"
     anon = TestClient(create_api(app))
@@ -164,8 +164,8 @@ def test_vars_webhook(app, client):
 def test_global_values(tmp_path):
     from fastapi.testclient import TestClient
 
-    from pyxel.app import App
-    from pyxel.web.api import create_api
+    from dotstage.app import App
+    from dotstage.web.api import create_api
 
     app = App(tmp_path, backend="preview")
     client = TestClient(create_api(app))
@@ -184,8 +184,8 @@ def test_global_values(tmp_path):
 def test_several_playlists(tmp_path):
     from fastapi.testclient import TestClient
 
-    from pyxel.app import App
-    from pyxel.web.api import create_api
+    from dotstage.app import App
+    from dotstage.web.api import create_api
 
     (tmp_path / "playlist.json").write_text('{"items": [{"scene": "welcome", "duration": 7}]}')
     app = App(tmp_path, backend="preview")  # the single playlist of older versions becomes "default"
@@ -203,7 +203,7 @@ def test_several_playlists(tmp_path):
     assert App(tmp_path, backend="preview").scenes.active == "night"  # remembered
 
     exported = client.get("/api/playlists/night/export").json()
-    assert exported["pyxel_playlist"] == 1 and "welcome" in exported["scenes"]
+    assert exported["dotstage_playlist"] == 1 and "welcome" in exported["scenes"]
     exported["scenes"]["extra"] = {"type": "scene", "name": "Extra", "children": []}
     exported["items"].append({"scene": "extra"})
     out = client.post("/api/playlists/import", json=exported).json()
@@ -223,9 +223,9 @@ def test_https_redirect_and_ca_download(tmp_path):
     import pytest
     from fastapi.testclient import TestClient
 
-    from pyxel import tls
-    from pyxel.app import App
-    from pyxel.web.api import create_api
+    from dotstage import tls
+    from dotstage.app import App
+    from dotstage.web.api import create_api
 
     app = App(tmp_path, backend="preview")
     client = TestClient(create_api(app))
@@ -236,10 +236,10 @@ def test_https_redirect_and_ca_download(tmp_path):
     app.https_port = 443
     assert client.get("/", follow_redirects=False).headers["location"] == "https://testserver/"
     assert client.get("/api/status").status_code == 200  # webhooks and scripts stay on HTTP
-    assert tls.san(["pyxel.local", "192.168.1.5"]) == "DNS:pyxel.local,IP:192.168.1.5"
+    assert tls.san(["dotstage.local", "192.168.1.5"]) == "DNS:dotstage.local,IP:192.168.1.5"
     if not shutil.which("openssl"):
         pytest.skip("openssl not installed")
-    tls.ensure(tmp_path, ["pyxel.local", "127.0.0.1"])
+    tls.ensure(tmp_path, ["dotstage.local", "127.0.0.1"])
     r = client.get("/api/tls/ca.crt")
     assert r.status_code == 200 and b"BEGIN CERTIFICATE" in r.content
 
@@ -247,8 +247,8 @@ def test_https_redirect_and_ca_download(tmp_path):
 def test_rename_service_rewrites_scenes_and_playlists(tmp_path):
     from fastapi.testclient import TestClient
 
-    from pyxel.app import App
-    from pyxel.web.api import create_api
+    from dotstage.app import App
+    from dotstage.web.api import create_api
 
     app = App(tmp_path, backend="preview")
     client = TestClient(create_api(app))
@@ -295,7 +295,7 @@ def test_screens_start_from_the_built_in_look(client):
 
 
 def test_storage_and_memory(client, tmp_path):
-    from pyxel import sysinfo
+    from dotstage import sysinfo
 
     s = client.get("/api/system/storage").json()
     assert s["total"] >= s["used"] > 0 and s["mod_data"] >= 0 and set(s["assets"]) == {"images", "videos", "fonts"}
@@ -346,7 +346,7 @@ def test_live_edit(client, app):
 
 
 def test_settings_location_is_the_services_default(client, app):
-    from pyxel.services import SERVICE_TYPES
+    from dotstage.services import SERVICE_TYPES
 
     weather = SERVICE_TYPES["weather"](id="weather")
     assert weather.latitude is None and weather.place() == (52.52, 13.41)

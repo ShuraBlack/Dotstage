@@ -3,13 +3,13 @@ import asyncio
 import pytest
 from pydantic import ValidationError
 
-from pyxel.app import App
-from pyxel.mods import ModAPI
-from pyxel.mods_builtin.github import ci_state
-from pyxel.nodes import Context
-from pyxel.services import SERVICE_TYPES
+from dotstage.app import App
+from dotstage.mods import ModAPI
+from dotstage.mods_builtin.github import ci_state
+from dotstage.nodes import Context
+from dotstage.services import SERVICE_TYPES
 
-REPO = {"full_name": "ShuraBlack/Pyxel", "default_branch": "main", "stargazers_count": 248,
+REPO = {"full_name": "ShuraBlack/Dotstage", "default_branch": "main", "stargazers_count": 248,
         "open_issues_count": 15}  # GitHub counts open pull requests as issues too
 RUNS = {"total_count": 120, "workflow_runs": [
     {"name": "CI", "head_branch": "main", "status": "completed", "conclusion": "failure"}]}
@@ -45,15 +45,15 @@ def test_fetch(app, monkeypatch):
         return RUNS if "/actions/runs" in url else PRS if "/search/" in url else REPO
 
     monkeypatch.setattr(ModAPI, "get_json", staticmethod(fake_get_json))
-    svc = SERVICE_TYPES["github"](id="github", repo="ShuraBlack/Pyxel")
+    svc = SERVICE_TYPES["github"](id="github", repo="ShuraBlack/Dotstage")
     assert svc.interval == 300
     out = asyncio.run(svc.fetch())
-    assert out == {"repo": "ShuraBlack/Pyxel", "ci": "failure", "ci_color": "#ff4d4d", "ci_name": "CI",
+    assert out == {"repo": "ShuraBlack/Dotstage", "ci": "failure", "ci_color": "#ff4d4d", "ci_name": "CI",
                    "open_prs": 3, "open_issues": 12, "stars": 248}
     urls = [u for u, _ in calls]
-    assert urls == ["https://api.github.com/repos/ShuraBlack/Pyxel",
-                    "https://api.github.com/repos/ShuraBlack/Pyxel/actions/runs?branch=main&per_page=1",
-                    "https://api.github.com/search/issues?q=repo:ShuraBlack/Pyxel+type:pr+state:open&per_page=1"]
+    assert urls == ["https://api.github.com/repos/ShuraBlack/Dotstage",
+                    "https://api.github.com/repos/ShuraBlack/Dotstage/actions/runs?branch=main&per_page=1",
+                    "https://api.github.com/search/issues?q=repo:ShuraBlack/Dotstage+type:pr+state:open&per_page=1"]
     assert "Authorization" not in calls[0][1]  # public repos work without a token
 
     svc = SERVICE_TYPES["github"](id="github", repo="ShuraBlack/.github", token="ghp_x")
@@ -62,7 +62,7 @@ def test_fetch(app, monkeypatch):
     assert "ghp_x" not in svc.model_dump_json()
 
 
-@pytest.mark.parametrize("bad", ["Pyxel", "ShuraBlack/Pyxel/issues", "ShuraBlack/..", "ShuraBlack/.",
+@pytest.mark.parametrize("bad", ["Dotstage", "ShuraBlack/Dotstage/issues", "ShuraBlack/..", "ShuraBlack/.",
                                  "../x", "owner/na me", "owner/name?x=1", "https://github.com/a/b"])
 def test_repo_is_validated(app, bad):
     with pytest.raises(ValidationError):
@@ -72,7 +72,7 @@ def test_repo_is_validated(app, bad):
 
 
 def test_template_renders(app):
-    data = {"github.repo": "ShuraBlack/Pyxel", "github.ci": "success", "github.ci_color": "#3ddc97",
+    data = {"github.repo": "ShuraBlack/Dotstage", "github.ci": "success", "github.ci_color": "#3ddc97",
             "github.ci_name": "CI", "github.open_prs": 3, "github.open_issues": 12}
     for lang in ("en", "de"):
         tpl = app.templates_for((64, 32), lang)["github/github"]

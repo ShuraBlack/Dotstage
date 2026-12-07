@@ -8,12 +8,12 @@ from pathlib import Path
 
 import pytest
 
-from pyxel.app import App
-from pyxel.mods import ModAPI
-from pyxel.mods_builtin import pegel
-from pyxel.mods_builtin.pegel import summarize
-from pyxel.nodes import Context
-from pyxel.services import SERVICE_TYPES
+from dotstage.app import App
+from dotstage.mods import ModAPI
+from dotstage.mods_builtin import pegel
+from dotstage.mods_builtin.pegel import summarize
+from dotstage.nodes import Context
+from dotstage.services import SERVICE_TYPES
 
 # trimmed answers of PEGELONLINE /stations/DRESDEN.json and /stations/DRESDEN/W/measurements.json?start=P1D
 STATION = {"uuid": "70272185-b2b3-4178-96b8-43bea330dcae", "number": "501060", "shortname": "DRESDEN",

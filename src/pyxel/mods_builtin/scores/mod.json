@@ -1,6 +1,0 @@
-{
-  "name": "scores",
-  "version": "1.0.0",
-  "description": "Live and latest scores from ESPN (NBA, NFL, NHL, MLB, football leagues and more; no API key) + match template",
-  "min_pyxel": "0.1.0"
-}

@@ -1,0 +1,26 @@
+{
+  "type": "scene",
+  "name": "Decode",
+  "background": "#000a04",
+  "duration": 15,
+  "children": [
+    {
+      "type": "animated_text",
+      "text": "DOTSTAGE",
+      "font": "7x13",
+      "scale": 1,
+      "align": "center",
+      "x": 32,
+      "color": "#3ddc97",
+      "accent": "#b6ffcf",
+      "animation": "decode",
+      "hold": 5,
+      "y": 9
+    }
+  ],
+  "i18n": {
+    "de": {
+      "Decode": "Entschlüsseln"
+    }
+  }
+}

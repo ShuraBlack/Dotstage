@@ -1,6 +1,0 @@
-{
-  "name": "homelab",
-  "version": "1.0.0",
-  "description": "Homelab status: Proxmox VE nodes and guests, Docker containers, latest Speedtest Tracker result + dashboard template",
-  "min_pyxel": "0.1.0"
-}

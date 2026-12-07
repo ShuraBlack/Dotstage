@@ -6,13 +6,13 @@ from urllib.error import HTTPError
 
 import pytest
 
-from pyxel.app import App
-from pyxel.mods import ModAPI
-from pyxel.mods_builtin import adblock
-from pyxel.mods_builtin.adblock import adguard, pihole5, pihole6
-from pyxel.nodes import Context
-from pyxel.services import SERVICE_TYPES
-from pyxel.services.base import dump_with_secrets
+from dotstage.app import App
+from dotstage.mods import ModAPI
+from dotstage.mods_builtin import adblock
+from dotstage.mods_builtin.adblock import adguard, pihole5, pihole6
+from dotstage.nodes import Context
+from dotstage.services import SERVICE_TYPES
+from dotstage.services.base import dump_with_secrets
 
 PIHOLE6 = {"queries": {"total": 18342, "blocked": 4127, "percent_blocked": 22.5, "unique_domains": 900},
            "clients": {"active": 9}, "gravity": {"domains_being_blocked": 150000}, "took": 0.002}
@@ -57,7 +57,7 @@ def test_pihole6_session_is_reused_and_renewed(app, monkeypatch):
             raise HTTPError(url, 401, "Unauthorized", None, None)
         return PIHOLE6 if url.endswith("summary") else {"blocking": "enabled"}
 
-    monkeypatch.setattr(sys.modules["pyxel_mods.adblock"], "post_json", fake_post)  # the copy the app loaded
+    monkeypatch.setattr(sys.modules["dotstage_mods.adblock"], "post_json", fake_post)  # the copy the app loaded
     monkeypatch.setattr(ModAPI, "get_json", staticmethod(fake_get))
     svc = SERVICE_TYPES["adblock"](id="adblock", address="http://pi.hole/", password="secret pw")
     assert asyncio.run(svc.fetch())["blocked"] == 4127

@@ -1,0 +1,6 @@
+{
+  "name": "nowcast",
+  "version": "1.0.0",
+  "description": "Rain in the next 2 hours from open-meteo.com (no API key): summary text, 15-minute bars + scene template",
+  "min_dotstage": "0.1.0"
+}

@@ -2,8 +2,8 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from pyxel.app import App
-from pyxel.web.api import create_api
+from dotstage.app import App
+from dotstage.web.api import create_api
 
 
 @pytest.fixture
@@ -87,7 +87,7 @@ def test_mod_routes_are_not_shadowed_by_the_mod_api(client):
 
 
 def test_rom_library(client):
-    from pyxel.mods_builtin.retro import system_of
+    from dotstage.mods_builtin.retro import system_of
 
     gb = bytearray(0x150)
     gb[0x104:0x106] = b"\xce\xed"

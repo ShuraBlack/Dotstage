@@ -4,9 +4,9 @@ import time
 
 import pytest
 
-from pyxel.app import App
-from pyxel.mods import ModAPI
-from pyxel.mods_builtin.transit import (
+from dotstage.app import App
+from dotstage.mods import ModAPI
+from dotstage.mods_builtin.transit import (
     parse_departures,
     parse_journeys,
     parse_plan,
@@ -14,8 +14,8 @@ from pyxel.mods_builtin.transit import (
     short_line,
     short_place,
 )
-from pyxel.nodes import Context
-from pyxel.services import SERVICE_TYPES
+from dotstage.nodes import Context
+from dotstage.services import SERVICE_TYPES
 
 NOW = dt.datetime(2026, 12, 5, 14, 0, tzinfo=dt.timezone(dt.timedelta(hours=1)))
 
@@ -174,7 +174,7 @@ def test_service_fetch(app, monkeypatch):
     assert url.startswith("https://api.transitous.org/api/v6/stoptimes?stopId=de-DELFI_de:11000:900100003&n=10")
     assert "time=2026-12-05T13:02:00Z" in url  # starts when you can be at the stop
     assert "mode=BUS,TRAM,SUBURBAN,REGIONAL_RAIL,REGIONAL_FAST_RAIL,RAIL,FERRY," in url
-    assert headers["User-Agent"].startswith("Pyxel/") and "github.com" in headers["User-Agent"]
+    assert headers["User-Agent"].startswith("Dotstage/") and "github.com" in headers["User-Agent"]
     assert out["station"] == "Alexanderplatz" and out["count"] == 3
     assert [r["line"] for r in out["_departures"]] == ["S3", "17", "M1"]
     # the cancelled S3 is not "next"
@@ -210,7 +210,7 @@ def test_board_and_templates_render(app):
 
 
 def test_board_counts_down_and_drops_departed(app, monkeypatch):
-    from pyxel.nodes import from_dict
+    from dotstage.nodes import from_dict
 
     t = NOW.timestamp()
     clock = [t]
@@ -232,7 +232,7 @@ def test_board_counts_down_and_drops_departed(app, monkeypatch):
 
 
 def test_line_number_stays_readable():
-    from pyxel.mods_builtin.transit import readable
+    from dotstage.mods_builtin.transit import readable
 
     assert readable("#ffffff", "#1d5fc4") == "#ffffff"  # fine as it is
     assert readable("#000000", "#ffdc01") == "#000000"

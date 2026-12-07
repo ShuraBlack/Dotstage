@@ -4,7 +4,7 @@
   } from '@lucide/svelte'
   import { fly } from 'svelte/transition'
   import { api } from './lib/api.js'
-  import { attempt, catalog, dialog, loadCatalog, restartPyxel, session, toasts } from './lib/state.svelte.js'
+  import { attempt, catalog, dialog, loadCatalog, restartDotstage, session, toasts } from './lib/state.svelte.js'
   import Modal from './lib/ui/Modal.svelte'
 
   let barH = $state(0) // sticky toolbars sit right below the top bar, whose height wraps on phones
@@ -93,7 +93,7 @@
 
 
 {#if !ready}
-  <div class="boot"><span class="led-dot warn pulse"></span><span class="label">{t('Pyxel is starting…')}</span></div>
+  <div class="boot"><span class="led-dot warn pulse"></span><span class="label">{t('Dotstage is starting…')}</span></div>
 {:else if !session.loggedIn}
   <Login onDone={() => refreshStatus(true)} />
 {:else}
@@ -101,7 +101,7 @@
     <aside class="side">
       <a class="brand" href="#/">
         <span class="logo" aria-hidden="true">{#each Array(9) as _, i}<i style:--d="{(i * 137) % 900}ms"></i>{/each}</span>
-        <span class="word">PYXEL</span>
+        <span class="word">DOTSTAGE</span>
       </a>
       <nav>
         {#each nav as [href, label, Icon]}
@@ -121,7 +121,7 @@
       <div class="side-foot">
         <div class="mono dim">{st?.display.backend === 'preview' ? t('Preview mode') : 'Matrix'} · {st?.display.width}×{st?.display.height}</div>
         <div class="mono muted">v{st?.version}</div>
-        <a class="mono gh" href="https://github.com/ShuraBlack/Pyxel" target="_blank" rel="noopener noreferrer" title="GitHub">
+        <a class="mono gh" href="https://github.com/ShuraBlack/Dotstage" target="_blank" rel="noopener noreferrer" title="GitHub">
           <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
           by ShuraBlack
         </a>
@@ -174,7 +174,7 @@
         <div class="banner restart" transition:fly={{ y: -6 }}>
           <RotateCw size={16} />
           <span class="grow">{t('Some changes (hardware, server, mods) only take effect after a restart.')}</span>
-          <button class="btn primary sm" onclick={() => restartPyxel(api)}>{t('Restart now')}</button>
+          <button class="btn primary sm" onclick={() => restartDotstage(api)}>{t('Restart now')}</button>
         </div>
       {/if}
 
@@ -239,7 +239,7 @@
     animation: blink 2.6s var(--d) infinite;
   }
   @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; box-shadow: none; } }
-  .word { font: 700 1.25rem var(--font-display); letter-spacing: 0.32em; }
+  .word { font: 700 1.25rem var(--font-display); letter-spacing: 0.16em; }
   nav { display: grid; gap: 0.15rem; }
   nav a {
     position: relative; display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.75rem;

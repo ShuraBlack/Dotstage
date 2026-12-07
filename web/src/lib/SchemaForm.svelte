@@ -134,7 +134,7 @@
     ...(catalog.types.transitions ?? []).map((n) => ({ value: n, label: TRANSITION_LABELS[n] ?? n })),
   ]
   const bootOptions = $derived([
-    { value: 'pyxel', label: t('Pyxel logo') }, { value: '', label: t('Off') }, ...imageOptions,
+    { value: 'dotstage', label: t('Dotstage logo') }, { value: '', label: t('Off') }, ...imageOptions,
   ])
   const imageOptions = $derived(catalog.images.map((f) => ({ value: f.replace(/\.\w+$/, ''), label: f })))
 </script>

@@ -4,11 +4,11 @@ import io
 import pytest
 from PIL import Image
 
-from pyxel import mods
-from pyxel.app import App
-from pyxel.mods_builtin import widgets
-from pyxel.nodes import Context, Scene, from_dict
-from pyxel.services import SERVICE_TYPES
+from dotstage import mods
+from dotstage.app import App
+from dotstage.mods_builtin import widgets
+from dotstage.nodes import Context, Scene, from_dict
+from dotstage.services import SERVICE_TYPES
 
 RED_X = (0xFF, 0x30, 0x30)
 

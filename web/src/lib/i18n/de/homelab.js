@@ -8,7 +8,7 @@ export default {
   'Speedtest Tracker': 'Speedtest Tracker',
   'Latest download, upload and ping from your self-hosted Speedtest Tracker': 'Neuester Download, Upload und Ping von deinem selbst gehosteten Speedtest Tracker',
   'API token': 'API-Token',
-  'Token ID, e.g. root@pam!pyxel': 'Token-ID, z. B. root@pam!pyxel',
+  'Token ID, e.g. root@pam!dotstage': 'Token-ID, z. B. root@pam!dotstage',
   'Verify TLS': 'TLS prüfen',
   "Off for Proxmox' self-signed certificate": 'Aus für das selbstsignierte Zertifikat von Proxmox',
 }

@@ -1,0 +1,6 @@
+{
+  "name": "weather_warnings",
+  "version": "1.0.0",
+  "description": "Official DWD weather warnings for a place in Germany via Bright Sky (no API key) + warning template",
+  "min_dotstage": "0.1.0"
+}

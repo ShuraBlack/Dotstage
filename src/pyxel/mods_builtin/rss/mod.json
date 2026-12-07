@@ -1,6 +1,0 @@
-{
-  "name": "rss",
-  "version": "1.0.0",
-  "description": "News ticker: headlines from RSS and Atom feeds (no key) + scene templates",
-  "min_pyxel": "0.1.0"
-}

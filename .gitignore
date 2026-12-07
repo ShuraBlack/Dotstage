@@ -7,6 +7,6 @@ build/
 dist/
 /data/
 web/node_modules/
-src/pyxel/web/dist/
+src/dotstage/web/dist/
 *.img
 *.img.xz

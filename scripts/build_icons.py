@@ -2,7 +2,7 @@
 
 Run after updating @lucide/svelte in web/:  python scripts/build_icons.py
 Needs Playwright with Edge or Chromium (only on the dev machine; the Pi just reads the PNG).
-Writes src/pyxel/assets_builtin/icons/lucide.png (CELL px per icon, row by row), lucide.txt
+Writes src/dotstage/assets_builtin/icons/lucide.png (CELL px per icon, row by row), lucide.txt
 (names in the same order) and LICENSE.
 """
 
@@ -20,7 +20,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 PKG = ROOT / "web/node_modules/@lucide/svelte"
-OUT = ROOT / "src/pyxel/assets_builtin/icons"
+OUT = ROOT / "src/dotstage/assets_builtin/icons"
 CELL, COLS = 48, 64  # 48 divides evenly into 8, 12, 16, 24: small sizes stay sharp
 
 

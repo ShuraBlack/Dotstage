@@ -1,0 +1,6 @@
+{
+  "name": "parcels",
+  "version": "1.0.0",
+  "description": "DHL parcel tracking (free API key from developer.dhl.com) + scene templates",
+  "min_dotstage": "0.1.0"
+}

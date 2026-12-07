@@ -16,7 +16,7 @@ The library documents wiring and adapter boards in detail:
 ## Installer
 
 ```sh
-curl -sSL https://raw.githubusercontent.com/ShuraBlack/Pyxel/main/scripts/install.sh | sudo bash
+curl -sSL https://raw.githubusercontent.com/ShuraBlack/Dotstage/main/scripts/install.sh | sudo bash
 ```
 
 or from a Git checkout on the Pi: `sudo ./scripts/install.sh --local`.
@@ -41,7 +41,7 @@ The installer can be run any number of times (update, reconfiguration). It:
 |---|---|
 | `--local` | Install from the checkout the script lives in |
 | `--branch NAME` | Install the state of a branch (without a prebuilt web UI) |
-| `--repo OWNER/NAME` | Use a different GitHub repo (default: `ShuraBlack/Pyxel`) |
+| `--repo OWNER/NAME` | Use a different GitHub repo (default: `ShuraBlack/Dotstage`) |
 | `--yes` | No questions; use defaults or values from `pyxel.conf` |
 | `--skip-os` | Leave the operating system alone |
 | `--reconfigure` | Ask the matrix questions again |
@@ -56,7 +56,7 @@ It is stored readable by root only in `/etc/pyxel/github-token`; the updater use
 
 **Web UI with `--local`:** the built interface is not stored in the repo. Either install a
 release, or run `cd web && npm ci && npm run build` on your PC first and copy
-`src/pyxel/web/dist` to the Pi as well.
+`src/dotstage/web/dist` to the Pi as well.
 
 ## OS tuning
 
@@ -84,9 +84,9 @@ A **reboot is required** after changes; the installer asks for it.
 sudo systemctl status pyxel          # is it running?
 sudo journalctl -u pyxel -f          # live log
 sudo systemctl restart pyxel
-/opt/pyxel/current/venv/bin/python -m pyxel --data /var/lib/pyxel config               # show settings
-sudo /opt/pyxel/current/venv/bin/python -m pyxel --data /var/lib/pyxel config matrix.rows=16
-sudo /opt/pyxel/current/venv/bin/python -m pyxel --data /var/lib/pyxel set-password    # forgot the password
+/opt/pyxel/current/venv/bin/python -m dotstage --data /var/lib/pyxel config               # show settings
+sudo /opt/pyxel/current/venv/bin/python -m dotstage --data /var/lib/pyxel config matrix.rows=16
+sudo /opt/pyxel/current/venv/bin/python -m dotstage --data /var/lib/pyxel set-password    # forgot the password
 ```
 
 After `config`/`set-password` as root: `sudo chown -R pyxel: /var/lib/pyxel`.
@@ -143,7 +143,7 @@ like an app (log in once, it keeps its own cookies). **Android (Chrome):** menu 
 screen*. Chrome only installs a real app (own window, no address bar) over HTTPS; over plain
 `http://` in the home network it adds a shortcut that opens in a browser tab. A workaround for
 your own phone: `chrome://flags/#unsafely-treat-insecure-origin-as-secure`, enter
-the Pi's address exactly as you open it (e.g. `http://pyxel.local`), restart Chrome, then add it.
+the Pi's address exactly as you open it (e.g. `http://dotstage.local`), restart Chrome, then add it.
 
 ## Updates
 
@@ -151,7 +151,7 @@ the Pi's address exactly as you open it (e.g. `http://pyxel.local`), restart Chr
 - `auto_update` (settings): `off`, `check` (only show, default), `install` (daily, automatic).
 - Flow: download the release archive → verify SHA-256 → new venv → switch the symlink → restart.
   The previous version is kept for rollback. Details: [Architecture](architecture.md#updater).
-- Manually: `sudo /opt/pyxel/current/venv/bin/python -m pyxel --data /var/lib/pyxel update check|apply|rollback`.
+- Manually: `sudo /opt/pyxel/current/venv/bin/python -m dotstage --data /var/lib/pyxel update check|apply|rollback`.
 
 ## Uninstalling
 
@@ -186,7 +186,7 @@ Services on your network (Pi-hole/AdGuard, Home Assistant, OctoPrint …) are re
 you enter; the Pi resolves the name like any other program on it.
 
 **Names ending in `.local`.** Raspberry Pi OS resolves `.local` via mDNS (Avahi, which also makes
-`pyxel.local` work). `/etc/nsswitch.conf` has `hosts: files mdns4_minimal [NOTFOUND=return] dns`, so
+`dotstage.local` work). `/etc/nsswitch.conf` has `hosts: files mdns4_minimal [NOTFOUND=return] dns`, so
 a `.local` name that only your router's or home server's DNS knows is never asked there. Check on
 the Pi with `getent hosts adguard.local`: no output means this is the cause. Fixes, best first:
 

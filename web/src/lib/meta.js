@@ -51,7 +51,7 @@ export const PICK_CATEGORIES = [
 ]
 // per mod; built-in mods with a lib/meta file set `cat` there
 const MOD_CAT = { spotify: 'Media & news', google_calendar: 'Calendar' }
-const PYXEL_TEMPLATE_CAT = {
+const TEMPLATE_CAT = {
   'clock-date': 'Clocks', weather: 'Weather & environment', forecast: 'Weather & environment',
   'sun-moon': 'Weather & environment', system: 'Smart home & system', dashboard: 'Smart home & system',
   morning: 'Smart home & system', 'night-clock': 'Clocks',
@@ -73,7 +73,7 @@ export function serviceMeta(type, schema) {
 export const serviceCat = (type) => SERVICE_META[type]?.cat ?? MOD_CAT[type] ?? 'Other'
 export function templateCat(name) {
   const [mod, rest] = name.split('/')
-  return (mod === 'pyxel' ? PYXEL_TEMPLATE_CAT[rest] ?? 'Media & news' : PYXEL_TEMPLATE_CAT[name] ?? MOD_CAT[mod]) ?? 'Other'
+  return (mod === 'dotstage' ? TEMPLATE_CAT[rest] ?? 'Media & news' : TEMPLATE_CAT[name] ?? MOD_CAT[mod]) ?? 'Other'
 }
 /** [[category, names], …] in PICK_CATEGORIES order; categories of third-party mods go before "Other". */
 export function byCategory(names, catOf) {
@@ -156,7 +156,7 @@ export const COLLAPSED_GROUPS = [t('Timing')]
 export const SETTINGS_FIELDS = {
   transition: F('Scene transition', 'Display', 'Default when scenes change; a scene can choose its own'),
   transition_time: F('Transition time', 'Display', 'Seconds'),
-  boot_animation: F('Boot animation', 'Display', 'Shown on the matrix while Pyxel starts; any uploaded image or GIF works too'),
+  boot_animation: F('Boot animation', 'Display', 'Shown on the matrix while Dotstage starts; any uploaded image or GIF works too'),
   rows: F('Rows per panel', 'Panel'), cols: F('Columns per panel', 'Panel'),
   chain_length: F('Panels in chain', 'Panel'), parallel: { ...F('Parallel chains', 'Panel'), slider: false }, // a count like chain_length, not an amount
   hardware_mapping: F('GPIO mapping', 'Panel', 'regular, adafruit-hat, adafruit-hat-pwm, compute-module'),
@@ -173,7 +173,7 @@ export const SETTINGS_FIELDS = {
   web_host: F('Web address', 'Server'), web_port: F('Web port', 'Server'),
   https: F('HTTPS', 'Server', 'Encrypted access; needed for app install, camera and microphone. Browsers are sent there.'),
   https_port: F('HTTPS port', 'Server'),
-  https_cert: F('Own certificate', 'Server', "Optional: path to a PEM file on the Pi (e.g. from Tailscale or Let's Encrypt); empty = Pyxel's own"),
+  https_cert: F('Own certificate', 'Server', "Optional: path to a PEM file on the Pi (e.g. from Tailscale or Let's Encrypt); empty = Dotstage's own"),
   https_key: F('Own key', 'Server', 'Its private key (PEM path)'),
   auto_update: F('Automatic updates', 'Updates'), notify_token: F('Webhook token', 'Notifications'),
   latitude: F('Latitude', 'Location', 'Your place: weather, air quality, rain, fuel … use it unless a service has its own coordinates. In Google Maps: right-click your place, the first entry shows both numbers'),
@@ -202,7 +202,7 @@ const TYPE_FIELDS = { // node/service type -> its own field labels (mods: from t
 for (const [path, ext] of Object.entries(import.meta.glob('./meta/*.js', { eager: true, import: 'default' }))) {
   const mod = path.slice(7, -3) // './meta/<mod>.js'
   if (ext.cat) MOD_CAT[mod] = ext.cat
-  for (const [name, cat] of Object.entries(ext.templateCats ?? {})) PYXEL_TEMPLATE_CAT[`${mod}/${name}`] = cat
+  for (const [name, cat] of Object.entries(ext.templateCats ?? {})) TEMPLATE_CAT[`${mod}/${name}`] = cat
   const first = Object.values(ext.services ?? {})[0] ?? Object.values(ext.nodes ?? {})[0]
   const label = t(ext.label ?? first?.label ?? mod)
   MOD_META[mod] = { label, app: ext.app ? t(ext.app) : label, icon: ext.icon ?? first?.icon, page: t(ext.page ?? '') }

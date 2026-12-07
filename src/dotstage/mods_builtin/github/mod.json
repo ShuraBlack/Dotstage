@@ -1,0 +1,6 @@
+{
+  "name": "github",
+  "version": "1.0.0",
+  "description": "GitHub repository status: latest CI run, open pull requests and issues, stars + scene template",
+  "min_dotstage": "0.1.0"
+}

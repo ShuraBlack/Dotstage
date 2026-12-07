@@ -5,10 +5,10 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from pyxel.app import App
-from pyxel.mods_builtin import mail
-from pyxel.mods_builtin.mail import decode, preview
-from pyxel.services import SERVICE_TYPES
+from dotstage.app import App
+from dotstage.mods_builtin import mail
+from dotstage.mods_builtin.mail import decode, preview
+from dotstage.services import SERVICE_TYPES
 
 
 def test_decode_encoded_headers():

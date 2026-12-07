@@ -1,0 +1,6 @@
+{
+  "name": "spotify",
+  "version": "1.0.0",
+  "description": "Spotify: current track with cover and progress (login required) + scene template",
+  "min_dotstage": "0.1.0"
+}

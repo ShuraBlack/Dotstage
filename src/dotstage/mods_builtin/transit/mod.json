@@ -1,0 +1,6 @@
+{
+  "name": "transit",
+  "version": "1.0.0",
+  "description": "Public transport: live departures of a stop in Germany (transport.rest, no key) + departure board",
+  "min_dotstage": "0.1.0"
+}

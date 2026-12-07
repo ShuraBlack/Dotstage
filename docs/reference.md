@@ -331,7 +331,7 @@ Marquee. The text is drawn twice so the loop has no hole. Text that fits stays c
 | `motion` | list[Motion] | `[]` | simple animations, combined |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
-| `text` | str | `Hello from Pyxel` |  |
+| `text` | str | `Hello from Dotstage` |  |
 | `font` | str |  |  |
 | `color` | str | `#ffffff` |  |
 | `color2` | str \| None | `None` | second color: gradient from top to bottom |
@@ -375,7 +375,7 @@ Text with data placeholders, e.g. "{weather.temp:.0f}°C". Set update_hz to refr
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `motion` | list[Motion] | `[]` | simple animations, combined |
-| `text` | str | `Pyxel` |  |
+| `text` | str | `Dotstage` |  |
 | `font` | str |  |  |
 | `color` | str | `#ffffff` |  |
 | `color2` | str \| None | `None` | second color: gradient from top to bottom |
@@ -436,7 +436,7 @@ Text with an animation and a color effect. Intro animations (typewriter, decode,
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `motion` | list[Motion] | `[]` | simple animations, combined |
-| `text` | str | `Pyxel` |  |
+| `text` | str | `Dotstage` |  |
 | `font` | str |  |  |
 | `scale` | int | `1` | enlarge the font; smoothed (EPX) |
 | `align` | `left` \| `center` \| `right` | `left` |  |
@@ -823,7 +823,7 @@ Pollen types, strongest first: name and a four-step bar that lights up green, ye
 
 ### `pomodoro`
 
-Pomodoro timer: phase (focus / break / long break), time left and a progress ring (bar on flat areas) in the phase's color, dots for the rounds. Started, paused and skipped from the clocks mod page (/ext/clocks/ on Pyxel); the minutes here are used when a phase starts.
+Pomodoro timer: phase (focus / break / long break), time left and a progress ring (bar on flat areas) in the phase's color, dots for the rounds. Started, paused and skipped from the clocks mod page (/ext/clocks/ on Dotstage); the minutes here are used when a phase starts.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
@@ -1141,7 +1141,7 @@ Status of one repository: repo, ci, ci_color, ci_name, open_prs, open_issues, st
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `interval` | float | `300` |  |
-| `repo` | str | `ShuraBlack/Pyxel` | owner/name |
+| `repo` | str | `ShuraBlack/Dotstage` | owner/name |
 | `token` | str |  | optional, for private repositories |
 
 ### `google_calendar` (Mod)
@@ -1383,7 +1383,7 @@ Proxmox VE: CPU/memory of the nodes and running VMs/containers, see the module d
 |---|---|---|---|
 | `interval` | float | `60` |  |
 | `address` | str | `https://192.168.1.10:8006` | e.g. https://192.168.1.10:8006 |
-| `token_id` | str |  | e.g. root@pam!pyxel |
+| `token_id` | str |  | e.g. root@pam!dotstage |
 | `token` | str |  | secret of the API token |
 | `verify_tls` | bool | `False` | off for Proxmox' self-signed certificate |
 

@@ -1,6 +1,0 @@
-{
-  "name": "adblock",
-  "version": "1.0.0",
-  "description": "Ad blocker: queries and blocked share from Pi-hole or AdGuard Home + scene templates",
-  "min_pyxel": "0.1.0"
-}

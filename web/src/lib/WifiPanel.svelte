@@ -28,7 +28,7 @@
   }
 
   // the browser may lose the Pi right after this: when switching from the hotspot, or to another network
-  const leaving = () => t('Pyxel switches networks now. The matrix shows the new address; open it there.')
+  const leaving = () => t('Dotstage switches networks now. The matrix shows the new address; open it there.')
 
   async function add(e) {
     e.preventDefault()
@@ -39,7 +39,7 @@
   }
   const connect = (name) => attempt(() => api(`/wifi/${encodeURIComponent(name)}/connect`, { method: 'POST' }), leaving())
   async function remove(name) {
-    if (!(await confirmDialog({ title: t('Forget network?'), text: t('Pyxel will no longer join "{name}" by itself.', { name }), confirm: t('Forget'), danger: true }))) return
+    if (!(await confirmDialog({ title: t('Forget network?'), text: t('Dotstage will no longer join "{name}" by itself.', { name }), confirm: t('Forget'), danger: true }))) return
     if (await attempt(() => api(`/wifi/${encodeURIComponent(name)}`, { method: 'DELETE' }), t('Forgotten'))) load()
   }
 
@@ -97,7 +97,7 @@
     <Toggle bind:checked={settings.wifi_hotspot} label={t('Setup hotspot')} />
     <div>
       <strong>{t('Setup hotspot')}</strong>
-      <p class="note">{t('If no known network is in reach for a minute, Pyxel opens its own Wi-Fi and shows a QR code to join it on the matrix. Then open http://10.42.0.1 and pick the network here. With nobody on it, Pyxel tries the known networks again every 5 minutes.')}</p>
+      <p class="note">{t('If no known network is in reach for a minute, Dotstage opens its own Wi-Fi and shows a QR code to join it on the matrix. Then open http://10.42.0.1 and pick the network here. With nobody on it, Dotstage tries the known networks again every 5 minutes.')}</p>
       {#if info?.available && info.hotspot}
         <p class="note">{t('Name')}: <span class="mono">{info.hotspot.ssid}</span> · {t('Password')}: <span class="mono">{info.hotspot.password}</span></p>
       {/if}

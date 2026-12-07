@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from pyxel.app import App
-from pyxel.mods_builtin import formula
-from pyxel.mods_builtin.formula import Formula, evaluate, parse
-from pyxel.nodes import Context
-from pyxel.services import SERVICE_TYPES
+from dotstage.app import App
+from dotstage.mods_builtin import formula
+from dotstage.mods_builtin.formula import Formula, evaluate, parse
+from dotstage.nodes import Context
+from dotstage.services import SERVICE_TYPES
 
 DATA = {"weather.temp": 20, "weather.feels_like": "23.5", "energy.price": 31.25, "energy.min": "abc",
         "fuel.open": True}

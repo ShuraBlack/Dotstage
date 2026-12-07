@@ -2,7 +2,7 @@
 
 A mod extends Dotstage with **elements** (for scenes), **services** (data sources, including ones
 with an OAuth login), **scene templates** and **assets**. The built-in types use the same API.
-Spotify and Google Calendar are mods themselves (`src/pyxel/mods_builtin/`).
+Spotify and Google Calendar are mods themselves (`src/dotstage/mods_builtin/`).
 
 The quickest start is a copy of [`examples/mods/hello`](../examples/mods/hello):
 a bouncing text and a dice service.
@@ -20,15 +20,16 @@ my_mod/
 ```
 
 ```json
-{"name": "my_mod", "version": "1.0.0", "description": "What it does", "min_pyxel": "0.1.0"}
+{"name": "my_mod", "version": "1.0.0", "description": "What it does", "min_dotstage": "0.1.0"}
 ```
 
-`name`: letters, digits, `-`, `_`. `min_pyxel`: older Dotstage versions don't load the mod.
+`name`: letters, digits, `-`, `_`. `min_dotstage`: older Dotstage versions don't load the mod (`min_pyxel` from mods written
+for Pyxel works too).
 
 ## Developing without hardware
 
 ```sh
-python -m pyxel --data data run --backend preview --mods path/to/my_mod
+python -m dotstage --data data run --backend preview --mods path/to/my_mod
 ```
 
 The live preview in the browser shows the result. Mods are loaded at startup: restart after
@@ -92,7 +93,7 @@ Dotstage already has a `progress` element; this example shows how a widget works
 
 ```python
 from pydantic import Field, PrivateAttr
-from pyxel.nodes.primitives import Rect, Text
+from dotstage.nodes.primitives import Rect, Text
 
 def setup(api):
     @api.register_node("load_bar")
@@ -138,7 +139,7 @@ def setup(api):
 For animations, change some state in `update()` and call `self.mark_dirty()`; `draw()` is then
 called at the next allowed render time.
 
-Useful helpers in `pyxel.nodes.decor`: `gradient(size, colors, direction)` returns an RGBA
+Useful helpers in `dotstage.nodes.decor`: `gradient(size, colors, direction)` returns an RGBA
 gradient image, `paint(img, mask, x, y, color, color2)` fills a mask with a color or gradient,
 `scale_mask(mask, k)` enlarges a 1-bit mask with EPX smoothing, `ICONS` holds the pixel icons and
 `icon_mask(name, size)` returns the mask of any icon (also `lucide:<name>`). The Lucide atlas in
@@ -208,7 +209,7 @@ def setup(api):
 ```python
 from typing import ClassVar
 from pydantic import SecretStr
-from pyxel.auth_oauth import OAuth2PKCE, access_token
+from dotstage.auth_oauth import OAuth2PKCE, access_token
 
     @api.register_service("my_service")
     class MyService(api.Service):
@@ -228,7 +229,7 @@ from pyxel.auth_oauth import OAuth2PKCE, access_token
 ```
 
 The UI then shows **Connect** and the paste-the-address flow (see [Services](services.md#services-with-login-oauth)).
-Complete examples: `src/pyxel/mods_builtin/spotify` and `google_calendar`.
+Complete examples: `src/dotstage/mods_builtin/spotify` and `google_calendar`.
 
 ## Templates and assets
 
@@ -244,8 +245,8 @@ Complete examples: `src/pyxel/mods_builtin/spotify` and `google_calendar`.
    "i18n": {"de": {"Events": "Termine", "No events": "Keine Termine"}}}
   ```
 
-- Give your own elements and services a `lang: Lang = "en"` field (`from pyxel.i18n import Lang`)
-  if they produce text; `pyxel.i18n.strftime(fmt, lang)` formats dates with translated day and
+- Give your own elements and services a `lang: Lang = "en"` field (`from dotstage.i18n import Lang`)
+  if they produce text; `dotstage.i18n.strftime(fmt, lang)` formats dates with translated day and
   month names. The UI sets `lang` automatically when it creates them.
 - `assets/fonts`, `assets/images`: usable by name as if they had been uploaded (read-only).
 - Images at runtime (e.g. covers) without writing to the SD card:

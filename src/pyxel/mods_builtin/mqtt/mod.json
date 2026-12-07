@@ -1,6 +1,0 @@
-{
-  "name": "mqtt",
-  "version": "1.0.0",
-  "description": "MQTT: topic values as data, notifications from a topic and the matrix in Home Assistant (MQTT discovery) + scene template",
-  "min_pyxel": "0.1.0"
-}

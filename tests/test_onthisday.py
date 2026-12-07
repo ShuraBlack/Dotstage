@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from pyxel.app import App
-from pyxel.mods import ModAPI
-from pyxel.mods_builtin import onthisday
-from pyxel.mods_builtin.onthisday import events
-from pyxel.services import SERVICE_TYPES
+from dotstage.app import App
+from dotstage.mods import ModAPI
+from dotstage.mods_builtin import onthisday
+from dotstage.mods_builtin.onthisday import events
+from dotstage.services import SERVICE_TYPES
 
 # trimmed from de.wikipedia.org/api/rest_v1/feed/onthisday/selected/12/06 (each event also has "pages")
 FEED = {"selected": [
@@ -60,7 +60,7 @@ def test_fetch_rotates_and_caches(app, monkeypatch):
     assert [p["year"] for p in picks] == [1976, 1921, 1976]
     assert picks[1]["years_ago"] == 105 and picks[0]["count"] == 2 and len(picks[0]["_items"]) == 2
     assert calls == [("https://de.wikipedia.org/api/rest_v1/feed/onthisday/selected/12/06",
-                      {"User-Agent": "Pyxel (github.com/ShuraBlack/Pyxel)"})]
+                      {"User-Agent": "Dotstage (github.com/ShuraBlack/Dotstage)"})]
 
     svc.lang = "en"
     asyncio.run(svc.fetch())

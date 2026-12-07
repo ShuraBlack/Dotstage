@@ -1,10 +1,10 @@
 <p align="center"><img src="docs/brand/dotstage-wordmark.gif" alt="Dotstage" width="520"></p>
 
 <p align="center">
-  <a href="https://github.com/ShuraBlack/Pyxel/releases"><img src="https://img.shields.io/github/downloads/ShuraBlack/Pyxel/total?style=for-the-badge&color=blue" alt="Downloads"></a>
-  <a href="https://github.com/ShuraBlack/Pyxel/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ShuraBlack/Pyxel/ci.yml?style=for-the-badge&logo=github" alt="CI"></a>
-  <a href="https://github.com/ShuraBlack/Pyxel/releases"><img src="https://img.shields.io/github/v/release/ShuraBlack/Pyxel?style=for-the-badge" alt="Release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/ShuraBlack/Pyxel?style=for-the-badge" alt="License: MIT"></a>
+  <a href="https://github.com/ShuraBlack/Dotstage/releases"><img src="https://img.shields.io/github/downloads/ShuraBlack/Dotstage/total?style=for-the-badge&color=blue" alt="Downloads"></a>
+  <a href="https://github.com/ShuraBlack/Dotstage/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ShuraBlack/Dotstage/ci.yml?style=for-the-badge&logo=github" alt="CI"></a>
+  <a href="https://github.com/ShuraBlack/Dotstage/releases"><img src="https://img.shields.io/github/v/release/ShuraBlack/Dotstage?style=for-the-badge" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/ShuraBlack/Dotstage?style=for-the-badge" alt="License: MIT"></a>
 </p>
 
 # Dotstage
@@ -23,16 +23,16 @@ New elements and data sources are added as **mods**: a folder with a bit of Pyth
 
 | | | | |
 |---|---|---|---|
-| ![Clock](docs/img/pyxel_clock-date.png) | ![Weather](docs/img/pyxel_weather.png) | ![Dashboard](docs/img/pyxel_dashboard.png) | ![Spotify](docs/img/spotify_now-playing.png) |
+| ![Clock](docs/img/dotstage_clock-date.png) | ![Weather](docs/img/dotstage_weather.png) | ![Dashboard](docs/img/dotstage_dashboard.png) | ![Spotify](docs/img/spotify_now-playing.png) |
 | Clock & date | Weather (animated, time of day) | Dashboard with notifications | Spotify now playing |
-| ![Image with clock](docs/img/pyxel_image-clock.png) | ![Calendar](docs/img/google_calendar_agenda.png) | ![Slideshow](docs/img/pyxel_slideshow.png) | ![Mod](docs/img/hello_bounce.png) |
+| ![Image with clock](docs/img/dotstage_image-clock.png) | ![Calendar](docs/img/google_calendar_agenda.png) | ![Slideshow](docs/img/dotstage_slideshow.png) | ![Mod](docs/img/hello_bounce.png) |
 | Image/GIF with clock | Google Calendar | Slideshow | Example mod |
 
 64×64 matrices get their own variants:
 
 | | | | |
 |---|---|---|---|
-| ![Clock 64×64](docs/img/pyxel_clock-date_64x64.png) | ![Weather 64×64](docs/img/pyxel_weather_64x64.png) | ![Dashboard 64×64](docs/img/pyxel_dashboard_64x64.png) | ![Calendar 64×64](docs/img/google_calendar_agenda_64x64.png) |
+| ![Clock 64×64](docs/img/dotstage_clock-date_64x64.png) | ![Weather 64×64](docs/img/dotstage_weather_64x64.png) | ![Dashboard 64×64](docs/img/dotstage_dashboard_64x64.png) | ![Calendar 64×64](docs/img/google_calendar_agenda_64x64.png) |
 
 Built-in mods add clocks, effects and more data sources:
 
@@ -40,7 +40,7 @@ Built-in mods add clocks, effects and more data sources:
 |---|---|---|---|
 | ![Word clock](docs/img/clocks_word-clock_64x64.png) | ![Nixie](docs/img/clocks_nixie_64x64.png) | ![Plasma clock](docs/img/effects_plasma-clock_64x64.png) | ![Fireplace](docs/img/effects_fireplace_64x64.png) |
 | Word clock | Nixie tubes | Plasma clock | Fireplace |
-| ![Forecast](docs/img/pyxel_forecast_64x64.png) | ![Departures](docs/img/transit_departures_64x64.png) | ![Air quality](docs/img/air_air_64x64.png) | ![System](docs/img/pyxel_system_64x64.png) |
+| ![Forecast](docs/img/dotstage_forecast_64x64.png) | ![Departures](docs/img/transit_departures_64x64.png) | ![Air quality](docs/img/air_air_64x64.png) | ![System](docs/img/dotstage_system_64x64.png) |
 | Forecast | Departures (Transitous) | Air quality & pollen | System monitor |
 | ![Pong clock](docs/img/clocks_pong_64x64.png) | ![Rain forecast](docs/img/nowcast_rain_64x64.png) | ![Homelab](docs/img/homelab_dashboard_64x64.png) | ![Wi-Fi guest](docs/img/widgets_wifi-guest_64x64.png) |
 | Pong clock | Rain in the next 2 h | Homelab | Wi-Fi QR code |
@@ -81,8 +81,8 @@ Raspberry Pi Imager, edit `pyxel.conf` on the SD card, boot.
 **Option B – on an existing Raspberry Pi OS Lite (64-bit):**
 
 ```sh
-curl -sSL https://raw.githubusercontent.com/ShuraBlack/Pyxel/main/scripts/install.sh | sudo bash
-# or from a checkout:  git clone https://github.com/ShuraBlack/Pyxel.git && sudo Pyxel/scripts/install.sh --local
+curl -sSL https://raw.githubusercontent.com/ShuraBlack/Dotstage/main/scripts/install.sh | sudo bash
+# or from a checkout:  git clone https://github.com/ShuraBlack/Dotstage.git && sudo Dotstage/scripts/install.sh --local
 ```
 
 Then open `http://<hostname>.local` in a browser. → [docs/installation.md](docs/installation.md)
@@ -91,12 +91,29 @@ Then open `http://<hostname>.local` in a browser. → [docs/installation.md](doc
 
 ```sh
 python -m venv .venv && .venv/Scripts/pip install -e .[dev]     # Linux/macOS: .venv/bin/pip
-python -m pyxel --data data config web_port=8765 web_host=127.0.0.1
+python -m dotstage --data data config web_port=8765 web_host=127.0.0.1
 cd web && npm ci && npm run build && cd ..
-python -m pyxel --data data run --backend preview
+python -m dotstage --data data run --backend preview
 ```
 
 Open `http://127.0.0.1:8765` and set a password on the first visit. → [docs/development.md](docs/development.md)
+
+## Coming from Pyxel?
+
+The project was renamed because "Pyxel" is already a well-known Python game engine. The rename
+comes in two releases, and installed Pis go through both with the normal updater:
+
+- **0.8.0 renames the software.** The Python package and command are now `dotstage`
+  (`python -m dotstage …`); `python -m pyxel …` keeps working, so the installed systemd service
+  needs no change. Mods with `from pyxel…` imports and `min_pyxel` in `mod.json` still load;
+  new mods use `dotstage` and `min_dotstage`. Your scenes, settings and the Home Assistant
+  devices of the MQTT mod stay as they are.
+- **A later release renames what lives on the Pi:** `/opt/pyxel`, `/var/lib/pyxel`,
+  `/etc/pyxel`, the `pyxel` user and service, `pyxel.conf` and the `PYXEL_*` presets. The
+  updater will move them on its own. Until then, the commands in these docs use the
+  current names (`systemctl status pyxel`, `/var/lib/pyxel`, …).
+
+Old links to `github.com/ShuraBlack/Pyxel` and the old install URL forward to this repository.
 
 ## Documentation
 
@@ -133,4 +150,4 @@ Security issues please report privately, see [SECURITY.md](SECURITY.md).
 
 MIT (see [LICENSE](LICENSE)). The matrix library is GPL-2.0 and is not bundled: the installer
 downloads it and keeps its source code in `/opt/pyxel/vendor/`.
-The bundled BDF fonts (`src/pyxel/assets_builtin/fonts`) are public domain.
+The bundled BDF fonts (`src/dotstage/assets_builtin/fonts`) are public domain.

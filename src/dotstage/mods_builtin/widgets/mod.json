@@ -1,0 +1,6 @@
+{
+  "name": "widgets",
+  "version": "1.0.0",
+  "description": "Generic elements: QR code, ring gauge, rolling odometer, spritesheet animation and camera snapshots + scene templates",
+  "min_dotstage": "0.1.0"
+}

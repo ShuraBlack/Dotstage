@@ -1,6 +1,0 @@
-{
-  "name": "energy",
-  "version": "1.0.0",
-  "description": "Day-ahead electricity prices for Germany and Austria (aWATTar, no API key) + price template",
-  "min_pyxel": "0.1.0"
-}

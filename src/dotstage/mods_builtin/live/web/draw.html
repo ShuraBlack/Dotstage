@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Dotstage Live · Draw</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="live.css" />
+</head>
+<body>
+  <header>
+    <a class="back" href="./" data-t="← Live">← Live</a>
+    <h1 data-t="Draw">Draw</h1>
+    <span id="status" class="chip"></span>
+  </header>
+
+  <main>
+    <section class="stage">
+      <div id="wrap" class="board-wrap"><canvas id="board"></canvas></div>
+    </section>
+
+    <aside class="side">
+      <div class="row">
+        <button class="btn on" data-tool="pen" data-t="Pen"></button>
+        <button class="btn" data-tool="eraser" data-t="Eraser"></button>
+        <button class="btn" data-tool="fill" data-t="Fill"></button>
+      </div>
+      <div class="field"><span class="label" data-t="Pen size"></span>
+        <div class="row">
+          <button class="btn on" data-size="1">1</button>
+          <button class="btn" data-size="2">2</button>
+          <button class="btn" data-size="3">3</button>
+        </div>
+      </div>
+      <div class="field"><span class="label" data-t="Color"></span>
+        <input id="color" type="color" value="#ffb224" />
+        <div id="swatches" class="swatches"></div>
+      </div>
+      <div class="row">
+        <button id="undo" class="btn" data-t="Undo"></button>
+        <button id="clear" class="btn" data-t="Clear"></button>
+      </div>
+      <button id="save" class="btn primary" data-t="Save as image"></button>
+      <p id="saved" class="keys"></p>
+      <p class="keys" data-t="Shown on the matrix while this page is open. Saved drawings are under Assets → Images, ready for your scenes. Ctrl+Z undoes."></p>
+    </aside>
+  </main>
+
+  <script src="live.js"></script>
+  <script src="draw.js"></script>
+</body>
+</html>

@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from pyxel.app import App
-from pyxel.mods import ModAPI
-from pyxel.mods_builtin import bundesliga
-from pyxel.mods_builtin.bundesliga import season_of, summarize, team_id
-from pyxel.nodes import Context
-from pyxel.services import SERVICE_TYPES
+from dotstage.app import App
+from dotstage.mods import ModAPI
+from dotstage.mods_builtin import bundesliga
+from dotstage.mods_builtin.bundesliga import season_of, summarize, team_id
+from dotstage.nodes import Context
+from dotstage.services import SERVICE_TYPES
 
 
 def match(kickoff: str, home: tuple, away: tuple, finished=False, results=(), goals=(), group="12. Spieltag"):

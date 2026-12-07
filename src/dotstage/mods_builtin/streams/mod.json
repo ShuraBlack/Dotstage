@@ -1,0 +1,6 @@
+{
+  "name": "streams",
+  "version": "1.0.0",
+  "description": "Twitch live status with viewers and game, YouTube subscriber count + scene templates",
+  "min_dotstage": "0.1.0"
+}

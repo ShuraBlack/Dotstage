@@ -6,8 +6,8 @@ import tarfile
 
 import pytest
 
-from pyxel import updater
-from pyxel.updater import Updater, parse_version, safe_extract
+from dotstage import updater
+from dotstage.updater import Updater, parse_version, safe_extract
 
 
 def tarball(entries: dict[str, bytes], symlink: str | None = None) -> bytes:
@@ -74,7 +74,7 @@ def test_apply_and_rollback(tmp_path, monkeypatch):
     assert os.readlink(prefix / "current").endswith("0.2.0")
     assert not (data / updater.REQUEST).exists()
     assert updater.read_status(data)["state"] == "done"
-    assert "downloading pyxel-0.2.0.tar.gz" in updater.read_log(data)
+    assert "downloading dotstage-0.2.0.tar.gz" in updater.read_log(data)
 
     updater.request(data, "rollback")
     Updater(data, prefix).run()

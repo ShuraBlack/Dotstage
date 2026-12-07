@@ -1,8 +1,8 @@
 import json
 import time
 
-from pyxel.nodes import REGISTRY, Context, Group, Node, Scene, bind, from_dict, register
-from pyxel.nodes.groups import Clock
+from dotstage.nodes import REGISTRY, Context, Group, Node, Scene, bind, from_dict, register
+from dotstage.nodes.groups import Clock
 
 SCENE = {
     "type": "scene",
@@ -88,8 +88,8 @@ def test_clock_shows_time():
 def test_scaled_gradient_text_and_decor():
     from PIL import Image as PImage
 
-    from pyxel.i18n import strftime
-    from pyxel.nodes.decor import ICONS, scale_mask
+    from dotstage.i18n import strftime
+    from dotstage.nodes.decor import ICONS, scale_mask
 
     m = PImage.new("L", (2, 2))
     m.putpixel((0, 0), 255)
@@ -131,7 +131,7 @@ def test_graph_from_list_and_history():
 
 
 def test_color_fields_take_placeholders_in_every_element():
-    from pyxel.nodes import Context, Scene, from_dict
+    from dotstage.nodes import Context, Scene, from_dict
 
     ctx = Context(data={"global.accent": "#ff2d78", "w.color": "#00ff00"})
     scene = Scene(children=[
@@ -149,7 +149,7 @@ def test_color_fields_take_placeholders_in_every_element():
     assert scene.children[0].fill == "{global.accent}"  # the scene keeps its placeholder
     assert scene.model_dump()["children"][3]["colors"] == ["{global.accent}", "{global.accent}"]
 
-    from pyxel.nodes.base import colors_bound
+    from dotstage.nodes.base import colors_bound
 
     with colors_bound(scene.children[0], ctx):  # the web thread dumps the scene mid-draw
         assert scene.children[0].fill == "#ff2d78"

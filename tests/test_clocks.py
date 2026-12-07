@@ -6,8 +6,8 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from pyxel.app import App
-from pyxel.mods_builtin.clocks import (
+from dotstage.app import App
+from dotstage.mods_builtin.clocks import (
     GRIDS,
     WORDS,
     Pomodoro,
@@ -18,8 +18,8 @@ from pyxel.mods_builtin.clocks import (
     target_time,
     time_words,
 )
-from pyxel.nodes import Context, Scene, from_dict
-from pyxel.web.api import create_api
+from dotstage.nodes import Context, Scene, from_dict
+from dotstage.web.api import create_api
 
 T = time.mktime((2026, 12, 5, 14, 32, 10, 0, 0, -1))  # Saturday 14:32:10, local time
 ELEMENTS = [
@@ -202,7 +202,7 @@ def client(app):
 
 
 def test_pomodoro_routes(app, client):
-    timer = sys.modules["pyxel_mods.clocks"].TIMER  # the module instance the app loaded
+    timer = sys.modules["dotstage_mods.clocks"].TIMER  # the module instance the app loaded
     url = "/api/ext/clocks/pomodoro/"
     assert TestClient(create_api(app)).get(url + "state").status_code == 401  # login required
     assert TestClient(create_api(app)).post(url + "start").status_code == 401

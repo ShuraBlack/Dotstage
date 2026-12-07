@@ -6,8 +6,8 @@ import time
 import pytest
 from PIL import Image
 
-from pyxel.app import App
-from pyxel.nodes import REGISTRY, Context, Scene, from_dict
+from dotstage.app import App
+from dotstage.nodes import REGISTRY, Context, Scene, from_dict
 
 EFFECTS = ("plasma", "lava_lamp", "fire", "matrix_rain", "life", "starfield",
            "fireworks", "aurora", "ripples", "tunnel", "sparkle", "equalizer", "sand", "aquarium",

@@ -4,9 +4,9 @@ import time
 
 import pytest
 
-from pyxel.assets import AssetManager
-from pyxel.nodes import Context, Scene, from_dict
-from pyxel.nodes.video import ffmpeg_filter
+from dotstage.assets import AssetManager
+from dotstage.nodes import Context, Scene, from_dict
+from dotstage.nodes.video import ffmpeg_filter
 
 pytestmark = pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg not installed")
 

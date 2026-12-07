@@ -2,11 +2,11 @@ import asyncio
 import json
 from pathlib import Path
 
-from pyxel import mods
-from pyxel.app import App
-from pyxel.mods_builtin import air
-from pyxel.nodes import Context, Scene, from_dict
-from pyxel.services import SERVICE_TYPES
+from dotstage import mods
+from dotstage.app import App
+from dotstage.mods_builtin import air
+from dotstage.nodes import Context, Scene, from_dict
+from dotstage.services import SERVICE_TYPES
 
 CURRENT = {"european_aqi": 34, "us_aqi": 52, "pm2_5": 8.4, "pm10": 14.2, "nitrogen_dioxide": 18.5,
            "ozone": 61.0, "uv_index": 2.1, "alder_pollen": 4.0, "birch_pollen": 72.0, "grass_pollen": 12.0,

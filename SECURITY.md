@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please do **not** open a public issue. Use
-[GitHub's private vulnerability reporting](https://github.com/ShuraBlack/Pyxel/security/advisories/new)
+[GitHub's private vulnerability reporting](https://github.com/ShuraBlack/Dotstage/security/advisories/new)
 instead. You'll get an answer within a few days; fixes ship as a new release, which installed
 Pis pick up through the updater.
 
@@ -16,7 +16,7 @@ Only the latest release gets security fixes.
   for remote access.
 - The webhook endpoints (`/api/notify`, `/api/vars`) accept the notify token instead of a login.
   Treat it like a password. If it leaks, clear it with
-  `sudo /opt/pyxel/current/venv/bin/python -m pyxel --data /var/lib/pyxel config notify_token=`
+  `sudo /opt/pyxel/current/venv/bin/python -m dotstage --data /var/lib/pyxel config notify_token=`
   then `sudo chown -R pyxel: /var/lib/pyxel && sudo systemctl restart pyxel`; a new token is
   created on start.
 - Mods are plain Python and run with Dotstage's rights. Only install mods you trust.

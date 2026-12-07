@@ -1,0 +1,138 @@
+"""Settings stored as <data>/settings.json."""
+
+from __future__ import annotations
+
+import json
+import os
+import time
+from pathlib import Path
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class MatrixConfig(BaseModel):
+    """Field names match rgbmatrix.RGBMatrixOptions attributes; None = library default.
+
+    Hardware options can only be applied at process start (the library drops root after init).
+    """
+
+    model_config = ConfigDict(extra="ignore")  # old settings files with removed keys still load
+
+    rows: int = Field(32, ge=1, description="rows of one panel")
+    cols: int = Field(64, ge=1, description="columns of one panel")
+    chain_length: int = Field(1, ge=1, description="panels daisy-chained per output")
+    parallel: int = Field(1, ge=1, le=6, description="parallel chains (1-3, compute module up to 6)")
+    hardware_mapping: str = Field(
+        "regular", description="regular, adafruit-hat, adafruit-hat-pwm, compute-module, regular-pi1"
+    )
+    gpio_slowdown: int | None = Field(None, ge=0, description="Pi 3: 1-2, Pi 4: 2-4")
+    brightness: int = Field(80, ge=0, le=100)
+    pwm_bits: int | None = None
+    pwm_lsb_nanoseconds: int | None = None
+    pwm_dither_bits: int | None = None
+    scan_mode: int | None = None
+    multiplexing: int | None = None
+    row_address_type: int | None = None
+    panel_type: str | None = None
+    led_rgb_sequence: str | None = None
+    pixel_mapper_config: str | None = None
+    limit_refresh_rate_hz: int | None = None
+    disable_hardware_pulsing: bool | None = None
+    show_refresh_rate: bool | None = None
+    inverse_colors: bool | None = None
+    drop_priv_user: str | None = "pyxel"
+    drop_priv_group: str | None = "pyxel"
+
+
+HHMM = r"^([01]\d|2[0-3]):[0-5]\d$"
+
+
+class TimeWindow(BaseModel):
+    """Daily time window in local time; end before start = over midnight."""
+
+    start: str = Field("23:00", pattern=HHMM)
+    end: str = Field("08:00", pattern=HHMM)
+    days: list[Annotated[int, Field(ge=0, le=6)]] = Field([], description="0 = Monday; empty = every day")
+
+    def active(self, t: time.struct_time) -> bool:
+        hhmm = f"{t.tm_hour:02d}:{t.tm_min:02d}"
+        if self.start <= self.end:
+            return self.start <= hhmm < self.end and self._day(t.tm_wday)
+        if hhmm >= self.start:
+            return self._day(t.tm_wday)
+        return hhmm < self.end and self._day((t.tm_wday - 1) % 7)  # after midnight: day of the evening before
+
+    def _day(self, weekday: int) -> bool:
+        return not self.days or weekday in self.days
+
+
+class ScheduleRule(TimeWindow):
+    brightness: int = Field(0, ge=0, le=100, description="0 = off")
+
+
+class Settings(BaseModel):
+    model_config = ConfigDict(extra="ignore")  # old settings files with removed keys still load
+
+    backend: Literal["auto", "rgbmatrix", "preview"] = "auto"
+    fps: int = Field(60, ge=1, le=240)
+    matrix: MatrixConfig = MatrixConfig()
+    web_host: str = "0.0.0.0"
+    web_port: int = 80
+    https: bool = Field(False, description="also serve the web UI over HTTPS; browsers are sent there")
+    https_port: int = Field(443, ge=1, le=65535)
+    https_cert: str = Field("", description="own certificate file (PEM); empty = Dotstage's own certificate")
+    https_key: str = Field("", description="private key file of your own certificate (PEM)")
+    password_hash: str = ""
+    notify_token: str = Field("", description="token for POST /api/notify (webhooks), set on first start")
+    transition: str = Field("fade", description="default transition between scenes ('none' = hard cut)")
+    transition_time: float = Field(0.6, ge=0, le=5, description="seconds")
+    boot_animation: str = Field(
+        "dotstage", description="shown while Dotstage starts: 'dotstage', the name of an image/GIF asset, or empty = off")
+    auto_update: Literal["off", "check", "install"] = Field(
+        "check", description="daily: off, only check, or check and install new releases")
+    schedule: list[ScheduleRule] = Field([], description="brightness by time of day; first match wins")
+    latitude: float = Field(52.52, ge=-90, le=90, description="your place: services without own coordinates use it")
+    longitude: float = Field(13.41, ge=-180, le=180)
+    show_ip: bool = Field(True, description="show the IP address on the matrix after a reboot or a network change")
+    wifi_hotspot: bool = Field(True, description="open a setup Wi-Fi when no known network is in reach")
+
+    def brightness_at(self, t: time.struct_time) -> int:
+        """Brightness the schedule asks for at local time t, else the matrix setting."""
+        return next((r.brightness for r in self.schedule if r.active(t)), self.matrix.brightness)
+
+
+def default_data_dir() -> Path:
+    return Path("/var/lib/pyxel") if Path("/var/lib/pyxel").is_dir() else Path("data")
+
+
+def load(data_dir: Path) -> Settings:
+    path = data_dir / "settings.json"
+    if not path.exists():
+        return Settings()
+    return Settings.model_validate_json(path.read_text(encoding="utf-8"))
+
+
+def save(data_dir: Path, settings: Settings) -> None:
+    data_dir.mkdir(parents=True, exist_ok=True)
+    path = data_dir / "settings.json"
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(settings.model_dump_json(indent=2), encoding="utf-8")
+    os.replace(tmp, path)  # atomic: a crash mid-write never leaves a truncated settings file
+
+
+def set_value(settings: Settings, dotted: str, raw: str) -> Settings:
+    """Set e.g. 'matrix.rows' from a CLI string; validated by pydantic."""
+    data = settings.model_dump()
+    *parents, key = dotted.split(".")
+    target = data
+    for p in parents:
+        target = target[p]
+    if key not in target:
+        raise KeyError(dotted)
+    try:
+        value = json.loads(raw)
+    except json.JSONDecodeError:
+        value = raw  # plain strings like "adafruit-hat" don't need JSON quotes
+    target[key] = value
+    return Settings.model_validate(data)

@@ -4,8 +4,8 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from pyxel.app import App
-from pyxel.web.api import create_api
+from dotstage.app import App
+from dotstage.web.api import create_api
 
 
 @pytest.fixture

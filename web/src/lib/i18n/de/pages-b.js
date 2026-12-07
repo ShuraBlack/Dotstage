@@ -115,7 +115,7 @@ export default {
   'Security': 'Sicherheit',
   'Schedule': 'Zeitplan',
   'Restart': 'Neu starten',
-  'Restart Pyxel?': 'Pyxel neu starten?',
+  'Restart Dotstage?': 'Dotstage neu starten?',
   'The display and the web interface are unavailable for a few seconds.': 'Display und Weboberfläche sind für ein paar Sekunden nicht erreichbar.',
   'Time window': 'Zeitfenster',
   'Brightness by time of day, e.g. off at night (0 %). Outside the windows the brightness from the matrix settings applies.':
@@ -129,8 +129,8 @@ export default {
   "Matches the library's": 'Entspricht den',
   ' options. Only brightness applies immediately.': '-Optionen der Bibliothek. Nur Helligkeit gilt sofort.',
   'Notifications via webhook': 'Benachrichtigungen per Webhook',
-  'Other systems (e.g. Home Assistant) use this token to send messages to Pyxel.':
-    'Andere Systeme (z. B. Home Assistant) schicken mit diesem Token Nachrichten an Pyxel.',
+  'Other systems (e.g. Home Assistant) use this token to send messages to Dotstage.':
+    'Andere Systeme (z. B. Home Assistant) schicken mit diesem Token Nachrichten an Dotstage.',
   'Copy token': 'Token kopieren',
   'Example': 'Beispiel',
   'Installed': 'Installiert',
@@ -142,7 +142,7 @@ export default {
   'Console': 'Konsole',
   'Checking…': 'Prüfe…',
   'Check for updates': 'Nach Updates suchen',
-  'Update to v{version}? Pyxel will restart afterwards.': 'Auf v{version} aktualisieren? Pyxel startet danach neu.',
+  'Update to v{version}? Dotstage will restart afterwards.': 'Auf v{version} aktualisieren? Dotstage startet danach neu.',
   'Install': 'Installieren',
   'Roll back to {version}?': 'Zurück auf {version}?',
   'Roll back to {version}': 'Zurück auf {version}',
@@ -155,7 +155,7 @@ export default {
   'How to set it up': 'So richtest du es ein',
   Screens: 'Bildschirme',
   Boot: 'Start',
-  'While Pyxel starts. Your own scene replaces the boot animation setting.': 'Während Pyxel startet. Eine eigene Szene ersetzt die Einstellung „Boot-Animation“.',
+  'While Dotstage starts. Your own scene replaces the boot animation setting.': 'Während Dotstage startet. Eine eigene Szene ersetzt die Einstellung „Boot-Animation“.',
   'Shown over everything when a notification comes in.': 'Erscheint über allem, wenn eine Benachrichtigung kommt.',
   'While an update installs.': 'Während ein Update installiert wird.',
   'Design these like any scene. Edit starts from the built-in look; reset brings it back.':
@@ -171,8 +171,8 @@ export default {
   'HTTPS is not running: {error}': 'HTTPS läuft nicht: {error}',
   'HTTPS starts after a restart.': 'HTTPS startet nach einem Neustart.',
   'Download certificate': 'Zertifikat herunterladen',
-  'Install it once on each device, then the browser trusts Pyxel without a warning.':
-    'Einmal auf jedem Gerät installieren, dann vertraut der Browser Pyxel ohne Warnung.',
+  'Install it once on each device, then the browser trusts Dotstage without a warning.':
+    'Einmal auf jedem Gerät installieren, dann vertraut der Browser Dotstage ohne Warnung.',
   'iPhone: open the file, Settings → Profile downloaded → Install, then Settings → General → About → Certificate Trust Settings → turn on.':
     'iPhone: Datei öffnen, Einstellungen → Profil geladen → Installieren, dann Einstellungen → Allgemein → Info → Zertifikatsvertrauenseinstellungen → einschalten.',
   'Android: Settings → Security → Encryption & credentials → Install a certificate → CA certificate.':

@@ -4,12 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from pyxel.app import App
-from pyxel.mods import ModAPI
-from pyxel.mods_builtin import markets
-from pyxel.mods_builtin.markets import key_of, parse_coingecko, parse_yahoo
-from pyxel.nodes import Context
-from pyxel.services import SERVICE_TYPES
+from dotstage.app import App
+from dotstage.mods import ModAPI
+from dotstage.mods_builtin import markets
+from dotstage.mods_builtin.markets import key_of, parse_coingecko, parse_yahoo
+from dotstage.nodes import Context
+from dotstage.services import SERVICE_TYPES
 
 # trimmed real responses (December 2026)
 COINGECKO = [

@@ -10,15 +10,17 @@
   let busy = $state(false)
   const setup = $derived(session.setupNeeded)
 
-  // 5x5 dot font for the logo: P Y X E L
+  // 5x5 dot font of the logo, same as docs/brand/dotstage-wordmark.svg
   const LETTERS = {
-    P: ['11110', '10001', '11110', '10000', '10000'],
-    Y: ['10001', '01010', '00100', '00100', '00100'],
-    X: ['10001', '01010', '00100', '01010', '10001'],
+    D: ['11110', '10001', '10001', '10001', '11110'],
+    O: ['01110', '10001', '10001', '10001', '01110'],
+    T: ['11111', '00100', '00100', '00100', '00100'],
+    S: ['01111', '10000', '01110', '00001', '11110'],
+    A: ['01110', '10001', '11111', '10001', '10001'],
+    G: ['01111', '10000', '10011', '10001', '01111'],
     E: ['11111', '10000', '11110', '10000', '11111'],
-    L: ['10000', '10000', '10000', '10000', '11111'],
   }
-  const dots = [...'PYXEL'].flatMap((ch, li) =>
+  const dots = [...'DOTSTAGE'].flatMap((ch, li) =>
     LETTERS[ch].flatMap((row, y) => [...row].map((on, x) => ({ on: on === '1', x: li * 6 + x, y }))),
   )
 
@@ -35,9 +37,9 @@
 </script>
 
 <div class="wrap">
-  <div class="logo" aria-label="Pyxel">
+  <div class="logo" aria-label="Dotstage">
     {#each dots as d}
-      <i class:on={d.on} style:grid-column={d.x + 1} style:grid-row={d.y + 1} style:--d="{(d.x * 40 + d.y * 25)}ms"></i>
+      <i class:on={d.on} style:grid-column={d.x + 1} style:grid-row={d.y + 1} style:--d="{(d.x * 25 + d.y * 25)}ms"></i>
     {/each}
   </div>
   <form class="panel card" onsubmit={submit}>
@@ -68,9 +70,11 @@
 
 <style>
   .wrap { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 2.2rem; padding: 1rem; }
-  .logo { display: grid; grid-template-columns: repeat(29, 11px); grid-template-rows: repeat(5, 11px); gap: 4px; }
-  .logo i { width: 11px; height: 11px; border-radius: 50%; background: #1c1f24; }
-  .logo i.on { background: var(--amber); box-shadow: 0 0 10px var(--amber); animation: light 0.6s var(--d) both; }
+  /* 47 dot columns: the dot size follows the screen width, at most 9 px */
+  .logo { --s: min(9px, calc((100vw - 2rem) / 62.4)); display: grid; gap: calc(var(--s) / 3);
+    grid-template-columns: repeat(47, var(--s)); grid-template-rows: repeat(5, var(--s)); }
+  .logo i { width: var(--s); height: var(--s); border-radius: 50%; background: #1c1f24; }
+  .logo i.on { background: var(--amber); box-shadow: 0 0 var(--s) var(--amber); animation: light 0.6s var(--d) both; }
   @keyframes light { from { background: #1c1f24; box-shadow: none; } }
   .card { width: min(24rem, 92vw); }
   .panel-body { display: grid; gap: 0.9rem; }
@@ -78,8 +82,4 @@
   .field { display: grid; gap: 0.35rem; }
   .small { display: flex; align-items: center; gap: 0.35rem; font-size: 0.82rem; }
   .go { height: 2.6rem; }
-  @media (max-width: 480px) {
-    .logo { grid-template-columns: repeat(29, 7px); grid-template-rows: repeat(5, 7px); gap: 3px; }
-    .logo i { width: 7px; height: 7px; }
-  }
 </style>

@@ -4,10 +4,10 @@ import io
 import pytest
 from PIL import Image
 
-from pyxel.assets import AssetManager
-from pyxel.nodes import Context, Scene, from_dict
-from pyxel.services import SERVICE_TYPES, Service, ServiceManager, pick, register_service
-from pyxel.services import service_from_dict as svc
+from dotstage.assets import AssetManager
+from dotstage.nodes import Context, Scene, from_dict
+from dotstage.services import SERVICE_TYPES, Service, ServiceManager, pick, register_service
+from dotstage.services import service_from_dict as svc
 
 # 2-glyph BDF font: "A" is a full 3x5 block, so rendered text is easy to check
 BDF = """STARTFONT 2.1
@@ -144,7 +144,7 @@ def test_service_manager(tmp_path):
 
 
 def test_get_json_verify_switch(monkeypatch):
-    from pyxel.services import base
+    from dotstage.services import base
 
     seen = []
 
@@ -192,7 +192,7 @@ def test_testdata_stands_in_for_a_service(tmp_path):
 def test_time_service_values_and_windows():
     import time as _time
 
-    from pyxel.nodes.base import Condition
+    from dotstage.nodes.base import Condition
 
     time_svc = svc({"type": "time", "id": "time", "windows": [
         {"name": "night", "start": "22:00", "end": "06:00", "days": [4]},  # Friday night

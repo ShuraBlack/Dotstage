@@ -1,4 +1,4 @@
-# Pyxel presets for the first-boot installation (ready-made image).
+# Dotstage presets for the first-boot installation (ready-made image).
 # Edit this file on the SD card's boot partition before the first start.
 # Values here answer the installer's questions; delete a line to use the default.
 

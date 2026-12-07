@@ -3,8 +3,8 @@ import time
 import pytest
 from pydantic import ValidationError
 
-from pyxel import config
-from pyxel.web.auth import hash_password, verify_password
+from dotstage import config
+from dotstage.web.auth import hash_password, verify_password
 
 
 def test_set_value_and_save(tmp_path):

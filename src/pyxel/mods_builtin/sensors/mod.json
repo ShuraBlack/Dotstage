@@ -1,6 +1,0 @@
-{
-  "name": "sensors",
-  "version": "1.0.0",
-  "description": "Sensors on the Pi: BME280/BMP280 climate (I²C), BH1750 light with auto-brightness, PIR motion that turns the display off + indoor climate template",
-  "min_pyxel": "0.1.0"
-}

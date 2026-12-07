@@ -5,12 +5,12 @@ from urllib.error import HTTPError
 
 import pytest
 
-from pyxel.app import App
-from pyxel.mods import ModAPI
-from pyxel.mods_builtin import printer3d
-from pyxel.mods_builtin.printer3d import moonraker, octoprint, octoprint_state, time_left
-from pyxel.nodes import Context
-from pyxel.services import SERVICE_TYPES
+from dotstage.app import App
+from dotstage.mods import ModAPI
+from dotstage.mods_builtin import printer3d
+from dotstage.mods_builtin.printer3d import moonraker, octoprint, octoprint_state, time_left
+from dotstage.nodes import Context
+from dotstage.services import SERVICE_TYPES
 
 OCTO_JOB = {"job": {"file": {"name": "benchy.gcode", "display": "Benchy.gcode"}, "estimatedPrintTime": 5000},
             "progress": {"completion": 42.37, "printTime": 2400, "printTimeLeft": 3900}, "state": "Printing"}

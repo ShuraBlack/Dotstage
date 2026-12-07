@@ -1,9 +1,9 @@
 import asyncio
 
-from pyxel.app import App
-from pyxel.nodes import Context, from_dict
-from pyxel.nodes import weather as W
-from pyxel.services import builtin
+from dotstage.app import App
+from dotstage.nodes import Context, from_dict
+from dotstage.nodes import weather as W
+from dotstage.services import builtin
 
 # trimmed open-meteo response (timezone=auto, forecast_days=4, forecast_hours=24)
 PAYLOAD = {
@@ -80,10 +80,10 @@ def test_forecast_templates_in_both_languages(tmp_path, monkeypatch):
     data = {f"weather.{k}": v for k, v in out.items()}
     for size in ((64, 32), (64, 64)):
         for lang in ("en", "de"):
-            for name in ("pyxel/forecast", "pyxel/sun-moon"):
+            for name in ("dotstage/forecast", "dotstage/sun-moon"):
                 scene = app.scenes.parse_dict(app.templates_for(size, lang)[name])
                 for f in range(3):
                     scene.tick(f / 10, Context(data=data), size)
                 assert scene._layer.convert("RGB").getbbox()
-    assert app.templates_for((64, 64), "de")["pyxel/forecast"]["name"] == "Vorhersage"
-    assert app.templates_for((64, 32), "de")["pyxel/sun-moon"]["name"] == "Sonne & Mond"
+    assert app.templates_for((64, 64), "de")["dotstage/forecast"]["name"] == "Vorhersage"
+    assert app.templates_for((64, 32), "de")["dotstage/sun-moon"]["name"] == "Sonne & Mond"

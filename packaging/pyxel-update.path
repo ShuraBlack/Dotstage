@@ -1,5 +1,5 @@
 [Unit]
-Description=Pyxel: run the updater when the web UI requests it
+Description=Dotstage: run the updater when the web UI requests it
 
 [Path]
 PathExists=/var/lib/pyxel/update-request

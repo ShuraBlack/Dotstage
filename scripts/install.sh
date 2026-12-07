@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Pyxel installer for Raspberry Pi OS Lite 64-bit (Bookworm/Trixie), Pi 3 / Zero 2 W / 4 / 5.
+# Dotstage installer for Raspberry Pi OS Lite 64-bit (Bookworm/Trixie), Pi 3 / Zero 2 W / 4 / 5.
 #
-#   curl -sSL https://raw.githubusercontent.com/ShuraBlack/Pyxel/main/scripts/install.sh | sudo bash
+#   curl -sSL https://raw.githubusercontent.com/ShuraBlack/Dotstage/main/scripts/install.sh | sudo bash
 #   sudo ./scripts/install.sh --local        # from a git checkout on the Pi
 #   sudo ./scripts/install.sh --uninstall
 #
-# Safe to run again: it updates Pyxel and re-applies OS settings without duplicating them.
+# Safe to run again: it updates Dotstage and re-applies OS settings without duplicating them.
 set -euo pipefail
 
-PYXEL_REPO="${PYXEL_REPO:-ShuraBlack/Pyxel}"
+PYXEL_REPO="${PYXEL_REPO:-ShuraBlack/Dotstage}"
 PYXEL_PASSWORD="${PYXEL_PASSWORD:-}"
 RGBMATRIX_REPO="https://github.com/hzeller/rpi-rgb-led-matrix.git"
 RGBMATRIX_COMMIT="a8dd6854580b7e2b18d0f697cec94415dd8824cd"  # pinned: upstream is barely maintained
@@ -42,7 +42,7 @@ Usage: install.sh [options]
   --yes             unattended, accept all defaults
   --skip-os         do not change OS settings
   --reconfigure     ask for matrix settings even if settings.json exists
-  --uninstall       remove Pyxel and revert OS changes
+  --uninstall       remove Dotstage and revert OS changes
 EOF
 }
 
@@ -73,7 +73,7 @@ ask_yesno() {
   if ! interactive; then [[ $2 == yes ]]; return; fi
   if has_whiptail; then
     local def=(); [[ $2 == no ]] && def=(--defaultno)
-    whiptail --title Pyxel "${def[@]}" --yesno "$1" 14 74 </dev/tty >/dev/tty
+    whiptail --title Dotstage "${def[@]}" --yesno "$1" 14 74 </dev/tty >/dev/tty
   else
     local a; read -r -p "$1 [$2] " a </dev/tty; a="${a:-$2}"; [[ $a =~ ^[YyJj] ]]
   fi
@@ -83,7 +83,7 @@ ask_yesno() {
 ask_input() {
   if ! interactive; then echo "$2"; return; fi
   if has_whiptail; then
-    whiptail --title Pyxel --inputbox "$1" 10 74 "$2" 3>&1 1>/dev/tty 2>&3 </dev/tty
+    whiptail --title Dotstage --inputbox "$1" 10 74 "$2" 3>&1 1>/dev/tty 2>&3 </dev/tty
   else
     local a; read -r -p "$1 [$2] " a </dev/tty; echo "${a:-$2}"
   fi
@@ -91,7 +91,7 @@ ask_input() {
 
 ask_password() {
   if has_whiptail; then
-    whiptail --title Pyxel --passwordbox "$1" 10 74 3>&1 1>/dev/tty 2>&3 </dev/tty
+    whiptail --title Dotstage --passwordbox "$1" 10 74 3>&1 1>/dev/tty 2>&3 </dev/tty
   else
     local a; read -r -s -p "$1 " a </dev/tty; echo >/dev/tty; echo "$a"
   fi
@@ -109,7 +109,7 @@ ask_checklist() {
     done
     echo "${out[*]}"; return
   fi
-  whiptail --title Pyxel --separate-output --checklist "$text" 20 78 10 "$@" \
+  whiptail --title Dotstage --separate-output --checklist "$text" 20 78 10 "$@" \
     3>&1 1>/dev/tty 2>&3 </dev/tty | tr '\n' ' '
 }
 
@@ -146,7 +146,7 @@ detect_system() {
 install_packages() {
   log "Installing system packages"
   apt-get update -q
-  # python3-pil: the matrix bindings compile against its Imaging.h, so Pyxel's venv must use this
+  # python3-pil: the matrix bindings compile against its Imaging.h, so Dotstage's venv must use this
   # exact Pillow at runtime too (venv with --system-site-packages, see install_release)
   DEBIAN_FRONTEND=noninteractive apt-get install -y -q \
     git curl ca-certificates openssl python3-venv python3-dev python3-pil build-essential cmake whiptail
@@ -198,14 +198,14 @@ import json, sys
 d = json.load(sys.stdin)
 v = d["tag_name"].removeprefix("v")
 a = {x["name"]: x["url"] for x in d.get("assets", [])}
-print(d["tag_name"], a[f"pyxel-{v}.tar.gz"], a[f"pyxel-{v}.tar.gz.sha256"])' 2>/dev/null
+print(d["tag_name"], a[f"dotstage-{v}.tar.gz"], a[f"dotstage-{v}.tar.gz.sha256"])' 2>/dev/null
 }
 
 fetch_pyxel() {
   WORK="$(mktemp -d)"
   if [[ $SOURCE == local ]]; then
     SRC_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-    [[ -f $SRC_DIR/pyproject.toml ]] || die "--local: $SRC_DIR is not a Pyxel checkout"
+    [[ -f $SRC_DIR/pyproject.toml ]] || die "--local: $SRC_DIR is not a Dotstage checkout"
     VERSION="local-$(git -C "$SRC_DIR" rev-parse --short HEAD 2>/dev/null || date +%Y%m%d%H%M)"
     return
   fi
@@ -224,7 +224,7 @@ fetch_pyxel() {
     local tag tar_url sha_url
     if read -r tag tar_url sha_url < <(latest_release); then
       VERSION="${tag#v}"
-      log "Downloading Pyxel $VERSION"
+      log "Downloading Dotstage $VERSION"
       gh_curl "$tar_url" application/octet-stream >"$WORK/pyxel.tar.gz"
       gh_curl "$sha_url" application/octet-stream >"$WORK/pyxel.tar.gz.sha256"
       (cd "$WORK" && echo "$(cut -d' ' -f1 pyxel.tar.gz.sha256)  pyxel.tar.gz" | sha256sum -c --quiet)         || die "Checksum mismatch for the release download"
@@ -242,16 +242,16 @@ fetch_pyxel() {
 
 install_release() {
   local rel="$PREFIX/releases/$VERSION"
-  log "Installing Pyxel $VERSION to $rel"
+  log "Installing Dotstage $VERSION to $rel"
   rm -rf "$rel"; mkdir -p "$rel/src"
   tar -C "$SRC_DIR" --exclude=.git --exclude=.venv --exclude=node_modules --exclude=data -cf - . \
     | tar -C "$rel/src" -xf -
   python3 -m venv --system-site-packages "$rel/venv"  # system Pillow, matching the rgbmatrix build
   "$rel/venv/bin/pip" install -q --upgrade pip
   "$rel/venv/bin/pip" install -q "$PREFIX"/wheels/rgbmatrix-*.whl "$rel/src"
-  if [[ ! -f $rel/src/src/pyxel/web/dist/index.html ]]; then
+  if [[ ! -f $rel/src/src/dotstage/web/dist/index.html ]]; then
     warn "Web UI is not built in this source. Build it on your PC (cd web && npm ci && npm run build)"
-    warn "and copy src/pyxel/web/dist to the Pi before running --local, or install a release."
+    warn "and copy src/dotstage/web/dist to the Pi before running --local, or install a release."
   fi
   local prev; prev="$(readlink "$PREFIX/current" 2>/dev/null || true)"
   [[ -n $prev && $prev != "$rel" ]] && state_set previous "$prev"
@@ -264,7 +264,7 @@ install_release() {
   done
 }
 
-pyxel_cli() { "$PREFIX/current/venv/bin/python" -m pyxel --data "$DATA" "$@"; }
+pyxel_cli() { "$PREFIX/current/venv/bin/python" -m dotstage --data "$DATA" "$@"; }
 
 configure() {
   if [[ ! -f $DATA/settings.json || $RECONFIGURE -eq 1 ]]; then
@@ -333,7 +333,7 @@ tune_os() {
   if [[ " $opts " == *" governor "* ]]; then
     cat >/etc/systemd/system/pyxel-cpu-performance.service <<'EOF'
 [Unit]
-Description=Pyxel: CPU governor performance
+Description=Dotstage: CPU governor performance
 [Service]
 Type=oneshot
 ExecStart=/bin/sh -c 'for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do echo performance > "$g"; done'
@@ -384,7 +384,7 @@ setup_wifi_access() {
   DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends polkitd dnsmasq-base iw
   mkdir -p "$(dirname "$POLKIT_RULE")"
   cat >"$POLKIT_RULE" <<'EOF'
-// Pyxel: its service user may manage networks (saved Wi-Fi, setup hotspot) via NetworkManager
+// Dotstage: its service user may manage networks (saved Wi-Fi, setup hotspot) via NetworkManager
 polkit.addRule(function (action, subject) {
   if (subject.user == "pyxel" && action.id.indexOf("org.freedesktop.NetworkManager.") == 0) {
     return polkit.Result.YES;
@@ -410,19 +410,19 @@ setup_firewall() {
   ufw default deny incoming >/dev/null
   ufw default allow outgoing >/dev/null
   ufw limit "${ssh_port:-22}/tcp" comment 'SSH' >/dev/null  # first, so an SSH session survives "enable"
-  ufw allow "$web/tcp" comment 'Pyxel web UI' >/dev/null
-  ufw allow "$https/tcp" comment 'Pyxel HTTPS' >/dev/null
+  ufw allow "$web/tcp" comment 'Dotstage web UI' >/dev/null
+  ufw allow "$https/tcp" comment 'Dotstage HTTPS' >/dev/null
   ufw allow 5353/udp comment 'mDNS (name.local)' >/dev/null
   # the setup hotspot hands out addresses and names to the phone that joins it
-  ufw allow in on wlan0 to any port 67 proto udp comment 'Pyxel setup hotspot (DHCP)' >/dev/null
-  ufw allow in on wlan0 to any port 53 comment 'Pyxel setup hotspot (DNS)' >/dev/null
+  ufw allow in on wlan0 to any port 67 proto udp comment 'Dotstage setup hotspot (DHCP)' >/dev/null
+  ufw allow in on wlan0 to any port 53 comment 'Dotstage setup hotspot (DNS)' >/dev/null
   ufw --force enable >/dev/null
   state_set firewall "$web $https"
 }
 
 install_service() {
   state_set repo "$PYXEL_REPO"  # read by the root updater; deliberately not in settings.json
-  if ask_yesno "Start Pyxel automatically at boot (systemd service)?" yes; then
+  if ask_yesno "Start Dotstage automatically at boot (systemd service)?" yes; then
     install -m 644 "$PREFIX/current/src/packaging/pyxel.service" /etc/systemd/system/pyxel.service
     for u in pyxel-update.service pyxel-update.path pyxel-update.timer; do
       install -m 644 "$PREFIX/current/src/packaging/$u" "/etc/systemd/system/$u"
@@ -442,7 +442,7 @@ install_service() {
 uninstall() {
   [[ $EUID -eq 0 ]] || die "Please run with sudo."
   detect_system
-  ask_yesno "Remove Pyxel and revert its OS changes?" yes || exit 0
+  ask_yesno "Remove Dotstage and revert its OS changes?" yes || exit 0
   for u in pyxel.service pyxel-cpu-performance.service pyxel-update.path pyxel-update.timer pyxel-update.service; do
     systemctl disable --now "$u" &>/dev/null || true
     rm -f "/etc/systemd/system/$u"
@@ -454,7 +454,7 @@ uninstall() {
   sed -i "s| $ISOL||" "$CMDLINE_TXT"
   rm -f /etc/modprobe.d/pyxel-blacklist.conf /etc/sysctl.d/99-pyxel.conf
   for s in $(state_get disabled_services); do systemctl enable "$s" &>/dev/null || true; done
-  if [[ -n $(state_get firewall) ]] && command -v ufw >/dev/null; then  # Pyxel's rules; ufw and SSH stay
+  if [[ -n $(state_get firewall) ]] && command -v ufw >/dev/null; then  # Dotstage's rules; ufw and SSH stay
     local web https; read -r web https <<<"$(state_get firewall)"
     for r in "$web/tcp" "$https/tcp" 5353/udp; do ufw delete allow "$r" >/dev/null || true; done
     ufw delete allow in on wlan0 to any port 67 proto udp >/dev/null || true
@@ -467,7 +467,7 @@ uninstall() {
   if ask_yesno "Also delete scenes, assets and settings in $DATA?" no; then
     rm -rf "$DATA"; userdel "$SVC_USER" &>/dev/null || true
   fi
-  log "Pyxel removed. Reboot to apply the boot config changes."
+  log "Dotstage removed. Reboot to apply the boot config changes."
 }
 
 main() {

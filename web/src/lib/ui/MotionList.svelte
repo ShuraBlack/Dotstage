@@ -1,6 +1,6 @@
 <script>
   // Editor for an element's "motion": [{ type, amount, speed, edge }], combined.
-  // Defaults and ranges mirror pyxel/nodes/motion.py.
+  // Defaults and ranges mirror dotstage/nodes/motion.py.
   import { Plus, X } from '@lucide/svelte'
   import { t } from '../i18n.js'
   import NumberInput from './NumberInput.svelte'

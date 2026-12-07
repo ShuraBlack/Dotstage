@@ -1,8 +1,8 @@
 import asyncio
 
-from pyxel.app import App
-from pyxel.nodes import Context
-from pyxel.services import builtin
+from dotstage.app import App
+from dotstage.nodes import Context
+from dotstage.services import builtin
 
 STAT = "cpu  {busy} 0 0 {idle} 0 0 0 0 0 0\ncpu0 1 2 3 4\n"
 MEMINFO = "MemTotal:        1000000 kB\nMemFree:          100000 kB\nMemAvailable:     250000 kB\n"
@@ -41,7 +41,7 @@ def test_templates_render(tmp_path):
                         "system._history_cpu": hist, "system._history_temp": hist, "system._history_ram": hist})
     for size in ((64, 32), (64, 64)):
         for lang in ("en", "de"):
-            scene = app.scenes.parse_dict(app.templates_for(size, lang)["pyxel/system"])
+            scene = app.scenes.parse_dict(app.templates_for(size, lang)["dotstage/system"])
             for f in range(3):
                 scene.tick(f / 10, ctx, size)
             colors = {c for _, c in scene._layer.convert("RGB").getcolors(4096)}

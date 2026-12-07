@@ -7,15 +7,15 @@ Requirements: Python ≥ 3.11, Node ≥ 20, optionally ffmpeg (video tests).
 ```sh
 python -m venv .venv
 .venv/Scripts/pip install -e .[dev]          # Linux/macOS: .venv/bin/pip
-cd web && npm ci && npm run build && cd ..   # builds the UI into src/pyxel/web/dist
+cd web && npm ci && npm run build && cd ..   # builds the UI into src/dotstage/web/dist
 ```
 
 ## Running without a matrix
 
 ```sh
-python -m pyxel --data data config web_port=8765 web_host=127.0.0.1
-python -m pyxel --data data run --backend preview
-python -m pyxel --data data run --backend preview --mods examples/mods/hello   # with a mod folder
+python -m dotstage --data data config web_port=8765 web_host=127.0.0.1
+python -m dotstage --data data run --backend preview
+python -m dotstage --data data run --backend preview --mods examples/mods/hello   # with a mod folder
 ```
 
 Open `http://127.0.0.1:8765` and set a password on the first visit. `data/` is in `.gitignore`.
@@ -27,12 +27,12 @@ Open `http://127.0.0.1:8765` and set a password on the first visit. `data/` is i
 
 | Command | Purpose |
 |---|---|
-| `pyxel run [--backend auto\|rgbmatrix\|preview] [--mods DIR]` | start (default) |
-| `pyxel config [key=value …]` | show/change settings, e.g. `matrix.rows=16` |
-| `pyxel set-password` | set the admin password (reads stdin when piped) |
-| `pyxel update [run\|check\|apply\|rollback]` | updater (root, normally via systemd) |
+| `dotstage run [--backend auto\|rgbmatrix\|preview] [--mods DIR]` | start (default) |
+| `dotstage config [key=value …]` | show/change settings, e.g. `matrix.rows=16` |
+| `dotstage set-password` | set the admin password (reads stdin when piped) |
+| `dotstage update [run\|check\|apply\|rollback]` | updater (root, normally via systemd) |
 
-Always run as `python -m pyxel --data <folder> …`; without `--data`, `/var/lib/pyxel` is used if it
+Always run as `python -m dotstage --data <folder> …`; without `--data`, `/var/lib/pyxel` is used if it
 exists, otherwise `./data`.
 
 ## Tests & quality
@@ -50,7 +50,7 @@ checks the installer script with shellcheck and builds the UI.
 ## Project structure
 
 ```
-src/pyxel/
+src/dotstage/
 ├── __main__.py        CLI
 ├── app.py             wires everything together
 ├── config.py          settings (pydantic) ↔ settings.json
@@ -80,9 +80,10 @@ examples/mods/hello    example mod
 
 ## Release
 
-1. Bump `__version__` in `src/pyxel/__init__.py` (e.g. `0.2.0`) and commit.
+1. Bump `__version__` in `src/dotstage/__init__.py` (e.g. `0.2.0`) and commit.
 2. `git tag v0.2.0 && git push --tags`
-3. GitHub Actions builds the UI and publishes `pyxel-0.2.0.tar.gz` + `.sha256`.
+3. GitHub Actions builds the UI and publishes `dotstage-0.2.0.tar.gz` + `.sha256` (plus a copy named
+   `pyxel-0.2.0.tar.gz` for installs from before the rename).
    Installed Pis see the update under **System → Updates**, or install it automatically
    depending on `auto_update`.
 

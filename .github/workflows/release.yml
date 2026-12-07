@@ -14,8 +14,8 @@ jobs:
       - name: Check version matches tag
         run: |
           V="${GITHUB_REF_NAME#v}"
-          grep -q "__version__ = \"$V\"" src/pyxel/__init__.py \
-            || { echo "src/pyxel/__init__.py __version__ != $V"; exit 1; }
+          grep -q "__version__ = \"$V\"" src/dotstage/__init__.py \
+            || { echo "src/dotstage/__init__.py __version__ != $V"; exit 1; }
           echo "VERSION=$V" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
@@ -27,14 +27,19 @@ jobs:
         run: npm ci && npm run build
       - name: Package
         run: |
-          mkdir -p "stage/pyxel-$VERSION"
-          git archive HEAD | tar -x -C "stage/pyxel-$VERSION"
-          cp -r src/pyxel/web/dist "stage/pyxel-$VERSION/src/pyxel/web/dist"
-          tar -czf "pyxel-$VERSION.tar.gz" -C stage "pyxel-$VERSION"
+          mkdir -p "stage/dotstage-$VERSION"
+          git archive HEAD | tar -x -C "stage/dotstage-$VERSION"
+          cp -r src/dotstage/web/dist "stage/dotstage-$VERSION/src/dotstage/web/dist"
+          tar -czf "dotstage-$VERSION.tar.gz" -C stage "dotstage-$VERSION"
+          sha256sum "dotstage-$VERSION.tar.gz" > "dotstage-$VERSION.tar.gz.sha256"
+          # the same archive under the old name: updaters and installers from before the rename look for it
+          # shortcut: drop once every install runs 0.8 or newer
+          cp "dotstage-$VERSION.tar.gz" "pyxel-$VERSION.tar.gz"
           sha256sum "pyxel-$VERSION.tar.gz" > "pyxel-$VERSION.tar.gz.sha256"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "pyxel-$VERSION.tar.gz" "pyxel-$VERSION.tar.gz.sha256" \
-            --title "Pyxel $VERSION" --generate-notes
+          gh release create "$GITHUB_REF_NAME" "dotstage-$VERSION.tar.gz" "dotstage-$VERSION.tar.gz.sha256" \
+            "pyxel-$VERSION.tar.gz" "pyxel-$VERSION.tar.gz.sha256" \
+            --title "Dotstage $VERSION" --generate-notes

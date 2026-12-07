@@ -3,7 +3,7 @@ export default {
   // App
   'Overview': 'Übersicht',
   'Scenes': 'Szenen',
-  'Pyxel is starting…': 'Pyxel startet…',
+  'Dotstage is starting…': 'Dotstage startet…',
   'Preview mode': 'Vorschau-Modus',
   'Log out': 'Abmelden',
   'Now': 'Jetzt',

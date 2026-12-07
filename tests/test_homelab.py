@@ -6,13 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from pyxel.app import App
-from pyxel.mods import ModAPI
-from pyxel.mods_builtin import homelab
-from pyxel.mods_builtin.homelab import docker, proxmox, speedtest
-from pyxel.nodes import Context
-from pyxel.services import SERVICE_TYPES
-from pyxel.services.base import dump_with_secrets
+from dotstage.app import App
+from dotstage.mods import ModAPI
+from dotstage.mods_builtin import homelab
+from dotstage.mods_builtin.homelab import docker, proxmox, speedtest
+from dotstage.nodes import Context
+from dotstage.services import SERVICE_TYPES
+from dotstage.services.base import dump_with_secrets
 
 GIB = 1024 ** 3
 # shaped like the Proxmox VE API /api2/json/cluster/resources (fields trimmed)
@@ -86,9 +86,9 @@ def test_proxmox_fetch(app, monkeypatch):
         return PVE
 
     monkeypatch.setattr(ModAPI, "get_json", staticmethod(fake_get_json))
-    svc = SERVICE_TYPES["proxmox"](id="proxmox", address="https://pve:8006/", token_id="root@pam!pyxel", token="s3cret")
+    svc = SERVICE_TYPES["proxmox"](id="proxmox", address="https://pve:8006/", token_id="root@pam!dotstage", token="s3cret")
     assert asyncio.run(svc.fetch())["running"] == 2
-    auth = {"Authorization": "PVEAPIToken=root@pam!pyxel=s3cret"}
+    auth = {"Authorization": "PVEAPIToken=root@pam!dotstage=s3cret"}
     assert calls == [(False, "https://pve:8006/api2/json/cluster/resources", auth)]  # self-signed by default
     svc.verify_tls = True
     asyncio.run(svc.fetch())
@@ -112,7 +112,7 @@ def test_docker_and_speedtest_fetch(app, monkeypatch):
         return CONTAINERS
 
     monkeypatch.setattr(ModAPI, "get_json", staticmethod(fake_get_json))
-    monkeypatch.setattr(sys.modules["pyxel_mods.homelab"], "get_unix", fake_unix)
+    monkeypatch.setattr(sys.modules["dotstage_mods.homelab"], "get_unix", fake_unix)
     assert asyncio.run(SERVICE_TYPES["docker"](id="docker").fetch())["running"] == 3
     assert calls[-1] == ("/var/run/docker.sock", "/containers/json?all=1")
     asyncio.run(SERVICE_TYPES["docker"](id="docker", address="http://nas:2375/").fetch())

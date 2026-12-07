@@ -1,10 +1,10 @@
 import pytest
 
-from pyxel.config import MatrixConfig
-from pyxel.display import PreviewDisplay
-from pyxel.engine import Engine
-from pyxel.nodes import Context, Scene
-from pyxel.scenes import Playlist, PlaylistItem, SceneManager
+from dotstage.config import MatrixConfig
+from dotstage.display import PreviewDisplay
+from dotstage.engine import Engine
+from dotstage.nodes import Context, Scene
+from dotstage.scenes import Playlist, PlaylistItem, SceneManager
 
 
 def test_default_scene_and_rotation(tmp_path):
@@ -27,7 +27,7 @@ def test_scene_id_is_validated(tmp_path):
 
 
 def test_playlist_skips_items_whose_condition_fails(tmp_path):
-    from pyxel.scenes import Condition, Playlist, PlaylistItem
+    from dotstage.scenes import Condition, Playlist, PlaylistItem
 
     data = {"spotify.is_playing": False, "temp": 21.5, "mode": "Party"}
     mgr = SceneManager(tmp_path, data)
@@ -53,8 +53,8 @@ def test_playlist_skips_items_whose_condition_fails(tmp_path):
 def test_playlist_time_windows(tmp_path, monkeypatch):
     import time
 
-    from pyxel.config import TimeWindow
-    from pyxel.scenes import Playlist, PlaylistItem
+    from dotstage.config import TimeWindow
+    from dotstage.scenes import Playlist, PlaylistItem
 
     mgr = SceneManager(tmp_path)
     mgr.save("morning", Scene(duration=5))
@@ -113,7 +113,7 @@ def test_paused_engine_shows_nothing_then_redraws(tmp_path):
 def test_transitions_start_and_end_on_the_scenes():
     from PIL import Image
 
-    from pyxel.transitions import TRANSITIONS
+    from dotstage.transitions import TRANSITIONS
 
     a, b = Image.new("RGB", (8, 4), (255, 0, 0)), Image.new("RGB", (8, 4), (0, 0, 255))
     for name, fn in TRANSITIONS.items():
@@ -141,7 +141,7 @@ def test_engine_blends_into_the_next_scene(tmp_path):
 
 
 def test_boot_screen_plays_builtin_animation(tmp_path):
-    from pyxel.boot import BootScreen
+    from dotstage.boot import BootScreen
 
     shown = []
 
@@ -151,10 +151,10 @@ def test_boot_screen_plays_builtin_animation(tmp_path):
         def show(self, frame):
             shown.append(frame)
 
-    boot = BootScreen.start(Display(), "pyxel", tmp_path)
+    boot = BootScreen.start(Display(), "dotstage", tmp_path)
     boot.finish(max_wait=0.2)
     assert shown and shown[0].size == (64, 64)
-    from pyxel.assets import AssetManager
+    from dotstage.assets import AssetManager
 
     shown.clear()
     boot = BootScreen.start(Display(), "pyxel", tmp_path, "Updating", AssetManager(tmp_path).font(""))
@@ -169,7 +169,7 @@ def test_boot_screen_plays_builtin_animation(tmp_path):
 def test_boot_caption_decodes_left_to_right():
     import random
 
-    from pyxel.boot import decode_text
+    from dotstage.boot import decode_text
 
     rng = random.Random(1)
     assert not any(settled for _, settled in decode_text("Updating", 0.0, rng))  # all scrambled
@@ -180,8 +180,8 @@ def test_boot_caption_decodes_left_to_right():
 
 
 def test_fresh_install_types_welcome(monkeypatch):
-    from pyxel.nodes.base import REGISTRY
-    from pyxel.scenes import default_scene
+    from dotstage.nodes.base import REGISTRY
+    from dotstage.scenes import default_scene
 
     monkeypatch.setitem(REGISTRY, "animated_text", object)
     text = default_scene((64, 64))["children"][0]
@@ -192,7 +192,7 @@ def test_fresh_install_types_welcome(monkeypatch):
 
 
 def test_every_template_loads_in_both_sizes_and_languages(tmp_path):
-    from pyxel.app import App
+    from dotstage.app import App
 
     app = App(tmp_path, backend="preview")
     assert not [m.error for m in app.mods.mods.values() if m.error]
@@ -202,11 +202,11 @@ def test_every_template_loads_in_both_sizes_and_languages(tmp_path):
             for name, tpl in app.templates_for(size, lang).items():
                 app.scenes.parse_dict(tpl)  # unknown element types or fields fail here
                 names.add(name)
-    assert {"pyxel/morning", "pyxel/night-clock", "effects/ambient", "textfx/party"} <= names
+    assert {"dotstage/morning", "dotstage/night-clock", "effects/ambient", "textfx/party"} <= names
 
 
 def test_playlist_triggers_jump_in_and_hold(tmp_path):
-    from pyxel.scenes import Condition
+    from dotstage.scenes import Condition
 
     data = {}
     mgr = SceneManager(tmp_path, data)
@@ -237,8 +237,8 @@ def test_playlist_triggers_jump_in_and_hold(tmp_path):
 def test_own_screens_render_and_stay_out_of_the_rotation(tmp_path):
     import time
 
-    from pyxel import screens
-    from pyxel.scenes import SCREENS
+    from dotstage import screens
+    from dotstage.scenes import SCREENS
 
     mgr = SceneManager(tmp_path, size=(64, 32))
     for screen in SCREENS:  # the built-in looks load as scenes, for both sizes

@@ -1,6 +1,6 @@
 <script>
   // Editor for an element's "filters": [{ type, amount, color }], applied top to bottom.
-  // Defaults and ranges mirror pyxel/nodes/filters.py.
+  // Defaults and ranges mirror dotstage/nodes/filters.py.
   import { ArrowUp, Plus, X } from '@lucide/svelte'
   import { t } from '../i18n.js'
   import ColorInput from './ColorInput.svelte'

@@ -11,13 +11,13 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from pydantic import SecretStr
 
-from pyxel import auth_oauth
-from pyxel.app import App
-from pyxel.auth_oauth import OAuth2PKCE
-from pyxel.nodes import Context, Scene, from_dict
-from pyxel.secrets_store import SecretStore
-from pyxel.services import SERVICE_TYPES, Service, register_service, service_from_dict
-from pyxel.web.api import create_api
+from dotstage import auth_oauth
+from dotstage.app import App
+from dotstage.auth_oauth import OAuth2PKCE
+from dotstage.nodes import Context, Scene, from_dict
+from dotstage.secrets_store import SecretStore
+from dotstage.services import SERVICE_TYPES, Service, register_service, service_from_dict
+from dotstage.web.api import create_api
 
 EXAMPLES = Path(__file__).parent.parent / "examples" / "mods"
 
@@ -115,7 +115,7 @@ def test_broken_mod_is_reported_not_fatal(tmp_path):
 
 
 def test_overlay_via_mod_api(tmp_path):
-    from pyxel.mods import Mod, ModAPI, ModInfo
+    from dotstage.mods import Mod, ModAPI, ModInfo
 
     app = App(tmp_path, backend="preview")
     api = ModAPI(app, Mod(ModInfo(name="t"), tmp_path))
@@ -167,7 +167,7 @@ def test_api_masks_and_keeps_secrets(tmp_path):
     mods = {m["name"]: m for m in c.get("/api/mods").json()}
     assert "m" in mods and mods["spotify"]["removable"] is False
     assert c.get("/api/settings").json()["restart_required"] is True
-    assert "pyxel/clock-date" in c.get("/api/templates").json()
+    assert "dotstage/clock-date" in c.get("/api/templates").json()
 
 
 def test_builtin_and_example_mods_load(tmp_path):
@@ -187,7 +187,7 @@ def test_builtin_and_example_mods_load(tmp_path):
 def test_calendar_when_labels():
     import datetime as dt
 
-    from pyxel.mods_builtin.google_calendar import when
+    from dotstage.mods_builtin.google_calendar import when
 
     now = dt.datetime(2026, 12, 4, 10, 0).astimezone()
     assert when({"date": "2026-12-04"}, now, "de") == "Heute"
@@ -208,7 +208,7 @@ def test_google_oauth_url_has_offline_access(tmp_path):
 def test_google_calendar_merges_several_calendars(tmp_path, monkeypatch):
     import sys
 
-    from pyxel import mods
+    from dotstage import mods
 
     App(tmp_path, backend="preview")
     feeds = {
@@ -259,11 +259,11 @@ def test_templates_are_localized(tmp_path):
     app = App(tmp_path, backend="preview")
     en = app.templates_for((64, 32))
     de = app.templates_for((64, 32), "de")
-    assert en["pyxel/clock-date"]["name"] == "Clock & date" and de["pyxel/clock-date"]["name"] == "Uhr & Datum"
-    assert "i18n" not in de["pyxel/clock-date"]
-    clocks = [c for c in de["pyxel/clock-date"]["children"] if c["type"] in ("clock", "date")]
+    assert en["dotstage/clock-date"]["name"] == "Clock & date" and de["dotstage/clock-date"]["name"] == "Uhr & Datum"
+    assert "i18n" not in de["dotstage/clock-date"]
+    clocks = [c for c in de["dotstage/clock-date"]["children"] if c["type"] in ("clock", "date")]
     assert clocks and all(c["lang"] == "de" for c in clocks)
     assert de["google_calendar/agenda"]["children"][-1]["empty_text"] == "Keine Termine"
-    assert app.templates_for((64, 64), "de")["pyxel/weather"]["children"][-1]["text"] == "{weather.sunset}"
+    assert app.templates_for((64, 64), "de")["dotstage/weather"]["children"][-1]["text"] == "{weather.sunset}"
     for tpl in [*en.values(), *de.values()]:
         app.scenes.parse_dict(tpl)  # every template is a valid scene in both languages

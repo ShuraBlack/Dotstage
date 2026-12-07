@@ -1,6 +1,0 @@
-{
-  "name": "clocks",
-  "version": "1.0.0",
-  "description": "Clock faces: word clock, analog, binary, Nixie tubes, Pong, countdown/timer and a Pomodoro timer with a phone remote page + scene templates",
-  "min_pyxel": "0.3.1"
-}

@@ -1,8 +1,8 @@
 import pytest
 from PIL import Image
 
-from pyxel.nodes import Context, Scene, from_dict
-from pyxel.nodes.filters import DEFAULTS, Filter, apply_filters
+from dotstage.nodes import Context, Scene, from_dict
+from dotstage.nodes.filters import DEFAULTS, Filter, apply_filters
 
 
 def render(children, size=(16, 8), background="#204080"):

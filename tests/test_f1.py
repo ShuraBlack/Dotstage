@@ -5,12 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from pyxel.app import App
-from pyxel.mods import ModAPI
-from pyxel.mods_builtin import f1
-from pyxel.mods_builtin.f1 import next_race, podium, standings
-from pyxel.nodes import Context
-from pyxel.services import SERVICE_TYPES
+from dotstage.app import App
+from dotstage.mods import ModAPI
+from dotstage.mods_builtin import f1
+from dotstage.mods_builtin.f1 import next_race, podium, standings
+from dotstage.nodes import Context
+from dotstage.services import SERVICE_TYPES
 
 # trimmed answers of api.jolpi.ca (December 2026)
 NEXT = {"MRData": {"RaceTable": {"season": "2026", "round": "23", "Races": [{

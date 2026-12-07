@@ -1,0 +1,301 @@
+"""Scene storage (<data>/scenes/<id>.json), playlists (<data>/playlists/<id>.json, one of them
+active), rotation, manual pin and overlays.
+
+The web thread never mutates a scene the engine is rendering: edits replace whole objects.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import re
+import time
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+from .config import TimeWindow
+from .nodes import Scene, from_dict
+from .nodes.base import REGISTRY, Condition
+
+log = logging.getLogger(__name__)
+
+SCENE_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+SCREENS = ("boot", "notification", "update")  # scene ids that replace built-in screens (dotstage.screens)
+
+
+def default_scene(size: tuple[int, int]) -> dict:
+    """First scene of a fresh install, right after the boot logo: "Welcome" typed out
+    (a clock if the textfx mod is off, so the scene always loads)."""
+    if "animated_text" not in REGISTRY:
+        return {"type": "scene", "name": "Welcome",
+                "children": [{"type": "clock", "format": "%H:%M:%S", "color": "#ffaa00"}]}
+    return {"type": "scene", "name": "Welcome", "children": [{
+        "type": "animated_text", "text": "Welcome", "font": "6x10", "align": "center",
+        "x": size[0] // 2, "y": (size[1] - 10) // 2, "accent": "#ffb224", "animation": "typewriter", "hold": 5,
+    }]}
+
+
+def rename_refs(value: Any, old: str, new: str, key: str = "") -> Any:
+    """A scene or playlist dump with the service `old` renamed to `new`: placeholders {old.…},
+    `service` fields, data keys in `key`/`keys` fields ("old.x") and its cover image "old_cover"."""
+    if isinstance(value, dict):
+        return {k: rename_refs(v, old, new, k) for k, v in value.items()}
+    if isinstance(value, list):
+        return [rename_refs(v, old, new, key) for v in value]
+    if not isinstance(value, str):
+        return value
+    if key == "service" and value == old:
+        return new
+    if key in ("key", "keys") and value.startswith(old + "."):
+        return new + value[len(old):]
+    if key == "asset" and value == f"{old}_cover":
+        return f"{new}_cover"
+    return value.replace("{" + old + ".", "{" + new + ".")
+
+
+class PlaylistItem(BaseModel):
+    scene: str
+    duration: float | None = Field(None, gt=0)  # None = the scene's own duration
+    when: Condition | None = None  # skipped while not met
+    # with `when`: "once" jumps to the scene when the condition becomes true; "while" plays only
+    # such scenes as long as it holds; None = just skipped while not met
+    trigger: Literal["once", "while"] | None = None
+    window: TimeWindow | None = None  # only plays inside this time window
+
+    def plays(self, data: dict[str, Any], t: time.struct_time) -> bool:
+        return (self.window is None or self.window.active(t)) and (self.when is None or self.when.check(data))
+
+
+class Playlist(BaseModel):
+    name: str = Field("", max_length=100)
+    items: list[PlaylistItem] = []
+
+
+def check_id(scene_id: str) -> str:
+    if not SCENE_ID.match(scene_id):
+        raise ValueError(f"invalid scene id {scene_id!r}")  # ids become file names
+    return scene_id
+
+
+def _write_atomic(path: Path, text: str) -> None:
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
+
+
+class SceneManager:
+    def __init__(self, data_dir: Path, data: dict[str, Any] | None = None, size: tuple[int, int] = (64, 32)):
+        self.data = {} if data is None else data  # live data store, for playlist conditions
+        self.dir = data_dir / "scenes"
+        self.playlists_dir = data_dir / "playlists"
+        self.dir.mkdir(parents=True, exist_ok=True)
+        self.playlists_dir.mkdir(exist_ok=True)
+        if not any(self.dir.glob("*.json")):
+            _write_atomic(self.dir / "welcome.json", json.dumps(default_scene(size), indent=2))
+        self.scenes: dict[str, Scene] = {}
+        for path in sorted(self.dir.glob("*.json")):
+            try:
+                self.scenes[path.stem] = self.parse(path.read_text(encoding="utf-8"))
+            except Exception:
+                log.exception("skipping broken scene %s", path)
+        old = data_dir / "playlist.json"  # before 0.6 there was one playlist; the file stays as a backup
+        if old.exists() and not any(self.playlists_dir.glob("*.json")):
+            _write_atomic(self.playlists_dir / "default.json", old.read_text(encoding="utf-8"))
+        self.playlists: dict[str, Playlist] = {}
+        for path in sorted(self.playlists_dir.glob("*.json")):
+            try:
+                self.playlists[path.stem] = Playlist.model_validate_json(path.read_text(encoding="utf-8"))
+            except Exception:
+                log.exception("skipping broken playlist %s", path)
+        if not self.playlists:
+            self.playlists["default"] = Playlist(name="Default")
+        active = self.playlists_dir / "active"
+        self.active = active.read_text(encoding="utf-8").strip() if active.exists() else ""
+        if self.active not in self.playlists:
+            self.active = next(iter(self.playlists))
+        self.pinned: str | None = None
+        self._overlay: tuple[Scene, float] | None = None
+        self._index = -1
+        self._switch_at = 0.0
+        self._current_id: str | None = None
+        self._met: set[tuple] = set()  # "once" triggers whose condition held at the last check
+        self._oneshot = False  # a "once" trigger is playing: "while" scenes wait for it
+
+    @staticmethod
+    def parse(text: str) -> Scene:
+        return SceneManager.parse_dict(json.loads(text))
+
+    @staticmethod
+    def parse_dict(data: dict) -> Scene:
+        scene = from_dict(data)
+        if not isinstance(scene, Scene):
+            raise ValueError("root node must have type 'scene'")  # noqa: TRY004 - bad input
+        return scene
+
+    def upcoming(self, now: float) -> dict:
+        """What the status bar shows: next scene in the rotation and seconds left."""
+        if self._overlay and now < self._overlay[1]:
+            return {"next": self.current_id(), "remaining": self._overlay[1] - now, "overlay": True}
+        if self.pinned in self.scenes:
+            return {"next": None, "remaining": None, "overlay": False}
+        rotation = self._rotation()
+        i = self._next(rotation)
+        nxt = rotation[i].scene if i is not None else None
+        return {"next": nxt, "remaining": max(0.0, self._switch_at - now), "overlay": False}
+
+    def current_id(self) -> str | None:
+        if self.pinned in self.scenes:
+            return self.pinned
+        return self._current_id
+
+    # --- editing (web thread) --------------------------------------------------
+    def save(self, scene_id: str, scene: Scene) -> None:
+        check_id(scene_id)
+        _write_atomic(self.dir / f"{scene_id}.json", scene.model_dump_json(indent=2))
+        self.scenes = {**self.scenes, scene_id: scene}
+
+    def rename_service(self, old: str, new: str) -> tuple[list[str], list[str]]:
+        """Rewrites every scene and playlist that uses the service `old`; returns their ids."""
+        scenes, playlists = [], []
+        for sid, scene in self.scenes.items():
+            dump = scene.model_dump(mode="json")
+            if (renamed := rename_refs(dump, old, new)) != dump:
+                self.save(sid, self.parse_dict(renamed))
+                scenes.append(sid)
+        for pid, playlist in self.playlists.items():
+            dump = playlist.model_dump(mode="json")
+            if (renamed := rename_refs(dump, old, new)) != dump:
+                self.save_playlist(Playlist.model_validate(renamed), pid)
+                playlists.append(pid)
+        return scenes, playlists
+
+    def delete(self, scene_id: str) -> None:
+        check_id(scene_id)
+        (self.dir / f"{scene_id}.json").unlink(missing_ok=True)
+        self.scenes = {k: v for k, v in self.scenes.items() if k != scene_id}
+        if self.pinned == scene_id:
+            self.pinned = None
+
+    @property
+    def playlist(self) -> Playlist:
+        """The active playlist."""
+        return self.playlists.get(self.active) or Playlist()
+
+    def save_playlist(self, playlist: Playlist, playlist_id: str | None = None) -> None:
+        """Create or replace a playlist; default: the active one."""
+        pid = check_id(playlist_id or self.active)
+        _write_atomic(self.playlists_dir / f"{pid}.json", playlist.model_dump_json(indent=2))
+        self.playlists = {**self.playlists, pid: playlist}
+        if pid == self.active:
+            self._restart()
+
+    def delete_playlist(self, playlist_id: str) -> None:
+        check_id(playlist_id)
+        if playlist_id not in self.playlists:
+            raise KeyError(playlist_id)
+        if playlist_id == self.active:
+            raise ValueError("the active playlist cannot be deleted; select another one first")
+        (self.playlists_dir / f"{playlist_id}.json").unlink(missing_ok=True)
+        self.playlists = {k: v for k, v in self.playlists.items() if k != playlist_id}
+
+    def select_playlist(self, playlist_id: str) -> None:
+        if playlist_id not in self.playlists:
+            raise KeyError(playlist_id)
+        self.active = playlist_id
+        _write_atomic(self.playlists_dir / "active", playlist_id)
+        self._index = -1  # the new list starts from its first entry
+        self._restart()
+
+    def _restart(self) -> None:
+        self._switch_at = 0.0  # restart rotation with the new list
+        self._met = set()
+        self._oneshot = False
+
+    def pin(self, scene_id: str | None) -> None:
+        if scene_id is not None and scene_id not in self.scenes:
+            raise KeyError(scene_id)
+        self.pinned = scene_id
+        self._switch_at = 0.0
+
+    def show_overlay(self, scene: Scene, seconds: float, now: float) -> None:
+        """Show a scene with priority (doorbell, timer...) and return to normal afterwards."""
+        self._overlay = (scene, now + seconds)
+
+    def hide_overlay(self, scene: Scene) -> None:
+        """End this overlay now (an overlay that replaced it in the meantime stays)."""
+        overlay = self._overlay
+        if overlay and overlay[0] is scene:
+            self._overlay = (scene, 0.0)  # expired, not None: the engine thread may be unpacking it
+
+    # --- engine thread -----------------------------------------------------------
+    def _rotation(self) -> list[PlaylistItem]:
+        items = [i for i in self.playlist.items if i.scene in self.scenes]
+        return items or [PlaylistItem(scene=sid) for sid in self.scenes if sid not in SCREENS]
+
+    def _next(self, rotation: list[PlaylistItem]) -> int | None:
+        """Index of the next item whose time window and condition hold, None if none does."""
+        t = time.localtime()
+        for step in range(1, len(rotation) + 1):
+            i = (self._index + step) % len(rotation)
+            if rotation[i].plays(self.data, t):
+                return i
+        return None
+
+    def _play(self, rotation: list[PlaylistItem], i: int, now: float) -> None:
+        self._index = i
+        self._current_id = rotation[i].scene
+        self._switch_at = now + (rotation[i].duration or self.scenes[self._current_id].duration)
+
+    def _triggers(self, rotation: list[PlaylistItem]) -> tuple[int | None, list[int]]:
+        """(a "once" item whose condition just became true, "while" items whose condition holds)."""
+        t = time.localtime()
+        fired, held, met = None, [], set()
+        for i, item in enumerate(rotation):
+            if not (item.trigger and item.when) or not item.plays(self.data, t):
+                continue
+            if item.trigger == "while":
+                held.append(i)
+                continue
+            key = (i, item.scene, item.when.key)
+            met.add(key)
+            if key not in self._met and fired is None:
+                fired = i
+        self._met = met
+        return fired, held
+
+    def current(self, now: float) -> Scene | None:
+        if self._overlay:
+            scene, until = self._overlay
+            if now < until:
+                return scene
+            self._overlay = None
+        scenes = self.scenes
+        if self.pinned in scenes:
+            return scenes[self.pinned]
+        rotation = self._rotation()
+        if not rotation:
+            return None
+        if any(item.trigger for item in rotation):
+            fired, held = self._triggers(rotation)
+            if fired is not None:  # just became true: show it right away
+                self._play(rotation, fired, now)
+                self._oneshot = True
+                return scenes[self._current_id]
+            if self._oneshot and now < self._switch_at and self._current_id in scenes:
+                return scenes[self._current_id]
+            self._oneshot = False
+            if held:  # only these, in turn, while their conditions hold
+                if self._index not in held or now >= self._switch_at or self._current_id not in scenes:
+                    self._play(rotation, next((i for i in held if i > self._index), held[0]), now)
+                return scenes[self._current_id]
+        if now >= self._switch_at or self._current_id not in scenes:
+            i = self._next(rotation)
+            if i is None:  # every condition fails: keep the current scene, look again in a second
+                self._switch_at = now + 1
+                return scenes.get(self._current_id)
+            self._play(rotation, i, now)
+        return scenes[self._current_id]  # looked up by id so saved edits show up immediately

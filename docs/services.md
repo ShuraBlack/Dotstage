@@ -215,7 +215,7 @@ palette, undo (Ctrl+Z) and clear; every stroke appears live, and **Save as image
 a PNG under Assets → Images (erased pixels stay transparent) for use in scenes. **Visualizer** turns the
 microphone into spectrum bars with peak dots, a waveform or a radial burst in five color themes, with a
 sensitivity slider; the sound never leaves the browser. Camera, screen sharing and microphone need a
-secure page (HTTPS or localhost); over plain `http://pyxel.local` the pages explain how to allow the
+secure page (HTTPS or localhost); over plain `http://dotstage.local` the pages explain how to allow the
 address in Chrome/Edge (`chrome://flags/#unsafely-treat-insecure-origin-as-secure`). Drawing works
 everywhere. The element **Live picture** (`live_screen`) shows the same picture in your own scenes.
 **Games** plays three small games right on the matrix: Snake, Paddle duel (against a beatable computer or a friend on the same device) and Stack, a falling-block puzzle. They are drawn pixel by pixel at the matrix size and adapt to 64x64 and 64x32. Play with the keyboard (arrows/WASD, X or Space, Enter pauses), one or two gamepads, or the phone's touch gamepad; *Controller mode* turns the phone into a full-screen landscape gamepad while the matrix is the screen. In Paddle duel on a phone, each player drags in their half of the screen. High scores are kept in the browser, sound can be muted, and pausing or closing the page returns the matrix to its playlist. **Dash** is an endless runner: a little robot races over scrolling hills, jumping rocks, crates and spikes (hold to jump higher) and ducking under drones as the speed rises and day turns to night. **Blocks** is a side-view world made of blocks, built from a random seed with hills, trees, caves, ore and water: walk and jump, mine blocks into a six-slot hotbar and place them again. The world is saved in the browser; on the title screen ←/→ picks between continuing it and starting a new one.
@@ -305,7 +305,7 @@ Notifications appear as an overlay (10 s by default) and in the list
 - A **webhook** with the `notify_token` from the settings:
 
 ```sh
-curl -X POST http://pyxel.local/api/notify \
+curl -X POST http://dotstage.local/api/notify \
   -H "Authorization: Bearer <notify_token>" -H "Content-Type: application/json" \
   -d '{"title": "Front door", "text": "Someone rang the bell", "color": "#ff4444", "duration": 10}'
 ```
@@ -316,8 +316,8 @@ curl -X POST http://pyxel.local/api/notify \
 
 ```yaml
 rest_command:
-  pyxel_notify:
-    url: "http://pyxel.local/api/notify"
+  dotstage_notify:
+    url: "http://dotstage.local/api/notify"
     method: POST
     headers:
       Authorization: "Bearer <notify_token>"
@@ -338,7 +338,7 @@ Small values you set from outside, e.g. from Home Assistant, a script or a butto
 placeholders `{var.<name>}`. Same token as for notifications:
 
 ```sh
-curl -X POST "http://pyxel.local/api/vars?token=<notify_token>" -H "Content-Type: application/json"   -d '{"mood": "focus", "timer_end": "+25m"}'
+curl -X POST "http://dotstage.local/api/vars?token=<notify_token>" -H "Content-Type: application/json"   -d '{"mood": "focus", "timer_end": "+25m"}'
 ```
 
 - Values are text, numbers or true/false; `null` deletes a variable. Names: letters, digits, `-`, `_`.

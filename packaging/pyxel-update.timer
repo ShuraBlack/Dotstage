@@ -1,5 +1,5 @@
 [Unit]
-Description=Pyxel: daily update check (follows the auto_update setting)
+Description=Dotstage: daily update check (follows the auto_update setting)
 
 [Timer]
 OnCalendar=daily

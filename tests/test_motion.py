@@ -1,7 +1,7 @@
 import pytest
 
-from pyxel.nodes import Context, Scene, from_dict
-from pyxel.nodes.motion import DEFAULTS, Motion, offset
+from dotstage.nodes import Context, Scene, from_dict
+from dotstage.nodes.motion import DEFAULTS, Motion, offset
 
 BG = (0, 0, 0)
 RED = (255, 0, 0)

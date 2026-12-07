@@ -3,10 +3,10 @@ import datetime as dt
 
 import pytest
 
-from pyxel.app import App
-from pyxel.mods_builtin import ical
-from pyxel.nodes import Context, Scene, from_dict
-from pyxel.services import SERVICE_TYPES
+from dotstage.app import App
+from dotstage.mods_builtin import ical
+from dotstage.nodes import Context, Scene, from_dict
+from dotstage.services import SERVICE_TYPES
 
 UTC = dt.UTC
 NOW = dt.datetime(2026, 12, 5, 12, 0).astimezone()  # Saturday noon, local time
@@ -145,7 +145,7 @@ def test_service_fetch_and_validation(tmp_path, monkeypatch):
     async def fake_get_bytes(url, headers=None, timeout=10, limit=None):
         return feeds[url].encode()
 
-    from pyxel import mods
+    from dotstage import mods
     monkeypatch.setattr(mods.ModAPI, "get_bytes", staticmethod(fake_get_bytes))
     out = asyncio.run(svc.fetch())
     assert out["count"] == 2 and out["next_title"] in ("A", "B")

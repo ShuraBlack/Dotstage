@@ -1,6 +1,0 @@
-{
-  "name": "onthisday",
-  "version": "1.0.0",
-  "description": "On this day: historic events of today's date from Wikipedia (no key) + scene template",
-  "min_pyxel": "0.1.0"
-}

@@ -12,7 +12,7 @@ Writes:
   docs/brand/dotstage-wordmark.gif                728x152, the login animation (light up, hold, fade out)
   docs/brand/dotstage-icon.png / -dark.png        660x660
   web/public/favicon.svg (copy of the favicon), icon-512.png, icon-192.png, apple-touch-icon.png (180)
-  src/pyxel/assets_builtin/images/pyxel-boot.gif  64x32 for the matrix: letters light up, grid blinks
+  src/dotstage/assets_builtin/images/dotstage-boot.gif  64x32 for the matrix: letters light up, grid blinks
 A real browser renders the SVGs, so the PNGs look exactly like them. Needs Playwright with Edge or
 Chromium (only on the dev machine), like scripts/build_icons.py.
 """
@@ -31,7 +31,7 @@ from playwright.sync_api import Page, sync_playwright
 ROOT = Path(__file__).resolve().parent.parent
 BRAND = ROOT / "docs" / "brand"
 PUBLIC = ROOT / "web" / "public"
-BOOT = ROOT / "src" / "pyxel" / "assets_builtin" / "images" / "pyxel-boot.gif"  # code refers to this name
+BOOT = ROOT / "src" / "dotstage" / "assets_builtin" / "images" / "dotstage-boot.gif"
 BG = (10, 11, 13)  # web UI background
 FADE = 0.6  # seconds one dot takes to light up (same as the login page CSS)
 

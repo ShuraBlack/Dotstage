@@ -8,7 +8,7 @@
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
   import { SETTINGS_FIELDS } from '../lib/meta.js'
-  import { attempt, confirmDialog, copyText, notify, restartPyxel, session } from '../lib/state.svelte.js'
+  import { attempt, confirmDialog, copyText, notify, restartDotstage, session } from '../lib/state.svelte.js'
 
   let settings = $state(null)
   let schema = $state(null)
@@ -28,7 +28,7 @@
   let screens = $state([])
   const loadScreens = async () => { screens = await api('/screens') }
   const SCREENS = {
-    boot: { icon: Power, label: t('Boot'), text: t('While Pyxel starts. Your own scene replaces the boot animation setting.') },
+    boot: { icon: Power, label: t('Boot'), text: t('While Dotstage starts. Your own scene replaces the boot animation setting.') },
     notification: { icon: Bell, label: t('Notification'), text: t('Shown over everything when a notification comes in.') },
     update: { icon: Download, label: t('Update'), text: t('While an update installs.') },
   }
@@ -100,7 +100,7 @@
       <h1>System</h1>
       <p>{t('Hardware, server, updates and access.')}</p>
     </div>
-    <button class="btn" onclick={async () => (await confirmDialog({ title: t('Restart Pyxel?'), text: t('The display and the web interface are unavailable for a few seconds.'), confirm: t('Restart') })) && restartPyxel(api)}>
+    <button class="btn" onclick={async () => (await confirmDialog({ title: t('Restart Dotstage?'), text: t('The display and the web interface are unavailable for a few seconds.'), confirm: t('Restart') })) && restartDotstage(api)}>
       <RotateCw size={15} /> {t('Restart')}
     </button>
     <button class="btn primary" disabled={!dirty} onclick={save}><Save size={15} /> {t('Save')}</button>
@@ -140,8 +140,8 @@
                 {:else if https?.error}<p class="err">{t('HTTPS is not running: {error}', { error: https.error })}</p>
                 {:else}<p class="dim">{t('HTTPS starts after a restart.')}</p>{/if}
                 {#if https?.own_ca && !settings.https_cert}
-                  <p class="note">{t('Install it once on each device, then the browser trusts Pyxel without a warning.')}</p>
-                  <div class="row"><a class="btn sm" href="/api/tls/ca.crt" download="pyxel-ca.crt"><Download size={14} /> {t('Download certificate')}</a></div>
+                  <p class="note">{t('Install it once on each device, then the browser trusts Dotstage without a warning.')}</p>
+                  <div class="row"><a class="btn sm" href="/api/tls/ca.crt" download="dotstage-ca.crt"><Download size={14} /> {t('Download certificate')}</a></div>
                   <ul class="note steps">
                     <li>{t('iPhone: open the file, Settings → Profile downloaded → Install, then Settings → General → About → Certificate Trust Settings → turn on.')}</li>
                     <li>{t('Android: Settings → Security → Encryption & credentials → Install a certificate → CA certificate.')}</li>
@@ -203,7 +203,7 @@
         <section class="panel" id="notify">
           <div class="panel-head"><span class="label">{t('Notifications via webhook')}</span></div>
           <div class="panel-body grid">
-            <p class="note">{t('Other systems (e.g. Home Assistant) use this token to send messages to Pyxel.')}</p>
+            <p class="note">{t('Other systems (e.g. Home Assistant) use this token to send messages to Dotstage.')}</p>
             <div class="token">
               <input class="input mono" readonly value={settings.notify_token} />
               <button class="btn icon" title={t('Copy token')} onclick={() => copy(settings.notify_token, 'Token')}><Copy size={15} /></button>
@@ -235,7 +235,7 @@
                 <div class="row">
                   <button class="btn" disabled={busy} onclick={() => updateAction('check')}><RefreshCw size={14} /> {t('Check for updates')}</button>
                   {#if update.available}
-                    <button class="btn primary" disabled={busy} onclick={() => updateAction('apply', t('Update to v{version}? Pyxel will restart afterwards.', { version: update.latest }))}><Download size={14} /> {t('Install')}</button>
+                    <button class="btn primary" disabled={busy} onclick={() => updateAction('apply', t('Update to v{version}? Dotstage will restart afterwards.', { version: update.latest }))}><Download size={14} /> {t('Install')}</button>
                   {/if}
                   {#if update.previous}
                     <button class="btn danger" disabled={busy} onclick={() => updateAction('rollback', t('Roll back to {version}?', { version: update.previous }))}><RotateCcw size={14} /> {t('Roll back to {version}', { version: update.previous })}</button>

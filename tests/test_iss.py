@@ -4,12 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from pyxel.app import App
-from pyxel.mods import ModAPI
-from pyxel.mods_builtin import iss
-from pyxel.mods_builtin.iss import distance_km, summarize
-from pyxel.nodes import Context
-from pyxel.services import SERVICE_TYPES
+from dotstage.app import App
+from dotstage.mods import ModAPI
+from dotstage.mods_builtin import iss
+from dotstage.mods_builtin.iss import distance_km, summarize
+from dotstage.nodes import Context
+from dotstage.services import SERVICE_TYPES
 
 # answer of api.wheretheiss.at/v1/satellites/25544
 POS = {"name": "iss", "id": 25544, "latitude": 40.283072851985, "longitude": -139.75325093203,

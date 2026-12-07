@@ -1,0 +1,6 @@
+{
+  "name": "markets",
+  "version": "1.0.0",
+  "description": "Crypto (CoinGecko) and stock/ETF/index prices (Yahoo Finance), no API key + ticker template",
+  "min_dotstage": "0.1.0"
+}

@@ -4,12 +4,12 @@ from urllib.error import HTTPError
 import pytest
 from pydantic import ValidationError
 
-from pyxel.app import App
-from pyxel.mods import ModAPI
-from pyxel.mods_builtin.homeassistant import parse_state
-from pyxel.nodes import Context
-from pyxel.services import SERVICE_TYPES
-from pyxel.services.base import dump_with_secrets
+from dotstage.app import App
+from dotstage.mods import ModAPI
+from dotstage.mods_builtin.homeassistant import parse_state
+from dotstage.nodes import Context
+from dotstage.services import SERVICE_TYPES
+from dotstage.services.base import dump_with_secrets
 
 STATES = {
     "sensor.outdoor_temperature": {"entity_id": "sensor.outdoor_temperature", "state": "7.4", "attributes": {

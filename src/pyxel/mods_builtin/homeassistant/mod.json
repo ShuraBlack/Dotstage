@@ -1,6 +1,0 @@
-{
-  "name": "homeassistant",
-  "version": "1.0.0",
-  "description": "Home Assistant: states of chosen entities via the REST API (long-lived access token) + scene template",
-  "min_pyxel": "0.1.0"
-}

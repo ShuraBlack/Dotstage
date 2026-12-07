@@ -3,11 +3,11 @@ import asyncio
 import pytest
 from fastapi.testclient import TestClient
 
-from pyxel import wifi
-from pyxel.app import App
-from pyxel.nodes import Context, from_dict
-from pyxel.web.api import create_api
-from pyxel.wifi import (
+from dotstage import wifi
+from dotstage.app import App
+from dotstage.nodes import Context, from_dict
+from dotstage.web.api import create_api
+from dotstage.wifi import (
     GRACE,
     HOTSPOT,
     MAX_HOTSPOT,
@@ -120,14 +120,14 @@ def test_hotspot_opens_after_grace_and_retries_when_nobody_uses_it(app, monkeypa
 
 
 def test_ip_is_shown_on_change_and_respects_the_setting(app, monkeypatch):
-    monkeypatch.setattr(wifi, "_uptime", lambda: 9999)  # Pyxel restarted, the Pi didn't
+    monkeypatch.setattr(wifi, "_uptime", lambda: 9999)  # Dotstage restarted, the Pi didn't
     nm = FakeNM()
     nm.status_value = {"mode": "wifi", "ssid": "Home", "ip": "192.168.1.23", "device": "wlan0"}
     w = WifiWatch(app, nm)
 
     async def run():
         await w.step(0)
-        assert app.scenes._overlay is None  # no IP on a plain restart of Pyxel
+        assert app.scenes._overlay is None  # no IP on a plain restart of Dotstage
         nm.status_value["ip"] = "192.168.1.50"
         await w.step(10)
         assert app.scenes._overlay[0].name == "IP address"
@@ -157,12 +157,12 @@ def test_ip_shown_after_boot_and_hotspot_can_be_switched_off(app, monkeypatch):
 
 @pytest.mark.parametrize("size", [(64, 32), (64, 64), (128, 32), (32, 16)])
 def test_screens_render_and_the_qr_code_fits(size):
-    for scene in (hotspot_scene(size, "Pyxel-raspberrypi"[:16], "abcdefghjk"), ip_scene(size, "Home", "192.168.178.123")):
+    for scene in (hotspot_scene(size, "Dotstage-raspberrypi"[:16], "abcdefghjk"), ip_scene(size, "Home", "192.168.178.123")):
         node = from_dict(scene)
         node.tick(0, Context(), size)
         assert node._layer.size == size
     if size[1] >= 32:  # a red X would mean the code didn't fit
-        img = from_dict(hotspot_scene(size, "Pyxel-raspberrypi"[:16], "abcdefghjk"))
+        img = from_dict(hotspot_scene(size, "Dotstage-raspberrypi"[:16], "abcdefghjk"))
         img.tick(0, Context(), size)
         assert (255, 48, 48, 255) not in img._layer.get_flattened_data()
 
@@ -170,7 +170,8 @@ def test_screens_render_and_the_qr_code_fits(size):
 def test_credentials_are_made_once(app):
     w = WifiWatch(app, FakeNM())
     ssid, psk = w.credentials()
-    assert ssid.startswith("Pyxel-") and len(ssid) <= 16 and len(psk) >= 8
+    assert ssid.startswith("Pyxel-")  # renamed with the hotspot in release B
+    assert len(ssid) <= 16 and len(psk) >= 8
     assert WifiWatch(app, FakeNM()).credentials() == (ssid, psk)
 
 
@@ -247,7 +248,7 @@ def test_no_hotspot_without_dnsmasq(monkeypatch):
     monkeypatch.setattr(wifi.shutil, "which", lambda name: None)
     monkeypatch.setattr(wifi.Path, "exists", lambda self: False)
     with pytest.raises(wifi.WifiError, match="dnsmasq"):
-        nm.hotspot_on("Pyxel-x", "abcdefghjk")
+        nm.hotspot_on("Dotstage-x", "abcdefghjk")
     assert not any("up" in c for c in nm.calls)
 
 

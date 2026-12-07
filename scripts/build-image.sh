@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Build a ready-to-flash Pyxel SD card image from Raspberry Pi OS Lite (64-bit).
-# Runs on a Linux PC (or WSL2) as root. Pyxel installs itself on the Pi's first boot
+# Build a ready-to-flash Dotstage SD card image from Raspberry Pi OS Lite (64-bit).
+# Runs on a Linux PC (or WSL2) as root. Dotstage installs itself on the Pi's first boot
 # (needs internet there: set Wi-Fi/SSH/user with Raspberry Pi Imager's OS customisation).
 #
 #   cd web && npm ci && npm run build && cd ..
@@ -25,7 +25,7 @@ done
 
 die() { echo "error: $*" >&2; exit 1; }
 [[ $EUID -eq 0 ]] || die "run as root (needs losetup/mount)"
-[[ -f $REPO_DIR/src/pyxel/web/dist/index.html ]] || die "build the web UI first: cd web && npm ci && npm run build"
+[[ -f $REPO_DIR/src/dotstage/web/dist/index.html ]] || die "build the web UI first: cd web && npm ci && npm run build"
 for tool in losetup xz curl; do command -v "$tool" >/dev/null || die "$tool is missing"; done
 
 WORK="$(mktemp -d)"
@@ -53,7 +53,7 @@ mkdir -p "$WORK/boot" "$WORK/root"
 mount "${LOOP}p1" "$WORK/boot"
 mount "${LOOP}p2" "$WORK/root"
 
-echo "Adding Pyxel..."
+echo "Adding Dotstage..."
 mkdir -p "$WORK/root/opt/pyxel-installer"
 tar -C "$REPO_DIR" --exclude=.git --exclude=.venv --exclude=node_modules --exclude=data \
   --exclude='*.img' --exclude='*.img.xz' -cf - . | tar -C "$WORK/root/opt/pyxel-installer" -xf -
@@ -61,7 +61,7 @@ cp "${CONF:-$REPO_DIR/packaging/pyxel.conf.example}" "$WORK/boot/pyxel.conf"
 
 cat >"$WORK/root/etc/systemd/system/pyxel-firstboot.service" <<'UNIT'
 [Unit]
-Description=Pyxel installation on first boot
+Description=Dotstage installation on first boot
 After=network-online.target time-sync.target
 Wants=network-online.target
 ConditionPathExists=/opt/pyxel-installer

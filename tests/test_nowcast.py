@@ -4,12 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from pyxel.app import App
-from pyxel.mods import ModAPI
-from pyxel.mods_builtin import nowcast
-from pyxel.mods_builtin.nowcast import summarize
-from pyxel.nodes import Context
-from pyxel.services import SERVICE_TYPES
+from dotstage.app import App
+from dotstage.mods import ModAPI
+from dotstage.mods_builtin import nowcast
+from dotstage.mods_builtin.nowcast import summarize
+from dotstage.nodes import Context
+from dotstage.services import SERVICE_TYPES
 
 
 def answer(rain):

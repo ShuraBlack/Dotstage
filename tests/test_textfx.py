@@ -1,7 +1,7 @@
 import pytest
 
-from pyxel.app import App
-from pyxel.nodes import Context, Scene, from_dict
+from dotstage.app import App
+from dotstage.nodes import Context, Scene, from_dict
 
 ANIMATIONS = ("none", "typewriter", "decode", "drop", "fade", "wave", "glitch")
 COLOR_FX = ("solid", "rainbow", "pulse", "flicker", "shine")

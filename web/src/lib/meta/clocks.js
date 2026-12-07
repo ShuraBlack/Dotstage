@@ -1,4 +1,4 @@
-// Clock faces from the built-in "clocks" mod (src/pyxel/mods_builtin/clocks). German: lib/i18n/de/clocks.js
+// Clock faces from the built-in "clocks" mod (src/dotstage/mods_builtin/clocks). German: lib/i18n/de/clocks.js
 import { Binary, Clock3, Gamepad, Hourglass, Lightbulb, Timer, WholeWord } from '@lucide/svelte'
 
 export default {

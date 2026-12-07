@@ -1,0 +1,281 @@
+"""Services fetch data in the asyncio loop and publish it as flat keys "<id>.<field>".
+
+Nodes read those keys via placeholders, e.g. {weather.temp}. Services must never block:
+use `await get_json(...)` or `asyncio.to_thread` for slow work.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+import ssl
+import time
+import urllib.parse
+import urllib.request
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any, ClassVar
+
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, SecretStr, TypeAdapter
+
+from .. import __version__
+from ..scenes import SCENE_ID
+
+log = logging.getLogger(__name__)
+
+SERVICE_TYPES: dict[str, type[Service]] = {}
+MAX_RESPONSE = 2 * 1024 * 1024  # keep a 1 GB Pi safe from huge responses
+
+
+def register_service(type_name: str):
+    def deco(cls: type[Service]) -> type[Service]:
+        old = SERVICE_TYPES.get(type_name)
+        if old is not None and old.__module__ != cls.__module__:  # same module = mod reloaded
+            raise ValueError(f"service type {type_name!r} already registered")
+        cls.type_name = type_name
+        SERVICE_TYPES[type_name] = cls
+        return cls
+
+    return deco
+
+
+# latitude/longitude from the settings; the app points this at its live settings
+home_location: Callable[[], tuple[float, float]] = lambda: (52.52, 13.41)
+
+
+class Service(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    type_name: ClassVar[str] = ""
+    oauth: ClassVar[Any] = None  # OAuth2PKCE config, see dotstage.auth_oauth
+    # Shown in the web UI when creating/editing the service: a string or {"en": ..., "de": ...}.
+    # Small Markdown subset: paragraphs, "- " lists, **bold**, `code`, [links](https://...).
+    help: ClassVar[str | dict[str, str]] = ""
+    type: str = ""
+    id: str = Field(pattern=SCENE_ID.pattern, description="prefix of the data keys")
+    enabled: bool = True
+    interval: float = Field(60, ge=1, description="seconds between fetches")
+
+    _secrets: Any = PrivateAttr(None)  # SecretStore, set by the ServiceManager
+
+    def model_post_init(self, _ctx: Any) -> None:
+        if not self.type:
+            self.type = self.type_name
+        elif self.type != self.type_name:
+            raise ValueError(f"type {self.type!r} does not match class {type(self).__name__}")
+
+    async def fetch(self) -> dict[str, Any]:
+        """Return the current values; keys become "<id>.<key>"."""
+        return {}
+
+    def place(self) -> tuple[float, float]:
+        """The service's own latitude/longitude, or the location from the settings if they are empty."""
+        lat, lon = getattr(self, "latitude", None), getattr(self, "longitude", None)
+        return (lat, lon) if lat is not None and lon is not None else home_location()
+
+
+def service_from_dict(data: dict[str, Any]) -> Service:
+    try:
+        cls = SERVICE_TYPES[data["type"]]
+    except KeyError:
+        raise ValueError(f"unknown service type {data.get('type')!r}") from None
+    return cls.model_validate(data)
+
+
+# for verify=False: self-signed certificates of devices on the LAN (Proxmox, Pi-hole, OctoPi ...)
+_UNVERIFIED = ssl.create_default_context()
+_UNVERIFIED.check_hostname = False
+_UNVERIFIED.verify_mode = ssl.CERT_NONE
+
+
+def _get(url: str, headers: dict[str, str], timeout: float, data: bytes | None = None,
+         limit: int = MAX_RESPONSE, verify: bool = True) -> bytes:
+    req = urllib.request.Request(
+        url, data=data, headers={"User-Agent": f"Dotstage/{__version__}", **headers})
+    with urllib.request.urlopen(req, timeout=timeout, context=None if verify else _UNVERIFIED) as resp:
+        body = resp.read(limit + 1)
+    if len(body) > limit:
+        raise ValueError(f"response from {url} is larger than {limit} bytes")
+    return body
+
+
+async def get_json(url: str, headers: dict[str, str] | None = None, timeout: float = 10,
+                   verify: bool = True) -> Any:
+    """GET and parse JSON; None for an empty body (e.g. HTTP 204). verify=False accepts any TLS
+    certificate (only behind a user's "Verify TLS" switch)."""
+    body = await asyncio.to_thread(_get, url, headers or {}, timeout, None, MAX_RESPONSE, verify)
+    return json.loads(body) if body.strip() else None
+
+
+async def get_bytes(url: str, headers: dict[str, str] | None = None, timeout: float = 10,
+                    limit: int = MAX_RESPONSE, verify: bool = True) -> bytes:
+    """GET raw bytes; limit = maximum size (raise it only for sources that need it)."""
+    return await asyncio.to_thread(_get, url, headers or {}, timeout, None, limit, verify)
+
+
+async def post_form(url: str, data: dict[str, str], headers: dict[str, str] | None = None,
+                    timeout: float = 10, verify: bool = True) -> Any:
+    body = urllib.parse.urlencode(data).encode()
+    hdrs = {"Content-Type": "application/x-www-form-urlencoded", **(headers or {})}
+    return json.loads(await asyncio.to_thread(_get, url, hdrs, timeout, body, MAX_RESPONSE, verify))
+
+
+def dump_with_secrets(svc: Service) -> dict[str, Any]:
+    """JSON dict for services.json; SecretStr fields keep their real value (the API masks them)."""
+    out = svc.model_dump(mode="json")
+    for name in type(svc).model_fields:
+        value = getattr(svc, name)
+        if isinstance(value, SecretStr):
+            out[name] = value.get_secret_value()
+    return out
+
+
+def pick(data: Any, path: str) -> Any:
+    """'current.temperature_2m' or 'items.0.name' -> value, None if missing."""
+    for part in path.split("."):
+        if isinstance(data, list) and part.isdigit() and int(part) < len(data):
+            data = data[int(part)]
+        elif isinstance(data, dict) and part in data:
+            data = data[part]
+        else:
+            return None
+    return data
+
+
+_LIST = TypeAdapter(list[dict[str, Any]])
+
+
+class ServiceManager:
+    """Owns <data>/services.json and one asyncio task per enabled service."""
+
+    def __init__(self, data_dir: Path, data: dict[str, Any], secrets: Any = None):
+        self.path = data_dir / "services.json"
+        self.data = data
+        self.secrets = secrets
+        self.services: dict[str, Service] = {}
+        self._tasks: dict[str, asyncio.Task] = {}
+        self.paused = False  # display off: no fetching
+        raw = _LIST.validate_json(self.path.read_bytes()) if self.path.exists() else []
+        for item in raw:
+            try:
+                svc = service_from_dict(item)
+                svc._secrets = secrets
+                self.services[svc.id] = svc
+            except Exception:
+                log.exception("skipping broken service config %r", item.get("id"))
+
+    def start(self) -> None:
+        for svc in self.services.values():
+            self._start(svc)
+
+    async def stop(self) -> None:
+        for sid in list(self._tasks):
+            await self._stop(sid)
+
+    async def pause(self) -> None:
+        self.paused = True
+        await self.stop()
+
+    def resume(self) -> None:
+        """Restart every loop, so each fetches fresh data right away."""
+        self.paused = False
+        self.start()
+
+    def put(self, svc: Service) -> None:
+        """Add or replace a service (web thread runs in the same event loop)."""
+        old = self.services.get(svc.id)
+        self._stop_nowait(svc.id)
+        svc._secrets = self.secrets
+        self.services = {**self.services, svc.id: svc}
+        self._save()
+        self._start(svc)
+        self._wake(getattr(old, "replaces", ""))
+
+    def rename(self, old: str, new: str) -> None:
+        """Same service under a new id; its data and OAuth login move along."""
+        svc = self.services[old]
+        if new in self.services:
+            raise ValueError(f"a service with the id {new!r} exists already")
+        renamed = service_from_dict({**dump_with_secrets(svc), "id": new})  # validates the id
+        self._stop_nowait(old)
+        renamed._secrets = self.secrets
+        self.services = {(new if k == old else k): (renamed if k == old else v) for k, v in self.services.items()}
+        self._save()
+        for key in [k for k in self.data if k.startswith(old + ".")]:
+            self.data[new + key[len(old):]] = self.data.pop(key)
+        if self.secrets and (login := self.secrets.get(f"oauth:{old}")) is not None:
+            self.secrets.set(f"oauth:{new}", login)
+            self.secrets.delete(f"oauth:{old}")
+        self._start(renamed)
+
+    def delete(self, sid: str) -> None:
+        old = self.services.get(sid)
+        self._stop_nowait(sid)
+        self.services = {k: v for k, v in self.services.items() if k != sid}
+        self._save()
+        for key in [k for k in self.data if k.startswith(sid + ".")]:
+            self.data.pop(key, None)
+        if self.secrets:
+            self.secrets.delete(f"oauth:{sid}")
+        self._wake(getattr(old, "replaces", ""))
+
+    async def refresh(self, sid: str) -> None:
+        await self._fetch_once(self.services[sid])
+
+    def _save(self) -> None:
+        tmp = self.path.with_suffix(".tmp")
+        items = [dump_with_secrets(s) for s in self.services.values()]
+        tmp.write_text(json.dumps(items, indent=2), encoding="utf-8")
+        os.replace(tmp, self.path)
+
+    def _start(self, svc: Service) -> None:
+        if svc.enabled and not self.paused:
+            self._tasks[svc.id] = asyncio.create_task(self._loop(svc), name=f"service-{svc.id}")
+
+    def _wake(self, sid: str) -> None:
+        """Fetch a service now (e.g. its test stand-in was changed or removed: real values back)."""
+        if sid in self.services:
+            self._stop_nowait(sid)
+            self._start(self.services[sid])
+
+    def _replaced(self, sid: str) -> bool:
+        return any(s.enabled and getattr(s, "replaces", "") == sid for s in self.services.values())
+
+    def _stop_nowait(self, sid: str) -> None:
+        task = self._tasks.pop(sid, None)
+        if task:
+            task.cancel()
+
+    async def _stop(self, sid: str) -> None:
+        task = self._tasks.pop(sid, None)
+        if task:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
+    async def _fetch_once(self, svc: Service) -> None:
+        stand_in = getattr(svc, "replaces", "")  # test data written over another service's values
+        if not stand_in and self._replaced(svc.id):
+            return
+        prefix = (stand_in or svc.id) + "."
+        try:
+            values = {prefix + k: v for k, v in (await svc.fetch()).items()}
+            keep = (prefix + "_error", prefix + "_updated")
+            stale = [] if stand_in else [  # a stand-in overrides single values and keeps the rest
+                k for k in self.data if k.startswith(prefix) and k not in values and k not in keep]
+            for key in stale:
+                self.data.pop(key, None)  # no longer reported (e.g. an option was removed): no stale values
+            self.data.update(values)
+            self.data[prefix + "_error"] = ""
+            self.data[prefix + "_updated"] = time.time()
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - shown in the UI via <id>._error
+            log.warning("service %s failed: %s", svc.id, exc)
+            self.data[prefix + "_error"] = str(exc) or type(exc).__name__
+
+    async def _loop(self, svc: Service) -> None:
+        while True:
+            await self._fetch_once(svc)
+            await asyncio.sleep(svc.interval)

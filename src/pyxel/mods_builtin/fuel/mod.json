@@ -1,6 +1,0 @@
-{
-  "name": "fuel",
-  "version": "1.0.0",
-  "description": "Fuel prices of German petrol stations from Tankerkönig (MTS-K data, CC BY 4.0; free API key) + price template",
-  "min_pyxel": "0.1.0"
-}

@@ -94,7 +94,7 @@
     if (!data) return
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
-    a.download = `${slugOf(name)}.pyxel-playlist.json`
+    a.download = `${slugOf(name)}.dotstage-playlist.json`
     a.click()
     URL.revokeObjectURL(a.href)
   }

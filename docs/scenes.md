@@ -169,9 +169,9 @@ Mods can add more (see [Writing mods](mods.md)).
 ## Boot animation
 
 While Dotstage starts (loading mods, scenes and services takes a few seconds on a Pi 3), the matrix
-plays the Dotstage logo. `boot_animation` in the settings: `pyxel` (built-in), the name of any uploaded
+plays the Dotstage logo. `boot_animation` in the settings: `dotstage` (built-in), the name of any uploaded
 image or GIF, or empty for off. The built-in animation is also available as the image asset
-`pyxel-boot`, e.g. for a `gif` element.
+`dotstage-boot`, e.g. for a `gif` element.
 
 ## Screens (boot, notification, update)
 
@@ -211,7 +211,7 @@ Seven clock faces, each with templates for 64x32 and 64x64 (`clocks/word-clock`,
 Timer from anywhere (phone shortcut, Home Assistant …): the `clocks/timer` template counts down to
 `{var.timer_end}`, which the [variables webhook](services.md#variables) sets to "now + 25 minutes":
 
-    curl -X POST "http://pyxel.local/api/vars?token=<notify_token>" \
+    curl -X POST "http://dotstage.local/api/vars?token=<notify_token>" \
          -H 'Content-Type: application/json' -d '{"timer_end": "+25m"}'
 
 `+90s`, `+2h` and `+1d` work too; `null` clears the timer.
@@ -328,13 +328,13 @@ dark. Templates: **Neon sign**, **Typewriter**, **Decode**, **Rainbow wave**, **
 
 - `forecast`: daily forecast columns from `weather._daily`. `days` sets the number of columns and
   `start` the first day (0 = today). Each column has a weekday, a 12 px pixel icon, the high and the
-  low, plus the chance of rain if there is room. Template `pyxel/forecast`.
+  low, plus the chance of rain if there is room. Template `dotstage/forecast`.
 - `departure_board` (mod `transit`): one row per departure with a colored line badge (official line
   colors when available, `line_colors`), the destination (long ones scroll) and the minutes. Late
   departures are red and cancelled ones are struck through. `rows` 0 = as many as fit.
 - `event_countdown` (mod `ical`): time until the next calendar event ("in 2h 15m", "now").
 - `aqi_gauge` and `pollen_bars` (mod `air`): air quality on the official color scale, pollen levels.
-- The `pyxel/system` template shows CPU, temperature, RAM and SD card with `graph` and `progress`.
+- The `dotstage/system` template shows CPU, temperature, RAM and SD card with `graph` and `progress`.
 
 ## Generic elements (built-in mod `widgets`)
 
@@ -356,7 +356,7 @@ dark. Templates: **Neon sign**, **Typewriter**, **Decode**, **Rainbow wave**, **
   Empty playlist = all scenes alphabetically.
 - **Several playlists** (selector at the top of the Playlist page), e.g. "Day" and "Night": one
   plays, the others wait. **Play this one** switches; new, rename, delete (not the playing one),
-  **Export** (a `.pyxel-playlist.json` with the scenes it uses) and **Import** (adds the scenes
+  **Export** (a `.dotstage-playlist.json` with the scenes it uses) and **Import** (adds the scenes
   that are missing, never overwrites your own). Stored in `<data>/playlists/<id>.json`; the single
   `playlist.json` of older versions becomes the playlist `default` (the old file stays as a backup).
   API: `GET /api/playlists`, `GET/PUT/DELETE /api/playlists/<id>`, `POST /api/playlists/<id>/activate`,
@@ -384,11 +384,11 @@ dark. Templates: **Neon sign**, **Typewriter**, **Decode**, **Rainbow wave**, **
 
 ## Templates
 
-"New scene" offers templates: built-in ones (`pyxel/…`) and ones from mods (`spotify/…`,
+"New scene" offers templates: built-in ones (`dotstage/…`) and ones from mods (`spotify/…`,
 `google_calendar/…`). A template is a copy that can be edited freely afterwards.
 Most templates exist for 64×32 and 64×64 (`name@64x64.json`); the UI offers the variant that
 matches the matrix. Image, GIF, video and Spotify scenes adapt by themselves.
 Templates are written in English and carry their German texts in an `i18n` block (see
 [Writing mods](mods.md#templates-and-assets)).
 
-![Templates](img/pyxel_weather.png)
+![Templates](img/dotstage_weather.png)

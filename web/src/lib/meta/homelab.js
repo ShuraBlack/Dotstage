@@ -12,7 +12,7 @@ export default {
   },
   fields: {
     // address and token: shared keys (adblock, github); their help is the field description
-    token_id: ['API token', 'Sign-in', 'Token ID, e.g. root@pam!pyxel'],
+    token_id: ['API token', 'Sign-in', 'Token ID, e.g. root@pam!dotstage'],
     verify_tls: ['Verify TLS', 'Sign-in', "Off for Proxmox' self-signed certificate"],
   },
 }

@@ -5,8 +5,8 @@ from types import SimpleNamespace
 import pytest
 from pydantic import ValidationError
 
-from pyxel.app import App
-from pyxel.mods_builtin.mqtt import (
+from dotstage.app import App
+from dotstage.mods_builtin.mqtt import (
     BASE,
     NODE,
     PLAYLIST,
@@ -16,8 +16,8 @@ from pyxel.mods_builtin.mqtt import (
     value_of,
     values_for,
 )
-from pyxel.services import SERVICE_TYPES
-from pyxel.services.base import dump_with_secrets
+from dotstage.services import SERVICE_TYPES
+from dotstage.services.base import dump_with_secrets
 
 
 class FakeScenes:

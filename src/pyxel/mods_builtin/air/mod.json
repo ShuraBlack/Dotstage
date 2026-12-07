@@ -1,6 +1,0 @@
-{
-  "name": "air",
-  "version": "1.0.0",
-  "description": "Air quality and pollen from open-meteo.com (no API key): AQI gauge, pollen bars + scene templates",
-  "min_pyxel": "0.1.0"
-}

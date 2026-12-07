@@ -1,6 +1,6 @@
 <script>
   // Mods page: what the mods take on the SD card (bars, biggest first) and the Pi's RAM over the
-  // last 15 minutes (one line; Pyxel keeps a value every 10 s) with what Pyxel itself uses.
+  // last 15 minutes (one line; Dotstage keeps a value every 10 s) with what Dotstage itself uses.
   import { HardDrive, MemoryStick } from '@lucide/svelte'
   import { api } from './api.js'
   import { fmtBytes } from './bytes.js'
@@ -98,7 +98,7 @@
       </svg>
       {#if shown}
         <p class="foot muted">
-          {t('Pyxel itself')}: <span class="mono">{fmtBytes(mem.process)}</span> · {t('free')}: <span class="mono">{fmtBytes(mem.available)}</span> {t('of {total}', { total: fmtBytes(mem.total) })}
+          {t('Dotstage itself')}: <span class="mono">{fmtBytes(mem.process)}</span> · {t('free')}: <span class="mono">{fmtBytes(mem.available)}</span> {t('of {total}', { total: fmtBytes(mem.total) })}
         </p>
       {/if}
     {/if}

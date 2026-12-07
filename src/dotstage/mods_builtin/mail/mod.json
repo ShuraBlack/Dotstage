@@ -1,0 +1,6 @@
+{
+  "name": "mail",
+  "version": "1.0.0",
+  "description": "Unread mails of an IMAP mailbox (count only, optional sender/subject preview) + scene template",
+  "min_dotstage": "0.1.0"
+}

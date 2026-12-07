@@ -1,0 +1,6 @@
+{
+  "name": "uptime",
+  "version": "1.0.0",
+  "description": "Server status: are your web addresses and host:port targets reachable? + status board template",
+  "min_dotstage": "0.1.0"
+}

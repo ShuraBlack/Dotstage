@@ -1,5 +1,5 @@
-from pyxel.nodes import Context, Scene, from_dict
-from pyxel.nodes import weather as W
+from dotstage.nodes import Context, Scene, from_dict
+from dotstage.nodes import weather as W
 
 
 def test_condition_mapping():
@@ -28,7 +28,7 @@ def test_weather_scene_animates(monkeypatch):
 def test_moon_phase_and_node():
     import datetime as dt
 
-    from pyxel.services.builtin import _moon, moon_phase
+    from dotstage.services.builtin import _moon, moon_phase
     full = dt.datetime(2024, 1, 25, 17, 54, tzinfo=dt.UTC).timestamp()
     assert abs(moon_phase(full) - 0.5) < 0.02
     new = moon_phase(dt.datetime(2024, 1, 11, 11, 57, tzinfo=dt.UTC).timestamp())

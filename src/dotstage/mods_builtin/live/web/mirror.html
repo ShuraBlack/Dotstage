@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Dotstage Live · Mirror</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="live.css" />
+</head>
+<body>
+  <header>
+    <a class="back" href="./" data-t="← Live">← Live</a>
+    <h1 data-t="Mirror">Mirror</h1>
+    <span id="status" class="chip"></span>
+  </header>
+
+  <main>
+    <section class="stage">
+      <canvas id="screen" class="screen"></canvas>
+      <div id="hint" class="hint">
+        <strong data-t="Share a screen, a tab or your camera"></strong>
+        <small data-t="The picture goes straight to the matrix; nothing is stored."></small>
+      </div>
+      <video id="video" muted playsinline hidden></video>
+    </section>
+
+    <aside class="side">
+      <div id="notice" class="notice" hidden></div>
+      <div class="row">
+        <button id="share" class="btn primary" data-t="Share screen or tab"></button>
+        <button id="camera" class="btn" data-t="Camera"></button>
+      </div>
+      <div class="row">
+        <button id="flip" class="btn" hidden data-t="Switch camera"></button>
+        <button id="stop" class="btn" disabled data-t="Stop"></button>
+      </div>
+      <p id="msg" class="keys"></p>
+      <p id="err" class="keys"></p>
+      <label class="field"><span class="label" data-t="Picture"></span>
+        <select id="fit">
+          <option value="fill" data-t="Fill (middle, sides cut)"></option>
+          <option value="fit" data-t="Whole picture"></option>
+        </select>
+      </label>
+      <p class="keys" data-t="Tip: share a single browser tab (e.g. a video) and switch to it; the matrix keeps up while this page is in the background."></p>
+    </aside>
+  </main>
+
+  <script src="live.js"></script>
+  <script src="mirror.js"></script>
+</body>
+</html>

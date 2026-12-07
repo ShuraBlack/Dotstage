@@ -1,0 +1,178 @@
+"""Fonts and images in <data>/assets/{fonts,images}/.
+
+Font names: "6x10" (BDF bitmap font, best for LEDs), "DejaVuSans:12" or "Roboto.ttf:12"
+(TrueType, size in px, default 10). "" = Pillow's built-in font.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+from functools import cache
+from importlib.resources import files
+from itertools import islice
+from pathlib import Path
+
+from PIL import BdfFontFile, Image, ImageFont, ImageSequence
+
+log = logging.getLogger(__name__)
+
+KINDS = {
+    "fonts": {".bdf", ".ttf", ".otf"},
+    "images": {".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp"},
+    "videos": {".mp4", ".webm", ".mkv", ".mov", ".avi"},
+}
+MAX_SIDE = 512  # shortcut: images are downscaled on load to bound RAM, raise for huge walls
+MAX_FRAMES = 300
+DEFAULT_FONT = "6x10"  # bundled public-domain BDF font, crisp on LEDs
+SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")
+
+
+def check_name(kind: str, filename: str) -> str:
+    if kind not in KINDS:
+        raise ValueError(f"unknown asset kind {kind!r}")
+    if not SAFE_NAME.match(filename) or Path(filename).suffix.lower() not in KINDS[kind]:
+        raise ValueError(f"invalid {kind} file name {filename!r}")
+    return filename
+
+
+class AssetManager:
+    def __init__(self, root: Path):
+        self.root = root
+        self.cache_dir = root / ".cache"
+        # read-only asset folders: fonts shipped with Dotstage, then mods (appended by the loader)
+        self.extra_roots: list[Path] = [Path(str(files("dotstage") / "assets_builtin"))]
+        self.memory: dict[str, Image.Image] = {}  # images set at runtime (e.g. album covers)
+        for d in (*KINDS, ".cache"):
+            (root / d).mkdir(parents=True, exist_ok=True)
+        self._reset_caches()
+
+    def _reset_caches(self) -> None:
+        # per-instance caches; cleared whenever files change
+        self.font = cache(self._load_font)
+        self._image = cache(self._load_image)
+        self._frames = cache(self._load_frames)
+
+    def image(self, name: str) -> Image.Image | None:
+        return self.memory.get(name) or self._image(name)
+
+    def frames(self, name: str) -> list[tuple[Image.Image, float]]:
+        mem = self.memory.get(name)
+        return [(mem, 1.0)] if mem else self._frames(name)
+
+    def put_memory(self, name: str, img: Image.Image | None) -> None:
+        """Runtime image without touching the SD card; None removes it."""
+        if img is None:
+            self.memory.pop(name, None)
+        else:
+            self.memory[name] = _fit(img.convert("RGBA"))
+
+    # --- files (web API) ---------------------------------------------------------
+    def files(self, kind: str, builtin: bool = False) -> list[str]:
+        """Uploaded files; with builtin=True also those shipped with Dotstage and mods."""
+        if kind not in KINDS:
+            raise ValueError(f"unknown asset kind {kind!r}")
+        roots = [self.root, *self.extra_roots] if builtin else [self.root]
+        return sorted({p.name for r in roots if (r / kind).is_dir() for p in (r / kind).iterdir()
+                       if p.suffix.lower() in KINDS[kind]})
+
+    def save(self, kind: str, filename: str, content: bytes) -> None:
+        path = self.root / kind / check_name(kind, filename)
+        if kind == "images":
+            self._verify_image(content)
+        path.write_bytes(content)
+        self._reset_caches()
+
+    def save_stream(self, kind: str, filename: str, chunks, limit: int) -> None:
+        """Write a large upload (videos) chunk by chunk instead of holding it in RAM."""
+        path = self.root / kind / check_name(kind, filename)
+        tmp = path.with_name(f".{path.name}.part")
+        size = 0
+        try:
+            with tmp.open("wb") as fh:
+                for chunk in chunks:
+                    size += len(chunk)
+                    if size > limit:
+                        raise ValueError(f"file larger than {limit // (1024 * 1024)} MB")
+                    fh.write(chunk)
+            tmp.replace(path)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+    def path(self, kind: str, name: str) -> Path | None:
+        return self._find(kind, name)
+
+    def delete(self, kind: str, filename: str) -> None:
+        (self.root / kind / check_name(kind, filename)).unlink(missing_ok=True)
+        self._reset_caches()
+
+    @staticmethod
+    def _verify_image(content: bytes) -> None:
+        import io
+
+        with Image.open(io.BytesIO(content)) as img:
+            img.verify()  # rejects files that only pretend to be images
+            if img.width * img.height > 4096 * 4096:
+                raise ValueError("image too large")
+
+    # --- loading (engine thread) ---------------------------------------------------
+    def _find(self, kind: str, stem: str) -> Path | None:
+        stem = "dotstage-boot" if stem == "pyxel-boot" else stem  # its name before the rename
+        if not SAFE_NAME.match(stem):
+            return None
+        for root in (self.root, *self.extra_roots):
+            folder = root / kind
+            exact = folder / stem
+            if exact.is_file() and exact.suffix.lower() in KINDS[kind]:
+                return exact
+            for ext in sorted(KINDS[kind]):
+                if (folder / (stem + ext)).is_file():
+                    return folder / (stem + ext)
+        return None
+
+    def _load_font(self, name: str):
+        name = name or DEFAULT_FONT
+        stem, _, size = name.partition(":")
+        path = self._find("fonts", stem)
+        try:
+            if path is None:
+                raise FileNotFoundError(name)
+            if path.suffix.lower() == ".bdf":
+                return ImageFont.load(str(self._bdf_to_pil(path)))
+            return ImageFont.truetype(str(path), int(size or 10))
+        except Exception as exc:  # noqa: BLE001 - a bad font file must not break rendering
+            log.warning("font %r unavailable (%s), using default", name, exc)
+            return ImageFont.load_default()
+
+    def _bdf_to_pil(self, path: Path) -> Path:
+        """Pillow can't load BDF directly; convert once to .pil/.pbm in the cache."""
+        target = self.cache_dir / (path.stem + ".pil")
+        if not target.exists() or target.stat().st_mtime < path.stat().st_mtime:
+            with path.open("rb") as fp:
+                BdfFontFile.BdfFontFile(fp).save(str(target))
+        return target
+
+    def _load_image(self, name: str) -> Image.Image | None:
+        path = self._find("images", name)
+        if path is None:
+            log.warning("image %r not found", name)
+            return None
+        with Image.open(path) as img:
+            return _fit(img.convert("RGBA"))
+
+    def _load_frames(self, name: str) -> list[tuple[Image.Image, float]]:
+        """(frame, seconds) pairs of an animated GIF/WebP; one frame for still images."""
+        path = self._find("images", name)
+        if path is None:
+            return []
+        with Image.open(path) as img:
+            return [
+                (_fit(f.convert("RGBA")), max(0.02, f.info.get("duration", 100) / 1000))
+                for f in islice(ImageSequence.Iterator(img), MAX_FRAMES)
+            ]
+
+
+def _fit(img: Image.Image) -> Image.Image:
+    if max(img.size) > MAX_SIDE:
+        img.thumbnail((MAX_SIDE, MAX_SIDE), Image.Resampling.LANCZOS)
+    return img

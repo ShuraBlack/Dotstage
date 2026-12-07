@@ -7,7 +7,7 @@ export default {
     github: { label: 'GitHub', icon: GitBranch, desc: 'CI status, open pull requests and issues, stars of a repository' },
   },
   fields: {
-    repo: ['Repository', 'Fetching', 'owner/name, e.g. ShuraBlack/Pyxel'],
+    repo: ['Repository', 'Fetching', 'owner/name, e.g. ShuraBlack/Dotstage'],
     token: ['Access token', 'Sign-in'],
   },
 }

@@ -1,0 +1,6 @@
+{
+  "name": "flights",
+  "version": "1.0.0",
+  "description": "Aircraft overhead: nearest plane with callsign, type, altitude and speed (adsb.lol, no key, ODbL) + scene template",
+  "min_dotstage": "0.1.0"
+}

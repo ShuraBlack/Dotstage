@@ -116,11 +116,16 @@ class NetworkManager:
         return sorted(best.values(), key=lambda n: -n["signal"])
 
     def add(self, ssid: str, password: str, priority: int = 10) -> None:
-        if any(n["name"] == ssid for n in self.saved()):
-            self.run("connection", "delete", ssid)  # new password: simpler than modifying every field
+        """Save a network; one with the same name is replaced only once the new one exists, so a
+        failed add (wrong rights, bad password) never loses the network the Pi depends on."""
+        exists = any(n["name"] == ssid for n in self.saved())
+        name = f"{ssid} (new)" if exists else ssid
         sec = ["wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.psk", password] if password else []
-        self.run("connection", "add", "type", "wifi", "con-name", ssid, "ifname", self.wifi_device() or "*",
+        self.run("connection", "add", "type", "wifi", "con-name", name, "ifname", self.wifi_device() or "*",
                  "ssid", ssid, "connection.autoconnect-priority", str(priority), *sec)
+        if exists:
+            self.run("connection", "delete", ssid)
+            self.run("connection", "modify", name, "connection.id", ssid)
 
     def connect(self, name: str) -> None:
         self.run("connection", "up", name, timeout=60)

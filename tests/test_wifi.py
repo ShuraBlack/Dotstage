@@ -249,3 +249,24 @@ def test_no_hotspot_without_dnsmasq(monkeypatch):
     with pytest.raises(wifi.WifiError, match="dnsmasq"):
         nm.hotspot_on("Pyxel-x", "abcdefghjk")
     assert not any("up" in c for c in nm.calls)
+
+
+def test_replacing_a_network_never_deletes_it_first():
+    class Failing(FakeNmcli):
+        def run(self, *args, timeout=30):
+            if args[:2] == ("connection", "add"):
+                self.calls.append(args)
+                raise wifi.WifiError("Insufficient privileges")
+            return super().run(*args, timeout=timeout)
+
+    saved = {("-t", "-f", "NAME,TYPE,AUTOCONNECT-PRIORITY", "connection", "show"): "Blacky:802-11-wireless:0\n"}
+    nm = Failing(dict(saved))
+    with pytest.raises(wifi.WifiError):
+        nm.add("Blacky", "newpassword")
+    assert not any(c[:2] == ("connection", "delete") for c in nm.calls)  # the old profile is untouched
+
+    nm = FakeNmcli(dict(saved))
+    nm.add("Blacky", "newpassword")
+    ops = [c[:3] for c in nm.calls if c[0] == "connection"]
+    assert ops == [("connection", "add", "type"), ("connection", "delete", "Blacky"),
+                   ("connection", "modify", "Blacky (new)")]

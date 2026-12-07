@@ -173,6 +173,7 @@ sudo ./scripts/install.sh --uninstall     # asks whether scenes/assets should be
 | A service can't reach `something.local` that works on your PC | See [Local names and certificates](#local-names-and-certificates) below |
 | A service reports `CERTIFICATE_VERIFY_FAILED` | See [Local names and certificates](#local-names-and-certificates) below |
 | System → Wi-Fi says *Not authorized* / *Insufficient privileges* | The installer option `wifi` is missing, or polkit is not installed: run `sudo /opt/pyxel/current/src/scripts/install.sh` and tick `wifi`. Check with `sudo -u pyxel nmcli general permissions` (the `settings.modify` lines must say `yes`) |
+| Phone joins the setup hotspot but gets no IP address | The firewall was set up before the hotspot existed: `sudo ufw allow in on wlan0 to any port 67 proto udp` and `sudo ufw allow in on wlan0 to any port 53` (or run the installer again with `firewall` ticked) |
 | Setup hotspot does not appear | `journalctl -u pyxel \| grep wifi`; `nmcli connection show pyxel-hotspot` |
 
 The matrix options correspond to the library's `--led-*` options; its

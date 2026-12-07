@@ -125,9 +125,9 @@ class Updater:
         self.out.write(f"{time.strftime('%H:%M:%S')} {msg}\n")
         self.out.flush()
 
-    def sh(self, *cmd: str) -> None:
+    def sh(self, *cmd: str, env: dict[str, str] | None = None) -> None:
         self.say("$ " + " ".join(cmd))
-        subprocess.run(cmd, check=True, stdout=self.out, stderr=subprocess.STDOUT)
+        subprocess.run(cmd, check=True, stdout=self.out, stderr=subprocess.STDOUT, env=env)
 
     def current_version(self) -> str:
         return Path(self.current).name if self.current else __version__
@@ -175,7 +175,14 @@ class Updater:
         # system Pillow (python3-pil): the rgbmatrix wheel was compiled against its Imaging.h
         self.sh("python3", "-m", "venv", "--system-site-packages", str(venv))
         wheels = sorted(str(p) for p in (self.prefix / "wheels").glob("rgbmatrix-*.whl"))
-        self.sh(str(venv / "bin" / "pip"), "install", "--progress-bar", "off", *wheels, str(target / "src"))
+        pip = (str(venv / "bin" / "pip"), "install", "--progress-bar", "off", *wheels, str(target / "src"))
+        try:
+            self.sh(*pip)
+        except subprocess.CalledProcessError:
+            # Raspberry Pi OS adds piwheels as an extra index in /etc/pip.conf, and it sometimes drops
+            # connections; PyPI alone has wheels for everything we need
+            self.say("pip failed, retrying with PyPI only (ignoring /etc/pip.conf)")
+            self.sh(*pip, env={**os.environ, "PIP_CONFIG_FILE": os.devnull})
 
     def switch(self, target: Path) -> None:
         """Point current at target atomically; keep the old one as previous, drop the rest."""

@@ -93,3 +93,16 @@ def test_request_validation(tmp_path):
         updater.request(tmp_path, "rm -rf")
     updater.request(tmp_path, "check")
     assert json.loads((tmp_path / updater.REQUEST).read_text()) == {"action": "check"}
+
+
+def test_pip_is_retried_without_pip_conf(tmp_path, monkeypatch):
+    envs = []
+
+    def run(cmd, check, stdout, stderr, env=None):
+        envs.append(env)
+        if len(envs) == 2:  # 1: python3 -m venv, 2: pip install fails (e.g. piwheels drops the connection)
+            raise updater.subprocess.CalledProcessError(1, cmd)
+
+    monkeypatch.setattr(updater.subprocess, "run", run)
+    Updater(tmp_path, tmp_path / "opt").install_venv(tmp_path / "rel")
+    assert len(envs) == 3 and envs[1] is None and envs[2]["PIP_CONFIG_FILE"] == os.devnull

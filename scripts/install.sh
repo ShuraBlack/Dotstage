@@ -64,6 +64,11 @@ done
 log() { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m!!\033[0m %s\n' "$*" >&2; }
 die() { printf '\033[1;31mxx\033[0m %s\n' "$*" >&2; exit 1; }
+# Raspberry Pi OS adds piwheels as an extra index in /etc/pip.conf and it sometimes drops connections:
+# run a pip command again with PyPI only
+pip_retry() {
+  "$@" || { warn "pip failed, retrying with PyPI only (ignoring /etc/pip.conf)"; PIP_CONFIG_FILE=/dev/null "$@"; }
+}
 
 interactive() { [[ $UNATTENDED -eq 0 ]] && { true </dev/tty; } 2>/dev/null; }
 has_whiptail() { command -v whiptail >/dev/null; }
@@ -173,9 +178,9 @@ build_rgbmatrix() {
     git -C "$vendor" checkout -q "$RGBMATRIX_COMMIT"
     local tmp; tmp="$(mktemp -d)"
     python3 -m venv "$tmp/venv"
-    "$tmp/venv/bin/pip" install -q --upgrade pip
+    pip_retry "$tmp/venv/bin/pip" install -q --upgrade pip
     rm -f "$PREFIX"/wheels/rgbmatrix-*.whl
-    "$tmp/venv/bin/pip" wheel -q --no-deps -w "$PREFIX/wheels" "$vendor"
+    pip_retry "$tmp/venv/bin/pip" wheel -q --no-deps -w "$PREFIX/wheels" "$vendor"
     rm -rf "$tmp"
     echo "$RGBMATRIX_COMMIT" >"$PREFIX/wheels/.commit"
   fi
@@ -247,8 +252,8 @@ install_release() {
   tar -C "$SRC_DIR" --exclude=.git --exclude=.venv --exclude=node_modules --exclude=data -cf - . \
     | tar -C "$rel/src" -xf -
   python3 -m venv --system-site-packages "$rel/venv"  # system Pillow, matching the rgbmatrix build
-  "$rel/venv/bin/pip" install -q --upgrade pip
-  "$rel/venv/bin/pip" install -q "$PREFIX"/wheels/rgbmatrix-*.whl "$rel/src"
+  pip_retry "$rel/venv/bin/pip" install -q --upgrade pip
+  pip_retry "$rel/venv/bin/pip" install -q "$PREFIX"/wheels/rgbmatrix-*.whl "$rel/src"
   if [[ ! -f $rel/src/src/dotstage/web/dist/index.html ]]; then
     warn "Web UI is not built in this source. Build it on your PC (cd web && npm ci && npm run build)"
     warn "and copy src/dotstage/web/dist to the Pi before running --local, or install a release."

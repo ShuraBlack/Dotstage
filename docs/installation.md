@@ -170,6 +170,7 @@ sudo ./scripts/install.sh --uninstall     # asks whether scenes/assets should be
 | `snd_bcm2835` loaded / start aborts | The reboot after installing is missing |
 | UI not reachable | `journalctl -u pyxel`; without the `port80` option it runs on port 8080 |
 | Updater reports errors | Status in the UI, `journalctl -u pyxel-update`; private repo → check the token |
+| Update fails at `pip install` with `SSLError` for `www.piwheels.org` | piwheels (an extra package index Raspberry Pi OS sets in `/etc/pip.conf`) dropped the connection. Since 0.8.1 the updater then retries with PyPI alone; on older versions run the update that way yourself: `sudo env PIP_CONFIG_FILE=/dev/null /opt/pyxel/current/venv/bin/python -m pyxel --data /var/lib/pyxel update apply` |
 | A service can't reach `something.local` that works on your PC | See [Local names and certificates](#local-names-and-certificates) below |
 | A service reports `CERTIFICATE_VERIFY_FAILED` | See [Local names and certificates](#local-names-and-certificates) below |
 | System → Wi-Fi says *Not authorized* / *Insufficient privileges* | The installer option `wifi` is missing, or polkit is not installed: run `sudo /opt/pyxel/current/src/scripts/install.sh` and tick `wifi`. Check with `sudo -u pyxel nmcli general permissions` (the `settings.modify` lines must say `yes`) |

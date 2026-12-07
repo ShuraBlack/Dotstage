@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import re
+import unicodedata
 from functools import cache
 from importlib.resources import files
 from itertools import islice
@@ -26,6 +27,37 @@ MAX_SIDE = 512  # shortcut: images are downscaled on load to bound RAM, raise fo
 MAX_FRAMES = 300
 DEFAULT_FONT = "6x10"  # bundled public-domain BDF font, crisp on LEDs
 SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")
+# common typography outside Latin-1 (song titles, headlines, German quotes) with a plain look-alike
+TYPOGRAPHY = str.maketrans({
+    "\u2018": "'", "\u2019": "'", "\u201a": ",",  # single quotes
+    "\u201c": '"', "\u201d": '"', "\u201e": '"',  # double quotes, incl. German „ “
+    "\u2013": "-", "\u2014": "-",  # en and em dash
+    "\u2022": "·", "\u20ac": "EUR",  # bullet -> middle dot (Latin-1), euro sign
+})
+
+
+def latin1(text):
+    """Bitmap fonts only have Latin-1 glyphs: 'ū' becomes 'u', what has no plain form becomes '?'."""
+    if isinstance(text, bytes) or text.isascii():
+        return text
+    text = unicodedata.normalize("NFC", text).translate(TYPOGRAPHY)  # NFC: 'a' + combining dots stays 'ä'
+    return "".join(c if ord(c) < 256 else
+                   unicodedata.normalize("NFKD", c).encode("latin-1", "ignore").decode("latin-1") or "?"
+                   for c in text)
+
+
+class Latin1Font(ImageFont.ImageFont):
+    """BDF font that draws text outside Latin-1 instead of raising UnicodeEncodeError (which made
+    the whole element fail on every update)."""
+
+    def getmask(self, text, mode="", *args, **kwargs):
+        return super().getmask(latin1(text), mode, *args, **kwargs)
+
+    def getbbox(self, text, *args, **kwargs):
+        return super().getbbox(latin1(text), *args, **kwargs)
+
+    def getlength(self, text, *args, **kwargs):
+        return super().getlength(latin1(text), *args, **kwargs)
 
 
 def check_name(kind: str, filename: str) -> str:
@@ -138,7 +170,9 @@ class AssetManager:
             if path is None:
                 raise FileNotFoundError(name)
             if path.suffix.lower() == ".bdf":
-                return ImageFont.load(str(self._bdf_to_pil(path)))
+                font = Latin1Font()
+                font._load_pilfont(str(self._bdf_to_pil(path)))  # what ImageFont.load() does
+                return font
             return ImageFont.truetype(str(path), int(size or 10))
         except Exception as exc:  # noqa: BLE001 - a bad font file must not break rendering
             log.warning("font %r unavailable (%s), using default", name, exc)

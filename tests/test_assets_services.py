@@ -217,3 +217,20 @@ def test_time_service_rejects_bad_windows():
         svc({"type": "time", "id": "t", "windows": [{"name": "bad name", "start": "22:00", "end": "06:00"}]})
     with pytest.raises(ValueError):
         svc({"type": "time", "id": "t", "windows": [{"name": "x", "start": "25:00", "end": "06:00"}]})
+
+
+def test_bitmap_fonts_take_text_outside_latin1(tmp_path):
+    from PIL import ImageDraw
+
+    from dotstage.assets import latin1
+
+    # ū (macron), German quotes, en dash, euro, emoji, a combining umlaut, Greek
+    assert latin1("R\u016bta") == "Ruta"
+    assert latin1("\u201eZitat\u201c \u2013 5 \u20ac") == '"Zitat" - 5 EUR'
+    assert latin1("Bjo\u0308rk Caf\u00e9 \U0001f3b5") == "Bj\u00f6rk Caf\u00e9 ?"
+    assert latin1("\u0395\u03bb") == "??"
+    font = AssetManager(tmp_path).font("6x10")
+    assert font.getlength("R\u016bta") == font.getlength("Ruta")
+    img = Image.new("L", (120, 12))
+    ImageDraw.Draw(img).text((0, 0), "R\u016bta \U0001f3b5", font=font, fill=255)  # raised UnicodeEncodeError
+    assert img.getbbox()

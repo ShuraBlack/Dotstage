@@ -119,3 +119,16 @@ def test_install_from_before_the_rename_is_migrated_first(tmp_path, monkeypatch)
     assert cmd[0] == "bash" and cmd[1].endswith("install.sh") and cmd[2] == "--migrate"
     assert updater.read_status(tmp_path)["state"] == "done"
     assert not (tmp_path / updater.REQUEST).exists()
+
+
+def test_alias_unit_left_by_the_migration_is_not_an_old_install(tmp_path, monkeypatch):
+    monkeypatch.setattr(updater, "OLD_PREFIX", tmp_path / "opt-pyxel")  # absent: /opt already moved
+    monkeypatch.setattr(updater, "UNITS", tmp_path)
+    (tmp_path / "dotstage.service").write_text("[Unit]\n")
+    assert not updater.needs_migration()
+    if can_symlink(tmp_path):
+        os.symlink(tmp_path / "dotstage.service", tmp_path / "pyxel.service")
+        assert not updater.needs_migration()  # the alias for 0.8.x after a rollback
+        os.unlink(tmp_path / "pyxel.service")
+    (tmp_path / "pyxel.service").write_text("[Unit]\n")
+    assert updater.needs_migration()  # a real old unit: a migration that stopped half-way

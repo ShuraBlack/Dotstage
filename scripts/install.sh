@@ -469,7 +469,9 @@ install_service() {
 # "pyxel" (same UID, so file owners stay), the units and the OS files. Every step can run again, so
 # the next run finishes a migration that stopped half-way. The /opt move and the old units go last:
 # the updater (needs_migration in updater.py) and this script treat either as "not migrated yet".
-needs_migration() { [[ -d /opt/pyxel && ! -L /opt/pyxel ]] || [[ -f /etc/systemd/system/pyxel.service ]]; }
+needs_migration() {  # a link pyxel.service is the alias the migration leaves, not the old unit
+  [[ -d /opt/pyxel && ! -L /opt/pyxel ]] || [[ -f /etc/systemd/system/pyxel.service && ! -L /etc/systemd/system/pyxel.service ]]
+}
 
 # move_with_link OLD NEW
 move_with_link() {
@@ -540,6 +542,11 @@ migrate_from_pyxel() {
     systemctl disable "$u" &>/dev/null || true
     rm -f "$units/$u"
   done
+  # the old names as aliases of the new units: after a rollback to 0.8.x its updater restarts
+  # "pyxel.service" and its web UI looks for pyxel-update.path. needs_migration ignores these links.
+  for u in pyxel.service:dotstage.service pyxel-update.path:dotstage-update.path; do
+    if [[ -f $units/${u#*:} ]]; then ln -sfn "$units/${u#*:}" "$units/${u%%:*}"; fi
+  done
   systemctl daemon-reload
   if [[ $ACTION == migrate && $enabled -eq 1 ]]; then systemctl start dotstage.service; fi
   log "Renamed to Dotstage. The old paths stay as links to the new ones."
@@ -553,6 +560,9 @@ uninstall() {
   for u in dotstage.service dotstage-cpu-performance.service dotstage-update.path dotstage-update.timer dotstage-update.service; do
     systemctl disable --now "$u" &>/dev/null || true
     rm -f "/etc/systemd/system/$u"
+  done
+  for u in pyxel.service pyxel-update.path; do  # aliases left by the migration
+    if [[ -L /etc/systemd/system/$u ]]; then rm "/etc/systemd/system/$u"; fi
   done
   rm -rf "$(dirname "$TOKEN_FILE")"
   systemctl daemon-reload

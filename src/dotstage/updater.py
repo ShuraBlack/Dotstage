@@ -39,8 +39,9 @@ OLD_PREFIX = Path("/opt/pyxel")
 
 def needs_migration() -> bool:
     """Still laid out as Pyxel: /opt/pyxel is a real folder, or the old service unit is left over
-    (a migration that stopped half-way)."""
-    return (OLD_PREFIX.is_dir() and not OLD_PREFIX.is_symlink()) or (UNITS / "pyxel.service").exists()
+    (a migration that stopped half-way). A link pyxel.service is the alias the migration leaves."""
+    old_unit = UNITS / "pyxel.service"
+    return (OLD_PREFIX.is_dir() and not OLD_PREFIX.is_symlink()) or (old_unit.is_file() and not old_unit.is_symlink())
 
 
 def installed() -> bool:

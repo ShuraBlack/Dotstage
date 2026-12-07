@@ -110,7 +110,8 @@ follow with the normal updater, in two steps:
   `/var/lib/pyxel` and `/etc/pyxel` to `/opt/dotstage`, `/var/lib/dotstage` and `/etc/dotstage`,
   renames the `pyxel` user and the `pyxel*` systemd services to `dotstage`, and `pyxel.conf` on the
   boot partition to `dotstage.conf`. It takes a few seconds; the matrix restarts once. The old
-  paths stay as links to the new ones, so scripts and paths you entered keep working. Your scenes,
+  paths stay as links to the new ones, so scripts and paths you entered keep working, and so does
+  a rollback to 0.8 from System → Updates (and back again). Your scenes,
   settings, saved Wi-Fi networks and the Home Assistant devices of the MQTT mod stay as they are.
   The setup hotspot is now called `Dotstage-<hostname>`. A Pi without the updater (installed
   with "no" to the systemd service) is renamed the next time you run `install.sh`.

@@ -25,12 +25,12 @@ The installer can be run any number of times (update, reconfiguration). It:
 
 1. Checks: root, Pi model, 64-bit, OS version, boot path (`/boot/firmware` or `/boot`).
 2. Installs packages: `git curl python3-venv python3-dev python3-pil build-essential cmake whiptail`, optionally `ffmpeg` (video).
-   The matrix bindings are compiled against the `Imaging.h` of `python3-pil`, so Pyxel's venv uses
+   The matrix bindings are compiled against the `Imaging.h` of `python3-pil`, so Dotstage's venv uses
    that system Pillow (`--system-site-packages`) instead of installing its own.
 3. Creates the system user `pyxel` and the directories (see [Architecture](architecture.md#data-layout)).
 4. Builds rpi-rgb-led-matrix at a **pinned commit** once as a Python wheel
    (Pi 3: a few minutes). The source code stays in `/opt/pyxel/vendor/` (GPL).
-5. Installs Pyxel: the latest GitHub release, or the current checkout with `--local`.
+5. Installs Dotstage: the latest GitHub release, or the current checkout with `--local`.
 6. Asks for the basic matrix settings and the admin password.
 7. Applies OS tuning (checklist, see below).
 8. Optionally installs the systemd service, the updater units and the update mode.
@@ -72,8 +72,8 @@ are marked and reverted by `--uninstall`.
 | `bluetooth` | `dtoverlay=disable-bt`, services off | Saves CPU and interrupts |
 | `services` | disable `triggerhappy ModemManager cups …` | Less background load |
 | `port80` | `net.ipv4.ip_unprivileged_port_start=80` | The UI runs on port 80 after dropping privileges; otherwise on port 8080 |
-| `wifi` | polkit rule `/etc/polkit-1/rules.d/50-pyxel-network.rules`, packages `dnsmasq-base iw` | Pyxel may manage Wi-Fi through NetworkManager: networks in the web UI, the setup hotspot. See [Wi-Fi away from home](#wi-fi-away-from-home) |
-| `firewall` *(off)* | `ufw`: deny incoming, allow SSH (rate-limited), web port, HTTPS port, mDNS `5353/udp`, DHCP/DNS on `wlan0` for the setup hotspot | Only Pyxel and SSH reachable. Other services on the Pi (Pi-hole …) need their own `ufw allow`; after changing the web port under System: `sudo ufw allow <port>/tcp` |
+| `wifi` | polkit rule `/etc/polkit-1/rules.d/50-pyxel-network.rules`, packages `dnsmasq-base iw` | Dotstage may manage Wi-Fi through NetworkManager: networks in the web UI, the setup hotspot. See [Wi-Fi away from home](#wi-fi-away-from-home) |
+| `firewall` *(off)* | `ufw`: deny incoming, allow SSH (rate-limited), web port, HTTPS port, mDNS `5353/udp`, DHCP/DNS on `wlan0` for the setup hotspot | Only Dotstage and SSH reachable. Other services on the Pi (Pi-hole …) need their own `ufw allow`; after changing the web port under System: `sudo ufw allow <port>/tcp` |
 | `ntp` *(off)* | Disable time synchronization | Less flicker, but clocks drift. Only for pure graphics displays |
 
 A **reboot is required** after changes; the installer asks for it.
@@ -95,7 +95,7 @@ After `config`/`set-password` as root: `sudo chown -R pyxel: /var/lib/pyxel`.
 
 System → Server → **HTTPS** (then restart) serves the web UI encrypted on port 443 (8443 without
 the port-80 option) and sends browsers there; `/api/` stays reachable over plain HTTP, so webhooks and
-scripts keep working. Pyxel makes its own small certificate authority with `openssl` and a certificate
+scripts keep working. Dotstage makes its own small certificate authority with `openssl` and a certificate
 for the Pi's name, `name.local` and IP address (renewed automatically when the address changes).
 Browsers warn until you install the CA once per device: **Download certificate** under System, then
 
@@ -107,7 +107,7 @@ Browsers warn until you install the CA once per device: **Download certificate**
 
 With your own certificate (Tailscale `tailscale cert`, Let's Encrypt, …) enter the paths of the PEM
 certificate and key instead; the files must be readable by the `pyxel` user. If HTTPS cannot start
-(port taken, missing files), Pyxel stays on HTTP and System shows why.
+(port taken, missing files), Dotstage stays on HTTP and System shows why.
 
 ## Wi-Fi away from home
 
@@ -118,15 +118,15 @@ your phone's hotspot or a friend's Wi-Fi before you leave.
 - **IP address on the matrix:** after a reboot and whenever the network changes, the matrix shows
   the network name and address for a few seconds. Turn off **Show the IP address** under
   System → Wi-Fi.
-- **Setup hotspot:** if no known network is in reach for a minute, Pyxel opens its own Wi-Fi
+- **Setup hotspot:** if no known network is in reach for a minute, Dotstage opens its own Wi-Fi
   `Pyxel-<hostname>` and shows a QR code on the matrix (name, password and `http://10.42.0.1` scroll
   next to it). Scan it with the phone, open `http://10.42.0.1`, log in and pick the network under
   System → Wi-Fi; the matrix then shows the new address. The password is made once per device and
-  is also shown under System → Wi-Fi. With nobody on the hotspot, Pyxel closes it every 5 minutes
+  is also shown under System → Wi-Fi. With nobody on the hotspot, Dotstage closes it every 5 minutes
   and tries the known networks again (e.g. after a power cut at home, when the router boots slower
   than the Pi). Even with a phone on it, it closes after 15 minutes for a minute, so a phone that
 remembers the hotspot can't keep the Pi off your network; a cable that gets plugged in closes it at
-once. Without `dnsmasq-base` Pyxel doesn't open it (phones would get no address). Turn it off with
+once. Without `dnsmasq-base` Dotstage doesn't open it (phones would get no address). Turn it off with
 **Setup hotspot**.
 
 Scenes can show the connection with `{wifi.ssid}`, `{wifi.ip}` and `{wifi.mode}` (`wifi`, `ethernet`,
@@ -178,7 +178,7 @@ sudo ./scripts/install.sh --uninstall     # asks whether scenes/assets should be
 
 The matrix options correspond to the library's `--led-*` options; its
 [README](https://github.com/hzeller/rpi-rgb-led-matrix#changing-parameters-via-command-line-flags)
-explains them in detail. Hardware settings only take effect after restarting Pyxel.
+explains them in detail. Hardware settings only take effect after restarting Dotstage.
 
 ### Local names and certificates
 
@@ -196,7 +196,7 @@ the Pi with `getent hosts adguard.local`: no output means this is the cause. Fix
 - Enter the IP address instead, or add the name to `/etc/hosts` (update it when the IP changes).
 
 **HTTPS certificates.** A certificate from a public CA (e.g. Let's Encrypt) just works. If your home
-server uses its own CA (e.g. Caddy `tls internal`, step-ca), make the Pi trust it once; Pyxel uses
+server uses its own CA (e.g. Caddy `tls internal`, step-ca), make the Pi trust it once; Dotstage uses
 the system's certificate store:
 
     sudo cp my-ca.crt /usr/local/share/ca-certificates/ && sudo update-ca-certificates

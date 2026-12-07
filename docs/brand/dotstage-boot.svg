@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 32" width="64" height="32" shape-rendering="crispEdges">
+  <title>Dotstage boot animation, 64x32</title>
+  <!-- One square = one LED of the matrix. The wordmark's 5x5 dot font with a dark LED between dots
+       (pitch 2): DOT on the first line, STAGE (5 letters, 58 px) on the second, the icon's 3x3 grid
+       below. Everything is centered on column 31. The animation (dots light up, grid blinks) is
+       added by python scripts/make_brand.py, which writes the GIF the matrix plays. -->
+  <style>
+    .bg { fill: #000000; }
+    .on { fill: #ffb224; }
+    .off { fill: #161006; }
+    .grid { fill: #ffb224; }
+  </style>
+  <defs>
+    <rect id="l" width="1" height="1"/>
+  </defs>
+  <rect class="bg" width="64" height="32"/>
+
+  <!-- line 1: D O T -->
+  <g transform="translate(15 2)"><!-- D -->
+    <g class="off">
+      <use href="#l" x="8" y="0"/>
+      <use href="#l" x="2" y="2"/><use href="#l" x="4" y="2"/><use href="#l" x="6" y="2"/>
+      <use href="#l" x="2" y="4"/><use href="#l" x="4" y="4"/><use href="#l" x="6" y="4"/>
+      <use href="#l" x="2" y="6"/><use href="#l" x="4" y="6"/><use href="#l" x="6" y="6"/>
+      <use href="#l" x="8" y="8"/>
+    </g>
+    <g class="on">
+      <use href="#l" x="0" y="0"/><use href="#l" x="2" y="0"/><use href="#l" x="4" y="0"/><use href="#l" x="6" y="0"/>
+      <use href="#l" x="0" y="2"/><use href="#l" x="8" y="2"/>
+      <use href="#l" x="0" y="4"/><use href="#l" x="8" y="4"/>
+      <use href="#l" x="0" y="6"/><use href="#l" x="8" y="6"/>
+      <use href="#l" x="0" y="8"/><use href="#l" x="2" y="8"/><use href="#l" x="4" y="8"/><use href="#l" x="6" y="8"/>
+    </g>
+  </g>
+  <g transform="translate(27 2)"><!-- O -->
+    <g class="off">
+      <use href="#l" x="0" y="0"/><use href="#l" x="8" y="0"/>
+      <use href="#l" x="2" y="2"/><use href="#l" x="4" y="2"/><use href="#l" x="6" y="2"/>
+      <use href="#l" x="2" y="4"/><use href="#l" x="4" y="4"/><use href="#l" x="6" y="4"/>
+      <use href="#l" x="2" y="6"/><use href="#l" x="4" y="6"/><use href="#l" x="6" y="6"/>
+      <use href="#l" x="0" y="8"/><use href="#l" x="8" y="8"/>
+    </g>
+    <g class="on">
+      <use href="#l" x="2" y="0"/><use href="#l" x="4" y="0"/><use href="#l" x="6" y="0"/>
+      <use href="#l" x="0" y="2"/><use href="#l" x="8" y="2"/>
+      <use href="#l" x="0" y="4"/><use href="#l" x="8" y="4"/>
+      <use href="#l" x="0" y="6"/><use href="#l" x="8" y="6"/>
+      <use href="#l" x="2" y="8"/><use href="#l" x="4" y="8"/><use href="#l" x="6" y="8"/>
+    </g>
+  </g>
+  <g transform="translate(39 2)"><!-- T -->
+    <g class="off">
+      <use href="#l" x="0" y="2"/><use href="#l" x="2" y="2"/><use href="#l" x="6" y="2"/><use href="#l" x="8" y="2"/>
+      <use href="#l" x="0" y="4"/><use href="#l" x="2" y="4"/><use href="#l" x="6" y="4"/><use href="#l" x="8" y="4"/>
+      <use href="#l" x="0" y="6"/><use href="#l" x="2" y="6"/><use href="#l" x="6" y="6"/><use href="#l" x="8" y="6"/>
+      <use href="#l" x="0" y="8"/><use href="#l" x="2" y="8"/><use href="#l" x="6" y="8"/><use href="#l" x="8" y="8"/>
+    </g>
+    <g class="on">
+      <use href="#l" x="0" y="0"/><use href="#l" x="2" y="0"/><use href="#l" x="4" y="0"/><use href="#l" x="6" y="0"/><use href="#l" x="8" y="0"/>
+      <use href="#l" x="4" y="2"/>
+      <use href="#l" x="4" y="4"/>
+      <use href="#l" x="4" y="6"/>
+      <use href="#l" x="4" y="8"/>
+    </g>
+  </g>
+
+  <!-- line 2: S T A G E -->
+  <g transform="translate(3 14)"><!-- S -->
+    <g class="off">
+      <use href="#l" x="0" y="0"/>
+      <use href="#l" x="2" y="2"/><use href="#l" x="4" y="2"/><use href="#l" x="6" y="2"/><use href="#l" x="8" y="2"/>
+      <use href="#l" x="0" y="4"/><use href="#l" x="8" y="4"/>
+      <use href="#l" x="0" y="6"/><use href="#l" x="2" y="6"/><use href="#l" x="4" y="6"/><use href="#l" x="6" y="6"/>
+      <use href="#l" x="8" y="8"/>
+    </g>
+    <g class="on">
+      <use href="#l" x="2" y="0"/><use href="#l" x="4" y="0"/><use href="#l" x="6" y="0"/><use href="#l" x="8" y="0"/>
+      <use href="#l" x="0" y="2"/>
+      <use href="#l" x="2" y="4"/><use href="#l" x="4" y="4"/><use href="#l" x="6" y="4"/>
+      <use href="#l" x="8" y="6"/>
+      <use href="#l" x="0" y="8"/><use href="#l" x="2" y="8"/><use href="#l" x="4" y="8"/><use href="#l" x="6" y="8"/>
+    </g>
+  </g>
+  <g transform="translate(15 14)"><!-- T -->
+    <g class="off">
+      <use href="#l" x="0" y="2"/><use href="#l" x="2" y="2"/><use href="#l" x="6" y="2"/><use href="#l" x="8" y="2"/>
+      <use href="#l" x="0" y="4"/><use href="#l" x="2" y="4"/><use href="#l" x="6" y="4"/><use href="#l" x="8" y="4"/>
+      <use href="#l" x="0" y="6"/><use href="#l" x="2" y="6"/><use href="#l" x="6" y="6"/><use href="#l" x="8" y="6"/>
+      <use href="#l" x="0" y="8"/><use href="#l" x="2" y="8"/><use href="#l" x="6" y="8"/><use href="#l" x="8" y="8"/>
+    </g>
+    <g class="on">
+      <use href="#l" x="0" y="0"/><use href="#l" x="2" y="0"/><use href="#l" x="4" y="0"/><use href="#l" x="6" y="0"/><use href="#l" x="8" y="0"/>
+      <use href="#l" x="4" y="2"/>
+      <use href="#l" x="4" y="4"/>
+      <use href="#l" x="4" y="6"/>
+      <use href="#l" x="4" y="8"/>
+    </g>
+  </g>
+  <g transform="translate(27 14)"><!-- A -->
+    <g class="off">
+      <use href="#l" x="0" y="0"/><use href="#l" x="8" y="0"/>
+      <use href="#l" x="2" y="2"/><use href="#l" x="4" y="2"/><use href="#l" x="6" y="2"/>
+      <use href="#l" x="2" y="6"/><use href="#l" x="4" y="6"/><use href="#l" x="6" y="6"/>
+      <use href="#l" x="2" y="8"/><use href="#l" x="4" y="8"/><use href="#l" x="6" y="8"/>
+    </g>
+    <g class="on">
+      <use href="#l" x="2" y="0"/><use href="#l" x="4" y="0"/><use href="#l" x="6" y="0"/>
+      <use href="#l" x="0" y="2"/><use href="#l" x="8" y="2"/>
+      <use href="#l" x="0" y="4"/><use href="#l" x="2" y="4"/><use href="#l" x="4" y="4"/><use href="#l" x="6" y="4"/><use href="#l" x="8" y="4"/>
+      <use href="#l" x="0" y="6"/><use href="#l" x="8" y="6"/>
+      <use href="#l" x="0" y="8"/><use href="#l" x="8" y="8"/>
+    </g>
+  </g>
+  <g transform="translate(39 14)"><!-- G -->
+    <g class="off">
+      <use href="#l" x="0" y="0"/>
+      <use href="#l" x="2" y="2"/><use href="#l" x="4" y="2"/><use href="#l" x="6" y="2"/><use href="#l" x="8" y="2"/>
+      <use href="#l" x="2" y="4"/><use href="#l" x="4" y="4"/>
+      <use href="#l" x="2" y="6"/><use href="#l" x="4" y="6"/><use href="#l" x="6" y="6"/>
+      <use href="#l" x="0" y="8"/>
+    </g>
+    <g class="on">
+      <use href="#l" x="2" y="0"/><use href="#l" x="4" y="0"/><use href="#l" x="6" y="0"/><use href="#l" x="8" y="0"/>
+      <use href="#l" x="0" y="2"/>
+      <use href="#l" x="0" y="4"/><use href="#l" x="6" y="4"/><use href="#l" x="8" y="4"/>
+      <use href="#l" x="0" y="6"/><use href="#l" x="8" y="6"/>
+      <use href="#l" x="2" y="8"/><use href="#l" x="4" y="8"/><use href="#l" x="6" y="8"/><use href="#l" x="8" y="8"/>
+    </g>
+  </g>
+  <g transform="translate(51 14)"><!-- E -->
+    <g class="off">
+      <use href="#l" x="2" y="2"/><use href="#l" x="4" y="2"/><use href="#l" x="6" y="2"/><use href="#l" x="8" y="2"/>
+      <use href="#l" x="8" y="4"/>
+      <use href="#l" x="2" y="6"/><use href="#l" x="4" y="6"/><use href="#l" x="6" y="6"/><use href="#l" x="8" y="6"/>
+    </g>
+    <g class="on">
+      <use href="#l" x="0" y="0"/><use href="#l" x="2" y="0"/><use href="#l" x="4" y="0"/><use href="#l" x="6" y="0"/><use href="#l" x="8" y="0"/>
+      <use href="#l" x="0" y="2"/>
+      <use href="#l" x="0" y="4"/><use href="#l" x="2" y="4"/><use href="#l" x="4" y="4"/><use href="#l" x="6" y="4"/>
+      <use href="#l" x="0" y="6"/>
+      <use href="#l" x="0" y="8"/><use href="#l" x="2" y="8"/><use href="#l" x="4" y="8"/><use href="#l" x="6" y="8"/><use href="#l" x="8" y="8"/>
+    </g>
+  </g>
+
+  <!-- the icon's 3x3 grid, blinking -->
+  <g class="grid" transform="translate(29 26)">
+    <use href="#l" x="0" y="0"/><use href="#l" x="2" y="0"/><use href="#l" x="4" y="0"/>
+    <use href="#l" x="0" y="2"/><use href="#l" x="2" y="2"/><use href="#l" x="4" y="2"/>
+    <use href="#l" x="0" y="4"/><use href="#l" x="2" y="4"/><use href="#l" x="4" y="4"/>
+  </g>
+</svg>

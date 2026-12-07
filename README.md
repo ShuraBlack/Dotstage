@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/brand/pyxel-wordmark.gif" alt="Pyxel" width="520"></p>
+<p align="center"><img src="docs/brand/dotstage-wordmark.gif" alt="Dotstage" width="520"></p>
 
 <p align="center">
   <a href="https://github.com/ShuraBlack/Pyxel/releases"><img src="https://img.shields.io/github/downloads/ShuraBlack/Pyxel/total?style=for-the-badge&color=blue" alt="Downloads"></a>
@@ -7,7 +7,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/ShuraBlack/Pyxel?style=for-the-badge" alt="License: MIT"></a>
 </p>
 
-# Pyxel
+# Dotstage
+
+Formerly known as Pyxel.
 
 Modular scene framework for HUB75 RGB LED matrices on the Raspberry Pi (3, Zero 2 W, 4, 5),
 built on [hzeller/rpi-rgb-led-matrix](https://github.com/hzeller/rpi-rgb-led-matrix).
@@ -125,7 +127,7 @@ Security issues please report privately, see [SECURITY.md](SECURITY.md).
   ISS: [wheretheiss.at](https://wheretheiss.at); Formula 1: [Jolpica](https://github.com/jolpica/jolpica-f1);
   "On this day": Wikipedia (CC BY-SA); scores: ESPN's public, unofficial scoreboard.
 - Spotify and Google Calendar need your own developer app; see [Services](docs/services.md).
-  Pyxel is not affiliated with Spotify, Google or any data provider.
+  Dotstage is not affiliated with Spotify, Google or any data provider.
 
 ## License
 

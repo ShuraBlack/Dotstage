@@ -129,7 +129,7 @@ Bitmap fonts support Latin-1 (ä, ö, ü, ß, ° …).
 
 ## Languages
 
-Pyxel ships English and German. Elements and services that produce text have a `lang` field
+Dotstage ships English and German. Elements and services that produce text have a `lang` field
 (`en` by default): `clock` and `date` (day and month names), `notification_list` (empty text),
 the `weather` service (condition text) and the `google_calendar` service ("Today", "Tomorrow",
 date labels). Whatever the web UI creates (new elements, services, scenes from templates) starts
@@ -168,8 +168,8 @@ Mods can add more (see [Writing mods](mods.md)).
 
 ## Boot animation
 
-While Pyxel starts (loading mods, scenes and services takes a few seconds on a Pi 3), the matrix
-plays the Pyxel logo. `boot_animation` in the settings: `pyxel` (built-in), the name of any uploaded
+While Dotstage starts (loading mods, scenes and services takes a few seconds on a Pi 3), the matrix
+plays the Dotstage logo. `boot_animation` in the settings: `pyxel` (built-in), the name of any uploaded
 image or GIF, or empty for off. The built-in animation is also available as the image asset
 `pyxel-boot`, e.g. for a `gif` element.
 
@@ -181,7 +181,7 @@ it again. The scene ids are fixed:
 
 | Id | Shown | Notes |
 |---|---|---|
-| `boot` | while Pyxel starts | replaces the boot animation setting; shown for its *duration* (at most 6 s more than starting takes). It starts once the mods are loaded, so the matrix stays dark for about a second first |
+| `boot` | while Dotstage starts | replaces the boot animation setting; shown for its *duration* (at most 6 s more than starting takes). It starts once the mods are loaded, so the matrix stays dark for about a second first |
 | `notification` | over everything when a notification comes in | placeholders `{notify.last_title}`, `{notify.last_text}`, `{notify.last_color}`, `{notify.last_time}`; **Test** sends one |
 | `update` | while an update installs | until the update is done |
 
@@ -217,8 +217,8 @@ Timer from anywhere (phone shortcut, Home Assistant …): the `clocks/timer` tem
 `+90s`, `+2h` and `+1d` work too; `null` clears the timer.
 
 Pomodoro from your phone: **Apps → Pomodoro** (`/ext/clocks/`) has big Start/Pause, Skip and Reset
-buttons. The timer runs on Pyxel, so it survives page reloads but not a restart. When a phase runs
-out, Pyxel shows a notification and the next phase waits for Start; Skip keeps it running. The minutes
+buttons. The timer runs on Dotstage, so it survives page reloads but not a restart. When a phase runs
+out, Dotstage shows a notification and the next phase waits for Start; Skip keeps it running. The minutes
 come from the `pomodoro` element of the scene on screen (or else of any saved scene). Routes (login
 required): `GET /api/ext/clocks/pomodoro/state` and `POST /api/ext/clocks/pomodoro/{start|pause|skip|reset}`.
 The data keys `pomodoro.phase` (`focus`, `short`, `long`) and `pomodoro.running` work in playlist

@@ -1,6 +1,6 @@
 # Writing mods
 
-A mod extends Pyxel with **elements** (for scenes), **services** (data sources, including ones
+A mod extends Dotstage with **elements** (for scenes), **services** (data sources, including ones
 with an OAuth login), **scene templates** and **assets**. The built-in types use the same API.
 Spotify and Google Calendar are mods themselves (`src/pyxel/mods_builtin/`).
 
@@ -23,7 +23,7 @@ my_mod/
 {"name": "my_mod", "version": "1.0.0", "description": "What it does", "min_pyxel": "0.1.0"}
 ```
 
-`name`: letters, digits, `-`, `_`. `min_pyxel`: older Pyxel versions don't load the mod.
+`name`: letters, digits, `-`, `_`. `min_pyxel`: older Dotstage versions don't load the mod.
 
 ## Developing without hardware
 
@@ -32,7 +32,7 @@ python -m pyxel --data data run --backend preview --mods path/to/my_mod
 ```
 
 The live preview in the browser shows the result. Mods are loaded at startup: restart after
-changes. An error in `setup()` does not stop Pyxel; it is shown under **Mods**. Errors in
+changes. An error in `setup()` does not stop Dotstage; it is shown under **Mods**. Errors in
 `update()`/`draw()` only end up in the log too, and the display keeps running.
 
 ## `setup(api)`
@@ -88,7 +88,7 @@ Internal state belongs in `PrivateAttr` (not saved).
 
 ### Widget (built from primitives) – recommended
 
-Pyxel already has a `progress` element; this example shows how a widget works.
+Dotstage already has a `progress` element; this example shows how a widget works.
 
 ```python
 from pydantic import Field, PrivateAttr

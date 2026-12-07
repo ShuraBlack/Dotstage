@@ -71,7 +71,7 @@ to the matrix).
 | Installing updates | root, but in a **separate** service (`pyxel-update.service`) |
 
 The program code in `/opt/pyxel` is owned by root; the user `pyxel` can only write to
-`/var/lib/pyxel`. A hijacked Pyxel process can therefore neither change the code that runs as
+`/var/lib/pyxel`. A hijacked Dotstage process can therefore neither change the code that runs as
 root on the next start, nor point the updater at a different repo (repo and token live in
 root-owned files).
 
@@ -131,7 +131,7 @@ UI "install update" → POST /api/update/apply → file /var/lib/pyxel/update-re
         → pyxel-update.path (systemd) starts pyxel-update.service (root)
         → GitHub API: latest release → download pyxel-X.Y.Z.tar.gz + .sha256, verify checksum
         → extract safely (no links, no paths outside) → releases/X.Y.Z/src
-        → new venv: install the rgbmatrix wheel + Pyxel
+        → new venv: install the rgbmatrix wheel + Dotstage
         → switch the current symlink atomically, remember the old version as "previous", delete older ones
         → systemctl restart pyxel → status in update-status.json (shown in the UI)
 ```

@@ -257,7 +257,7 @@ Sensors wired to the Pi. I²C (SDA GPIO 2, SCL GPIO 3) has to be turned on with 
 - `light_sensor`: BH1750 (0x23/0x5C) → `lux`. *Auto brightness* maps lux min..max onto a brightness range (logarithmic, never off, not saved).
 - `motion`: PIR sensor on a GPIO pin (default 19, free with one chain on common adapters; needs `python3-libgpiod` v2 or `python3-lgpio`) → `motion`, `last_motion`. Turns the display off after *off after* minutes without motion and restores it at the next motion. A display you turned off stays off, and so does one the brightness schedule turned off.
 
-Pyxel drops root rights after start, so its process needs the `i2c` and `gpio` groups:
+Dotstage drops root rights after start, so its process needs the `i2c` and `gpio` groups:
 `sudo systemctl edit pyxel`, add `[Service]` and `SupplementaryGroups=i2c gpio`, then restart.
 
 ### Rain in the next 2 hours (`nowcast`, built-in mod)
@@ -291,7 +291,7 @@ Next race, last podium and driver standings from the [Jolpica API](https://githu
 Live scores from ESPN's public scoreboard (unofficial, no API key). **Sport**/**League** are ESPN names, e.g. `basketball`/`nba`, `soccer`/`eng.1`. **Team** is an abbreviation or part of a name. Shows the team's running game, else its last result for a day, else its next game (current day only; NFL: the week). Values: `home`, `away`, `home_abbr`, `away_abbr`, `home_score`, `away_score`, `score`, `state`, `clock`, `kickoff`, `status`, `color`, `league`, list `_games`. Template: **Game**.
 
 ### Homelab (`proxmox`, `docker`, `speedtest_tracker`, built-in mod `homelab`)
-Proxmox VE (API token with PVEAuditor; turn off **Verify TLS** for the self-signed certificate): `cpu`, `mem`, `vms_running`/`vms`, `lxcs_running`/`lxcs`, `status`, `color`, lists `_guests`, `_nodes`. Docker (`unix:///var/run/docker.sock`, or a read-only socket proxy over http): `running`, `stopped`, `unhealthy`, `status`, `color`, list `_containers`. Speedtest Tracker (API token with results:read; Pyxel runs no tests itself): `download`, `upload` (Mbit/s), `ping`, `time`. Template: **Homelab** (service ids `proxmox`, `docker`, `speedtest`).
+Proxmox VE (API token with PVEAuditor; turn off **Verify TLS** for the self-signed certificate): `cpu`, `mem`, `vms_running`/`vms`, `lxcs_running`/`lxcs`, `status`, `color`, lists `_guests`, `_nodes`. Docker (`unix:///var/run/docker.sock`, or a read-only socket proxy over http): `running`, `stopped`, `unhealthy`, `status`, `color`, list `_containers`. Speedtest Tracker (API token with results:read; Dotstage runs no tests itself): `download`, `upload` (Mbit/s), `ping`, `time`. Template: **Homelab** (service ids `proxmox`, `docker`, `speedtest`).
 
 ### Camera snapshot (`camera_snapshot`, built-in mod `widgets`)
 A still picture from a snapshot URL every `interval` seconds (at least 3), with basic auth or a bearer token. Home Assistant: `http://homeassistant.local:8123/api/camera_proxy/camera.front_door` with a long-lived token. Only a copy downscaled to the matrix size stays in RAM (image `<id>_image`); nothing is fetched while the display is off. Shown with the `camera` element.
@@ -349,13 +349,13 @@ curl -X POST "http://pyxel.local/api/vars?token=<notify_token>" -H "Content-Type
 ## Services with login (OAuth)
 
 Spotify and Google only allow HTTPS or `http://127.0.0.1` as redirect address, which the Pi
-cannot receive. Pyxel therefore uses a **"paste the address"** flow:
+cannot receive. Dotstage therefore uses a **"paste the address"** flow:
 
 1. Create the service, enter the client ID (and secret, if needed), save.
 2. **Connect** opens the provider's login page in a new tab.
 3. After logging in, the browser lands on `http://127.0.0.1:8888/callback?code=…`.
    The page does not load, **that is intended**.
-4. Paste the complete address from the address bar into Pyxel → **Finish**.
+4. Paste the complete address from the address bar into Dotstage → **Finish**.
 
 Tokens are stored in `<data>/secrets.json` (readable only by the user `pyxel`) and are refreshed
 automatically.

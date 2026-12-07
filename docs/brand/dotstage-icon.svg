@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="44" height="44">
+  <title>Dotstage</title>
+  <!-- 3x3 grid of lit dots: pitch 10, margin 12 (sidebar logo, app icons).
+       PNG variants: python scripts/make_brand.py -->
+  <style>
+    .on { fill: #ffb224; }
+  </style>
+  <defs>
+    <circle id="d" r="3.5"/>
+    <!-- glow: the dots blurred under themselves (the dense grid needs less than the wordmark) -->
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3.15"/>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g class="on" filter="url(#glow)" transform="translate(12 12)">
+    <use href="#d" x="0" y="0"/><use href="#d" x="10" y="0"/><use href="#d" x="20" y="0"/>
+    <use href="#d" x="0" y="10"/><use href="#d" x="10" y="10"/><use href="#d" x="20" y="10"/>
+    <use href="#d" x="0" y="20"/><use href="#d" x="10" y="20"/><use href="#d" x="20" y="20"/>
+  </g>
+</svg>

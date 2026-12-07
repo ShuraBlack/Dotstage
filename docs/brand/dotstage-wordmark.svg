@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 484 64" width="484" height="64">
+  <title>Dotstage</title>
+  <!-- DOTSTAGE in a 5x5 dot font: dot pitch 10, a letter every 60 (5 dots + 1 gap), margin 12.
+       Each letter: lit dots (.on) and the dark unlit dots of its 5x5 cell (.off), one row per line.
+       PNG/GIF variants: python scripts/make_brand.py -->
+  <style>
+    .on { fill: #ffb224; }
+    .off { fill: #1c1f24; }
+  </style>
+  <defs>
+    <circle id="d" r="3.5"/>
+    <!-- glow: each dot grown to 1.6x its radius, 45 % opaque in proportion to its red channel (so dark
+         dots get none), blurred, under the dots -->
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+      <feMorphology in="SourceGraphic" operator="dilate" radius="2.1"/>
+      <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0.45 0 0 0 0"/>
+      <feGaussianBlur stdDeviation="2.8"/>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- D -->
+  <g transform="translate(12 12)">
+    <g class="off">
+      <use href="#d" x="40" y="0"/>
+      <use href="#d" x="10" y="10"/><use href="#d" x="20" y="10"/><use href="#d" x="30" y="10"/>
+      <use href="#d" x="10" y="20"/><use href="#d" x="20" y="20"/><use href="#d" x="30" y="20"/>
+      <use href="#d" x="10" y="30"/><use href="#d" x="20" y="30"/><use href="#d" x="30" y="30"/>
+      <use href="#d" x="40" y="40"/>
+    </g>
+    <g class="on" filter="url(#glow)">
+      <use href="#d" x="0" y="0"/><use href="#d" x="10" y="0"/><use href="#d" x="20" y="0"/><use href="#d" x="30" y="0"/>
+      <use href="#d" x="0" y="10"/><use href="#d" x="40" y="10"/>
+      <use href="#d" x="0" y="20"/><use href="#d" x="40" y="20"/>
+      <use href="#d" x="0" y="30"/><use href="#d" x="40" y="30"/>
+      <use href="#d" x="0" y="40"/><use href="#d" x="10" y="40"/><use href="#d" x="20" y="40"/><use href="#d" x="30" y="40"/>
+    </g>
+  </g>
+
+  <!-- O -->
+  <g transform="translate(72 12)">
+    <g class="off">
+      <use href="#d" x="0" y="0"/><use href="#d" x="40" y="0"/>
+      <use href="#d" x="10" y="10"/><use href="#d" x="20" y="10"/><use href="#d" x="30" y="10"/>
+      <use href="#d" x="10" y="20"/><use href="#d" x="20" y="20"/><use href="#d" x="30" y="20"/>
+      <use href="#d" x="10" y="30"/><use href="#d" x="20" y="30"/><use href="#d" x="30" y="30"/>
+      <use href="#d" x="0" y="40"/><use href="#d" x="40" y="40"/>
+    </g>
+    <g class="on" filter="url(#glow)">
+      <use href="#d" x="10" y="0"/><use href="#d" x="20" y="0"/><use href="#d" x="30" y="0"/>
+      <use href="#d" x="0" y="10"/><use href="#d" x="40" y="10"/>
+      <use href="#d" x="0" y="20"/><use href="#d" x="40" y="20"/>
+      <use href="#d" x="0" y="30"/><use href="#d" x="40" y="30"/>
+      <use href="#d" x="10" y="40"/><use href="#d" x="20" y="40"/><use href="#d" x="30" y="40"/>
+    </g>
+  </g>
+
+  <!-- T -->
+  <g transform="translate(132 12)">
+    <g class="off">
+      <use href="#d" x="0" y="10"/><use href="#d" x="10" y="10"/><use href="#d" x="30" y="10"/><use href="#d" x="40" y="10"/>
+      <use href="#d" x="0" y="20"/><use href="#d" x="10" y="20"/><use href="#d" x="30" y="20"/><use href="#d" x="40" y="20"/>
+      <use href="#d" x="0" y="30"/><use href="#d" x="10" y="30"/><use href="#d" x="30" y="30"/><use href="#d" x="40" y="30"/>
+      <use href="#d" x="0" y="40"/><use href="#d" x="10" y="40"/><use href="#d" x="30" y="40"/><use href="#d" x="40" y="40"/>
+    </g>
+    <g class="on" filter="url(#glow)">
+      <use href="#d" x="0" y="0"/><use href="#d" x="10" y="0"/><use href="#d" x="20" y="0"/><use href="#d" x="30" y="0"/><use href="#d" x="40" y="0"/>
+      <use href="#d" x="20" y="10"/>
+      <use href="#d" x="20" y="20"/>
+      <use href="#d" x="20" y="30"/>
+      <use href="#d" x="20" y="40"/>
+    </g>
+  </g>
+
+  <!-- S -->
+  <g transform="translate(192 12)">
+    <g class="off">
+      <use href="#d" x="0" y="0"/>
+      <use href="#d" x="10" y="10"/><use href="#d" x="20" y="10"/><use href="#d" x="30" y="10"/><use href="#d" x="40" y="10"/>
+      <use href="#d" x="0" y="20"/><use href="#d" x="40" y="20"/>
+      <use href="#d" x="0" y="30"/><use href="#d" x="10" y="30"/><use href="#d" x="20" y="30"/><use href="#d" x="30" y="30"/>
+      <use href="#d" x="40" y="40"/>
+    </g>
+    <g class="on" filter="url(#glow)">
+      <use href="#d" x="10" y="0"/><use href="#d" x="20" y="0"/><use href="#d" x="30" y="0"/><use href="#d" x="40" y="0"/>
+      <use href="#d" x="0" y="10"/>
+      <use href="#d" x="10" y="20"/><use href="#d" x="20" y="20"/><use href="#d" x="30" y="20"/>
+      <use href="#d" x="40" y="30"/>
+      <use href="#d" x="0" y="40"/><use href="#d" x="10" y="40"/><use href="#d" x="20" y="40"/><use href="#d" x="30" y="40"/>
+    </g>
+  </g>
+
+  <!-- T -->
+  <g transform="translate(252 12)">
+    <g class="off">
+      <use href="#d" x="0" y="10"/><use href="#d" x="10" y="10"/><use href="#d" x="30" y="10"/><use href="#d" x="40" y="10"/>
+      <use href="#d" x="0" y="20"/><use href="#d" x="10" y="20"/><use href="#d" x="30" y="20"/><use href="#d" x="40" y="20"/>
+      <use href="#d" x="0" y="30"/><use href="#d" x="10" y="30"/><use href="#d" x="30" y="30"/><use href="#d" x="40" y="30"/>
+      <use href="#d" x="0" y="40"/><use href="#d" x="10" y="40"/><use href="#d" x="30" y="40"/><use href="#d" x="40" y="40"/>
+    </g>
+    <g class="on" filter="url(#glow)">
+      <use href="#d" x="0" y="0"/><use href="#d" x="10" y="0"/><use href="#d" x="20" y="0"/><use href="#d" x="30" y="0"/><use href="#d" x="40" y="0"/>
+      <use href="#d" x="20" y="10"/>
+      <use href="#d" x="20" y="20"/>
+      <use href="#d" x="20" y="30"/>
+      <use href="#d" x="20" y="40"/>
+    </g>
+  </g>
+
+  <!-- A -->
+  <g transform="translate(312 12)">
+    <g class="off">
+      <use href="#d" x="0" y="0"/><use href="#d" x="40" y="0"/>
+      <use href="#d" x="10" y="10"/><use href="#d" x="20" y="10"/><use href="#d" x="30" y="10"/>
+      <use href="#d" x="10" y="30"/><use href="#d" x="20" y="30"/><use href="#d" x="30" y="30"/>
+      <use href="#d" x="10" y="40"/><use href="#d" x="20" y="40"/><use href="#d" x="30" y="40"/>
+    </g>
+    <g class="on" filter="url(#glow)">
+      <use href="#d" x="10" y="0"/><use href="#d" x="20" y="0"/><use href="#d" x="30" y="0"/>
+      <use href="#d" x="0" y="10"/><use href="#d" x="40" y="10"/>
+      <use href="#d" x="0" y="20"/><use href="#d" x="10" y="20"/><use href="#d" x="20" y="20"/><use href="#d" x="30" y="20"/><use href="#d" x="40" y="20"/>
+      <use href="#d" x="0" y="30"/><use href="#d" x="40" y="30"/>
+      <use href="#d" x="0" y="40"/><use href="#d" x="40" y="40"/>
+    </g>
+  </g>
+
+  <!-- G -->
+  <g transform="translate(372 12)">
+    <g class="off">
+      <use href="#d" x="0" y="0"/>
+      <use href="#d" x="10" y="10"/><use href="#d" x="20" y="10"/><use href="#d" x="30" y="10"/><use href="#d" x="40" y="10"/>
+      <use href="#d" x="10" y="20"/><use href="#d" x="20" y="20"/>
+      <use href="#d" x="10" y="30"/><use href="#d" x="20" y="30"/><use href="#d" x="30" y="30"/>
+      <use href="#d" x="0" y="40"/>
+    </g>
+    <g class="on" filter="url(#glow)">
+      <use href="#d" x="10" y="0"/><use href="#d" x="20" y="0"/><use href="#d" x="30" y="0"/><use href="#d" x="40" y="0"/>
+      <use href="#d" x="0" y="10"/>
+      <use href="#d" x="0" y="20"/><use href="#d" x="30" y="20"/><use href="#d" x="40" y="20"/>
+      <use href="#d" x="0" y="30"/><use href="#d" x="40" y="30"/>
+      <use href="#d" x="10" y="40"/><use href="#d" x="20" y="40"/><use href="#d" x="30" y="40"/><use href="#d" x="40" y="40"/>
+    </g>
+  </g>
+
+  <!-- E -->
+  <g transform="translate(432 12)">
+    <g class="off">
+      <use href="#d" x="10" y="10"/><use href="#d" x="20" y="10"/><use href="#d" x="30" y="10"/><use href="#d" x="40" y="10"/>
+      <use href="#d" x="40" y="20"/>
+      <use href="#d" x="10" y="30"/><use href="#d" x="20" y="30"/><use href="#d" x="30" y="30"/><use href="#d" x="40" y="30"/>
+    </g>
+    <g class="on" filter="url(#glow)">
+      <use href="#d" x="0" y="0"/><use href="#d" x="10" y="0"/><use href="#d" x="20" y="0"/><use href="#d" x="30" y="0"/><use href="#d" x="40" y="0"/>
+      <use href="#d" x="0" y="10"/>
+      <use href="#d" x="0" y="20"/><use href="#d" x="10" y="20"/><use href="#d" x="20" y="20"/><use href="#d" x="30" y="20"/>
+      <use href="#d" x="0" y="30"/>
+      <use href="#d" x="0" y="40"/><use href="#d" x="10" y="40"/><use href="#d" x="20" y="40"/><use href="#d" x="30" y="40"/><use href="#d" x="40" y="40"/>
+    </g>
+  </g>
+</svg>

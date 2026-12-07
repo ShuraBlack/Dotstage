@@ -1,7 +1,7 @@
 # Building a ready-made Pi image
 
 `scripts/build-image.sh` turns the official **Raspberry Pi OS Lite (64-bit)** into an SD card
-image on which Pyxel installs itself on first boot. The image contains the Pyxel source code
+image on which Dotstage installs itself on first boot. The image contains the Dotstage source code
 including the built web UI, an editable `pyxel.conf`, and a systemd unit for the first boot.
 
 ## Building
@@ -33,7 +33,7 @@ xz -T0 pyxel.img                                # optional compression
 
    All values: [`packaging/pyxel.conf.example`](../packaging/pyxel.conf.example).
 4. Insert the SD card and boot. On a Pi 3 the first boot takes about **10–20 minutes**
-   (packages, compiling the matrix library). The Pi then reboots and Pyxel is running.
+   (packages, compiling the matrix library). The Pi then reboots and Dotstage is running.
 
 Follow the progress via SSH: `sudo tail -f /var/log/pyxel-firstboot.log`.
 If the installation fails (e.g. no network), it retries on the next boot.

@@ -9,7 +9,7 @@ Pis pick up through the updater.
 
 Only the latest release gets security fixes.
 
-## How Pyxel is meant to run
+## How Dotstage is meant to run
 
 - The web interface is made for your **home network**. It speaks plain HTTP and has a single
   admin password. Don't forward its port to the internet; use a VPN (e.g. WireGuard, Tailscale)
@@ -19,7 +19,7 @@ Only the latest release gets security fixes.
   `sudo /opt/pyxel/current/venv/bin/python -m pyxel --data /var/lib/pyxel config notify_token=`
   then `sudo chown -R pyxel: /var/lib/pyxel && sudo systemctl restart pyxel`; a new token is
   created on start.
-- Mods are plain Python and run with Pyxel's rights. Only install mods you trust.
+- Mods are plain Python and run with Dotstage's rights. Only install mods you trust.
 - Service secrets (OAuth tokens, client secrets) are stored in `/var/lib/pyxel/secrets.json`,
   readable only by the `pyxel` user, and are never sent back to the browser. iCal addresses are
   stored as normal settings, so treat a "secret iCal address" accordingly.

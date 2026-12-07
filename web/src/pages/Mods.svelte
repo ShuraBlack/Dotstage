@@ -61,7 +61,7 @@
   <div class="page-head">
     <div class="grow">
       <h1>Mods</h1>
-      <p>{t('Extensions add new elements, data sources and templates. Guide: docs/mods.md')}</p>
+      <p>{t('Extensions add new elements, data sources and templates. Guide: docs/extending/mods.md')}</p>
     </div>
   </div>
 

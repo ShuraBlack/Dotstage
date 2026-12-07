@@ -15,7 +15,7 @@ Security problems please don't post publicly, see [SECURITY.md](SECURITY.md).
 ## Development
 
 You don't need a matrix: the browser preview is the emulator, on Windows too.
-Setup and CLI: [docs/development.md](docs/development.md).
+Setup and CLI: [docs/extending/development.md](docs/extending/development.md).
 
 Before you open a pull request:
 
@@ -23,7 +23,8 @@ Before you open a pull request:
 pytest
 ruff check src tests examples scripts
 cd web && npm run build          # if you touched the UI
-python scripts/gen_docs.py       # if you changed elements, services or templates
+python scripts/gen_docs.py       # if you changed elements, services, settings or templates
+python scripts/make_media.py     # if you changed the web UI: screenshots and the README animation
 ```
 
 - Keep pull requests focused: one fix or feature each.
@@ -36,7 +37,7 @@ python scripts/gen_docs.py       # if you changed elements, services or template
 ## New elements and services
 
 Most ideas fit into a **mod**, which doesn't need a change to Dotstage itself:
-[docs/mods.md](docs/mods.md). Share it as a ZIP or its own repo. Mods that are useful to
+[docs/extending/mods.md](docs/extending/mods.md). Share it as a ZIP or its own repo. Mods that are useful to
 almost everyone and need no account can become built-in mods (`src/dotstage/mods_builtin/`);
 open an issue first so we can talk about it.
 

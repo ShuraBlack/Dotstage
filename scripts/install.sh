@@ -146,7 +146,7 @@ detect_system() {
   esac
   BOOT=/boot/firmware; [[ -f $BOOT/config.txt ]] || BOOT=/boot
   CONFIG_TXT="$BOOT/config.txt"; CMDLINE_TXT="$BOOT/cmdline.txt"
-  # presets for unattended installs (ready-made images): DOTSTAGE_ROWS=32 etc., see docs/image.md
+  # presets for unattended installs (ready-made images): DOTSTAGE_ROWS=32 etc., see docs/reference/configuration.md
   CONF_FILE="$BOOT/dotstage.conf"
   [[ -f $CONF_FILE ]] || CONF_FILE="$BOOT/pyxel.conf"  # its name before the rename
   if [[ -f $CONF_FILE ]]; then
@@ -532,7 +532,7 @@ migrate_from_pyxel() {
   if [[ -f $STATE ]]; then
     sed -i -e "s|=/opt/pyxel/|=$PREFIX/|" -e 's|^repo=ShuraBlack/Pyxel$|repo=ShuraBlack/Dotstage|' "$STATE"
   fi
-  # your own additions, e.g. "systemctl edit pyxel" for the sensor groups (docs/services.md)
+  # your own additions, e.g. "systemctl edit pyxel" for the sensor groups (docs/integrations/data-sources.md)
   if [[ -d $units/pyxel.service.d && ! -e $units/dotstage.service.d ]]; then
     mv "$units/pyxel.service.d" "$units/dotstage.service.d"
   fi

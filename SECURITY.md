@@ -11,8 +11,9 @@ Only the latest release gets security fixes.
 
 ## How Dotstage is meant to run
 
-- The web interface is made for your **home network**. It speaks plain HTTP and has a single
-  admin password. Don't forward its port to the internet; use a VPN (e.g. WireGuard, Tailscale)
+- The web interface is made for your **home network**. It speaks plain HTTP unless you turn on
+  HTTPS (System → Display & server, see [Network, HTTPS and phone app](docs/using/network-and-access.md#https)),
+  and it has a single admin password. Don't forward its port to the internet; use a VPN (e.g. WireGuard, Tailscale)
   for remote access.
 - The webhook endpoints (`/api/notify`, `/api/vars`) accept the notify token instead of a login.
   Treat it like a password. If it leaks, clear it with

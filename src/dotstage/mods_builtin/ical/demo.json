@@ -6,12 +6,12 @@
   "calendar._events": [
     {"title": "Dentist", "when": "Today 14:30", "short": "14:30", "color": "#ff7a59", "all_day": false},
     {"title": "Gym", "when": "Tomorrow 18:00", "short": "Sun", "color": "#3ddc97", "all_day": false},
-    {"title": "Grandma's birthday", "when": "Sat 12/12", "short": "Sat", "color": "#c77dff", "all_day": true},
+    {"title": "Day off", "when": "Sat 12/12", "short": "Sat", "color": "#c77dff", "all_day": true},
     {"title": "Team meeting", "when": "Mon 12/14 09:00", "short": "12/14", "color": "#5b9bff", "all_day": false}
   ],
   "calendar._later": [
     {"title": "Gym", "when": "Tomorrow 18:00", "short": "Sun", "color": "#3ddc97", "all_day": false},
-    {"title": "Grandma's birthday", "when": "Sat 12/12", "short": "Sat", "color": "#c77dff", "all_day": true},
+    {"title": "Day off", "when": "Sat 12/12", "short": "Sat", "color": "#c77dff", "all_day": true},
     {"title": "Team meeting", "when": "Mon 12/14 09:00", "short": "12/14", "color": "#5b9bff", "all_day": false}
   ]
 }

@@ -1,0 +1,76 @@
+# The web interface
+
+For anyone using Dotstage day to day. A short tour of every page, so you know where things are. The
+details of each area are linked from its section.
+
+The web interface runs on the Pi itself: open `http://dotstage.local` (or the Pi's address) in any
+browser on your network and log in with the admin password. It follows your browser's language
+(English or German); the toggle at the bottom of the navigation switches it. On a phone the navigation
+moves to the bottom, and you can [add it to the home screen](network-and-access.md#on-the-phone-as-an-app).
+
+The bar at the top shows what is on the matrix right now, what comes next and when, and the brightness.
+
+## Overview
+
+The live matrix (the same picture the panel shows), a row of all scenes to pin one with a tap, the
+apps, a form to send a notification, and every live data value.
+
+![The Overview page: live matrix, scene switcher, apps and notifications](../img/ui/overview.png)
+
+## Scenes and the editor
+
+**Scenes** lists every scene with a live thumbnail. **New scene** starts from one of the templates;
+each card can be shown on the matrix, copied or deleted. Clicking a scene opens the **editor**: layers
+on the left, the canvas in the middle, the properties of the selected element on the right.
+[Scenes and the editor](scenes.md) explains everything in it; the templates are shown in
+[Built-in scenes](built-in-scenes.md).
+
+![The scene editor](../img/ui/editor.png)
+
+## Playlist
+
+The order in which scenes play, each with a duration, a time window and a condition. Several
+playlists (for example "Day" and "Night") can be kept, exported and imported.
+See [Playlist, schedule and screens](playlist.md).
+
+![The Playlist page](../img/ui/playlist.png)
+
+## Services
+
+Every data source with its current values, grouped by topic, plus your own **global values** (colors
+and texts usable in every scene). Problems show up as a red state with the error message.
+See [Data sources](../integrations/data-sources.md).
+
+![The Services page with weather, calendar, system and transit sources](../img/ui/services.png)
+
+## Assets
+
+Images, GIFs, videos and fonts for your scenes, uploaded by drag and drop, and how much of the SD card
+they use. See [Images, GIFs, slideshow, video](scenes.md#images-gifs-slideshow-video) and [Fonts](scenes.md#fonts).
+
+## Mods
+
+All built-in and installed mods with what they add. Each can be turned off; your own mods are
+installed here as a ZIP file. See [Writing mods](../extending/mods.md).
+
+![The Mods page listing built-in mods by category](../img/ui/mods.png)
+
+## System
+
+| Section | What it holds | More |
+|---|---|---|
+| Matrix hardware | Panel size, chain, GPIO mapping and the other library options (apply after a restart) | [Hardware](../getting-started/hardware.md#settings-for-your-parts) |
+| Display & server | Default transition, boot animation, your place, web port, HTTPS | [Network, HTTPS and phone app](network-and-access.md) |
+| Wi-Fi | Connection, saved networks, setup hotspot | [Wi-Fi away from home](network-and-access.md#wi-fi-away-from-home) |
+| Schedule | Brightness by time of day | [Playlist, schedule and screens](playlist.md#brightness-schedule) |
+| Screens | Your own look for the boot, notification and update screens | [Screens](playlist.md#screens-boot-notification-update) |
+| Notifications | The webhook token and a test notification | [Notifications and webhooks](../integrations/webhooks.md) |
+| Updates | Installed and latest version, install, roll back | [Updates and maintenance](updates-and-maintenance.md) |
+| Security | Change the admin password | |
+
+![The System page, Matrix hardware section](../img/ui/system.png)
+
+## Apps
+
+Pages that turn the matrix into a screen for something else: the **Pomodoro** remote, **Live** (mirror
+a screen or camera, draw, music visualizer, small games) and **Retro games**. See [Apps](apps.md).

@@ -1,0 +1,68 @@
+# Playlist, schedule and screens
+
+For anyone deciding what the display shows and when. At the end your scenes rotate in a playlist,
+some only at certain times or while something is happening, the panel dims at night, and the boot,
+notification and update screens look the way you want.
+
+![A playlist with durations, a time window on one entry and conditions](../img/ui/playlist.png)
+
+## Playlist, pinning, overlays
+
+- **Playlist** (its own page): scenes in order, each with its own or an overridden duration.
+  Empty playlist = all scenes alphabetically.
+- **Several playlists** (selector at the top of the Playlist page), e.g. "Day" and "Night": one
+  plays, the others wait. **Play this one** switches; new, rename, delete (not the playing one),
+  **Export** (a `.dotstage-playlist.json` with the scenes it uses) and **Import** (adds the scenes
+  that are missing, never overwrites your own). Stored in `<data>/playlists/<id>.json`; the single
+  `playlist.json` of older versions becomes the playlist `default` (the old file stays as a backup).
+  API: `GET /api/playlists`, `GET/PUT/DELETE /api/playlists/<id>`, `POST /api/playlists/<id>/activate`,
+  `GET /api/playlists/<id>/export`, `POST /api/playlists/import`.
+- **Time window** (clock button): an entry only plays between two times, optionally on certain
+  weekdays, e.g. a commute scene Mon–Fri 06:00–09:00. Windows over midnight count for the day of
+  the evening.
+- **Condition** (funnel button): an entry only plays if a data key matches, e.g.
+  `spotify.is_playing` *is set*, or `homeassistant.sensor.washer_power` `>` `5`. *Is set* means
+  present and not empty, `0` or `false`; numbers are compared as numbers, text ignores case.
+  Entries are checked when the scene changes and skipped otherwise. If no entry qualifies, the
+  current scene stays. The menu in front of the condition changes what it does:
+  - *Only if* (default): as above.
+  - *Jump in when*: the moment the condition becomes true, the playlist switches to this entry
+    right away for its duration, then continues (e.g. `door.ring` *is set*). It fires again only
+    after the condition was false in between.
+  - *Only this while*: as long as the condition holds, only such entries play, in turn (e.g.
+    `printer3d.printing` *is set*, `weather_warnings.active` *is set*); afterwards the normal
+    rotation continues. A *Jump in* entry still gets its turn in between.
+- **Pinning:** from the overview page or with the editor's "show on matrix" button a scene runs
+  permanently until "Playlist" is selected again.
+- **Overlays** take priority for a certain time, e.g. notifications. Afterwards the playlist
+  continues. The look of a notification is a regular scene with the id `notification`
+  (see [Screens](#screens-boot-notification-update)).
+
+## Brightness schedule
+
+**System → Schedule**: time windows with their own brightness, e.g. 23:00–08:00 at 0 %. Dotstage
+applies it when a window starts or ends; manual changes in between stay until then. At brightness 0
+(scheduled or manual) it stops rendering and all services stop fetching; when the display comes back
+the scene is redrawn and every service fetches right away. A light sensor or motion sensor can control
+the brightness too (see [Sensors on the Pi](../integrations/data-sources.md#sensors-on-the-pi-bme280-light_sensor-motion-built-in-mod-sensors)).
+
+## Screens (boot, notification, update)
+
+System → **Screens** lets you redesign three built-in screens as ordinary scenes: **Edit** creates
+the scene from the built-in look (in your matrix size) and opens it in the editor, **Reset** deletes
+it again. The scene ids are fixed:
+
+| Id | Shown | Notes |
+|---|---|---|
+| `boot` | while Dotstage starts | replaces the boot animation setting; shown for its *duration* (at most 6 s more than starting takes). It starts once the mods are loaded, so the matrix stays dark for about a second first |
+| `notification` | over everything when a notification comes in | placeholders `{notify.last_title}`, `{notify.last_text}`, `{notify.last_color}`, `{notify.last_time}`; **Test** sends one |
+| `update` | while an update installs | until the update is done |
+
+They never play in the normal rotation (only if you add them to a playlist yourself).
+
+## Boot animation
+
+While Dotstage starts (loading mods, scenes and services takes a few seconds on a Pi 3), the matrix
+plays the Dotstage logo. `boot_animation` in the settings: `dotstage` (built-in), the name of any uploaded
+image or GIF, or empty for off. The built-in animation is also available as the image asset
+`dotstage-boot`, e.g. for a `gif` element.

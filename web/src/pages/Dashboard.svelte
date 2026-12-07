@@ -196,7 +196,7 @@
 <style>
   .layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(19rem, 1fr); gap: 1.2rem; align-items: start; }
   .layout > * { min-width: 0; }
-  .side { display: grid; gap: 1.2rem; }
+  .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; } /* long live-data rows must not widen the column */
   .apps { display: grid; gap: 0.5rem; }
   .app {
     display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.7rem; color: var(--text);

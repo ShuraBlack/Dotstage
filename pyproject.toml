@@ -27,6 +27,7 @@ Issues = "https://github.com/ShuraBlack/Dotstage/issues"
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff", "httpx"]
+docs = ["playwright"]  # scripts/make_media.py: screenshots of the web UI
 
 [tool.setuptools.dynamic]
 version = { attr = "dotstage.__version__" }

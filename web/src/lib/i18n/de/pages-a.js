@@ -138,7 +138,7 @@ export default {
   'off after restart': 'aus nach Neustart',
   'on after restart': 'an nach Neustart',
   'off': 'aus',
-  'Extensions add new elements, data sources and templates. Guide: docs/mods.md': 'Erweiterungen bringen neue Elemente, Datenquellen und Vorlagen mit. Anleitung: docs/mods.md',
+  'Extensions add new elements, data sources and templates. Guide: docs/extending/mods.md': 'Erweiterungen bringen neue Elemente, Datenquellen und Vorlagen mit. Anleitung: docs/extending/mods.md',
   'Mods are Python code and run on the Pi. Only install mods from trusted sources.': 'Mods sind Python-Code und laufen auf dem Pi. Nur Mods aus vertrauenswürdigen Quellen installieren.',
   'Drop a mod ZIP here or click': 'Mod als ZIP hierher ziehen oder klicken',
   'mod.json in the root folder of the ZIP or in exactly one subfolder': 'mod.json im Hauptordner des ZIPs oder in genau einem Unterordner',

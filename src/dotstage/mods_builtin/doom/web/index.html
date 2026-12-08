@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Dotstage Doom</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="doom.css" />
+</head>
+<body>
+  <header>
+    <a class="back" href="/#/mods" data-t="← Dotstage">← Dotstage</a>
+    <h1>Doom</h1>
+    <span id="status" class="chip"></span>
+  </header>
+
+  <main>
+    <section class="stage">
+      <div id="screen" class="screen"></div>
+      <div id="loading" class="loading"><strong data-t="Loading the Doom engine …"></strong><small id="loadinfo"></small></div>
+    </section>
+
+    <aside class="side">
+      <div class="matrix">
+        <canvas id="mini" width="64" height="64"></canvas>
+        <span class="label" data-t="On the matrix"></span>
+      </div>
+      <div class="row">
+        <button id="pause" class="btn" disabled data-t="Pause"></button>
+      </div>
+      <p id="saveinfo" class="keys"></p>
+      <button id="ctrlmode" class="btn primary touch-only" data-t="Controller mode"></button>
+      <label class="field"><span class="label" data-t="Picture"></span>
+        <select id="fit">
+          <option value="fill" data-t="Fill (middle, sides cut)"></option>
+          <option value="fit" data-t="Whole picture"></option>
+        </select>
+      </label>
+      <label class="check"><input id="smooth" type="checkbox" checked /> <span data-t="Smooth scaling"></span></label>
+      <label class="check"><input id="run" type="checkbox" /> <span data-t="Always run"></span></label>
+      <p class="keys" data-t="Arrows = move/turn · Ctrl = fire · Space = use/open · Shift = run · Alt + arrows or , . = strafe · 1-7 = weapon · Tab = map · Esc = menu · F2/F3 = save/load · −/+ = view size (smaller view = bigger on the matrix: try fullscreen with +)."></p>
+      <p class="keys" data-t="Gamepad: left stick = move/strafe · right stick = turn · RT = fire · A = use/OK · B = back · LB/RB or Y = weapon · LT = run · View = map · Start = menu."></p>
+    </aside>
+  </main>
+
+  <div id="pad" class="pad" aria-hidden="true">
+    <div class="dpad">
+      <button data-b="UPARROW" class="up">▲</button><button data-b="LEFTARROW" class="left">◀</button>
+      <button data-b="RIGHTARROW" class="right">▶</button><button data-b="DOWNARROW" class="down">▼</button>
+    </div>
+    <div class="mid">
+      <div class="bar">
+        <button data-do="pause" data-title="Pause / resume">⏯</button><button data-do="exit" data-title="Leave controller mode">✕</button>
+      </div>
+      <div class="ss"><button data-k="ESCAPE">MENU</button><button data-k="TAB">MAP</button><button data-weapon="1">WPN</button><button data-k="ENTER y">OK</button></div>
+    </div>
+    <div class="ab"><button data-k="USE" class="b">USE</button><button data-k="FIRE" class="a">FIRE</button></div>
+  </div>
+
+  <script src="doom.js"></script>
+</body>
+</html>

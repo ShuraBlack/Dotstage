@@ -1,0 +1,6 @@
+{
+  "name": "doom",
+  "version": "1.0.0",
+  "description": "Play the Doom shareware episode in the browser and show it on the matrix, with keyboard, gamepad or touch controls. The engine (jacobenget/doom.wasm, GPL-2.0, shareware WAD included) is downloaded from GitHub on the first start; saves are kept on the Pi.",
+  "min_dotstage": "0.9.0"
+}

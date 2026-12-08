@@ -161,6 +161,8 @@ Please report security issues privately, see [SECURITY.md](SECURITY.md).
   Every source is listed with its provider in [Data sources](docs/integrations/data-sources.md).
 - Icons: [Lucide](https://lucide.dev) (ISC). Retro game emulators: [jsnes](https://github.com/bfirsh/jsnes)
   (Apache-2.0) and [binjgb](https://github.com/binji/binjgb) (MIT).
+- Doom: [jacobenget/doom.wasm](https://github.com/jacobenget/doom.wasm) (GPL-2.0, with id Software's
+  shareware WAD) is not bundled; the Doom app downloads it from GitHub on its first start.
 - Spotify and Google Calendar need your own developer app; see [Spotify and Google Calendar](docs/integrations/accounts.md).
   Dotstage is not affiliated with Spotify, Google or any data provider.
 

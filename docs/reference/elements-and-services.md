@@ -575,6 +575,15 @@ Departure board for the transit service: colored line badge, destination (long o
 | `line_colors` | bool | `True` | official line colors when the data has them |
 | `number_color` | str \| None | `None` | color of the line number; empty = automatic (readable) |
 
+### `doom_screen`
+
+The game picture from the Doom page (also usable in your own scenes).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+
 ### `equalizer`
 
 Spectrum bars that dance like a music visualizer (random, not real audio).

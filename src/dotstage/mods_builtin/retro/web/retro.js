@@ -564,7 +564,7 @@
     if (on) {
       try {
         await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })
-        await screen.orientation?.lock?.('landscape') // Android; iPhones: turn the phone yourself
+        await window.screen.orientation?.lock?.('landscape') // Android; iPhones: turn the phone yourself
       } catch { /* not supported: the layout works without */ }
     } else if (document.fullscreenElement) {
       document.exitFullscreen?.()

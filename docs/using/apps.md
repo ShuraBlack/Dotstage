@@ -3,7 +3,7 @@
 For anyone who wants to use the panel as a screen for something other than scenes. At the end you can
 play games, mirror a screen or camera, draw on the panel and run a Pomodoro timer from your phone.
 
-Apps are pages in the web interface (**Apps** in the navigation and on the overview). While Live or
+Apps are pages in the web interface (**Apps** in the navigation and on the overview). While Live, Doom or
 Retro games is open, its picture is shown on top of the playlist; closing or pausing it returns the
 matrix to the playlist. Each app comes from a built-in mod and disappears when you turn that mod off on
 the **Mods** page.
@@ -50,6 +50,32 @@ per game at any point, also for games without save memory. Game Boy games fit a 
 Game Boy, **Palette** cycles through 84 color schemes. Emulators: [jsnes](https://github.com/bfirsh/jsnes)
 (Apache-2.0) and [binjgb](https://github.com/binji/binjgb) (MIT). Turn the mod off on the
 Mods page if you don't need it.
+
+## Doom
+**Apps → Doom** (`/ext/doom/`) plays the shareware episode of Doom (*Knee-Deep in the Dead*, nine
+levels) in the browser and shows it on the matrix like the Retro page: about 30 times a second, on top
+of the playlist until you pause or close the page. The engine is
+[jacobenget/doom.wasm](https://github.com/jacobenget/doom.wasm) (GPL-2.0, based on Chocolate Doom, the
+shareware WAD built in). It is **not shipped with Dotstage**: the first start downloads it (4.5 MB) from
+a fixed version on GitHub, checks its SHA-256 and keeps it in `<data>/mod-data/doom/doom.wasm`, so the Pi
+needs internet once. The engine has **no sound**, and you can't load your own WADs yet.
+
+The picture keeps Doom's original 4:3 shape (320×200 was made for a 4:3 monitor). *Fill* cuts the sides
+to fit a square matrix; *whole picture* letterboxes it (64×48 on a 64×64 panel). Press **+** in the game
+(or **−**) to change the view size: without the status bar the scene is bigger on the matrix.
+
+- **Keyboard**: arrows move and turn, Ctrl fires, Space uses/opens, Shift runs, Alt + arrows or `,` `.`
+  strafe, 1–7 pick a weapon, Tab shows the map, Esc opens the menu, F2/F3 save/load, F6/F9 quick
+  save/load. **Always run** (on by default) holds Shift for you.
+- **Gamepad** (standard layout): left stick moves and strafes, right stick turns, D-pad moves/turns and
+  steers the menus, RT fires, A uses and confirms (also Doom's "press Y"), B goes back, LB/RB or Y
+  cycle the weapons, LT runs, View shows the map, Start opens the menu.
+- **Phone**: an on-screen pad (slide-able D-pad, FIRE, USE, MENU, MAP, WPN, OK); **Controller mode**
+  makes it a fullscreen landscape gamepad while you watch the matrix.
+
+**Save games** use Doom's own six slots (menu → Save Game) and are stored on the Pi
+(`<data>/mod-data/doom/saves/`), so they work on every device. The element **Doom game**
+(`doom_screen`) shows the same picture in your own scenes.
 
 ## Pomodoro
 

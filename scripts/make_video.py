@@ -20,10 +20,9 @@ import threading
 import time
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
-
-import make_media as mm  # sets up sys.path for gen_docs and dotstage
 import gen_docs
+import make_media as mm  # sets up sys.path for gen_docs and dotstage
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from dotstage.app import App
 from dotstage.i18n import localize_template

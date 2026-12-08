@@ -6,6 +6,7 @@ import asyncio
 import hmac
 import io
 import logging
+import os
 import re
 import struct
 import time
@@ -818,11 +819,13 @@ def create_api(app: App) -> FastAPI:
     dist = Path(str(files("dotstage") / "web" / "dist"))
     if (dist / "index.html").exists():
         api.mount("/assets", StaticFiles(directory=dist / "assets"), name="ui-assets")
+        root = os.path.realpath(dist)
 
         @api.get("/{path:path}", include_in_schema=False)
         async def spa(path: str) -> FileResponse:
-            target = (dist / path).resolve()
-            if path and target.is_file() and target.is_relative_to(dist.resolve()):
+            # realpath + startswith before any file access: the containment check CodeQL recognises
+            target = os.path.realpath(os.path.join(root, path))
+            if target.startswith(root + os.sep) and os.path.isfile(target):
                 return FileResponse(target)
             return FileResponse(dist / "index.html")  # client-side routing
     else:

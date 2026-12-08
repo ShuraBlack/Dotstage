@@ -356,3 +356,13 @@ def test_settings_location_is_the_services_default(client, app):
     assert weather.place() == (48.14, 11.58)  # applies right away, no restart
     own = SERVICE_TYPES["weather"](id="w2", latitude=50.0, longitude=8.0)
     assert own.place() == (50.0, 8.0)  # own coordinates win
+
+
+def test_spa_serves_ui_files_but_not_outside(client):
+    index = client.get("/")
+    if "Web UI not built" in index.text:
+        pytest.skip("web UI not built")
+    assert client.get("/favicon.svg").headers["content-type"].startswith("image/svg")
+    assert client.get("/some/client/route").text == index.text
+    # traversal out of dist falls back to index.html instead of leaking files
+    assert client.get("/..%2f..%2f__init__.py").text == index.text

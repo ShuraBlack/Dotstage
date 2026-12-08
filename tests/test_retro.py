@@ -23,7 +23,8 @@ def client(app):
 def test_page_is_served_and_listed(client):
     page = client.get("/ext/retro/")
     assert page.status_code == 200 and "retro.js" in page.text
-    for vendor in ("jsnes.min.js", "binjgb.js", "binjgb.wasm", "jsnes-LICENSE.txt", "binjgb-LICENSE.txt"):
+    for vendor in ("jsnes.min.js", "binjgb.js", "binjgb.wasm", "jsnes-LICENSE.txt", "binjgb-LICENSE.txt",
+                   "mgba.js", "mgba.wasm", "mgba-LICENSE.txt", "mgba-SOURCE.txt"):
         assert client.get(f"/ext/retro/vendor/{vendor}").status_code == 200, vendor
     mods = {m["name"]: m for m in client.get("/api/mods").json()}
     assert mods["retro"]["page"] == "/ext/retro/" and mods["air"]["page"] == ""
@@ -94,7 +95,12 @@ def test_rom_library(client):
     gbc = bytearray(gb)
     gbc[0x143] = 0x80
     nes = b"NES\x1a" + bytes(32)
-    assert [system_of(r) for r in (bytes(gb), bytes(gbc), nes, b"nope")] == ["gb", "gbc", "nes", None]
+    gba = bytearray(0xC0)
+    gba[4:6], gba[0xB2] = b"\x24\xff", 0x96
+    roms = (bytes(gb), bytes(gbc), nes, bytes(gba), b"nope")
+    assert [system_of(r) for r in roms] == ["gb", "gbc", "nes", "gba", None]
+    assert client.put("/api/ext/retro/library/0123abcd000000c0", content=bytes(gba)).json()["system"] == "gba"
+    assert client.delete("/api/ext/retro/library/0123abcd000000c0").json()["ok"]
 
     rom = "0123abcd00000150"
     lib = "/api/ext/retro/library"

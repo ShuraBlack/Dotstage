@@ -94,7 +94,7 @@ select { padding: 0.45rem; border: 1px solid var(--line-2); border-radius: 8px; 
 .btn.icon { padding: 0.25rem 0.45rem; font-size: 0.8rem; background: rgba(10, 11, 13, 0.85); }
 
 /* touch gamepad: only on touch screens */
-.pad, .touch-only, .bar { display: none; }
+.pad, .touch-only, .bar, body:not(.gba) .shoulder { display: none; }
 @media (pointer: coarse) {
   main { grid-template-columns: 1fr; padding: 0.6rem; padding-bottom: 12rem; }
   .keys { display: none; }

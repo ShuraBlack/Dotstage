@@ -1,0 +1,13 @@
+mgba.js and mgba.wasm: mGBA (https://mgba.io, Copyright (c) 2013-2025 Jeffrey Pfau, MPL-2.0, see
+mgba-LICENSE.txt), single-threaded WebAssembly build, so it runs without cross-origin isolation
+(plain http://dotstage.local).
+
+Source: https://github.com/thenick775/mgba, branch feature/wasm, commit
+e974b288bd7e5cfc7c7b96f8b4d32b673ddfb68c, plus mgba-single-thread.patch (MPL-2.0, from
+https://github.com/bigmah/gba_wasm commit 4acfed55f7bb61a900e502a7c3455f7adbdf89bf, tools/).
+
+Built with Emscripten 7.0.4:
+  git apply mgba-single-thread.patch
+  mkdir build-st && cd build-st
+  emcmake cmake .. -G Ninja -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DUSE_PTHREADS=OFF -DBUILD_SDL=OFF
+  ninja        # -> wasm/mgba.js, wasm/mgba.wasm

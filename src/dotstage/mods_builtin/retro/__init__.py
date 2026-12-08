@@ -1,4 +1,4 @@
-"""Retro games (NES, Game Boy, Game Boy Color): the emulator runs in the browser (page /ext/retro/),
+"""Retro games (NES, Game Boy, Game Boy Color, Game Boy Advance): the emulator runs in the browser (page /ext/retro/),
 Dotstage only shows the picture.
 
 The page scales every frame to the matrix size and sends it as raw RGB over the WebSocket
@@ -26,14 +26,16 @@ LINGER = 5.0  # safety net if the page stalls without saying "stop"; short gaps 
 ROM_ID = re.compile(r"^[0-9a-f]{8,64}$")  # hash of the ROM, computed by the page
 SAVE_KINDS = ("battery", "state")  # the game's own save RAM / a quick-save snapshot
 MAX_SAVE = 4 * 1024 * 1024
-MAX_ROM = 8 * 1024 * 1024  # the biggest Game Boy Color cartridges
+MAX_ROM = 32 * 1024 * 1024  # the biggest Game Boy Advance cartridges
 MAX_COVER = 256 * 1024
 
 
 def system_of(rom: bytes) -> str | None:
-    """"nes", "gb", "gbc" from the ROM header; None if this is not a ROM the page can play."""
+    """"nes", "gb", "gbc", "gba" from the ROM header; None if this is not a ROM the page can play."""
     if rom[:4] == b"NES\x1a":
         return "nes"
+    if len(rom) >= 0xC0 and rom[4:6] == b"\x24\xff" and rom[0xB2] == 0x96:  # logo start + fixed byte
+        return "gba"
     if len(rom) >= 0x150 and rom[0x104:0x106] == b"\xce\xed":  # start of the Nintendo logo
         return "gbc" if rom[0x143] & 0x80 else "gb"
     return None
@@ -137,7 +139,7 @@ def setup(api) -> None:
         data = await read_body(request, MAX_ROM)
         system = system_of(data)
         if system is None:
-            raise HTTPException(400, "not a NES or Game Boy ROM")
+            raise HTTPException(400, "not a NES, Game Boy or Game Boy Advance ROM")
         write_atomic(roms / f"{rom}.rom", data)
         index = load_index()
         old = index.get(rom, {})

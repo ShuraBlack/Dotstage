@@ -24,8 +24,8 @@
     <section class="stage">
       <div id="nes" class="nes"></div>
       <label id="drop" class="drop">
-        <input id="file" type="file" accept=".nes,.gb,.gbc" hidden />
-        <strong data-t="Drop a ROM (.nes, .gb, .gbc) here or click to choose one"></strong>
+        <input id="file" type="file" accept=".nes,.gb,.gbc,.gba" hidden />
+        <strong data-t="Drop a ROM (.nes, .gb, .gbc, .gba) here or click to choose one"></strong>
         <small data-t="The file stays in your browser unless you add it to the library."></small>
       </label>
     </section>
@@ -38,7 +38,7 @@
       <div class="row">
         <button id="pause" class="btn" disabled data-t="Pause"></button>
         <button id="reset" class="btn" disabled data-t="Reset"></button>
-        <label class="btn"><input id="file2" type="file" accept=".nes,.gb,.gbc" hidden /><span data-t="Other ROM"></span></label>
+        <label class="btn"><input id="file2" type="file" accept=".nes,.gb,.gbc,.gba" hidden /><span data-t="Other ROM"></span></label>
       </div>
       <div class="row">
         <button id="qsave" class="btn" disabled data-t="Quick save"></button>
@@ -74,14 +74,14 @@
         <span class="label" data-t="Game Boy colors"></span>
         <button id="palette" class="btn" data-t="Palette"></button>
       </div>
-      <p class="keys" data-t="Arrows = D-pad · X = A · Y/Z = B · Enter = Start · Ctrl = Select · M = sound. Gamepads work too."></p>
+      <p class="keys" data-t="Arrows = D-pad · X = A · Y/Z = B · A/S = L/R · Enter = Start · Ctrl = Select · M = sound. Gamepads work too."></p>
     </aside>
   </main>
 
   <section class="library">
     <div class="libhead">
       <h2 data-t="Library"></h2><span id="libcount" class="count"></span>
-      <label class="btn"><input id="libadd" type="file" accept=".nes,.gb,.gbc" multiple hidden /><span data-t="Upload ROMs"></span></label>
+      <label class="btn"><input id="libadd" type="file" accept=".nes,.gb,.gbc,.gba" multiple hidden /><span data-t="Upload ROMs"></span></label>
     </div>
     <p id="libempty" class="keys" data-t="Your games, kept on Dotstage: open them from any device. Upload ROMs or open one and keep it."></p>
     <div id="library" class="libgrid"></div>
@@ -97,13 +97,14 @@
         <button data-do="pause" data-title="Pause / resume">⏯</button><button data-do="qsave" data-title="Quick save">💾</button>
         <button data-do="qload" data-title="Quick load">⟲</button><button data-do="mute" data-title="Sound on / off" class="mutebtn">🔊</button><button data-do="exit" data-title="Leave controller mode">✕</button>
       </div>
-      <div class="ss"><button data-b="SELECT">SELECT</button><button data-b="START">START</button></div>
+      <div class="ss"><button data-b="L" class="shoulder">L</button><button data-b="SELECT">SELECT</button><button data-b="START">START</button><button data-b="R" class="shoulder">R</button></div>
     </div>
     <div class="ab"><button data-b="B" class="b">B</button><button data-b="A" class="a">A</button></div>
   </div>
 
   <script src="vendor/jsnes.min.js"></script>
   <script src="vendor/binjgb.js"></script>
+  <script src="vendor/mgba.js"></script>
   <script src="retro.js"></script>
 </body>
 </html>

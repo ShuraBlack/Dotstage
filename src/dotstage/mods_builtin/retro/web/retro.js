@@ -8,14 +8,14 @@
 
   // --- language: same choice as the Dotstage UI ----------------------------------------------
   const DE = {
-    'Drop a ROM (.nes, .gb, .gbc) here or click to choose one': 'ROM (.nes, .gb, .gbc) hier ablegen oder klicken zum Auswählen',
+    'Drop a ROM (.nes, .gb, .gbc, .gba) here or click to choose one': 'ROM (.nes, .gb, .gbc, .gba) hier ablegen oder klicken zum Auswählen',
     'The file stays in your browser; nothing is uploaded.': 'Die Datei bleibt im Browser, es wird nichts hochgeladen.',
     'On the matrix': 'Auf der Matrix',
     Pause: 'Pause', Resume: 'Weiter', Reset: 'Neustart', 'Other ROM': 'Andere ROM', Picture: 'Bild',
     'Fill (middle, sides cut)': 'Füllen (Mitte, Seiten abgeschnitten)', 'Whole picture': 'Ganzes Bild',
     'Smooth scaling': 'Weich skalieren', 'Game Boy colors': 'Game-Boy-Farben', Palette: 'Palette',
-    'Arrows = D-pad · X = A · Y/Z = B · Enter = Start · Ctrl = Select · M = sound. Gamepads work too.':
-      'Pfeiltasten = Steuerkreuz · X = A · Y/Z = B · Enter = Start · Strg = Select · M = Ton. Gamepads gehen auch.',
+    'Arrows = D-pad · X = A · Y/Z = B · A/S = L/R · Enter = Start · Ctrl = Select · M = sound. Gamepads work too.':
+      'Pfeiltasten = Steuerkreuz · X = A · Y/Z = B · A/S = L/R · Enter = Start · Strg = Select · M = Ton. Gamepads gehen auch.',
     Volume: 'Lautstärke', 'Sound on': 'Ton an', Muted: 'Stumm', 'Sound on / off': 'Ton an / aus',
     'Double-click: back to {v}': 'Doppelklick: zurück auf {v}',
     connecting: 'verbinde …', live: 'Matrix verbunden', offline: 'Matrix getrennt, neuer Versuch …',
@@ -109,7 +109,9 @@
   let volume = Number(localStorage.getItem('pyxel.retro.volume') ?? 80)
   let muted = localStorage.getItem('pyxel.retro.muted') === '1'
   function showSound() {
-    if (gain) gain.gain.value = muted ? 0 : (volume / 100) ** 2 // squared: the slider feels even to the ear
+    const level = muted ? 0 : (volume / 100) ** 2 // squared: the slider feels even to the ear
+    if (gain) gain.gain.value = level
+    sys?.volume?.(level) // mGBA plays its own sound
     const icon = muted || !volume ? '🔇' : '🔊'
     $('mute').textContent = `${icon} ${t(muted ? 'Muted' : 'Sound on')}`
     $('mute').setAttribute('aria-pressed', String(muted))
@@ -154,7 +156,10 @@
       visible: { x: 0, y: 8, w: 256, h: 224 }, // rows 0-7 and 232-239 are usually garbage (overscan)
       frame: () => nes.frame(),
       reset: () => nes.reloadROM(),
-      press: (player, name, on) => nes[on ? 'buttonDown' : 'buttonUp'](player, jsnes.Controller[`BUTTON_${name}`]),
+      press(player, name, on) {
+        const button = jsnes.Controller[`BUTTON_${name}`] // undefined for L/R: a NES has none
+        if (button !== undefined) nes[on ? 'buttonDown' : 'buttonUp'](player, button)
+      },
       battery: nes.rom.batteryRam ? { // battery-backed cartridge RAM at $6000-$7FFF
         get: () => Uint8Array.from(nes.cpu.mem.slice(0x6000, 0x8000)),
         set: (b) => { if (b.length === 0x2000) for (let i = 0; i < 0x2000; i++) nes.cpu.mem[0x6000 + i] = b[i] },
@@ -221,7 +226,7 @@
         m._emulator_delete(e)
         e = boot()
       },
-      press: (player, name, on) => player === 1 && setters[name](e, on ? 1 : 0),
+      press: (player, name, on) => player === 1 && setters[name]?.(e, on ? 1 : 0), // no L/R on a Game Boy
       palette(idx) { m._emulator_set_builtin_palette(e, idx) },
       battery: { // cartridge RAM; empty for games without it
         get: () => withFileData(m._ext_ram_file_data_new(e), (fd, buf) => { m._emulator_write_ext_ram(e, fd); return buf.slice() }),
@@ -237,6 +242,65 @@
       }),
     }
   }
+  // mGBA (WebAssembly, single-threaded build: runs on plain http), loaded on first use. Unlike the two
+  // above it runs its own loop and draws into its own WebGL canvas (`canvas`); Retro copies that.
+  let mgba = null
+  async function createGBA(bytes, id) {
+    if (!mgba) {
+      const canvas = document.createElement('canvas')
+      const getContext = canvas.getContext.bind(canvas)
+      // keep the last picture readable for the matrix copy (WebGL clears it after every paint)
+      canvas.getContext = (type, attrs) => getContext(type, { ...attrs, preserveDrawingBuffer: true })
+      $('nes').append(canvas)
+      mgba = await mGBA({ canvas })
+      // in memory only, not FSInit (IndexedDB): saves and snapshots go to the Pi
+      for (const dir of ['data', 'data/games', 'data/saves', 'data/states', 'data/cheats', 'data/patches', 'data/screenshots', 'autosave']) {
+        mgba.FS.mkdir(`/${dir}`)
+      }
+      const setting = mgba.cwrap('setIntegerCoreSetting', null, ['string', 'number'])
+      setting('autoSaveStateEnable', 0) // saves and snapshots live on the Pi, not in this browser
+      setting('restoreAutoSaveStateOnLoad', 0)
+      mgba.toggleInput(false) // Retro reads keyboard, pads and touch itself
+    }
+    const m = mgba, rom = `/data/games/${id}.gba`, save = `/data/saves/${id}.sav`, state = `/data/states/${id}.ss1`
+    m.FS.writeFile(rom, bytes)
+    if (m.FS.analyzePath(save).exists) m.FS.unlink(save) // the save game comes from the Pi
+    if (!m.loadGame(rom)) throw new Error('invalid ROM')
+    let volume = 1
+    return {
+      canvas: m.canvas,
+      visible: { x: 0, y: 0, w: 240, h: 160 },
+      reset: () => m.quickReload(),
+      press: (player, name, on) => player === 1 && m[on ? 'buttonPress' : 'buttonUnpress'](name),
+      run: (on) => (on ? m.resumeGame() : m.pauseGame()),
+      volume(v) {
+        volume = v
+        m.setVolume(v)
+      },
+      stop() {
+        m.quitGame()
+        m.FS.unlink(rom) // up to 32 MB each
+      },
+      battery: {
+        lazy: true, // the save file only appears once the game saves for the first time
+        get: () => m.getSave() ?? new Uint8Array(0),
+        set(b) { // the core reads the save while loading the game, so load it again
+          m.FS.writeFile(save, b)
+          m.loadGame(rom)
+          m.setVolume(volume)
+        },
+      },
+      saveState() {
+        if (!m.saveState(1)) throw new Error('snapshot failed')
+        return m.FS.readFile(state)
+      },
+      loadState(b) {
+        m.FS.writeFile(state, b)
+        if (!m.loadState(1)) throw new Error('snapshot does not fit this game')
+      },
+    }
+  }
+
   // --- save games: stored on the Pi per ROM, so they work on every device ----------------------
   let romId = '', lastBattery = null, batteryReady = false
   function hashRom(bytes) { // FNV-1a + length: an id for the ROM, not a security hash
@@ -262,7 +326,7 @@
   async function restoreBattery() {
     batteryReady = false
     lastBattery = null
-    if (!sys.battery || !sys.battery.get().length) return saveInfo(t('This game has no save memory: use Quick save.'))
+    if (!sys.battery || (!sys.battery.lazy && !sys.battery.get().length)) return saveInfo(t('This game has no save memory: use Quick save.'))
     try {
       lastBattery = await fetchSave('battery')
     } catch (e) {
@@ -318,6 +382,7 @@
   let sys = null, running = false
   function setRunning(on) {
     running = on
+    sys?.run?.(on)
     if (!on) stopMatrix() // back to the playlist right away
     on ? startAudio() : audio?.suspend() // paused: no frames, so the matrix goes back to the playlist
     pauseBtn.textContent = t(on ? 'Pause' : 'Resume')
@@ -325,7 +390,9 @@
 
   const isNESRom = (b) => b[0] === 0x4e && b[1] === 0x45 && b[2] === 0x53 && b[3] === 0x1a
   const isGBRom = (b) => b.length >= 0x150 && b[0x104] === 0xce && b[0x105] === 0xed // Nintendo logo
-  const titleOf = (file) => file.name.replace(/\.(nes|gbc?)$/i, '')
+  const isGBARom = (b) => b.length >= 0xc0 && b[4] === 0x24 && b[5] === 0xff && b[0xb2] === 0x96 // logo + fixed byte
+  const isRom = (b) => isNESRom(b) || isGBRom(b) || isGBARom(b)
+  const titleOf = (file) => file.name.replace(/\.(nes|gbc?|gba)$/i, '')
 
   async function loadFile(file) { // from this device: afterwards offer to keep it in the library
     if (!file) return
@@ -335,19 +402,24 @@
   }
 
   async function loadBytes(bytes) {
-    const isNES = isNESRom(bytes)
-    if (!isNES && !isGBRom(bytes)) return alert(t('Not a ROM this page can play'))
+    if (!isRom(bytes)) return alert(t('Not a ROM this page can play'))
     startAudio()
     await syncBattery() // the game we leave
     await storeCover()
     setRunning(false)
+    sys?.stop?.()
+    const id = hashRom(bytes)
     try {
-      sys = isNES ? createNES(bytes) : await createGB(bytes)
+      sys = isGBARom(bytes) ? await createGBA(bytes, id) : isNESRom(bytes) ? createNES(bytes) : await createGB(bytes)
     } catch (e) {
       sys = null
       return alert(t('Could not start the ROM: ') + e.message)
     }
-    romId = hashRom(bytes)
+    romId = id
+    if (sys.canvas) resizeScreen(sys.visible.w, sys.visible.h) // only for the stage's shape
+    screen.hidden = !!sys.canvas
+    if (mgba) mgba.canvas.hidden = !sys.canvas
+    document.body.classList.toggle('gba', !!sys.canvas) // L/R on the touch pad
     libAsk.hidden = true
     playedSince = Date.now()
     renderLibrary()
@@ -357,6 +429,7 @@
     pauseBtn.disabled = resetBtn.disabled = $('qsave').disabled = $('qload').disabled = false
     owed = 0
     setRunning(true)
+    showSound()
     return true
   }
 
@@ -395,7 +468,7 @@
   $('libadd').addEventListener('change', async (e) => {
     for (const file of e.target.files) {
       const bytes = new Uint8Array(await file.arrayBuffer())
-      if (!isNESRom(bytes) && !isGBRom(bytes)) {
+      if (!isRom(bytes)) {
         alert(t('{name}: not a ROM this page can play', { name: file.name }))
         continue
       }
@@ -413,9 +486,10 @@
   async function storeCover(keepalive = false) {
     if (!sys || !inLibrary(romId) || Date.now() - playedSince < 15000) return
     const c = document.createElement('canvas')
-    c.width = Math.min(160, screen.width)
-    c.height = Math.round((screen.height * c.width) / screen.width)
-    c.getContext('2d').drawImage(screen, 0, 0, c.width, c.height)
+    const src = sys.canvas || screen
+    c.width = Math.min(160, src.width)
+    c.height = Math.round((src.height * c.width) / src.width)
+    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height)
     const png = await new Promise((done) => c.toBlob(done, 'image/png'))
     if (png) await fetch(`${LIB}/${romId}/cover`, { method: 'PUT', body: png, keepalive }).catch(() => {})
   }
@@ -444,7 +518,7 @@
     loadLibrary()
   }
 
-  const SYSTEMS = { nes: 'NES', gb: 'GB', gbc: 'GBC' }
+  const SYSTEMS = { nes: 'NES', gb: 'GB', gbc: 'GBC', gba: 'GBA' }
   const when = (s) => new Date(s * 1000).toLocaleString(lang, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
   function el(tag, cls, text) {
     const e = document.createElement(tag)
@@ -508,6 +582,7 @@
 
   const KEYS = {
     ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', KeyX: 'A', KeyZ: 'B', KeyY: 'B',
+    KeyA: 'L', KeyS: 'R', // GBA shoulder buttons
     Enter: 'START', NumpadEnter: 'START', ControlLeft: 'SELECT', ControlRight: 'SELECT',
   }
   for (const type of ['keydown', 'keyup']) {
@@ -579,8 +654,8 @@
   }
 
   // gamepads with the standard layout (Xbox, PlayStation, Switch Pro …). Right/top face button = A,
-  // bottom/left = B; a second pad is player 2.
-  const PAD = { 0: 'B', 2: 'B', 1: 'A', 3: 'A', 8: 'SELECT', 9: 'START', 12: 'UP', 13: 'DOWN', 14: 'LEFT', 15: 'RIGHT' }
+  // bottom/left = B, LB/RB = L/R; a second pad is player 2.
+  const PAD = { 0: 'B', 2: 'B', 1: 'A', 3: 'A', 4: 'L', 5: 'R', 8: 'SELECT', 9: 'START', 12: 'UP', 13: 'DOWN', 14: 'LEFT', 15: 'RIGHT' }
   const held = new Map()
   function pollGamepads() {
     for (const gp of navigator.getGamepads?.() ?? []) {
@@ -628,7 +703,7 @@
 
   function drawMini() {
     const { width: w, height: h } = size
-    const v = sys.visible
+    const v = sys.visible, src = sys.canvas || screen
     miniCtx.imageSmoothingEnabled = $('smooth').checked
     miniCtx.imageSmoothingQuality = 'high'
     miniCtx.fillStyle = '#000'
@@ -637,7 +712,7 @@
     if ($('fit').value === 'fit') {
       const k = Math.min(w / v.w, h / v.h) * zoom
       const dw = Math.round(v.w * k), dh = Math.round(v.h * k)
-      miniCtx.drawImage(screen, v.x, v.y, v.w, v.h, (w - dw) >> 1, (h - dh) >> 1, dw, dh)
+      miniCtx.drawImage(src, v.x, v.y, v.w, v.h, (w - dw) >> 1, (h - dh) >> 1, dw, dh)
     } else {
       // crop the middle to the matrix aspect ratio
       let sw = v.w, sh = v.h
@@ -645,7 +720,7 @@
       else sw = v.h * w / h
       sw /= zoom
       sh /= zoom
-      miniCtx.drawImage(screen, v.x + (v.w - sw) / 2, v.y + (v.h - sh) / 2, sw, sh, 0, 0, w, h)
+      miniCtx.drawImage(src, v.x + (v.w - sw) / 2, v.y + (v.h - sh) / 2, sw, sh, 0, 0, w, h)
     }
   }
 
@@ -738,6 +813,13 @@
     previous = now
     if (!running || !sys) return
     pollGamepads()
+    if (sys.canvas) { // mGBA runs and draws on its own: only pass its picture on
+      if (now - lastSend >= 1000 / SEND_FPS - 2) {
+        lastSend = now
+        send()
+      }
+      return
+    }
     owed += elapsed * sys.fps / 1000
     let frames = 0
     while (owed >= 1 && frames < 4) {

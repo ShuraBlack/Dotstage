@@ -28,10 +28,10 @@ everywhere. The element **Live picture** (`live_screen`) shows the same picture 
 **Games** plays three small games right on the matrix: Snake, Paddle duel (against a beatable computer or a friend on the same device) and Stack, a falling-block puzzle. They are drawn pixel by pixel at the matrix size and adapt to 64x64 and 64x32. Play with the keyboard (arrows/WASD, X or Space, Enter pauses), one or two gamepads, or the phone's touch gamepad; *Controller mode* turns the phone into a full-screen landscape gamepad while the matrix is the screen. In Paddle duel on a phone, each player drags in their half of the screen. High scores are kept in the browser, sound can be muted, and pausing or closing the page returns the matrix to its playlist. **Dash** is an endless runner: a little robot races over scrolling hills, jumping rocks, crates and spikes (hold to jump higher) and ducking under drones as the speed rises and day turns to night. **Blocks** is a side-view world made of blocks, built from a random seed with hills, trees, caves, ore and water: walk and jump, mine blocks into a six-slot hotbar and place them again. The world is saved in the browser; on the title screen ←/→ picks between continuing it and starting a new one.
 
 ## Retro games
-**Apps → Retro games** in the sidebar or on the overview (`/ext/retro/`). Load a `.nes`, `.gb` or
-`.gbc` ROM in the browser; the game runs there (sound included) with keyboard (arrows, X = A, Y/Z = B, Enter = Start,
+**Apps → Retro games** in the sidebar or on the overview (`/ext/retro/`). Load a `.nes`, `.gb`,
+`.gbc` or `.gba` ROM in the browser; the game runs there (sound included) with keyboard (arrows, X = A, Y/Z = B, A/S = L/R, Enter = Start,
 Ctrl = Select), a gamepad or, on phones, an on-screen gamepad; **Controller mode** turns the phone
-into a fullscreen landscape gamepad (big D-pad you can slide across, A/B, Start/Select, pause and
+into a fullscreen landscape gamepad (big D-pad you can slide across, A/B, Start/Select, L/R for Game Boy Advance, pause and
 quick save) while you watch the matrix. About 30 times a second the picture
 is scaled to the matrix (*fill*: the middle, sides cut; *whole picture*: letterboxed) and shown on
 top of the playlist until you pause or close the page. **Matrix look** tunes that picture (the
@@ -41,14 +41,19 @@ lines after downscaling); **LED preset** is a good start, a double-click puts a 
 (also `M` and in the controller bar) and a volume slider, kept per browser. ROMs are not included; a ROM you open stays
 in the browser unless you keep it in the **library**: after opening one the page asks whether to
 save it on the Pi, and **Upload ROMs** adds several at once (`<data>/mod-data/retro/roms/`, max.
-8 MB each, only behind your login). The library shows each game with a picture of where you last
+32 MB each, only behind your login). The library shows each game with a picture of where you last
 played, its system, when it was last played and whether it has save games; a tap starts it on any
 device. Rename or delete it there (its save games can stay for later). **Save games are stored on the Pi** (`<data>/mod-data/retro/saves/`, per ROM), so they
 work on every device: what a game saves itself (e.g. Zelda) is backed up automatically every few
 seconds and restored when the ROM is loaded again; **Quick save / Quick load** keeps one snapshot
 per game at any point, also for games without save memory. Game Boy games fit a 64×64 matrix best (160×144, cropped to the middle); for the original
-Game Boy, **Palette** cycles through 84 color schemes. Emulators: [jsnes](https://github.com/bfirsh/jsnes)
-(Apache-2.0) and [binjgb](https://github.com/binji/binjgb) (MIT). Turn the mod off on the
+Game Boy, **Palette** cycles through 84 color schemes. **Game Boy Advance** games are 240×160, a wide
+3:2 picture: on a 64×64 matrix *fill* shows the middle 160×160 (the outer thirds are cut, so corner
+displays may be missing; *whole picture* gives 64×43), on 64×32 they fit well (48×32). On a gamepad,
+LB/RB are L/R. Emulators: [jsnes](https://github.com/bfirsh/jsnes) (Apache-2.0),
+[binjgb](https://github.com/binji/binjgb) (MIT) and [mGBA](https://mgba.io) (MPL-2.0; a
+single-threaded WebAssembly build, so it runs over plain `http://`; how it was built is in
+`retro/web/vendor/mgba-SOURCE.txt`). Turn the mod off on the
 Mods page if you don't need it.
 
 ## Doom

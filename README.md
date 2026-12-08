@@ -13,7 +13,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/ShuraBlack/Dotstage" alt="MIT license"></a>
 </p>
 
-<p align="center"><img src="docs/img/hero.gif" width="860" alt="Animation: in the browser's scene editor the clock color is changed to light blue and the weekday to pink; the rendered 64×64 panel next to it changes at the same moment"></p>
+<p align="center"><img src="docs/img/hero.gif" width="860" alt="Animation: in the browser's scene editor a weather icon is added from the element palette, set to 20 pixels and dragged below the clock; the rendered 64×64 panel next to it shows each step as it happens"></p>
 
 <p align="center">
   <a href="docs/getting-started/flash-the-image.md"><b>Flash the SD card image</b></a> ·

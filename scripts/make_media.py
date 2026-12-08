@@ -82,6 +82,10 @@ def seed(data: Path, port: int) -> None:
     (data / "scenes").mkdir(exist_ok=True)
     for sid, name in SCENES.items():
         (data / "scenes" / f"{sid}.json").write_text(json.dumps(localize_template(templates[name], "en")))
+    desk = localize_template(templates["dotstage/clock-date"], "en")  # the hero's scene: room at the bottom
+    desk["name"] = "Desk"
+    desk["children"] = [c for c in desk["children"] if c.get("format") not in ("%B %d", "%Y")]
+    (data / "scenes" / "desk.json").write_text(json.dumps(desk))
     items = [{"scene": sid, "duration": 10} for sid in SCENES]
     items[3]["window"] = {"start": "06:00", "end": "09:00", "days": [0, 1, 2, 3, 4]}
     items[5]["when"] = {"key": "spotify.is_playing", "op": "set"}
@@ -144,29 +148,37 @@ def label(draw: ImageDraw.ImageDraw, xy: tuple[int, int], text: str, size: int =
     draw.text(xy, text, fill=(150, 156, 166), font=ImageFont.load_default(size))
 
 
+POINTER = [(0, 0), (0, 17), (4, 13), (7, 20), (10, 19), (7, 12), (12, 12)]  # mouse arrow, tip at 0,0
+
+
 def field(page, name: str):
     """The input of the inspector field labelled exactly `name`."""
     return page.locator(".field").filter(has=page.locator(".flabel", has_text=re.compile(rf"^\s*{name}\s*$"))).locator("input").first
 
 
 def hero(page, app: App) -> None:
-    """The core loop: change a scene in the editor, the panel follows (Live edit)."""
+    """The core loop: add an element, size it, drag it into place; the panel follows (Live edit).
+    Headless screenshots have no mouse pointer, so one is drawn where the mouse really is."""
     page.set_viewport_size({"width": 1280, "height": 720})
-    page.goto("/#/scenes/clock")
+    page.goto("/#/scenes/desk")
     page.wait_for_timeout(1500)
     page.get_by_role("button", name="Live edit").click()
-    page.locator(".rowmain", has_text="Clock").first.click()
     page.wait_for_timeout(600)
-    a, b = page.locator(".stagewrap").bounding_box(), page.locator(".inspector").bounding_box()
-    clip = {"x": a["x"] - 8, "y": a["y"] - 8, "width": b["x"] + b["width"] - a["x"] + 16, "height": a["height"] + 16}
+    a, b = page.locator(".layers").bounding_box(), page.locator(".inspector").bounding_box()
+    top = page.locator("input.title").bounding_box()["y"] - 12  # from the title row: "Data from" appears later
+    clip = {"x": a["x"] - 8, "y": top, "width": b["x"] + b["width"] - a["x"] + 16, "height": 720 - top}
     frames: list[Image.Image] = []
+    mouse = [clip["x"] + clip["width"] / 2, clip["y"] + clip["height"] - 40]
 
-    def snap(n: int = 1, wait: int = 120) -> None:
+    def snap(n: int = 1, wait: int = 110) -> None:
         for _ in range(n):
             page.wait_for_timeout(wait)
             ui = Image.open(io.BytesIO(page.screenshot(clip=clip))).convert("RGB")
-            panel = gen_docs.panel(app.frame, scale=5)
-            k = 0.78  # the editor slightly smaller, so the panel can be large
+            x, y = mouse[0] - clip["x"], mouse[1] - clip["y"]
+            ImageDraw.Draw(ui).polygon([(x + dx * 1.3, y + dy * 1.3) for dx, dy in POINTER],
+                                       fill=(255, 255, 255), outline=(0, 0, 0), width=2)
+            panel = gen_docs.panel(app.frame, scale=4)
+            k = 0.7  # the editor smaller, so the panel can be large
             ui = ui.resize((round(ui.width * k), round(ui.height * k)), Image.LANCZOS)
             out = Image.new("RGB", (ui.width + panel.width + 72, max(ui.height, panel.height) + 64), (10, 11, 13))
             out.paste(ui, (24, 44))
@@ -176,23 +188,41 @@ def hero(page, app: App) -> None:
             label(d, (ui.width + 48, 16), "Panel (rendered preview)")
             frames.append(out)
 
-    def type_into(name: str, value: str) -> None:
-        box = field(page, name)
-        box.click()
-        box.press("Control+A")
-        for ch in value:
-            box.type(ch)
-            snap(1, 40)
-        box.press("Enter")
+    def glide(x: float, y: float, steps: int = 6, down: bool = False) -> None:
+        x0, y0 = mouse
+        for i in range(1, steps + 1):
+            mouse[:] = [x0 + (x - x0) * i / steps, y0 + (y - y0) * i / steps]
+            page.mouse.move(*mouse)
+            snap(1, 60 if down else 30)
 
-    snap(8)
-    type_into("Color", "#b8f4ff")
-    type_into("Gradient to", "#1e88ff")
-    snap(8)
-    page.locator(".rowmain", has_text="Date").first.click()
+    def center(locator) -> tuple[float, float]:
+        locator.scroll_into_view_if_needed()  # the element palette is longer than the window
+        page.wait_for_timeout(250)
+        box = locator.bounding_box()
+        return box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+
+    snap(5)
+    glide(*center(page.get_by_role("button", name="Element")), steps=5)  # + Element
+    page.mouse.click(*mouse)
     snap(3)
-    type_into("Color", "#ff7ad9")
-    snap(14)
+    glide(*center(page.locator(".ptile", has_text="Weather icon")), steps=5)
+    page.mouse.click(*mouse)
+    snap(4)  # added at the top left, as large as the scene
+    glide(*center(field(page, "Size")), steps=5)
+    page.mouse.click(*mouse)
+    page.keyboard.press("Control+A")
+    for ch in "20":
+        page.keyboard.type(ch)
+        snap(1, 60)
+    page.keyboard.press("Enter")
+    snap(4)
+    canvas = page.locator(".stagewrap canvas").first.bounding_box()
+    px = canvas["width"] / 64  # screen pixels per LED
+    glide(canvas["x"] + 10 * px, canvas["y"] + 10 * px, steps=5)  # middle of the 20x20 icon at 0,0
+    page.mouse.down()
+    glide(canvas["x"] + 32 * px, canvas["y"] + 52 * px, steps=10, down=True)  # to x 22, y 42
+    page.mouse.up()
+    snap(8)
     page.get_by_role("button", name="Live edit").click()  # back to the playlist
 
     # one palette for all frames, from frames spread over the animation, so every color that appears is in it

@@ -1,6 +1,11 @@
 """English promo video: the real web UI on the left, the live panel next to it, captions on top.
 
     python scripts/make_video.py            -> out/dotstage-promo.mp4 (1920x1080, 30 fps, no audio)
+    python scripts/make_video.py --music track.mp3 --bpm 110 --drop 17.46 --volume -6.5
+
+With --music, the intro sits on the build-up and the first chapter starts on the drop (seconds into
+the track); every cut is snapped to the beat grid either way. The track is not in the repository:
+stock music licenses (e.g. Pixabay) allow it in a video, not redistributing the file itself.
 
 Same requirements as make_media.py (built web UI, `pip install -e .[docs]`, Chromium or Edge) plus ffmpeg.
 Records in real time: one thread samples the panel at 30 fps while Playwright screenshots the UI.
@@ -10,6 +15,7 @@ staggered entrances, overlapping slide transitions and a camera that zooms in on
 
 from __future__ import annotations
 
+import argparse
 import io
 import json
 import math
@@ -336,8 +342,10 @@ class Card:
 
 
 class Composer:
-    def __init__(self, rec: Recorder, wordmark: Image.Image):
+    def __init__(self, rec: Recorder, wordmark: Image.Image, bpm: float):
         self.rec, self.wordmark = rec, wordmark
+        self.beat = 60 / bpm
+        self.T = 0.0
         self.card = Card()
         self.decoded: dict[int, Image.Image] = {}
         self.panels: dict[tuple, Image.Image] = {}
@@ -345,12 +353,17 @@ class Composer:
         self.f_num, self.f_h1, self.f_sub, self.f_small = font(22, "b"), font(64, "b"), font(30, "l"), font(22)
         self.texts: dict[tuple, Image.Image] = {}
         segs = rec.segments
+        unit = 2 * self.beat  # cuts land on every second beat
         out = 0.0
-        for s in segs:
-            s["dur"] = (s["end"] - s["start"]) / s["speed"]
+        for k, s in enumerate(segs):
+            span = s["end"] - s["start"]
+            shown = max(2, round(span / s["speed"] / unit)) * unit  # time until the next cut
+            s["dur"] = shown + (TRANS if k < len(segs) - 1 else 0)
+            s["speed"] = span / s["dur"]  # slightly faster or slower so the cut is on the beat
             s["at"] = out
-            out += s["dur"] - TRANS
-        self.total = out + TRANS
+            out += shown
+        self.total = out
+        self.drop = segs[1]["at"]  # the first chapter
         self.n_ui = sum(s["kind"] != "title" for s in segs)
 
     def text(self, text: str, f, fill) -> Image.Image:
@@ -378,10 +391,14 @@ class Composer:
         return self.panels[key]
 
     def punch(self, rt: float) -> float:
-        """A short scale bump right after the panel switches scenes."""
+        """A short scale bump right after the panel switches scenes, a softer one on every beat."""
         for pt in self.rec.pins:
             if 0 <= rt - pt < 0.3:
                 return 1 + 0.06 * (1 - (rt - pt) / 0.3) ** 2
+        if self.T >= self.drop:
+            x = ((self.T - self.drop) % self.beat) / 0.2
+            if x < 1:
+                return 1 + 0.02 * (1 - x) ** 2
         return 1.0
 
     def camera(self, i: int, seg: dict, img: Image.Image, local: float, rt: float) -> Image.Image:
@@ -483,7 +500,7 @@ class Composer:
         return layer
 
     def frame(self, i: int, bg: Image.Image) -> Image.Image:
-        T = i / FPS
+        T = self.T = i / FPS
         ox = 240 + math.sin(T * 0.35) * 220
         oy = 160 + math.cos(T * 0.27) * 140
         out = bg.crop((round(ox), round(oy), round(ox) + W, round(oy) + H)).convert("RGBA")
@@ -504,10 +521,18 @@ class Composer:
         d.rectangle((0, H - 4, round(W * T / self.total), H), fill=ACCENT)  # progress
         return out.convert("RGB")
 
-    def render(self) -> None:
+    def render(self, music: Path | None, drop: float, volume: float = 0) -> None:
         cmd = [shutil.which("ffmpeg") or "ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
-               "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", "18",
-               "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(OUT)]
+               "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-"]
+        if music:
+            start = drop - self.drop
+            if start < 0:
+                raise SystemExit(f"--drop must be at least {self.drop:.2f} s: the intro plays before it")
+            fade = f"volume={volume}dB,afade=t=in:d=0.4,afade=t=out:st={self.total - 2:.3f}:d=2"
+            cmd += ["-ss", f"{start:.3f}", "-i", str(music), "-map", "0:v", "-map", "1:a", "-af", fade,
+                    "-c:a", "aac", "-b:a", "192k", "-shortest"]
+        cmd += ["-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+                str(OUT)]
         OUT.parent.mkdir(exist_ok=True)
         ff = subprocess.Popen(cmd, stdin=subprocess.PIPE)
         bg = background()
@@ -523,6 +548,14 @@ class Composer:
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--music", type=Path, help="audio track under the video")
+    ap.add_argument("--bpm", type=float, default=90, help="tempo of the track: cuts snap to its beat")
+    ap.add_argument("--drop", type=float, default=0, help="second in the track where the first chapter starts")
+    ap.add_argument("--volume", type=float, default=0, help="music gain in dB, e.g. -6 for quieter")
+    args = ap.parse_args()
+    if args.music and not args.music.is_file():
+        raise SystemExit(f"no such file: {args.music}")
     assert latest([(1, "a"), (2, "b")], 1.5, 0) == "a" and latest([(1, "a"), (2, "b")], 0.5, 1.5) == "b"
     assert abs(back(1) - 1) < 1e-9 and back(0.7) > 1  # the pop overshoots, then settles
     with tempfile.TemporaryDirectory() as tmp:
@@ -537,7 +570,7 @@ def main() -> None:
         print(f"recorded {len(rec.shots)} UI shots, {len(rec.panel)} panel frames, {rec.segments[-1]['end']:.1f} s")
         mark = Image.open(mm.ROOT / "docs" / "brand" / "dotstage-wordmark.png").convert("RGBA")
         mark.thumbnail((820, 190))
-        Composer(rec, mark).render()
+        Composer(rec, mark, args.bpm).render(args.music, args.drop, args.volume)
 
 
 if __name__ == "__main__":

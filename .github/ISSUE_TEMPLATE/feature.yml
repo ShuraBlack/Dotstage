@@ -1,0 +1,42 @@
+name: Feature request
+description: Suggest a new element, data source, template or editor improvement.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the display or workflow you have in mind, not only the solution.
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Dotstage to do?
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Scene editor
+        - Elements and templates
+        - Data sources and integrations
+        - Home Assistant / MQTT
+        - Mods and mod API
+        - Installer, image or updater
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: mod
+    attributes:
+      label: Could this be a mod?
+      options:
+        - label: I'd be willing to build this as a mod or open a pull request.

@@ -1,0 +1,21 @@
+changelog:
+  exclude:
+    labels:
+      - skip-changelog
+  categories:
+    - title: "Breaking changes"
+      labels: ["breaking"]
+    - title: "New"
+      labels: ["enhancement", "mod", "integration"]
+    - title: "Editor and web UI"
+      labels: ["editor"]
+    - title: "Hardware support"
+      labels: ["hardware"]
+    - title: "Fixes"
+      labels: ["bug"]
+    - title: "Documentation"
+      labels: ["documentation"]
+    - title: "Dependencies"
+      labels: ["dependencies"]
+    - title: "Other changes"
+      labels: ["*"]

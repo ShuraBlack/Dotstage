@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or help with your setup
+    url: https://github.com/ShuraBlack/Dotstage/discussions/categories/q-a
+    about: Ask in Discussions. Issues are for bugs and concrete feature requests.
+  - name: Show your build
+    url: https://github.com/ShuraBlack/Dotstage/discussions/categories/show-your-build
+    about: Share photos, scenes and mods.
+  - name: Report a security problem
+    url: https://github.com/ShuraBlack/Dotstage/security/advisories/new
+    about: Please report vulnerabilities privately, not in a public issue.

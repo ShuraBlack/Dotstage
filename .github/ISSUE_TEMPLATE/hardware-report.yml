@@ -1,0 +1,105 @@
+name: Hardware report
+description: Tell us which Pi, panel and adapter you run Dotstage on, whether it works or not.
+title: "[Hardware]: "
+labels: ["hardware"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Dotstage has been tested on very few setups so far. Every report, working or not, goes into the
+        compatibility table in the README and helps the next person choose parts.
+
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Works out of the box
+        - Works after changing settings
+        - Partly works
+        - Doesn't work
+    validations:
+      required: true
+
+  - type: dropdown
+    id: pi
+    attributes:
+      label: Raspberry Pi model
+      options:
+        - Pi 3 B
+        - Pi 3 B+
+        - Pi Zero 2 W
+        - Pi 4
+        - Pi 5
+        - Other (describe in notes)
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: Raspberry Pi OS Lite 64-bit (Bookworm)
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Dotstage version
+      placeholder: "0.9.0"
+    validations:
+      required: true
+
+  - type: input
+    id: panel
+    attributes:
+      label: Panel
+      description: Brand and model, pixel pitch, resolution, scan rate if you know it. A shop link is welcome.
+      placeholder: Seengreat P3 64x64, 1/32 scan
+    validations:
+      required: true
+
+  - type: input
+    id: layout
+    attributes:
+      label: Number of panels and layout
+      placeholder: 2 panels chained, 128x64 total
+    validations:
+      required: true
+
+  - type: input
+    id: adapter
+    attributes:
+      label: Adapter board or wiring
+      placeholder: Adafruit RGB Matrix Bonnet
+    validations:
+      required: true
+
+  - type: input
+    id: power
+    attributes:
+      label: Power supply
+      placeholder: 5 V 8 A, panel powered directly
+
+  - type: textarea
+    id: matrix-settings
+    attributes:
+      label: Matrix settings that work for you
+      description: Copy them from the Settings page, especially GPIO mapping, slowdown, PWM bits and refresh limit.
+      render: text
+    validations:
+      required: true
+
+  - type: input
+    id: refresh
+    attributes:
+      label: Refresh rate
+      description: If you measured it.
+      placeholder: 130-150 Hz, limited to 120 Hz
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: What you had to change, what still looks wrong, jumpers or solder bridges you needed. A photo is very welcome.

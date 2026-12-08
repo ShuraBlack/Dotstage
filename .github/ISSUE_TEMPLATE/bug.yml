@@ -1,0 +1,115 @@
+name: Bug report
+description: Something doesn't work the way the documentation says it should.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Questions and "how do I…" belong in
+        [Discussions](https://github.com/ShuraBlack/Dotstage/discussions); security problems go through
+        [private vulnerability reporting](https://github.com/ShuraBlack/Dotstage/security/advisories/new).
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what did you get instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Scenes and create a new scene from the "Weather" template
+        2. …
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Dotstage version
+      description: Shown in the web UI footer or on the Settings page.
+      placeholder: "0.9.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install it?
+      options:
+        - SD card image
+        - Install script on Raspberry Pi OS
+        - PC preview (no hardware)
+        - Git checkout / development setup
+    validations:
+      required: true
+
+  - type: dropdown
+    id: pi
+    attributes:
+      label: Raspberry Pi model
+      options:
+        - Pi 3 B
+        - Pi 3 B+
+        - Pi Zero 2 W
+        - Pi 4
+        - Pi 5
+        - Other (describe below)
+        - Not applicable (PC preview)
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      description: Output of `cat /etc/os-release | head -n 1`, or your PC operating system for the preview.
+      placeholder: Raspberry Pi OS Lite 64-bit (Bookworm)
+
+  - type: input
+    id: panel
+    attributes:
+      label: Panel(s)
+      description: Brand, pixel pitch, resolution, and how many. Add chained/parallel if more than one.
+      placeholder: 1x Seengreat P3 64x64
+
+  - type: input
+    id: adapter
+    attributes:
+      label: Adapter board or wiring
+      placeholder: Seengreat RGB Matrix Adapter Board
+
+  - type: textarea
+    id: matrix-settings
+    attributes:
+      label: Matrix settings
+      description: Only needed for display problems (flicker, wrong colors, garbage, dark panel). Copy them from the Settings page.
+      render: text
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Paste the relevant lines. Remove tokens, passwords and Wi-Fi details first.
+      render: text
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Photos or a short video help a lot with display problems.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and the troubleshooting page.
+          required: true
+        - label: I removed secrets from logs and screenshots.
+          required: true

@@ -1,0 +1,50 @@
+title: "[Build] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Show us what you built. Photos are the best part, and the parts list helps the next person
+        pick hardware that works.
+
+  - type: textarea
+    id: photos
+    attributes:
+      label: Photos or video
+      description: Drag images or a short clip into this field.
+    validations:
+      required: true
+
+  - type: textarea
+    id: about
+    attributes:
+      label: What does it show, and where does it live?
+      placeholder: Clock and weather during the day, now-playing in the evening. Sits on the shelf next to the record player.
+    validations:
+      required: true
+
+  - type: textarea
+    id: parts
+    attributes:
+      label: Parts
+      description: Pi model, panel (brand, pitch, resolution, how many), adapter board, power supply, case or frame.
+      placeholder: |
+        - Raspberry Pi 3 B
+        - 1x Seengreat P3 64x64
+        - Seengreat RGB Matrix Adapter Board
+        - 5 V 8 A power supply
+        - 3D-printed frame with a diffuser
+    validations:
+      required: true
+
+  - type: textarea
+    id: settings
+    attributes:
+      label: Matrix settings that work for you
+      description: Optional, but very useful for others with the same panel.
+      render: text
+
+  - type: textarea
+    id: extras
+    attributes:
+      label: Scenes, mods or tricks worth sharing
+      description: Exported scenes, a mod you wrote, a diffuser that looks good, something you would do differently.

@@ -1,0 +1,28 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before you ask, a quick look at the [FAQ](https://github.com/ShuraBlack/Dotstage/blob/main/docs/reference/faq.md)
+        and [Troubleshooting](https://github.com/ShuraBlack/Dotstage/blob/main/docs/reference/troubleshooting.md)
+        may save you the wait. Found a bug? Please open an issue instead.
+
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What are you trying to do, and where are you stuck?
+    validations:
+      required: true
+
+  - type: input
+    id: setup
+    attributes:
+      label: Your setup
+      description: Dotstage version, Pi model, panel and adapter. Write "PC preview" if you have no hardware yet.
+      placeholder: 0.9.0, Pi 4, 2x 64x32 chained, Adafruit Bonnet
+
+  - type: textarea
+    id: tried
+    attributes:
+      label: What have you tried?
+      description: Settings you changed, pages you read, error messages. Remove tokens and passwords first.

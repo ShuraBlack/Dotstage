@@ -69,7 +69,7 @@ ConditionPathExists=/opt/dotstage-installer
 [Service]
 Type=oneshot
 # on failure the unit stays enabled and simply tries again on the next boot
-ExecStart=/bin/bash -c '/opt/dotstage-installer/scripts/install.sh --local --yes >>/var/log/dotstage-firstboot.log 2>&1 && rm -rf /opt/dotstage-installer && systemctl disable dotstage-firstboot.service && systemctl reboot'
+ExecStart=/bin/bash -c 'bash /opt/dotstage-installer/scripts/install.sh --local --yes >>/var/log/dotstage-firstboot.log 2>&1 && rm -rf /opt/dotstage-installer && systemctl disable dotstage-firstboot.service && systemctl reboot'
 TimeoutStartSec=2h
 
 [Install]

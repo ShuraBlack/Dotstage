@@ -72,7 +72,7 @@ Parts list, power and settings: [Hardware](docs/getting-started/hardware.md).
 ## Quick start
 
 1. Wire the panel and adapter to the Pi ([Wiring](docs/getting-started/wiring.md)).
-2. Either [build and flash the SD card image](docs/getting-started/flash-the-image.md), or on Raspberry Pi OS Lite (64-bit) run:
+2. Either [flash the SD card image](docs/getting-started/flash-the-image.md) from the [latest release](https://github.com/ShuraBlack/Dotstage/releases/latest), or on Raspberry Pi OS Lite (64-bit) run:
    ```sh
    curl -sSL https://raw.githubusercontent.com/ShuraBlack/Dotstage/main/scripts/install.sh | sudo bash
    ```

@@ -20,9 +20,10 @@ but driving a panel needs a Pi. For how it compares with ESP32 builds, see
 [Home Assistant](../integrations/home-assistant.md#dotstage-or-an-esp32-build).
 
 **Is there an SD card image to download?**
-No. You can [build one](../getting-started/flash-the-image.md) on a Linux PC or under WSL2, or run the
-[installer](../getting-started/install-on-raspberry-pi-os.md) on Raspberry Pi OS. Either way the Pi
-installs Dotstage itself.
+Yes: every [release](https://github.com/ShuraBlack/Dotstage/releases/latest) has a
+`dotstage-<version>.img.xz`, see [Flash the SD card image](../getting-started/flash-the-image.md). Or run
+the [installer](../getting-started/install-on-raspberry-pi-os.md) on Raspberry Pi OS. Either way the Pi
+installs Dotstage itself on its first boot.
 
 **Can I try it before buying hardware?**
 Yes: [Try it on your PC](../getting-started/try-on-your-pc.md). The preview shows exactly what the panel would show.

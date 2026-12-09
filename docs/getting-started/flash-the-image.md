@@ -3,31 +3,32 @@
 For anyone setting up a new Pi who'd rather flash a card than run commands on the Pi. At the end
 the Pi boots, installs Dotstage by itself and shows the first scene on the panel.
 
-**There is no ready-made image to download.** You build it once on a Linux PC (or under WSL2 on
-Windows) with `scripts/build-image.sh`. It takes the official **Raspberry Pi OS Lite (64-bit)** and adds
-the Dotstage source code including the built web UI, an editable `dotstage.conf`, and a systemd unit
-for the first boot. The installation itself happens on the Pi. If you'd rather not build an image,
+Every [release](https://github.com/ShuraBlack/Dotstage/releases/latest) comes with a ready-made image,
+`dotstage-<version>.img.xz` (about 500 MB). It is the official **Raspberry Pi OS Lite (64-bit)** plus
+the Dotstage release, an editable `dotstage.conf` and a systemd unit for the first boot: the
+installation itself happens on the Pi. If you'd rather not flash an image,
 [install on Raspberry Pi OS](install-on-raspberry-pi-os.md) instead: it ends in the same place.
 
-You need: the parts from [Hardware](hardware.md), wired up as in [Wiring](wiring.md); a Linux PC or
-WSL2 with `git`, Node 20 or newer, `losetup`, `mount`, `xz`, `curl` and root rights; and internet
-access for the Pi on its first boot.
+You need: the parts from [Hardware](hardware.md), wired up as in [Wiring](wiring.md); a microSD card
+(8 GB or more); [Raspberry Pi Imager](https://www.raspberrypi.com/software/); and internet access for
+the Pi on its first boot.
 
-## Building
+## Download
+
+From the [latest release](https://github.com/ShuraBlack/Dotstage/releases/latest), under *Assets*:
+`dotstage-<version>.img.xz`. Raspberry Pi Imager reads the `.xz` file directly; no need to unpack it.
+Optionally check it against `dotstage-<version>.img.xz.sha256`:
 
 ```sh
-git clone https://github.com/ShuraBlack/Dotstage.git && cd Dotstage
-git checkout "$(git describe --tags --abbrev=0)"    # the latest release instead of the development state
-cd web && npm ci && npm run build && cd ..      # the web UI must be built
-sudo scripts/build-image.sh                     # downloads Raspberry Pi OS Lite
-# or with your own base image and your own presets:
-sudo scripts/build-image.sh --image 2026-xx-xx-raspios-trixie-arm64-lite.img.xz --conf my.conf --out dotstage.img
-xz -T0 dotstage.img                                # optional compression
+sha256sum -c dotstage-<version>.img.xz.sha256     # Linux; macOS: shasum -a 256 -c
 ```
+
+The image only matters for the first installation: updates afterwards come through the web UI
+(**System → Updates**) and only download the small release archive.
 
 ## Flashing and first boot
 
-1. **Raspberry Pi Imager** → *Operating System* → *Use custom* → `dotstage.img(.xz)`.
+1. **Raspberry Pi Imager** → *Operating System* → *Use custom* → `dotstage-<version>.img.xz`.
 2. In the **OS customisation**, set the hostname (the docs assume `dotstage`, which makes the web UI
    `http://dotstage.local`), a user, Wi-Fi and SSH. The first boot needs internet access.
 3. After flashing, edit `dotstage.conf` on the boot partition (FAT, readable on any PC):
@@ -52,6 +53,24 @@ is generated and written to the log.
 
 When the matrix shows the first scene, open `http://dotstage.local` (or `http://<hostname>.local`) and
 continue with [First steps](first-steps.md).
+
+## Building your own image
+
+Only needed for your own presets baked in, your own base image or the development state. On a Linux
+PC (or WSL2 on Windows) with `git`, Node 20 or newer, `losetup`, `mount`, `xz`, `curl` and root rights:
+
+```sh
+git clone https://github.com/ShuraBlack/Dotstage.git && cd Dotstage
+git checkout "$(git describe --tags --abbrev=0)"    # the latest release instead of the development state
+cd web && npm ci && npm run build && cd ..      # the web UI must be built
+sudo scripts/build-image.sh                     # downloads Raspberry Pi OS Lite
+# or with your own base image and your own presets:
+sudo scripts/build-image.sh --image 2026-xx-xx-raspios-trixie-arm64-lite.img.xz --conf my.conf --out dotstage.img
+xz -T0 dotstage.img                                # optional compression
+```
+
+The release images are built the same way by GitHub Actions (`.github/workflows/release.yml`), from
+the release archive and the Raspberry Pi OS Lite that is current on release day.
 
 ## Why the image installs on first boot
 

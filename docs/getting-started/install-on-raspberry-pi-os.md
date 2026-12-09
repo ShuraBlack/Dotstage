@@ -1,7 +1,7 @@
 # Install on Raspberry Pi OS
 
 For anyone with a Pi that already runs Raspberry Pi OS Lite (64-bit), or who prefers this to
-[building an SD card image](flash-the-image.md). At the end Dotstage runs as a system service, starts
+[flashing the SD card image](flash-the-image.md). At the end Dotstage runs as a system service, starts
 on boot and updates itself.
 
 You need: the parts from [Hardware](hardware.md), wired up as in [Wiring](wiring.md); Raspberry Pi OS

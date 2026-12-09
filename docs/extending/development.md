@@ -104,7 +104,9 @@ examples/mods/hello    example mod
    the download link of [Try it on your PC](../getting-started/try-on-your-pc.md).
 2. `git tag v1.0.0 && git push --tags`
 3. GitHub Actions builds the UI and publishes `dotstage-1.0.0.tar.gz` + `.sha256` (plus a copy named
-   `pyxel-1.0.0.tar.gz` for installs from before the rename).
+   `pyxel-1.0.0.tar.gz` for installs from before the rename). A second job then builds the SD card
+   image `dotstage-1.0.0.img.xz` + `.sha256` from that archive and adds it (about 10 minutes); if
+   only that job fails, **Re-run failed jobs** rebuilds just the image.
    Installed Pis see the update under **System → Updates**, or install it automatically
    depending on `auto_update`.
 

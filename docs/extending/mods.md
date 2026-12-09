@@ -243,7 +243,9 @@ Complete examples: `src/dotstage/mods_builtin/spotify` and `google_calendar`.
 
 - `templates/*.json`: regular scene JSONs. They appear as `my_mod/<file name>` under "New scene".
   A file `<name>@64x64.json` is the variant of the same template for a 64×64 matrix; the UI
-  automatically picks the variant matching the matrix size, otherwise the file without a size.
+  automatically picks the variant matching the matrix size; on other sizes the best fitting one,
+  scaled by a whole number or centered (`dotstage/fit.py`). Elements at x/y 0 with `w`/`h` 0 (or the
+  full template size) keep spanning the whole matrix, so use that for backgrounds.
 - Write templates in English and add translations in an `i18n` block. When a scene is created,
   every string that exactly matches a key is replaced, and every element type with a `lang`
   field gets the UI's language:

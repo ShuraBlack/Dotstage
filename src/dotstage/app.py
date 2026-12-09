@@ -13,7 +13,7 @@ from collections import deque
 from importlib.resources import files
 from pathlib import Path
 
-from . import config, display, sysinfo, updater
+from . import config, display, fit, sysinfo, updater
 from .assets import AssetManager
 from .boot import BootScreen
 from .editor import EditorPreview
@@ -83,14 +83,19 @@ class App:
         self.ram_history: deque[tuple[float, float]] = deque(maxlen=90)  # (time, % used), 15 min
 
     def templates_for(self, size: tuple[int, int], lang: str = "en") -> dict[str, dict]:
-        """One template per name: the "name@WxH" variant matching the display, else the plain one,
-        translated to lang."""
-        out: dict[str, dict] = {}
+        """One template per name, translated to lang: the "name@WxH" variant made for the display,
+        else the best fitting one scaled and centered (see fit.py)."""
+        variants: dict[str, dict[tuple[int, int], dict]] = {}
         for key, tpl in self.templates.items():
             name, _, variant = key.partition("@")
-            if variant == f"{size[0]}x{size[1]}" or (not variant and name not in out):
-                out[name] = tpl
-        return {name: localize_template(tpl, lang) for name, tpl in out.items()}
+            w, _, h = variant.partition("x")
+            variants.setdefault(name, {})[(int(w), int(h)) if variant else fit.BASE] = tpl
+        out = {}
+        for name, by_size in variants.items():
+            base = fit.best_variant(by_size, size)
+            if base is not None:
+                out[name] = localize_template(fit.fit(by_size[base], base, size), lang)
+        return out
 
     def request_restart(self) -> None:
         """Exit cleanly; systemd (Restart=always) starts the new process."""

@@ -20,7 +20,9 @@ that show your data are listed with their data source in [Data sources](../integ
 "New scene" offers templates: built-in ones (`dotstage/…`) and ones from mods (`spotify/…`,
 `google_calendar/…`). A template is a copy that can be edited freely afterwards.
 Most templates exist for 64×32 and 64×64 (`name@64x64.json`); the UI offers the variant that
-matches the matrix. Image, GIF, video and Spotify scenes adapt by themselves.
+matches the matrix. On other sizes it takes the variant that fits best and scales it by a whole
+number (positions, sizes, fonts up to 4×) or centers it; elements spanning the whole template
+(backgrounds, effects) span the whole matrix.
 Templates are written in English and carry their German texts in an `i18n` block (see
 [Writing mods](../extending/mods.md#templates-and-assets)).
 

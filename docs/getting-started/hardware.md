@@ -21,9 +21,10 @@ first below; everything else is marked *should work*. If you run Dotstage on oth
 | Adapter | [Seengreat RGB Matrix Adapter Board](https://seengreat.com/product/194/rgb-matrix-adapter-board) | Adafruit RGB Matrix HAT/Bonnet (`adafruit-hat`, or `adafruit-hat-pwm` with the PWM solder bridge), passive/active adapter boards, direct wiring (`regular`) |
 | Power supply | 5 V 8 A (40 W) desktop supply with a 5.5 × 2.1/2.5 mm barrel plug, into the adapter's DC jack | Any 5 V supply with enough current for your panels (see below) |
 
-Templates come in two sizes, **64×32** and **64×64**. Other sizes work (the scene is always the whole
-matrix), but the templates are laid out for these two, and image, GIF, video and Spotify scenes
-adapt by themselves.
+Templates come in two sizes, **64×32** and **64×64**. On other matrices a new scene from a template
+is fitted: whole multiples are scaled (128×64 gets the 64×32 layout twice as big, 128×128 the 64×64
+one), otherwise the layout is centered; backgrounds and effects still fill the whole matrix. Smaller
+matrices than 64×32 get it unchanged and cut off. Check such scenes once in the editor.
 
 ## Parts list for the tested setup
 

@@ -67,10 +67,12 @@ Wants=network-online.target
 ConditionPathExists=/opt/dotstage-installer
 
 [Service]
-Type=oneshot
+# not oneshot: that would hold multi-user.target until the install is done, and cloud-init's final
+# stage (after multi-user.target) is where Imager's settings switch on SSH and install avahi (name.local).
+# So: boot normally, let cloud-init finish (no apt lock fights), then install.
+Type=simple
 # on failure the unit stays enabled and simply tries again on the next boot
-ExecStart=/bin/bash -c 'bash /opt/dotstage-installer/scripts/install.sh --local --yes >>/var/log/dotstage-firstboot.log 2>&1 && rm -rf /opt/dotstage-installer && systemctl disable dotstage-firstboot.service && systemctl reboot'
-TimeoutStartSec=2h
+ExecStart=/bin/bash -c 'cloud-init status --wait >/dev/null 2>&1; bash /opt/dotstage-installer/scripts/install.sh --local --yes >>/var/log/dotstage-firstboot.log 2>&1 && rm -rf /opt/dotstage-installer && systemctl disable dotstage-firstboot.service && systemctl reboot'
 
 [Install]
 WantedBy=multi-user.target

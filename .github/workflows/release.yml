@@ -71,7 +71,9 @@ jobs:
           # init format, which has to match what the image really understands
           curl -fsSL -o os_list.json https://downloads.raspberrypi.com/os_list_imagingutility_v4.json
           curl -fL -o base.img.xz "$(python3 scripts/imager_manifest.py base os_list.json)"
-          # the archive is git archive + built web UI: exactly what goes onto the image, nothing else
+          # the archive is git archive + built web UI: exactly what goes onto the image, nothing else;
+          # only the build script is the current one, so a rebuild also picks up its fixes
+          cp scripts/build-image.sh "dotstage-$V/scripts/build-image.sh"
           sudo bash "dotstage-$V/scripts/build-image.sh" --image base.img.xz --out "dotstage-$V.img"
           # -c: a new file of this user; xz would try to copy root's ownership of the image and fail
           xz -T0 -c "dotstage-$V.img" > "dotstage-$V.img.xz"

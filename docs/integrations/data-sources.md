@@ -117,7 +117,7 @@ hourly; an interval of 30–60 minutes is enough. Elements: `aqi_gauge`, `pollen
 **Air quality**, **Pollen**.
 
 ### Rain in the next 2 hours (`nowcast`, built-in mod)
-Rain in 15-minute steps from open-meteo.com; free, no API key. Values: `summary` (e.g. *Rain in 30 min*, *Dry for 2 h*), `rain_now`, `rain_mm` (current 15 min), `total_mm` (next 2 h), `minutes` (until rain starts/stops) and the list `_rain` (8 values in mm) for a `graph` with style *bars*. Template: **Rain forecast**.
+Rain in 15-minute steps from open-meteo.com; free, no API key. Values: `summary` (e.g. *Rain in 30 min*, *Snow in 15 min*, *Dry for 2 h*), `rain_now`, `snow` (it snows instead of rains), `rain_mm` (current 15 min), `total_mm` (next 2 h), `minutes` (until rain starts/stops) and the list `_rain` (8 values in mm) for a `graph` with style *bars*. Template: **Rain forecast**.
 
 ### Weather warnings (`weather_warnings`, built-in mod)
 Official warnings of the German Weather Service (DWD) for your place, via [Bright Sky](https://brightsky.dev); free, no API key, Germany only. The worst current warning comes first. Values: `active` (true while a warning is in force), `count`, `severity` (minor, moderate, severe, extreme), `level` (0-4), `event` (e.g. FROST), `headline`, `description`, `color` (DWD color: yellow, orange, red, violet), `until`, `location` and the list `_alerts`. Template: **Weather warning**; give it the playlist condition `weather_warnings.active` **set** so it only shows during a warning.

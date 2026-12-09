@@ -118,7 +118,7 @@ def setup(api):
 ```
 
 ```json
-{"name": "my_mod", "version": "1.0.0", "description": "Rolls a die", "min_dotstage": "0.9.0"}
+{"name": "my_mod", "version": "1.0.0", "description": "Rolls a die", "min_dotstage": "0.11.0"}
 ```
 
 Try it with `python -m dotstage --data data run --backend preview --mods my_mod`, then install it on

@@ -811,6 +811,27 @@ Text with placeholders whose changed characters roll up to the new ones, like a 
 | `align` | `left` \| `center` \| `right` | `left` |  |
 | `roll_time` | float | `0.5` | seconds a digit takes to roll |
 
+### `phone_card`
+
+Newest phone notification of an ntfy service: app in its color, title, text, time and "+N" while there are more. Tall areas (e.g. 64x64) put a phone icon on top.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `service` | str | `ntfy` |  |
+| `font` | str | `5x7` |  |
+| `small_font` | str | `4x6` |  |
+| `color` | str | `#ffffff` |  |
+| `text_color` | str | `#b8c2d6` |  |
+| `time_color` | str | `#7a7f88` |  |
+| `speed` | float | `14` | pixels per second of long lines |
+| `tint` | bool | `True` | background glow in the app's color |
+| `empty_text` | str |  | shown when there are none; empty = 'No messages' in lang |
+| `lang` | `en` \| `de` | `en` |  |
+
 ### `plasma`
 
 Demo-scene plasma: three sine fields drift against each other, the palette cycles.
@@ -1342,6 +1363,20 @@ Rain in the next 2 hours in 15-minute steps, see the module docstring for the ke
 | `latitude` | float \| None | `None` | empty = location from the settings |
 | `longitude` | float \| None | `None` | empty = location from the settings |
 | `lang` | `en` \| `de` | `en` | language of the summary |
+
+### `ntfy` (Mod)
+
+Phone notifications from an ntfy topic: app, title, text, time, color, count, more, _items.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `10` |  |
+| `server` | str | `https://ntfy.sh` |  |
+| `topic` | str |  | on ntfy.sh readable by anyone who knows it: long and random |
+| `token` | str |  | access token of a protected topic (own server) |
+| `notify` | bool | `True` | new messages also as Dotstage notifications |
+| `popup` | float | `10` | pop-up seconds, 0 = only in the notification list |
+| `keep` | int | `60` | minutes a message stays on the card |
 
 ### `onthisday` (Mod)
 

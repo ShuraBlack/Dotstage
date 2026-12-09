@@ -165,6 +165,25 @@ Open tasks matching a Todoist filter (default `today | overdue`); token from Set
 ### Mail (`mail`, built-in mod)
 Unread count of an IMAP folder (SSL). Never downloads mails; optional **Preview** shows sender and subject of the newest unread mail (it stays unread). Gmail needs an app password; Outlook.com needs OAuth and does not work. Values: `unread`, `color`, `from`, `subject`. Template: **Mail**.
 
+### Phone notifications (`ntfy`, built-in mod)
+Notifications from your phone through [ntfy](https://ntfy.sh) (ntfy.sh or your own server, no account
+needed). The phone publishes to a topic, Dotstage fetches it every 10 s, so it works from anywhere
+without opening ports. On ntfy.sh anyone who knows the topic can read it: pick a long random name,
+e.g. `dotstage-k3v9q2xh7m`. A protected topic on your own server takes an access token.
+
+- **Android, every notification:** in MacroDroid a macro with the trigger *Notification received*
+  (pick the apps) and the action *HTTP request*: POST to `https://ntfy.sh/<topic>`, headers
+  `Title: [notification_title]` and `Tags: [app_name]`, body `[notification]`. Tasker works the same.
+- **iPhone:** iOS does not let apps read other apps' notifications; a Shortcuts automation (e.g.
+  *Message received*) can send single events with *Get contents of URL*.
+- **By hand:** `curl -H "Title: Front door" -H "Tags: Doorbell" -d "Someone rang" ntfy.sh/<topic>`.
+
+Convention: title = notification title, message = its text, first tag = app name (each app gets its
+own color; ntfy priority 5 is red). **Pop-up** also shows new messages as Dotstage
+[notifications](webhooks.md#notifications) (overlay and `notification_list`); messages from before the
+start only fill the card. Values: `app`, `title`, `text`, `time`, `color`, `count` (messages of the
+last *Keep* minutes), `more` (`+2`), list `_items`. Element: `phone_card`. Template: **Phone**.
+
 ## Getting around
 
 ### Public transport (`transit`, built-in mod)

@@ -1,0 +1,6 @@
+{
+  "name": "ntfy",
+  "version": "1.0.0",
+  "description": "Phone notifications via ntfy (ntfy.sh or own server): card element, pop-ups + scene template",
+  "min_dotstage": "0.1.0"
+}

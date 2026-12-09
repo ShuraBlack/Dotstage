@@ -155,6 +155,12 @@ Every template under **Scenes → New scene**, rendered as it looks on a 64x64 p
 |---|---|---|---|
 | <img src="../img/scenes/nowcast_rain_64x64.png" width="180" alt="Rain forecast template on a 64x64 panel"><br>Rain forecast<br>`nowcast/rain` |  |  |  |
 
+## `ntfy`
+
+| | | | |
+|---|---|---|---|
+| <img src="../img/scenes/ntfy_phone.png" width="180" alt="Phone template on a 64x32 panel"><br>Phone<br>`ntfy/phone` |  |  |  |
+
 ## `onthisday`
 
 | | | | |

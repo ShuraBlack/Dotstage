@@ -1,0 +1,9 @@
+{
+  "type": "scene",
+  "name": "Phone",
+  "duration": 10,
+  "children": [
+    {"type": "phone_card", "name": "Newest notification", "service": "ntfy"}
+  ],
+  "i18n": {"de": {"Phone": "Handy", "Newest notification": "Neueste Benachrichtigung"}}
+}

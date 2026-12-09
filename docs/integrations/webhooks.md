@@ -26,6 +26,8 @@ curl -X POST http://dotstage.local/api/notify \
 - From **Home Assistant**: a `rest_command`, see
   [Home Assistant](home-assistant.md#send-notifications-and-values-from-automations).
 - From a **mod**: `api.notify("Title", "Text")`.
+- From your **phone**, also outside your network: the `ntfy` service, see
+  [Phone notifications](data-sources.md#phone-notifications-ntfy-built-in-mod).
 
 Data: `notify.count`, `notify.last_title`, `notify.last_text`, `notify.last_color`,
 `notify.last_time`, `notify._list`. **Custom overlay:** System → Screens → Notification → **Edit**

@@ -11,9 +11,11 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-MotionType = Literal["wiggle", "bob", "sway", "bounce", "pulse", "blink", "slide_in", "fade_in"]
+MotionType = Literal["wiggle", "bob", "sway", "bounce", "pulse", "blink", "slide_in", "fade_in", "ring"]
 # amount when none is given: pixels for moves, percent of fading for pulse
-DEFAULTS = {"wiggle": 1, "bob": 2, "sway": 2, "bounce": 3, "pulse": 70, "blink": 0, "slide_in": 0, "fade_in": 0}
+DEFAULTS = {"wiggle": 1, "bob": 2, "sway": 2, "bounce": 3, "pulse": 70, "blink": 0, "slide_in": 0, "fade_in": 0,
+            "ring": 1}
+RING_SHAKE, RING_SWINGS = 0.4, 5  # ring: shakes for this share of each cycle, this many times
 OPACITY_STEP = 5  # percent; finer steps would redraw every frame without a visible difference
 
 
@@ -59,6 +61,10 @@ def offset(motions: list[Motion], t: float, size: tuple[int, int]) -> tuple[int,
                 dx += sign * dist * left
             else:
                 dy += sign * dist * left
+        elif m.type == "ring":  # like a bell: a short fast shake that dies down, then a pause
+            q = phase % 1 / RING_SHAKE
+            if q < 1:
+                dx += a * (1 - 0.5 * q) * math.sin(2 * math.pi * RING_SWINGS * q)
         elif m.type == "fade_in":
             opacity *= _ease_out(phase)
     return round(dx), round(dy), round(opacity / OPACITY_STEP) * OPACITY_STEP

@@ -16,6 +16,7 @@
     bounce: { label: t('Bounce'), amount: [3, 1, 16, 1, 'px'], hint: t('Hops up like a ball') },
     pulse: { label: t('Pulse'), amount: [70, 10, 100, 10, '%'], hint: t('Fades out and back in') },
     blink: { label: t('Blink') },
+    ring: { label: t('Ring'), amount: [1, 1, 8, 1, 'px'], hint: t('Shakes briefly like a ringing bell, then pauses') },
     slide_in: { label: t('Slide in'), hint: t('Comes in from an edge when the scene appears') },
     fade_in: { label: t('Fade in'), hint: t('Fades in when the scene appears') },
   }

@@ -289,6 +289,7 @@ export default {
   Wiggle: 'Wackeln', Bob: 'Schweben', Sway: 'Pendeln', Bounce: 'Hüpfen', Pulse: 'Pulsieren', Blink: 'Blinken',
   'Slide in': 'Reinfahren', 'Fade in': 'Einblenden',
   'Floats up and down': 'Sanft auf und ab', 'Moves left and right': 'Hin und her',
+  Ring: 'Klingeln', 'Shakes briefly like a ringing bell, then pauses': 'Zittert kurz wie eine klingelnde Glocke, dann Pause',
   'Hops up like a ball': 'Springt hoch wie ein Ball', 'Fades out and back in': 'Wird blasser und wieder kräftig',
   'Comes in from an edge when the scene appears': 'Kommt beim Erscheinen der Szene von einem Rand herein',
   'Fades in when the scene appears': 'Blendet beim Erscheinen der Szene ein',

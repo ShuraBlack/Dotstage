@@ -83,3 +83,11 @@ def test_no_redraw_while_the_offset_stays():
     frame(scene, 0, size)
     frame(scene, 1, size)  # landed
     assert scene.tick(2, Context(), size) is False
+
+
+def test_ring_shakes_then_pauses():
+    ring = [Motion(type="ring", amount=2)]
+    shake = {offset(ring, t / 100, (64, 32))[0] for t in range(40)}
+    assert min(shake) < 0 < max(shake)  # left and right while it rings
+    assert {offset(ring, t / 100, (64, 32)) for t in range(40, 100)} == {(0, 0, 100)}  # then still
+    assert offset(ring, 1.1, (64, 32)) == offset(ring, 0.1, (64, 32))  # and again every cycle

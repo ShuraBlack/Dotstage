@@ -182,6 +182,7 @@ add up, e.g. bob + pulse. The time starts when the scene appears. Each entry is
 | `bounce` | hops up like a ball | px (3) |
 | `pulse` | fades out and back in | % faded at the low point (70) |
 | `blink` | on half of the time, off the other half | – |
+| `ring` | shakes briefly like a ringing bell, then pauses (e.g. the bell of a notification) | px (1) |
 | `slide_in` | comes in from `edge` (`left`, `right`, `top`, `bottom`) | px; empty = from off screen |
 | `fade_in` | fades in | – |
 

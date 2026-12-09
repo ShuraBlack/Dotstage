@@ -31,7 +31,8 @@ def overlay_template(size: tuple[int, int]) -> dict:
     ]
     if tall:
         body = [
-            {"type": "icon", "icon": "bell", "scale": 2, "x": w // 2 - 8, "y": 6, "color": "{notify.last_color}"},
+            {"type": "icon", "icon": "bell", "scale": 2, "x": w // 2 - 8, "y": 6, "color": "{notify.last_color}",
+             "motion": [{"type": "ring"}]},
             {"type": "scrolling_text", "text": "{notify.last_title}", "font": "6x10", "x": 3, "y": 26, "w": w - 6,
              "h": 10, "speed": 22},
             {"type": "scrolling_text", "text": "{notify.last_text}", "font": "5x7", "x": 3, "y": 39, "w": w - 6,
@@ -40,7 +41,8 @@ def overlay_template(size: tuple[int, int]) -> dict:
         ]
     else:
         body = [
-            {"type": "icon", "icon": "bell", "x": 3, "y": 3, "color": "{notify.last_color}"},
+            {"type": "icon", "icon": "bell", "x": 3, "y": 3, "color": "{notify.last_color}",
+             "motion": [{"type": "ring"}]},
             {"type": "scrolling_text", "text": "{notify.last_title}", "font": "5x7", "x": 13, "y": 3, "w": w - 16,
              "h": 8, "speed": 22},
             {"type": "scrolling_text", "text": "{notify.last_text}", "font": "5x7", "x": 3, "y": 14, "w": w - 6,

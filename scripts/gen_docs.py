@@ -6,13 +6,17 @@ and docs/img/scenes/*.png (LED-style previews of all scene templates) from the c
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import math
+import os
 import random
 import sys
 import tempfile
 import time
+from contextlib import contextmanager
 from pathlib import Path
+from unittest.mock import patch
 
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
 
@@ -159,6 +163,43 @@ def demo_data(app: App) -> Context:
     return Context(data=data, assets=app.assets)
 
 
+# Previews render at this moment (matches the demo weather: "Today" 2026-06-13, hours from 14:00).
+T0 = dt.datetime(2026, 6, 13, 14, 25, tzinfo=dt.UTC).timestamp()
+CLOCK = [T0]
+
+
+@contextmanager
+def frozen_clock():
+    """Same time and random numbers on every run and every machine (local time = UTC), so a preview
+    only changes when its template or an element changes."""
+    real_dt, real_date, real_strftime, real_seed = dt.datetime, dt.date, time.strftime, random.Random.seed
+
+    class FrozenDatetime(real_dt):
+        @classmethod
+        def now(cls, tz=None):
+            t = real_dt.fromtimestamp(CLOCK[0], dt.UTC)
+            return t.astimezone(tz) if tz else t.replace(tzinfo=None)
+
+        @classmethod
+        def today(cls):
+            return cls.now()
+
+    class FrozenDate(real_date):
+        @classmethod
+        def today(cls):
+            return FrozenDatetime.now().date()
+
+    with patch.multiple(time, time=lambda: CLOCK[0], monotonic=lambda: CLOCK[0],
+                        localtime=lambda secs=None: time.gmtime(CLOCK[0] if secs is None else secs),
+                        strftime=lambda fmt, t=None: real_strftime(fmt, t or time.gmtime(CLOCK[0]))),             patch.object(random.Random, "seed",  # random.Random() of effects: 0 instead of OS entropy
+                         lambda self, a=None, version=2: real_seed(self, 0 if a is None else a, version)),             patch.object(os, "urandom", random.randbytes):  # noise of fire and life effects
+        dt.datetime, dt.date = FrozenDatetime, FrozenDate
+        try:
+            yield
+        finally:
+            dt.datetime, dt.date = real_dt, real_date
+
+
 def render_template(tpl: dict, ctx: Context, size: tuple[int, int]) -> Image.Image:
     tpl = localize_template(tpl, "en")
     for c in tpl["children"]:
@@ -166,9 +207,12 @@ def render_template(tpl: dict, ctx: Context, size: tuple[int, int]) -> Image.Ima
             c["asset"] = "demo"
         if c.get("type") == "slideshow":
             c["assets"] = ["demo"]
+    random.seed(0)  # effects and particles start the same way in every run
+    CLOCK[0] = T0
     scene = from_dict(tpl)
     for f in range(25):
-        scene.tick(f / 10, ctx, size)
+        CLOCK[0] = T0 + f / 10  # clocks and timers that read the time themselves move with the ticks
+        scene.tick(CLOCK[0], ctx, size)
     return scene._layer
 
 
@@ -217,16 +261,17 @@ def main() -> None:
         ref.write_text("\n".join(out), encoding="utf-8", newline="\n")
 
         # previews with sample data
-        ctx = demo_data(app)
         img_dir = ROOT / "docs" / "img" / "scenes"
         img_dir.mkdir(parents=True, exist_ok=True)
         for old in img_dir.glob("*.png"):
             old.unlink()
-        for name, tpl in sorted(app.templates.items()):
-            if name.endswith("video"):
-                continue  # needs a real video file
-            img = render_template(tpl, ctx, template_size(name))
-            save_png(panel(img), img_dir / f"{name.replace('/', '_').replace('@', '_')}.png")
+        with frozen_clock():
+            ctx = demo_data(app)
+            for name, tpl in sorted(app.templates.items()):
+                if name.endswith("video"):
+                    continue  # needs a real video file
+                img = render_template(tpl, ctx, template_size(name))
+                save_png(panel(img), img_dir / f"{name.replace('/', '_').replace('@', '_')}.png")
         gallery = ROOT / "docs" / "reference" / "templates.md"
         gallery.write_text(templates_page(app), encoding="utf-8", newline="\n")
         print("wrote", ref.relative_to(ROOT), gallery.relative_to(ROOT), "and",

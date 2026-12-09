@@ -73,3 +73,21 @@ jobs:
           sha256sum "dotstage-$V.img.xz" > "dotstage-$V.img.xz.sha256"
           gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber \
             "dotstage-$V.img.xz" "dotstage-$V.img.xz.sha256"
+      # Only the newest releases keep their image (the archives always stay: the updater needs them).
+      # Not on manual runs: an image rebuilt on purpose for an older release stays until the next release.
+      - name: Remove images of older releases
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP: 3
+        run: |
+          gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --limit 200 --json tagName \
+            -q ".[$KEEP:][].tagName" |  # newest first
+          while read -r old; do
+            gh release view "$old" -R "$GITHUB_REPOSITORY" --json assets \
+              -q '.assets[].name | select(endswith(".img.xz") or endswith(".img.xz.sha256"))' |
+            while read -r asset; do
+              echo "removing $asset from $old"
+              gh release delete-asset "$old" "$asset" -R "$GITHUB_REPOSITORY" -y
+            done
+          done

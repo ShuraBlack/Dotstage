@@ -109,6 +109,8 @@ examples/mods/hello    example mod
    rebuild only the image of an existing release (it failed, or a newer Raspberry Pi OS is out):
    **Actions → Release → Run workflow**, tag `v1.0.0`. That uses the workflow of the chosen branch;
    **Re-run failed jobs** uses the one of the tag.
+   Only the three newest releases keep their image (`KEEP` in the workflow); older images are
+   removed with each release, their archives stay. A manually rebuilt image stays until the next release.
    Installed Pis see the update under **System → Updates**, or install it automatically
    depending on `auto_update`.
 

@@ -3,7 +3,7 @@
 For anyone setting up a new Pi who'd rather flash a card than run commands on the Pi. At the end
 the Pi boots, installs Dotstage by itself and shows the first scene on the panel.
 
-Every [release](https://github.com/ShuraBlack/Dotstage/releases/latest) comes with a ready-made image,
+The three newest [releases](https://github.com/ShuraBlack/Dotstage/releases/latest) come with a ready-made image,
 `dotstage-<version>.img.xz` (about 500 MB). It is the official **Raspberry Pi OS Lite (64-bit)** plus
 the Dotstage release, an editable `dotstage.conf` and a systemd unit for the first boot: the
 installation itself happens on the Pi. If you'd rather not flash an image,

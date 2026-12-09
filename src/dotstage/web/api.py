@@ -741,7 +741,12 @@ def create_api(app: App) -> FastAPI:
         finally:
             path.unlink(missing_ok=True)
         for svc in report.pop("_services"):
-            app.services.put(svc)
+            try:
+                app.services.put(svc)
+            except Exception as exc:  # the other services still go in
+                log.exception("import: service %s failed", svc.id)
+                report["services"].remove(svc.id)
+                report["skipped"][f"service {svc.id}"] = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
         app.restart_required = app.restart_required or report["restart_required"]
         app.engine.redraw()
         return report

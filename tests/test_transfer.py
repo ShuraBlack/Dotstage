@@ -120,3 +120,32 @@ def test_bad_files_are_refused(tmp_path):
     out = report.json()
     assert set(out["skipped"]) == {"assets/images/fake.png", "scene broken"} and out["assets"] == []
     assert not list(tmp_path.rglob("evil*")) and not list(tmp_path.rglob("x.sh"))
+
+
+def test_filters_and_motion_are_not_mistaken_for_missing_elements(tmp_path):
+    _, c = client_for(tmp_path)
+    scene = {"type": "scene", "filters": [{"type": "glow"}], "children": [
+        {"type": "text", "text": "x", "motion": [{"type": "ring"}], "filters": [{"type": "blur"}]}]}
+    report = do_import(c, zip_of({"manifest.json": json.dumps({"dotstage_export": 1}),
+                                  "scenes/boot.json": json.dumps(scene)})).json()
+    assert report["scenes"] == ["boot"] and report["skipped"] == {}
+
+
+def test_an_unexpected_error_skips_only_that_part(tmp_path, monkeypatch):
+    app, c = client_for(tmp_path)
+    real_save = app.scenes.save
+
+    def save(sid, scene):
+        if sid == "bad":
+            raise PermissionError("read-only")
+        real_save(sid, scene)
+
+    monkeypatch.setattr(app.scenes, "save", save)
+    empty = json.dumps({"type": "scene", "children": []})
+    report = do_import(c, zip_of({"manifest.json": json.dumps({"dotstage_export": 1}),
+                                  "scenes/bad.json": empty, "scenes/good.json": empty,
+                                  "services.json": json.dumps([{"type": "system", "id": "sys"}])}))
+    assert report.status_code == 200
+    out = report.json()
+    assert out["skipped"] == {"scene bad": "read-only"} and out["scenes"] == ["good"] and out["services"] == ["sys"]
+    assert "sys" in app.services.services

@@ -11,6 +11,7 @@ missing here is skipped and reported, as are assets the imported scenes use but 
 from __future__ import annotations
 
 import json
+import logging
 import re
 import zipfile
 from pathlib import Path
@@ -28,6 +29,7 @@ from .services.base import dump_with_secrets
 if TYPE_CHECKING:
     from .app import App
 
+log = logging.getLogger(__name__)
 FORMAT = 1
 SETTINGS = ("transition", "transition_time", "boot_animation", "fps", "auto_update", "show_ip", "schedule")
 MAX_JSON = 5 * 1024 * 1024
@@ -99,17 +101,15 @@ def _json(zf: zipfile.ZipFile, name: str, default: Any) -> Any:
     return json.loads(_read(zf, info, MAX_JSON))
 
 
-def _missing_type(data: Any, known: dict) -> str | None:
-    """The first element type in a scene dict that is not registered here."""
-    if isinstance(data, dict):
-        if isinstance(data.get("type"), str) and data["type"] not in known:
-            return data["type"]
-        values = data.values()
-    elif isinstance(data, list):
-        values = data
-    else:
+def _missing_type(node: Any, known: dict) -> str | None:
+    """The first element type in a scene dict that is not registered here. Only elements and their
+    children: filters and motions carry a "type" too, but of their own kind."""
+    if not isinstance(node, dict):
         return None
-    return next((t for v in values if (t := _missing_type(v, known))), None)
+    if isinstance(node.get("type"), str) and node["type"] not in known:
+        return node["type"]
+    children = node.get("children")
+    return next((t for c in children if (t := _missing_type(c, known))), None) if isinstance(children, list) else None
 
 
 def _asset_refs(data: Any, out: dict[str, set[str]]) -> None:
@@ -153,6 +153,12 @@ def import_zip(app: App, path: Path) -> dict[str, Any]:
             if mod:
                 report["needed_mods"].add(mod)
 
+        def failed(what: str, exc: Exception) -> None:
+            """Reported for this part while the rest goes on; unexpected errors in full in the log."""
+            if not isinstance(exc, ValueError | ValidationError):
+                log.exception("import: %s failed", what)
+            skip(what, str(exc).splitlines()[0] if str(exc) else type(exc).__name__)
+
         # assets first, so scenes that use them show them right away
         for info in zf.infolist():
             m = ASSET_FILE.match(info.filename)
@@ -168,7 +174,7 @@ def import_zip(app: App, path: Path) -> dict[str, Any]:
                     app.assets.save(kind, name, _read(zf, info, MAX_FILE[kind]))
                 report["assets"].append(f"{kind}/{name}")
             except Exception as exc:  # noqa: BLE001 - one bad file must not stop the rest
-                skip(f"assets/{kind}/{name}", str(exc))
+                failed(f"assets/{kind}/{name}", exc)
 
         for info in zf.infolist():
             m = SCENE_FILE.match(info.filename)
@@ -182,8 +188,8 @@ def import_zip(app: App, path: Path) -> dict[str, Any]:
                     continue
                 app.scenes.save(sid, app.scenes.parse_dict(data))
                 report["scenes"].append(sid)
-            except (ValueError, ValidationError) as exc:
-                skip(f"scene {sid}", str(exc).splitlines()[0])
+            except Exception as exc:  # noqa: BLE001 - one bad scene must not stop the rest
+                failed(f"scene {sid}", exc)
 
         for data in _json(zf, "services.json", []):
             sid = data.get("id", "?") if isinstance(data, dict) else "?"
@@ -191,17 +197,17 @@ def import_zip(app: App, path: Path) -> dict[str, Any]:
                 typ = data.get("type") if isinstance(data, dict) else None
                 skip(f"service {sid}", f"unknown service type {typ!r}", service_mods.get(typ, ""))
                 continue
-            old = app.services.services.get(sid)
-            if old is not None:  # an empty key in the export keeps the one set up here
-                stored = dump_with_secrets(old)
-                for name in type(old).model_fields:
-                    if isinstance(getattr(old, name), SecretStr) and not data.get(name) and name in stored:
-                        data[name] = stored[name]
             try:
+                old = app.services.services.get(sid)
+                if old is not None:  # an empty key in the export keeps the one set up here
+                    stored = dump_with_secrets(old)
+                    for name in type(old).model_fields:
+                        if isinstance(getattr(old, name), SecretStr) and not data.get(name) and name in stored:
+                            data[name] = stored[name]
                 report["_services"].append(service_from_dict(data))
                 report["services"].append(sid)
-            except (ValueError, ValidationError) as exc:
-                skip(f"service {sid}", str(exc).splitlines()[0])
+            except Exception as exc:  # noqa: BLE001 - one bad service must not stop the rest
+                failed(f"service {sid}", exc)
 
         for info in zf.infolist():
             m = PLAYLIST_FILE.match(info.filename)
@@ -212,34 +218,38 @@ def import_zip(app: App, path: Path) -> dict[str, Any]:
                 check_id(pid)
                 app.scenes.save_playlist(Playlist.model_validate(json.loads(_read(zf, info, MAX_JSON))), pid)
                 report["playlists"].append(pid)
-            except (ValueError, ValidationError) as exc:
-                skip(f"playlist {pid}", str(exc).splitlines()[0])
-        if manifest.get("active_playlist") in report["playlists"]:
-            app.scenes.select_playlist(manifest["active_playlist"])
-
-        values = _json(zf, "globals.json", {})
-        if isinstance(values, dict):
-            app.set_globals({**app.globals, **{k: v for k, v in values.items() if isinstance(v, str | int | float | bool)
-                                               and re.fullmatch(r"[A-Za-z0-9_]{1,40}", k)}})
+            except Exception as exc:  # noqa: BLE001 - one bad playlist must not stop the rest
+                failed(f"playlist {pid}", exc)
+        try:
+            if manifest.get("active_playlist") in report["playlists"]:
+                app.scenes.select_playlist(manifest["active_playlist"])
+            values = _json(zf, "globals.json", {})
+            if isinstance(values, dict):
+                app.set_globals({**app.globals, **{k: v for k, v in values.items()
+                                                   if isinstance(v, str | int | float | bool)
+                                                   and re.fullmatch(r"[A-Za-z0-9_]{1,40}", k)}})
+        except Exception as exc:  # noqa: BLE001
+            failed("global values", exc)
 
         wanted = _json(zf, "settings.json", {})
         if isinstance(wanted, dict):
-            old = app.settings.model_dump()
-            new = {**old, **{k: v for k, v in wanted.items() if k in SETTINGS}}
-            if isinstance(wanted.get("brightness"), int):
-                new["matrix"] = {**old["matrix"], "brightness": wanted["brightness"]}
             try:
+                old = app.settings.model_dump()
+                new = {**old, **{k: v for k, v in wanted.items() if k in SETTINGS}}
+                if isinstance(wanted.get("brightness"), int):
+                    new["matrix"] = {**old["matrix"], "brightness": wanted["brightness"]}
                 settings = config.Settings.model_validate(new)
                 config.save(app.data_dir, settings)
                 app.settings = settings
                 app.display.set_brightness(settings.matrix.brightness)
                 report["restart_required"] = settings.fps != old["fps"]
-            except ValidationError as exc:
-                skip("settings", str(exc).splitlines()[0])
+            except Exception as exc:  # noqa: BLE001
+                failed("settings", exc)
 
     refs: dict[str, set[str]] = {"media": set(), "fonts": set()}
     for sid in report["scenes"]:
-        _asset_refs(app.scenes.scenes[sid].model_dump(mode="json"), refs)
+        if sid in app.scenes.scenes:
+            _asset_refs(app.scenes.scenes[sid].model_dump(mode="json"), refs)
     if app.settings.boot_animation not in ("", "dotstage", "pyxel"):
         refs["media"].add(app.settings.boot_animation)
     report["missing_assets"] = sorted(

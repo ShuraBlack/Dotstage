@@ -8,13 +8,13 @@ You need Python 3.11 or newer. No LED panel, no Raspberry Pi, no Node.js.
 
 ## Install and start
 
-Install the release archive into its own virtual environment (replace `0.11.2` with the
+Install the release archive into its own virtual environment (replace `0.11.3` with the
 [latest release](https://github.com/ShuraBlack/Dotstage/releases/latest) if there is a newer one):
 
 ```sh
 python -m venv dotstage-preview
 dotstage-preview\Scripts\activate          # macOS/Linux: source dotstage-preview/bin/activate
-pip install https://github.com/ShuraBlack/Dotstage/releases/download/v0.11.2/dotstage-0.11.2.tar.gz
+pip install https://github.com/ShuraBlack/Dotstage/releases/download/v0.11.3/dotstage-0.11.3.tar.gz
 python -m dotstage --data data config web_port=8765 web_host=127.0.0.1
 python -m dotstage --data data run --backend preview
 ```

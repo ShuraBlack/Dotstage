@@ -9,6 +9,7 @@ import logging
 import os
 import re
 import struct
+import tempfile
 import time
 from importlib.resources import files
 from pathlib import Path
@@ -29,9 +30,10 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from pydantic import BaseModel, Field, SecretStr, ValidationError, field_validator
+from starlette.background import BackgroundTask
 from starlette.requests import HTTPConnection
 
-from .. import __version__, config, screens, sysinfo, updater
+from .. import __version__, config, screens, sysinfo, transfer, updater
 from .. import auth_oauth as oauth
 from ..assets import KINDS, check_name
 from ..editor import element_bounds, render_png
@@ -64,6 +66,7 @@ log = logging.getLogger(__name__)
 
 MAX_UPLOAD = 10 * 1024 * 1024
 MAX_VIDEO = 300 * 1024 * 1024
+MAX_IMPORT = 2 * 1024 * 1024 * 1024  # a whole setup with videos
 PREVIEW_FPS = 15
 MASK = "**********"  # how pydantic serializes SecretStr
 RESTART_KEYS = {"backend", "fps", "matrix", "web_host", "web_port", "https", "https_port", "https_cert", "https_key"}
@@ -701,6 +704,47 @@ def create_api(app: App) -> FastAPI:
         app.settings.matrix.brightness = value
         config.save(app.data_dir, app.settings)
         return {"ok": True}
+
+    # --- whole setup: export / import (System) --------------------------------------------
+    def _temp_zip() -> Path:
+        fd, name = tempfile.mkstemp(suffix=".zip", dir=app.data_dir)  # not /tmp: may be RAM on a Pi
+        os.close(fd)
+        return Path(name)
+
+    @api.get("/api/export", dependencies=auth)
+    async def export_all(keys: bool = False) -> FileResponse:
+        """Scenes, playlists, services (API keys only with keys=true), globals, settings, assets."""
+        path = _temp_zip()
+        try:
+            await asyncio.to_thread(transfer.export_zip, app, path, keys)
+        except BaseException:
+            path.unlink(missing_ok=True)
+            raise
+        return FileResponse(path, media_type="application/zip", filename=f"dotstage-{time.strftime('%Y-%m-%d')}.zip",
+                            background=BackgroundTask(path.unlink, missing_ok=True))
+
+    @api.post("/api/import", dependencies=auth)
+    async def import_all(file: UploadFile) -> dict[str, Any]:
+        """Apply an export: same ids are overwritten, the rest stays; returns what was skipped and why."""
+        path = _temp_zip()
+        try:
+            size = 0
+            with path.open("wb") as fh:  # chunks from starlette's spooled file, not all in RAM
+                while chunk := await file.read(1024 * 1024):
+                    size += len(chunk)
+                    if size > MAX_IMPORT:
+                        raise HTTPException(413, "file too large")
+                    fh.write(chunk)
+            report = await asyncio.to_thread(transfer.import_zip, app, path)
+        except ValueError as exc:
+            raise bad_request(exc) from exc
+        finally:
+            path.unlink(missing_ok=True)
+        for svc in report.pop("_services"):
+            app.services.put(svc)
+        app.restart_required = app.restart_required or report["restart_required"]
+        app.engine.redraw()
+        return report
 
     @api.post("/api/restart", dependencies=auth)
     async def restart() -> dict[str, bool]:

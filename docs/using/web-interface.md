@@ -65,6 +65,7 @@ installed here as a ZIP file. See [Writing mods](../extending/mods.md).
 | Schedule | Brightness by time of day | [Playlist, schedule and screens](playlist.md#brightness-schedule) |
 | Screens | Your own look for the boot, notification, update, Wi-Fi setup, IP address and idle screens | [Screens](playlist.md#screens-boot-notification-update-wi-fi-idle) |
 | Notifications | The webhook token and a test notification | [Notifications and webhooks](../integrations/webhooks.md) |
+| Export & import | Your whole setup as one file to give to someone | [Sharing your setup](updates-and-maintenance.md#sharing-your-setup) |
 | Updates | Installed and latest version, install, roll back | [Updates and maintenance](updates-and-maintenance.md) |
 | Security | Change the admin password | |
 

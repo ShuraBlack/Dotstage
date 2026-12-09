@@ -37,6 +37,23 @@ Copy that folder to keep a backup, for example `sudo tar czf dotstage-backup.tar
 It includes `secrets.json` with your service sign-ins, so keep the copy private. To move single scenes
 or a playlist, use **Export** on the Playlist page instead.
 
+## Sharing your setup
+
+System → **Export & import** puts your whole setup into one ZIP file to give to someone else (or
+to move to a second panel): scenes (also your own system screens), playlists and the active one,
+services, global values, uploaded images/videos/fonts, and the display settings (transitions,
+brightness and its schedule, boot animation, frames per second, update mode, IP display).
+
+Never in it: panel hardware, network and HTTPS, the admin password, the webhook token, your
+location, account logins (Spotify, Google …) and mod code. API keys of services only if you switch
+on **Include the API keys of the services**; then share the file only with people you trust.
+
+**Import** on the other Dotstage replaces scenes, services and playlists with the same id and keeps
+everything else. An empty API key in the file keeps the key set up there. What can't work there is
+skipped and listed, with the reason: scenes and services of mods that aren't installed (with the
+mod's name, so you can install it and import again) and files the scenes use that are missing.
+Panels of another size show the scenes as they are; check them in the editor.
+
 ## Uninstalling
 
 ```sh

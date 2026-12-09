@@ -1,10 +1,11 @@
 <script>
-  import { Bell, Copy, Download, Hourglass, KeyRound, Network, Pencil, Plus, Power, RefreshCw, RotateCcw, RotateCw, Save, Send, Trash, Wifi } from '@lucide/svelte'
+  import { Bell, Copy, Download, Hourglass, KeyRound, Network, Pencil, Plus, Power, RefreshCw, RotateCcw, RotateCw, Save, Send, Trash, Upload, Wifi } from '@lucide/svelte'
   import SchemaForm from '../lib/SchemaForm.svelte'
   import WifiPanel from '../lib/WifiPanel.svelte'
   import NumberInput from '../lib/ui/NumberInput.svelte'
   import Segmented from '../lib/ui/Segmented.svelte'
   import TimeWindow from '../lib/ui/TimeWindow.svelte'
+  import Toggle from '../lib/ui/Toggle.svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
   import { SETTINGS_FIELDS } from '../lib/meta.js'
@@ -86,8 +87,20 @@
 
   const sections = [
     ['matrix', t('Matrix hardware')], ['display', t('Display & server')], ['wifi', t('Wi-Fi')], ['schedule', t('Schedule')], ['screens', t('Screens')], ['notify', t('Notifications')],
-    ['updates', 'Updates'], ['security', t('Security')],
+    ['transfer', t('Export & import')], ['updates', 'Updates'], ['security', t('Security')],
   ]
+  // whole setup as one file (api /export, /import)
+  let exportKeys = $state(false)
+  let imported = $state(null)
+  async function importFile(e) {
+    const file = e.target.files[0]
+    e.target.value = '' // the same file can be picked again
+    if (!file || !(await confirmDialog({ title: t('Import this setup?'), text: t('Scenes, services and playlists with the same ID are replaced; everything else stays.'), confirm: t('Import') }))) return
+    const form = new FormData()
+    form.append('file', file)
+    const r = await attempt(() => api('/import', { method: 'POST', form }), t('Imported'))
+    if (r) imported = r
+  }
   let os = $state(/Win/.test(navigator.userAgent) ? 'windows' : 'linux')
   const body = $derived(`{"title": "${t('Front door')}", "text": "${t('Someone rang the bell')}"}`)
   const webhook = $derived(!settings ? '' : os === 'windows'
@@ -220,6 +233,31 @@
           </div>
         </section>
 
+        <section class="panel" id="transfer">
+          <div class="panel-head"><span class="label">{t('Export & import')}</span></div>
+          <div class="panel-body grid">
+            <p class="note">{t('Your whole setup as one file to give to someone: scenes, playlists, services, global values, uploaded files and display settings. Not included: panel hardware, network, password, webhook token, location and account logins (e.g. Spotify).')}</p>
+            <label class="opt"><Toggle bind:checked={exportKeys} label={t('Include the API keys of the services')} /> {t('Include the API keys of the services')}</label>
+            {#if exportKeys}<p class="note warn">{t('Only give this file to people you trust: anyone with it can use your API keys.')}</p>{/if}
+            <div class="actions">
+              <a class="btn" href={`/api/export${exportKeys ? '?keys=true' : ''}`} download><Download size={14} /> {t('Export')}</a>
+              <label class="btn"><Upload size={14} /> {t('Import…')}<input type="file" accept=".zip,application/zip" hidden onchange={importFile} /></label>
+            </div>
+            {#if imported}
+              <div class="report">
+                <p>{t('Imported: {s} scenes, {p} playlists, {v} services, {a} files.', { s: imported.scenes.length, p: imported.playlists.length, v: imported.services.length, a: imported.assets.length })}</p>
+                {#if imported.needed_mods.length}<p class="warn">{t('Install these mods to get the skipped parts: {mods}', { mods: imported.needed_mods.join(', ') })}</p>{/if}
+                {#if Object.keys(imported.skipped).length}
+                  <p class="warn">{t('Skipped:')}</p>
+                  <ul>{#each Object.entries(imported.skipped) as [what, why] (what)}<li><span class="mono">{what}</span>: {why}</li>{/each}</ul>
+                {/if}
+                {#if imported.missing_assets.length}<p class="warn">{t('Missing files (upload them under Assets): {names}', { names: imported.missing_assets.join(', ') })}</p>{/if}
+                {#if imported.restart_required}<p class="note">{t('Some settings take effect after a restart.')}</p>{/if}
+              </div>
+            {/if}
+          </div>
+        </section>
+
         <section class="panel" id="updates">
           <div class="panel-head"><span class="label">Updates</span></div>
           <div class="panel-body grid">
@@ -279,6 +317,12 @@
   section { scroll-margin-top: 4.5rem; }
   .spacer { flex: 1; }
   .note { margin: 0 0 0.8rem; color: var(--muted); font-size: 0.86rem; }
+  .warn { color: var(--amber); }
+  .actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+  .opt { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; cursor: pointer; }
+  .report { font-size: 0.88rem; }
+  .report p { margin: 0.3rem 0; }
+  .report ul { margin: 0.2rem 0 0.4rem; padding-left: 1.2rem; color: var(--text-2); }
   .grid { display: grid; gap: 0.8rem; }
   .grid .note { margin: 0; }
   .token { display: flex; gap: 0.4rem; }

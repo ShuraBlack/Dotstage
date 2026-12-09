@@ -11,5 +11,6 @@ export default {
     min_color: ['Low color', 'Appearance'],
     label_color: ['Weekday color', 'Appearance'],
     today_color: ['Today color', 'Appearance'],
+    precip_color: ['Rain chance color', 'Appearance'],
   },
 }

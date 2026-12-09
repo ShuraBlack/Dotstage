@@ -302,3 +302,18 @@ def test_service_fetches_connections(app, monkeypatch):
     assert (out["station"], out["destination"], out["count"]) == ("Alexanderplatz", "Zoologischer Garten", 2)
     assert (out["next_line"], out["next_minutes"], out["next_duration"], out["next_transfers"]) == ("U2", 3, 27, 1)
     assert out["next_arrival"] == dt.datetime.fromtimestamp(NOW.timestamp() + 30 * 60).strftime("%H:%M")
+
+
+def test_board_cancelled_colors(app):
+    from dotstage.nodes import Scene, from_dict
+
+    t = time.time()
+    scene = Scene(children=[from_dict({"type": "departure_board", "badge_color": "#00ff00",
+                                       "cancelled_color": "#0000ff", "strike_color": "#ff0000"})])
+    ctx = Context(data={"transit._departures": [
+        {"line": "X1", "direction": "Pankow", "product": "unknown", "when": t + 300},
+        {"line": "U2", "direction": "Pankow", "when": t + 300, "cancelled": True},
+    ]})
+    scene.tick(0, ctx, (64, 32))
+    colors = {c for _, c in scene._layer.convert("RGB").getcolors()}
+    assert {(0, 255, 0), (0, 0, 255), (255, 0, 0)} <= colors

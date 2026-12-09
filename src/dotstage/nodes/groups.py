@@ -165,6 +165,7 @@ class NotificationList(Widget):
     time_font: str = "4x6"
     update_hz: float = Field(1, ge=0)
     empty_text: str = Field("", description="shown when there are none; empty = 'No messages' in lang")
+    empty_color: str = "#555555"
     lang: Lang = "en"
 
     _seen: int = PrivateAttr(-1)
@@ -173,7 +174,7 @@ class NotificationList(Widget):
         items = ctx.data.get("notify._list") or []
         if not items:
             return [Text(text=self.empty_text or i18n_text("no_messages", self.lang), font=self.font,
-                         color="#555555")]
+                         color=self.empty_color)]
         return _lines(ctx, self.font, [
             (item.get("time", "") if self.show_time else "", self.time_color, _safe(item.get("title", "")),
              self.color, item.get("color", "#ffffff"))
@@ -205,13 +206,14 @@ class DataList(Widget):
     lines: int = Field(3, ge=1, le=20)
     update_hz: float = Field(1, ge=0)
     empty_text: str = "-"
+    empty_color: str = "#555555"
 
     _seen: Any = PrivateAttr(None)
 
     def build(self, ctx, size):
         items = ctx.data.get(self.key) or []
         if not items:
-            return [Text(text=self.empty_text, font=self.font, color="#555555")]
+            return [Text(text=self.empty_text, font=self.font, color=self.empty_color)]
         rows = []
         for item in items[: self.lines]:
             fields = {k: _safe(v) for k, v in (item if isinstance(item, dict) else {"value": item}).items()}

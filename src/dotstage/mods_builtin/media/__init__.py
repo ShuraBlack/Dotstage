@@ -16,6 +16,7 @@ from typing import Any, ClassVar
 from PIL import Image
 from pydantic import Field, PrivateAttr, SecretStr
 
+from dotstage.playback import cover_colors, position
 from dotstage.services.base import _get
 
 LASTFM_URL = "https://ws.audioscrobbler.com/2.0/"
@@ -27,6 +28,8 @@ SOAP = ('<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/so
         'xmlns:u="urn:schemas-upnp-org:service:AVTransport:1"><InstanceID>0</InstanceID></u:{0}>'
         '</s:Body></s:Envelope>')
 
+
+ACCENT = "#ffb347"  # artist and progress bar when the cover has no bright color
 
 def idle() -> tuple[dict[str, Any], str]:
     return {"is_playing": False, "title": "", "artist": "", "track_id": ""}, ""
@@ -187,6 +190,11 @@ def setup(api) -> None:
         interval: float = Field(5, ge=2)
 
         _cover_url: str = PrivateAttr("")
+        _colors: dict = PrivateAttr(default_factory=lambda: cover_colors(None, ACCENT))
+
+        def _playback(self, values: dict[str, Any]) -> dict[str, Any]:
+            """Plus position/progress (smooth between fetches) and tint/accent from the cover."""
+            return {**values, **position(values), **self._colors}
 
         async def _with_cover(self, parsed: tuple[dict[str, Any], str], base: str = "",
                               headers: dict[str, str] | None = None) -> dict[str, Any]:
@@ -201,7 +209,8 @@ def setup(api) -> None:
                     api.log.warning("%s: no cover: %s", self.id, exc)
                     img = None
                 api.assets.put_memory(f"{self.id}_cover", img)
-            return values
+                self._colors = cover_colors(img, ACCENT)
+            return self._playback(values)
 
     template_help_en = ('\n\nThe template **Now playing** expects the service id `media` (or change '
                         'the service of its element). Values like Spotify: `{media.title}`, '
@@ -327,7 +336,7 @@ def setup(api) -> None:
                     writer.close()
 
             song, status = await asyncio.wait_for(query(), 10)
-            return mpd_values(parse_mpd(song), parse_mpd(status))
+            return self._playback(mpd_values(parse_mpd(song), parse_mpd(status)))
 
     @api.register_service("sonos")
     class SonosService(MediaService):

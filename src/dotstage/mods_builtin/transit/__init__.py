@@ -434,6 +434,9 @@ def setup(api) -> None:
         lang: Lang = "en"
         line_colors: bool = Field(True, description="official line colors when the data has them")
         number_color: str | None = Field(None, description="color of the line number; empty = automatic (readable)")
+        badge_color: str = Field("#5a616c", description="line badge of unknown vehicle types without a line color")
+        cancelled_color: str = Field("#6a6d72", description="destination and minutes of cancelled trips")
+        strike_color: str = Field("#d83030", description="line through cancelled trips")
         update_hz: float = Field(10, ge=0)
 
         _size: tuple[int, int] = PrivateAttr((64, 32))
@@ -489,7 +492,7 @@ def setup(api) -> None:
             for i, (r, label, late, badge, room, off) in enumerate(self._rows):
                 y = i * (th + 2)
                 gone = bool(r.get("cancelled"))
-                bg, fg = BADGE.get(str(r.get("product")), ("#5a616c", "#ffffff"))
+                bg, fg = BADGE.get(str(r.get("product")), (self.badge_color, "#ffffff"))
                 if self.line_colors and r.get("color"):
                     bg, fg = r["color"], r.get("text_color") or "#ffffff"
                 fg = self.number_color or readable(fg, bg)
@@ -499,14 +502,14 @@ def setup(api) -> None:
                 line = str(r.get("line", ""))
                 draw.text(((badge + 2 - int(font.getlength(line))) // 2, y + 1), line, fill=fg, font=font)
                 draw.text((w - int(font.getlength(label)), y + 1), label, font=font,
-                          fill="#6a6d72" if gone else self.delay_color if late else self.time_color)
+                          fill=self.cancelled_color if gone else self.delay_color if late else self.time_color)
                 if room > 0:
                     text = str(r.get("direction", ""))
                     clip = Image.new("RGBA", (room, th))
                     cd = ImageDraw.Draw(clip)
                     cd.fontmode = "1"
                     for dx in (0, int(font.getlength(text)) + GAP) if off else (0,):
-                        cd.text((dx - off, 1), text, font=font, fill="#6a6d72" if gone else self.color)
+                        cd.text((dx - off, 1), text, font=font, fill=self.cancelled_color if gone else self.color)
                     img.alpha_composite(clip, (badge + 3, y))
                 if gone:
-                    draw.line((badge + 2, y + th // 2, w - 1, y + th // 2), fill="#d83030")
+                    draw.line((badge + 2, y + th // 2, w - 1, y + th // 2), fill=self.strike_color)

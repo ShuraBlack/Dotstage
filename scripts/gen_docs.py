@@ -24,6 +24,7 @@ from dotstage.config import MatrixConfig, Settings
 from dotstage.i18n import localize_template
 from dotstage.nodes import REGISTRY, Context, from_dict
 from dotstage.notifications import Notification
+from dotstage.playback import cover_colors, position
 from dotstage.services import SERVICE_TYPES
 
 SKIP = {"type", "type_name"}
@@ -139,6 +140,9 @@ def demo_data(app: App) -> Context:
     for mod in app.mods.mods.values():  # mods bring sample data for their previews: demo.json
         if (mod.path / "demo.json").is_file():
             data.update(json.loads((mod.path / "demo.json").read_text(encoding="utf-8")))
+    for svc, accent in (("spotify", "#1ed760"), ("media", "#ffb347")):  # what their services add
+        values = {k: data.get(f"{svc}.{k}") for k in ("is_playing", "progress_ms", "duration_ms")}
+        data.update({f"{svc}.{k}": v for k, v in {**position(values), **cover_colors(cover, accent)}.items()})
     now = time.time()
     for i, e in enumerate(data.get("calendar._events", [])):  # countdowns need real times
         e.setdefault("ts", now + [8130, 108000, 604800, 777600][i % 4])

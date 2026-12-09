@@ -11,7 +11,6 @@ Setup:
 
 from __future__ import annotations
 
-import colorsys
 import io
 import time
 from typing import ClassVar
@@ -23,8 +22,10 @@ from dotstage.auth_oauth import OAuth2PKCE, access_token
 from dotstage.nodes.decor import Gradient, Icon
 from dotstage.nodes.groups import ScrollingText
 from dotstage.nodes.primitives import ImageNode, Rect, Text
+from dotstage.playback import accent_of, cover_colors, position
 
 PLAYING_URL = "https://api.spotify.com/v1/me/player/currently-playing"
+ACCENT = "#1ed760"  # Spotify green: artist and progress bar when the cover has no bright color
 
 
 def setup(api) -> None:
@@ -64,12 +65,14 @@ def setup(api) -> None:
         interval: float = Field(5, ge=2)
 
         _cover_url: str = PrivateAttr("")
+        _colors: dict = PrivateAttr(default_factory=lambda: cover_colors(None, ACCENT))
 
         async def fetch(self):
             token = await access_token(self)
             data = await api.get_json(PLAYING_URL, {"Authorization": f"Bearer {token}"})
             if not data or not data.get("item"):  # HTTP 204: nothing playing
-                return {"is_playing": False, "title": "", "artist": "", "track_id": ""}
+                values = {"is_playing": False, "title": "", "artist": "", "track_id": ""}
+                return {**values, **position(values), **self._colors}
             item = data["item"]
             images = (item.get("album") or {}).get("images") or []
             cover = images[-1]["url"] if images else ""  # last = smallest (64 px)
@@ -77,7 +80,8 @@ def setup(api) -> None:
                 self._cover_url = cover
                 img = Image.open(io.BytesIO(await api.get_bytes(cover))) if cover else None
                 api.assets.put_memory(f"{self.id}_cover", img)  # RAM only, spares the SD card
-            return {
+                self._colors = cover_colors(img, ACCENT)
+            values = {
                 "is_playing": bool(data.get("is_playing")),
                 "title": item.get("name", ""),
                 "artist": ", ".join(a["name"] for a in item.get("artists", [])),
@@ -86,20 +90,7 @@ def setup(api) -> None:
                 "duration_ms": item.get("duration_ms") or 1,
                 "track_id": item.get("id") or "",
             }
-
-    def accent_of(img: Image.Image) -> str | None:
-        """A bright, saturated color of the cover (its mean is muddy); None for grey covers."""
-        pal = img.convert("RGB").resize((24, 24)).quantize(8)
-        rgb = pal.getpalette()
-        best, score = None, 0.0
-        for count, i in pal.getcolors():
-            h, s, v = colorsys.rgb_to_hsv(*(c / 255 for c in rgb[i * 3:i * 3 + 3]))
-            if s > 0.2 and v > 0.2 and count * s * s * v > score:
-                best, score = (h, s, v), count * s * s * v
-        if best is None:
-            return None
-        r, g, b = colorsys.hsv_to_rgb(best[0], max(best[1], 0.6), max(best[2], 0.9))  # readable on LEDs
-        return f"#{int(r * 255):02x}{int(g * 255):02x}{int(b * 255):02x}"
+            return {**values, **position(values), **self._colors}
 
     @api.register_node("now_playing")
     class NowPlaying(api.Widget):
@@ -112,6 +103,10 @@ def setup(api) -> None:
         color: str = "#ffffff"
         artist_color: str = "#1ed760"
         bar_color: str = "#1ed760"
+        time_color: str = Field("#9a9a9a", description="play icon and position")
+        track: str = Field("#2a2a2a", description="progress bar background")
+        speed: float = Field(14, gt=0, description="pixels per second of a long title")
+        artist_speed: float = Field(12, gt=0, description="pixels per second of a long artist")
         tint: bool = Field(True, description="background gradient in the cover's color")
         cover_accent: bool = Field(False, description="artist and progress bar in a color from the cover")
         update_hz: float = Field(4, ge=0)
@@ -136,12 +131,12 @@ def setup(api) -> None:
                 Gradient(colors=["#000000", "#000000"], direction="diagonal"),
                 ImageNode(asset=f"{s}_cover", x=cx, y=cy, w=c, h=c, fit="cover"),
                 ScrollingText(x=tx, y=ty, w=tw, h=th, text=f"{{{s}.title}}", font=self.font,
-                              color=self.color, speed=14),
+                              color=self.color, speed=self.speed),
                 ScrollingText(x=tx, y=ty + th + 2, w=tw, h=sh, text=f"{{{s}.artist}}",
-                              font=self.small_font, color=self.artist_color, speed=12),
-                Icon(icon="pause", x=tx, y=h - 9, color="#9a9a9a"),
-                Text(x=tx + tw, y=h - 9, align="right", text="", font=self.small_font, color="#9a9a9a"),
-                Rect(x=tx, y=h - 2, w=tw, h=1, fill="#2a2a2a", outline=None, width=0),
+                              font=self.small_font, color=self.artist_color, speed=self.artist_speed),
+                Icon(icon="pause", x=tx, y=h - 9, color=self.time_color),
+                Text(x=tx + tw, y=h - 9, align="right", text="", font=self.small_font, color=self.time_color),
+                Rect(x=tx, y=h - 2, w=tw, h=1, fill=self.track, outline=None, width=0),
                 Rect(x=tx, y=h - 2, w=1, h=1, fill=self.bar_color, outline=None, width=0),
             ]
 

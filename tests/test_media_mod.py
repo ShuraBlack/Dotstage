@@ -200,6 +200,9 @@ def test_cover_fetched_once_per_track(app, monkeypatch):
     assert covers[0][0].startswith("http://plex.local:32400/photo/:/transcode?")
     assert covers[0][1]["X-Plex-Token"] == "t0k" and "t0k" not in svc.model_dump_json()
     assert app.assets.image("media_cover") is not None
+    # for the plain-element template: colors from the red cover, position as running values
+    assert gets[2]["tint"].startswith("#5") and gets[2]["accent"] == "#ff0000"
+    assert gets[2]["position"]["from"] == 12.0 and gets[2]["position"]["rate"] == 0  # paused
     with pytest.raises(ValueError, match="needed"):
         asyncio.run(SERVICE_TYPES["jellyfin"](id="j").fetch())
 

@@ -174,3 +174,8 @@ def test_element_condition_hides_and_shows_it():
     assert scene._layer.getpixel((1, 1))[:3] == (0, 0, 0) and scene._layer.getpixel((11, 1))[:3] == (0, 255, 0)
     assert scene.model_dump()["children"][0]["when"]["key"] == "spotify.is_playing"
     assert from_dict({"type": "rect", "when": {"key": "", "op": "set"}}).when is None  # empty = no condition
+
+
+def test_empty_color():
+    scene = Scene(children=[from_dict({"type": "data_list", "key": "x._list", "empty_color": "#ff0000"})])
+    assert (255, 0, 0) in {c for _, c in render(scene, size=(64, 32)).getcolors()}

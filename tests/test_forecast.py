@@ -87,3 +87,9 @@ def test_forecast_templates_in_both_languages(tmp_path, monkeypatch):
                 assert scene._layer.convert("RGB").getbbox()
     assert app.templates_for((64, 64), "de")["dotstage/forecast"]["name"] == "Vorhersage"
     assert app.templates_for((64, 32), "de")["dotstage/sun-moon"]["name"] == "Sonne & Mond"
+
+
+def test_forecast_precip_color():
+    daily = [{"day": "Mo", "code": 61, "max": 9, "min": 3, "precip": 80}]
+    img = _render({"type": "forecast", "days": 1, "precip_color": "#ff00ff"}, {"weather._daily": daily}, (64, 64))
+    assert (255, 0, 255) in {c for _, c in img.getcolors()}

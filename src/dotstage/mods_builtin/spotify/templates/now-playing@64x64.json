@@ -1,0 +1,16 @@
+{
+  "type": "scene",
+  "name": "Spotify",
+  "duration": 20,
+  "children": [
+    {"type": "gradient", "name": "Background", "colors": ["{spotify.tint}", "#000000"], "direction": "diagonal"},
+    {"type": "image", "name": "Cover", "asset": "spotify_cover", "x": 16, "y": 2, "w": 32, "h": 32, "fit": "cover"},
+    {"type": "scrolling_text", "name": "Title", "text": "{spotify.title}", "font": "5x7", "x": 2, "y": 37, "w": 60, "h": 7, "speed": 14},
+    {"type": "scrolling_text", "name": "Artist", "text": "{spotify.artist}", "font": "4x6", "x": 2, "y": 46, "w": 60, "h": 6, "color": "#1ed760", "speed": 12},
+    {"type": "icon", "name": "Playing", "icon": "play", "x": 2, "y": 55, "color": "#9a9a9a", "when": {"key": "spotify.is_playing"}},
+    {"type": "icon", "name": "Paused", "icon": "pause", "x": 2, "y": 55, "color": "#9a9a9a", "when": {"key": "spotify.is_playing", "op": "unset"}},
+    {"type": "text", "name": "Time", "text": "{spotify.position:m:ss}", "font": "4x6", "x": 62, "y": 55, "align": "right", "color": "#9a9a9a", "update_hz": 2},
+    {"type": "progress", "name": "Progress", "value": "{spotify.progress}", "min": 0, "max": 1, "x": 2, "y": 62, "w": 60, "h": 1, "color": "#1ed760", "track": "#2a2a2a", "update_hz": 10}
+  ],
+  "i18n": {"de": {"Background": "Hintergrund", "Title": "Titel", "Artist": "Künstler", "Playing": "Läuft", "Paused": "Pausiert", "Time": "Zeit", "Progress": "Fortschritt"}}
+}

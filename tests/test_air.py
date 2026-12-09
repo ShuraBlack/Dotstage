@@ -76,3 +76,10 @@ def test_templates_both_languages(tmp_path):
                 scene = app.scenes.parse_dict(tpl)
                 scene.tick(0, ctx, size)
                 assert scene._layer.getbbox()
+
+
+def test_pollen_empty_color(tmp_path):
+    App(tmp_path, backend="preview")
+    scene = Scene(children=[from_dict({"type": "pollen_bars", "empty_color": "#ff0000"})])
+    scene.tick(0, Context(data={"air._pollen": []}), (64, 32))
+    assert (255, 0, 0) in {c for _, c in scene._layer.convert("RGB").getcolors()}

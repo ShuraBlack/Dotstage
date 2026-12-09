@@ -9,4 +9,5 @@ export default {
   'Low color': 'Farbe Tiefstwert',
   'Weekday color': 'Farbe Wochentag',
   'Today color': 'Farbe heute',
+  'Rain chance color': 'Farbe Regenwahrscheinlichkeit',
 }

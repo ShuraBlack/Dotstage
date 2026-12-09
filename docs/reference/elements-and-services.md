@@ -60,6 +60,7 @@ Lines from a list in the data store, e.g. key "calendar._events" with prefix "{w
 | `marker` | str \| None | `None` | color of a small bar at the start of each line |
 | `lines` | int | `3` |  |
 | `empty_text` | str | `-` |  |
+| `empty_color` | str | `#555555` |  |
 
 ### `date`
 
@@ -99,6 +100,7 @@ Daily forecast from the weather service's _daily list: one column per day with w
 | `min_color` | str | `#6fb4ff` |  |
 | `label_color` | str | `#9fb0c8` |  |
 | `today_color` | str | `#ffc34d` |  |
+| `precip_color` | str | `#4f8fe0` | chance of rain |
 
 ### `gif`
 
@@ -249,6 +251,7 @@ Latest notifications, one per line: marker in the notification's color, time, ti
 | `time_color` | str | `#7a7f88` |  |
 | `time_font` | str | `4x6` |  |
 | `empty_text` | str |  | shown when there are none; empty = 'No messages' in lang |
+| `empty_color` | str | `#555555` |  |
 | `lang` | `en` \| `de` | `en` |  |
 
 ### `pixel`
@@ -574,6 +577,9 @@ Departure board for the transit service: colored line badge, destination (long o
 | `lang` | `en` \| `de` | `en` |  |
 | `line_colors` | bool | `True` | official line colors when the data has them |
 | `number_color` | str \| None | `None` | color of the line number; empty = automatic (readable) |
+| `badge_color` | str | `#5a616c` | line badge of unknown vehicle types without a line color |
+| `cancelled_color` | str | `#6a6d72` | destination and minutes of cancelled trips |
+| `strike_color` | str | `#d83030` | line through cancelled trips |
 
 ### `doom_screen`
 
@@ -783,6 +789,10 @@ Cover, title, artist, progress bar; the background takes its tint from the cover
 | `color` | str | `#ffffff` |  |
 | `artist_color` | str | `#1ed760` |  |
 | `bar_color` | str | `#1ed760` |  |
+| `time_color` | str | `#9a9a9a` | play icon and position |
+| `track` | str | `#2a2a2a` | progress bar background |
+| `speed` | float | `14` | pixels per second of a long title |
+| `artist_speed` | float | `12` | pixels per second of a long artist |
 | `tint` | bool | `True` | background gradient in the cover's color |
 | `cover_accent` | bool | `False` | artist and progress bar in a color from the cover |
 
@@ -829,6 +839,7 @@ Pollen types, strongest first: name and a four-step bar that lights up green, ye
 | `color` | str | `#c8d0dc` |  |
 | `track` | str | `#1e222b` |  |
 | `empty_text` | str | `No pollen data` | outside Europe there is no pollen data |
+| `empty_color` | str | `#555555` |  |
 
 ### `pomodoro`
 

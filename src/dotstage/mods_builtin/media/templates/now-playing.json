@@ -3,7 +3,14 @@
   "name": "Now playing",
   "duration": 20,
   "children": [
-    {"type": "now_playing", "service": "media", "artist_color": "#ffb347", "bar_color": "#ffb347", "cover_accent": true}
+    {"type": "gradient", "name": "Background", "colors": ["{media.tint}", "#000000"], "direction": "diagonal"},
+    {"type": "image", "name": "Cover", "asset": "media_cover", "x": 0, "y": 0, "w": 32, "h": 32, "fit": "cover"},
+    {"type": "scrolling_text", "name": "Title", "text": "{media.title}", "font": "5x7", "x": 35, "y": 2, "w": 28, "h": 7, "speed": 14},
+    {"type": "scrolling_text", "name": "Artist", "text": "{media.artist}", "font": "4x6", "x": 35, "y": 11, "w": 28, "h": 6, "color": "{media.accent}", "speed": 12},
+    {"type": "icon", "name": "Playing", "icon": "play", "x": 35, "y": 23, "color": "#9a9a9a", "when": {"key": "media.is_playing"}},
+    {"type": "icon", "name": "Paused", "icon": "pause", "x": 35, "y": 23, "color": "#9a9a9a", "when": {"key": "media.is_playing", "op": "unset"}},
+    {"type": "text", "name": "Time", "text": "{media.position:m:ss}", "font": "4x6", "x": 63, "y": 23, "align": "right", "color": "#9a9a9a", "update_hz": 2},
+    {"type": "progress", "name": "Progress", "value": "{media.progress}", "min": 0, "max": 1, "x": 35, "y": 30, "w": 28, "h": 1, "color": "{media.accent}", "track": "#2a2a2a", "update_hz": 10}
   ],
-  "i18n": {"de": {"Now playing": "Läuft gerade"}}
+  "i18n": {"de": {"Background": "Hintergrund", "Title": "Titel", "Artist": "Künstler", "Playing": "Läuft", "Paused": "Pausiert", "Time": "Zeit", "Progress": "Fortschritt", "Now playing": "Läuft gerade"}}
 }

@@ -25,6 +25,12 @@ export default {
   Rows: 'Zeilen',
   '0 = as many as fit': '0 = so viele wie passen',
   'Delay color': 'Farbe Verspätung',
+  'Cancelled color': 'Farbe Ausfall',
+  'Destination and minutes of cancelled trips': 'Ziel und Minuten ausgefallener Fahrten',
+  'Strike-through color': 'Farbe Durchstreichung',
+  'Line through cancelled trips': 'Linie durch ausgefallene Fahrten',
+  'Badge color': 'Farbe Linienfeld',
+  'Line badge of vehicle types without their own color': 'Linienfeld von Verkehrsmitteln ohne eigene Farbe',
   'Line colors': 'Linienfarben',
   'Official line colors when the data has them, else by product': 'Offizielle Linienfarben, wenn die Daten sie enthalten, sonst nach Verkehrsmittel',
 }

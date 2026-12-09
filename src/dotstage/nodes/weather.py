@@ -452,6 +452,7 @@ class Forecast(Container):
     min_color: str = "#6fb4ff"
     label_color: str = "#9fb0c8"
     today_color: str = "#ffc34d"
+    precip_color: str = Field("#4f8fe0", description="chance of rain")
     update_hz: float = Field(1, ge=0)
 
     _seen: Any = PrivateAttr(None)
@@ -484,4 +485,4 @@ class Forecast(Container):
             center(_deg(item.get("min")), y + th, self.min_color)
             precip = item.get("precip")
             if y + 3 * th <= h and isinstance(precip, int | float) and precip >= 10:
-                center(f"{round(precip)}%", y + 2 * th, "#4f8fe0")
+                center(f"{round(precip)}%", y + 2 * th, self.precip_color)

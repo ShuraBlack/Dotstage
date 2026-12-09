@@ -83,7 +83,10 @@
   }
   const valuesOf = (id) =>
     Object.entries(data).filter(([k]) => k.startsWith(id + '.') && !k.slice(id.length + 1).startsWith('_'))
-  const fmt = (v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : typeof v === 'string' ? v : JSON.stringify(v))
+  // a running value (e.g. a song's position, see nodes.base.running) shows where it is now
+  const live = (v) => (v && typeof v === 'object' && 'rate' in v && 'at' in v
+    ? Math.min(v.from + (Date.now() / 1000 - v.at) * v.rate, v.max ?? Infinity) : v)
+  const fmt = (v) => { v = live(v); return typeof v === 'number' ? Math.round(v * 100) / 100 : typeof v === 'string' ? v : JSON.stringify(v) }
   const ago = (ts) => {
     const s = Math.round(now / 1000 - ts)
     return s < 60 ? t('{n} s ago', { n: s }) : s < 3600 ? t('{n} min ago', { n: Math.round(s / 60) }) : t('{n} h ago', { n: Math.round(s / 3600) })

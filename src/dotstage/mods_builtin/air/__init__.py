@@ -194,6 +194,7 @@ def setup(api) -> None:
         color: str = "#c8d0dc"
         track: str = "#1e222b"
         empty_text: str = Field("No pollen data", description="outside Europe there is no pollen data")
+        empty_color: str = "#555555"
         update_hz: float = Field(0.5, ge=0)
 
         _items: Any = PrivateAttr(None)
@@ -213,7 +214,7 @@ def setup(api) -> None:
             fh = font.getbbox("Ag")[3]
             items = (self._items or [])[: self.lines]
             if not items:
-                draw.text((self.x, self.y), self.empty_text, fill="#555555", font=font)
+                draw.text((self.x, self.y), self.empty_text, fill=color(self.empty_color, ctx), font=font)
                 return
             w = self.w or img.width - self.x
             label_w = max(int(font.getlength(str(p.get("name", "")))) for p in items) + 2

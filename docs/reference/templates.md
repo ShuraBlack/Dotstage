@@ -201,7 +201,7 @@ Every template under **Scenes → New scene**, rendered as it looks on a 64x64 p
 
 | | | | |
 |---|---|---|---|
-| <img src="../img/scenes/spotify_now-playing.png" width="180" alt="Spotify template on a 64x32 panel"><br>Spotify<br>`spotify/now-playing` |  |  |  |
+| <img src="../img/scenes/spotify_now-playing_64x64.png" width="180" alt="Spotify template on a 64x64 panel"><br>Spotify<br>`spotify/now-playing` |  |  |  |
 
 ## `streams`
 

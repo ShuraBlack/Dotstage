@@ -267,3 +267,13 @@ def test_templates_are_localized(tmp_path):
     assert app.templates_for((64, 64), "de")["dotstage/weather"]["children"][-1]["text"] == "{weather.sunset}"
     for tpl in [*en.values(), *de.values()]:
         app.scenes.parse_dict(tpl)  # every template is a valid scene in both languages
+
+
+def test_now_playing_colors(tmp_path):
+    App(tmp_path, backend="preview")
+    ctx = Context(data={"spotify.progress_ms": 500, "spotify.duration_ms": 1000})
+    scene = Scene(children=[from_dict({"type": "now_playing", "track": "#ff00ff", "time_color": "#00ff00"})])
+    scene.tick(0, ctx, (64, 32))
+    img = scene._layer.convert("RGB")
+    assert img.getpixel((35 + 20, 30)) == (255, 0, 255)  # empty part of the progress bar
+    assert (0, 255, 0) in {c for _, c in img.getcolors()}

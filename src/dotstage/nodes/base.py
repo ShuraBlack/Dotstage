@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import re
+import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from functools import cache
@@ -49,7 +50,7 @@ class Condition(BaseModel):
     value: str = ""
 
     def check(self, data: dict[str, Any]) -> bool:
-        v = data.get(self.key)
+        v = live(data.get(self.key))
         if self.op in ("set", "unset"):
             return bool(v) == (self.op == "set")  # missing, "", 0 and False count as unset
         a, b = _num(v), _num(self.value)
@@ -103,16 +104,36 @@ class Context:
 _PLACEHOLDER = re.compile(r"\{([\w.\-]+)(?::([^{}]*))?\}")
 
 
+def running(value: float, rate: float, maximum: float | None = None) -> dict[str, float]:
+    """A data value that keeps moving between fetches, e.g. a song's position: placeholders read
+    `value + seconds since now * rate`, at most `maximum`. Plain JSON, so it can be published."""
+    out = {"from": value, "at": time.time(), "rate": rate}
+    return out if maximum is None else {**out, "max": maximum}
+
+
+def live(value: Any) -> Any:
+    """The current value of a running() value; anything else unchanged."""
+    if isinstance(value, dict) and "rate" in value and "at" in value:
+        v = value.get("from", 0) + (time.time() - value["at"]) * value["rate"]
+        return min(v, value["max"]) if "max" in value else v
+    return value
+
+
 def bind(text: str, data: dict[str, Any]) -> str:
-    """Replace {key} / {key:fmt} with values from the data store; unknown keys show '--'."""
+    """Replace {key} / {key:fmt} with values from the data store; unknown keys show '--'.
+    The extra format "m:ss" shows seconds as minutes:seconds (e.g. a song's position)."""
 
     def sub(m: re.Match) -> str:
         if m.group(1) not in data:
             return "--"
+        value, spec = live(data[m.group(1)]), m.group(2) or ""
         try:
-            return format(data[m.group(1)], m.group(2) or "")
+            if spec == "m:ss":
+                secs = max(0, int(value))
+                return f"{secs // 60}:{secs % 60:02d}"
+            return format(value, spec)
         except (ValueError, TypeError):
-            return str(data[m.group(1)])
+            return str(value)
 
     return _PLACEHOLDER.sub(sub, text)
 

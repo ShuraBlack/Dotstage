@@ -87,11 +87,14 @@ ask_yesno() {
   fi
 }
 
-# ask_input "question" default -> stdout
+# ask_input "question" default -> stdout; Esc, Cancel or an empty field keep the default
+# (whiptail exits non-zero on Esc, which under set -e ended the whole installer without a word)
 ask_input() {
   if ! interactive; then echo "$2"; return; fi
   if has_whiptail; then
-    whiptail --title Dotstage --inputbox "$1" 10 74 "$2" 3>&1 1>/dev/tty 2>&3 </dev/tty
+    local v
+    v="$(whiptail --title Dotstage --inputbox "$1" 10 74 "$2" 3>&1 1>/dev/tty 2>&3 </dev/tty)" || v=""
+    echo "${v:-$2}"
   else
     local a; read -r -p "$1 [$2] " a </dev/tty; echo "${a:-$2}"
   fi
@@ -99,7 +102,7 @@ ask_input() {
 
 ask_password() {
   if has_whiptail; then
-    whiptail --title Dotstage --passwordbox "$1" 10 74 3>&1 1>/dev/tty 2>&3 </dev/tty
+    whiptail --title Dotstage --passwordbox "$1" 10 74 3>&1 1>/dev/tty 2>&3 </dev/tty || true  # Esc: empty
   else
     local a; read -r -s -p "$1 " a </dev/tty; echo >/dev/tty; echo "$a"
   fi
@@ -117,8 +120,15 @@ ask_checklist() {
     done
     echo "${out[*]}"; return
   fi
-  whiptail --title Dotstage --separate-output --checklist "$text" 20 78 10 "$@" \
-    3>&1 1>/dev/tty 2>&3 </dev/tty | tr '\n' ' '
+  local sel
+  if sel="$(whiptail --title Dotstage --separate-output --checklist "$text" 20 78 10 "$@" \
+      3>&1 1>/dev/tty 2>&3 </dev/tty)"; then
+    echo "$sel" | tr '\n' ' '
+    return
+  fi
+  local out=()  # Esc or Cancel: the preselected entries
+  while [[ $# -gt 0 ]]; do [[ $3 == on ]] && out+=("$1"); shift 3; done
+  echo "${out[*]}"
 }
 
 # presets and environment from before the rename: PYXEL_ROWS works like DOTSTAGE_ROWS

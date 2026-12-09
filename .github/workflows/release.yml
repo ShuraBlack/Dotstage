@@ -2,12 +2,18 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:  # (re)build only the SD card image of an existing release, e.g. for a newer Pi OS
+    inputs:
+      tag:
+        description: "Release tag, e.g. v0.12.0"
+        required: true
 
 permissions:
   contents: write
 
 jobs:
   release:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,23 +50,26 @@ jobs:
             "pyxel-$VERSION.tar.gz" "pyxel-$VERSION.tar.gz.sha256" \
             --title "Dotstage $VERSION" --generate-notes
 
-  # A job of its own: the release (and the updater) never waits for or fails on the image, and a failed
-  # image can be rebuilt with "Re-run failed jobs".
+  # A job of its own: the release (and the updater) never waits for or fails on the image. A failed one is
+  # rebuilt with "Re-run failed jobs", or via "Run workflow" + tag (runs the current workflow, not the tag's).
   image:
     needs: release
+    if: ${{ !cancelled() && (needs.release.result == 'success' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     steps:
       - name: Build SD card image from the released archive
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          V="${GITHUB_REF_NAME#v}"
-          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -p "dotstage-$V.tar.gz*"
+          V="${TAG#v}"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "dotstage-$V.tar.gz*"
           sha256sum -c "dotstage-$V.tar.gz.sha256"
           tar -xzf "dotstage-$V.tar.gz"
           # the archive is git archive + built web UI: exactly what goes onto the image, nothing else
           sudo bash "dotstage-$V/scripts/build-image.sh" --out "dotstage-$V.img"
-          xz -T0 "dotstage-$V.img"
+          # -c: a new file of this user; xz would try to copy root's ownership of the image and fail
+          xz -T0 -c "dotstage-$V.img" > "dotstage-$V.img.xz"
           sha256sum "dotstage-$V.img.xz" > "dotstage-$V.img.xz.sha256"
-          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber \
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber \
             "dotstage-$V.img.xz" "dotstage-$V.img.xz.sha256"

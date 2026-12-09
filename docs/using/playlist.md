@@ -36,7 +36,7 @@ notification and update screens look the way you want.
   permanently until "Playlist" is selected again.
 - **Overlays** take priority for a certain time, e.g. notifications. Afterwards the playlist
   continues. The look of a notification is a regular scene with the id `notification`
-  (see [Screens](#screens-boot-notification-update)).
+  (see [Screens](#screens-boot-notification-update-wi-fi-idle)).
 
 ## Brightness schedule
 
@@ -46,9 +46,9 @@ applies it when a window starts or ends; manual changes in between stay until th
 the scene is redrawn and every service fetches right away. A light sensor or motion sensor can control
 the brightness too (see [Sensors on the Pi](../integrations/data-sources.md#sensors-on-the-pi-bme280-light_sensor-motion-built-in-mod-sensors)).
 
-## Screens (boot, notification, update)
+## Screens (boot, notification, update, Wi-Fi, idle)
 
-System → **Screens** lets you redesign three built-in screens as ordinary scenes: **Edit** creates
+System → **Screens** lets you redesign six built-in screens as ordinary scenes: **Edit** creates
 the scene from the built-in look (in your matrix size) and opens it in the editor, **Reset** deletes
 it again. The scene ids are fixed:
 
@@ -57,6 +57,9 @@ it again. The scene ids are fixed:
 | `boot` | while Dotstage starts | replaces the boot animation setting; shown for its *duration* (at most 6 s more than starting takes). It starts once the mods are loaded, so the matrix stays dark for about a second first |
 | `notification` | over everything when a notification comes in | placeholders `{notify.last_title}`, `{notify.last_text}`, `{notify.last_color}`, `{notify.last_time}`; **Test** sends one |
 | `update` | while an update installs | until the update is done |
+| `wifi-setup` | while the [setup hotspot](network-and-access.md) is open | placeholders `{wifi.hotspot_ssid}`, `{wifi.hotspot_password}`; the QR code to join is `WIFI:T:WPA;S:{wifi.hotspot_ssid};P:{wifi.hotspot_password};;` |
+| `idle` | while no scene can play: no scenes yet, or no playlist item in its time window or condition since the start | built in: *Welcome* typed out. Once a scene has played, the matrix keeps it when the rest of the playlist doesn't apply |
+| `ip-address` | for 10 s after the Pi got a new address | placeholders `{wifi.network}` (network name, `LAN` on a cable) and `{wifi.ip}`; off with **Show the IP address** |
 
 They never play in the normal rotation (only if you add them to a playlist yourself).
 

@@ -155,6 +155,30 @@ def test_ip_shown_after_boot_and_hotspot_can_be_switched_off(app, monkeypatch):
     assert nm.log == []
 
 
+def test_own_screens_replace_the_built_in_look(app, monkeypatch):
+    from dotstage import screens
+
+    monkeypatch.setattr(wifi, "_uptime", lambda: 9999)
+    for sid in ("wifi-setup", "ip-address"):  # what System -> Screens -> Edit creates, renamed
+        app.scenes.save(sid, app.scenes.parse_dict({**screens.template(sid, (64, 32)), "name": f"Mine {sid}"}))
+    nm = FakeNM()
+    w = WifiWatch(app, nm)
+
+    async def run():
+        await w.step(0)
+        await w.step(GRACE)
+        assert app.scenes._overlay[0].name == "Mine wifi-setup"
+        ssid, psk = w.credentials()
+        assert (app.ctx.data["wifi.hotspot_ssid"], app.ctx.data["wifi.hotspot_password"]) == (ssid, psk)
+        nm.status_value = {"mode": "wifi", "ssid": "Home", "ip": "192.168.1.23", "device": "wlan0"}
+        await w.step(GRACE + 10)
+        assert "wifi.hotspot_password" not in app.ctx.data  # gone with the hotspot
+        assert app.scenes._overlay[0].name == "Mine ip-address"  # the renamed setup screen was hidden
+        assert (app.ctx.data["wifi.network"], app.ctx.data["wifi.ip"]) == ("Home", "192.168.1.23")
+
+    asyncio.run(run())
+
+
 @pytest.mark.parametrize("size", [(64, 32), (64, 64), (128, 32), (32, 16)])
 def test_screens_render_and_the_qr_code_fits(size):
     for scene in (hotspot_scene(size, "Dotstage-raspberrypi"[:16], "abcdefghjk"), ip_scene(size, "Home", "192.168.178.123")):

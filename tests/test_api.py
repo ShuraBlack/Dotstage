@@ -134,6 +134,7 @@ def test_editor_endpoints(client, app):
     assert {"path": [1, 0], "x": 13, "y": 13, "w": 5, "h": 5} in r  # nested: offset by the group
     png = client.post("/api/render", json=scene)
     assert png.headers["content-type"] == "image/png" and png.content[:4] == b"\x89PNG"
+    assert client.put("/api/scenes/welcome", json={"type": "scene", "children": []}).status_code == 200
     assert client.get("/api/scenes/welcome/thumb.png").status_code == 200
     assert client.put("/api/editor/scene", json={"type": "rect"}).status_code == 400
     with client.websocket_connect("/api/preview?source=editor") as ws:
@@ -188,6 +189,8 @@ def test_several_playlists(tmp_path):
     from dotstage.web.api import create_api
 
     (tmp_path / "playlist.json").write_text('{"items": [{"scene": "welcome", "duration": 7}]}')
+    (tmp_path / "scenes").mkdir()
+    (tmp_path / "scenes" / "welcome.json").write_text('{"type": "scene", "name": "Welcome", "children": []}')
     app = App(tmp_path, backend="preview")  # the single playlist of older versions becomes "default"
     client = TestClient(create_api(app))
     client.post("/api/setup", json={"password": "secret-pass-1"})
@@ -285,7 +288,7 @@ def test_rename_service_rewrites_scenes_and_playlists(tmp_path):
 
 def test_screens_start_from_the_built_in_look(client):
     assert client.get("/api/screens").json() == [
-        {"id": "boot", "custom": False}, {"id": "notification", "custom": False}, {"id": "update", "custom": False}]
+        {"id": s, "custom": False} for s in ("boot", "notification", "update", "wifi-setup", "ip-address", "idle")]
     assert client.post("/api/screens/update").json() == {"id": "update"}
     assert client.get("/api/scenes/update").json()["name"] == "Update"
     client.put("/api/scenes/update", json={"type": "scene", "name": "Mine", "children": []})

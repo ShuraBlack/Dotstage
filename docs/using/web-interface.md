@@ -63,7 +63,7 @@ installed here as a ZIP file. See [Writing mods](../extending/mods.md).
 | Display & server | Default transition, boot animation, your place, web port, HTTPS | [Network, HTTPS and phone app](network-and-access.md) |
 | Wi-Fi | Connection, saved networks, setup hotspot | [Wi-Fi away from home](network-and-access.md#wi-fi-away-from-home) |
 | Schedule | Brightness by time of day | [Playlist, schedule and screens](playlist.md#brightness-schedule) |
-| Screens | Your own look for the boot, notification and update screens | [Screens](playlist.md#screens-boot-notification-update) |
+| Screens | Your own look for the boot, notification, update, Wi-Fi setup, IP address and idle screens | [Screens](playlist.md#screens-boot-notification-update-wi-fi-idle) |
 | Notifications | The webhook token and a test notification | [Notifications and webhooks](../integrations/webhooks.md) |
 | Updates | Installed and latest version, install, roll back | [Updates and maintenance](updates-and-maintenance.md) |
 | Security | Change the admin password | |

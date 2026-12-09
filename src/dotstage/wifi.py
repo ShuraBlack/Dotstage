@@ -165,10 +165,11 @@ def _uptime() -> float:
 def ip_scene(size: tuple[int, int], title: str, ip: str) -> dict:
     w, h = size
     big = "6x10" if h >= 64 else "5x7"
+    chars = 15 if "{" in ip else len(ip)  # a placeholder: room for the longest IPv4 address
     return {"type": "scene", "name": "IP address", "children": [
         {"type": "scrolling_text", "text": title, "font": big, "x": 2, "y": h // 2 - 9, "w": w - 4, "h": 8 if h < 64 else 10,
          "speed": 20, "color": "#3ee58e"},
-        {"type": "text", "text": ip, "font": "4x6" if len(ip) * 5 > w else "5x7", "x": w // 2, "y": h // 2 + 2,
+        {"type": "text", "text": ip, "font": "4x6" if chars * 5 > w else "5x7", "x": w // 2, "y": h // 2 + 2,
          "align": "center", "color": "#ffffff"},
     ]}
 
@@ -212,6 +213,7 @@ class WifiWatch:
         self._hotspot_since = 0.0
         self._overlay = None
         self._overlay_src: dict | None = None
+        self._overlay_kind = ""
 
     def credentials(self) -> tuple[str, str]:
         """Hotspot name and password, made once per device and kept in the secret store."""
@@ -235,7 +237,10 @@ class WifiWatch:
     async def step(self, now: float) -> None:
         st = await asyncio.to_thread(self.nm.status)
         self.status = st
-        self.app.ctx.data.update({"wifi.mode": st["mode"], "wifi.ssid": st["ssid"], "wifi.ip": st["ip"]})
+        online = st["mode"] not in ("offline", "hotspot")
+        self.app.ctx.data.update({"wifi.mode": st["mode"], "wifi.ssid": st["ssid"], "wifi.ip": st["ip"],
+                                  "wifi.network": (st["ssid"] or "LAN") if online else "",
+                                  "wifi.hotspot_ssid": self.credentials()[0]})
         settings = self.app.settings
         if st.get("hotspot") and st["mode"] != "hotspot":  # e.g. a cable got plugged in: not needed anymore
             log.info("wifi: connected (%s), closing the setup hotspot", st["mode"])
@@ -249,7 +254,7 @@ class WifiWatch:
                 self._offline_since = now
                 self._hide()
             else:
-                self._show(hotspot_scene(self._size(), *self.credentials()), 3600)
+                self._show(self._hotspot(), 3600, "setup")
             return
         if st["mode"] != "offline":
             self._offline_since = None
@@ -258,7 +263,7 @@ class WifiWatch:
                 # after a reboot or a change of network, not when Dotstage itself restarts
                 if settings.show_ip and (self._ip_shown is not None or _uptime() < 300):
                     title = st["ssid"] or "LAN"
-                    self._show(ip_scene(self._size(), title, st["ip"]), IP_SECONDS)
+                    self._show(self._screen("ip-address", ip_scene(self._size(), title, st["ip"])), IP_SECONDS)
                 self._ip_shown = st["ip"]
             return
         self._ip_shown = ""
@@ -272,7 +277,7 @@ class WifiWatch:
             log.info("wifi: no known network, opening the setup hotspot")
             try:
                 await asyncio.to_thread(self.nm.hotspot_on, *self.credentials())
-                self._show(hotspot_scene(self._size(), *self.credentials()), 3600)
+                self._show(self._hotspot(), 3600, "setup")
             except WifiError as exc:
                 self.error = f"Hotspot: {exc}"
                 log.warning("wifi: hotspot failed: %s", exc)
@@ -282,14 +287,26 @@ class WifiWatch:
     def _size(self) -> tuple[int, int]:
         return (self.app.display.width, self.app.display.height)
 
-    def _show(self, scene: dict, seconds: float) -> None:
+    def _screen(self, screen: str, built_in: dict) -> dict:
+        """Your own scene with this id (System -> Screens) if there is one, else the built-in look."""
+        own = self.app.scenes.scenes.get(screen)
+        return own.model_dump() if own else built_in
+
+    def _hotspot(self) -> dict:
+        ssid, psk = self.credentials()
+        self.app.ctx.data["wifi.hotspot_password"] = psk  # only while the hotspot is open
+        return self._screen("wifi-setup", hotspot_scene(self._size(), ssid, psk))
+
+    def _show(self, scene: dict, seconds: float, kind: str = "") -> None:
         scenes = self.app.scenes
         if scene != self._overlay_src:  # the same object keeps playing; a new one starts over
             self._overlay, self._overlay_src = from_dict(scene), scene
+        self._overlay_kind = kind
         scenes.show_overlay(self._overlay, seconds, time.monotonic())
 
     def _hide(self) -> None:
-        if self._overlay is not None and self._overlay.name == "Wi-Fi setup":
+        self.app.ctx.data.pop("wifi.hotspot_password", None)
+        if self._overlay is not None and self._overlay_kind == "setup":
             self.app.scenes.hide_overlay(self._overlay)
             self._overlay = self._overlay_src = None
 

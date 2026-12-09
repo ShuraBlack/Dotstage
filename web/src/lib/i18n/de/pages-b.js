@@ -158,6 +158,12 @@ export default {
   'While Dotstage starts. Your own scene replaces the boot animation setting.': 'Während Dotstage startet. Eine eigene Szene ersetzt die Einstellung „Boot-Animation“.',
   'Shown over everything when a notification comes in.': 'Erscheint über allem, wenn eine Benachrichtigung kommt.',
   'While an update installs.': 'Während ein Update installiert wird.',
+  'Wi-Fi setup': 'WLAN-Einrichtung',
+  'QR code and password while the setup hotspot is open.': 'QR-Code und Passwort, solange der Einrichtungs-Hotspot offen ist.',
+  'IP address': 'IP-Adresse',
+  'The new address after connecting to a network.': 'Die neue Adresse nach dem Verbinden mit einem Netzwerk.',
+  Idle: 'Leerlauf',
+  'While no scene can play, e.g. no scenes yet or nothing in its time window.': 'Solange keine Szene laufen kann, z. B. ohne Szenen oder wenn keine in ihrem Zeitfenster liegt.',
   'Design these like any scene. Edit starts from the built-in look; reset brings it back.':
     'Gestalte sie wie jede Szene. Bearbeiten startet mit dem eingebauten Aussehen, Zurücksetzen holt es zurück.',
   'Own scene': 'Eigene Szene',

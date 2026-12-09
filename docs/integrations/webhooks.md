@@ -30,7 +30,7 @@ curl -X POST http://dotstage.local/api/notify \
 Data: `notify.count`, `notify.last_title`, `notify.last_text`, `notify.last_color`,
 `notify.last_time`, `notify._list`. **Custom overlay:** System → Screens → Notification → **Edit**
 (a scene with the id `notification`, starting from the built-in look); it is then shown instead of
-the built-in overlay. See [Screens](../using/playlist.md#screens-boot-notification-update).
+the built-in overlay. See [Screens](../using/playlist.md#screens-boot-notification-update-wi-fi-idle).
 
 ## Variables
 

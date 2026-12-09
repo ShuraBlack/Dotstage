@@ -18,25 +18,14 @@ from pydantic import BaseModel, Field
 
 from .config import TimeWindow
 from .nodes import Scene, from_dict
-from .nodes.base import REGISTRY, Condition
+from .nodes.base import Condition
 
 log = logging.getLogger(__name__)
 
 SCENE_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
-SCREENS = ("boot", "notification", "update")  # scene ids that replace built-in screens (dotstage.screens)
-
-
-def default_scene(size: tuple[int, int]) -> dict:
-    """First scene of a fresh install, right after the boot logo: "Welcome" typed out
-    (a clock if the textfx mod is off, so the scene always loads)."""
-    if "animated_text" not in REGISTRY:
-        return {"type": "scene", "name": "Welcome",
-                "children": [{"type": "clock", "format": "%H:%M:%S", "color": "#ffaa00"}]}
-    return {"type": "scene", "name": "Welcome", "children": [{
-        "type": "animated_text", "text": "Welcome", "font": "6x10", "align": "center",
-        "x": size[0] // 2, "y": (size[1] - 10) // 2, "accent": "#ffb224", "animation": "typewriter", "hold": 5,
-    }]}
+# scene ids that replace built-in screens (dotstage.screens)
+SCREENS = ("boot", "notification", "update", "wifi-setup", "ip-address", "idle")
 
 
 def rename_refs(value: Any, old: str, new: str, key: str = "") -> Any:
@@ -94,8 +83,8 @@ class SceneManager:
         self.playlists_dir = data_dir / "playlists"
         self.dir.mkdir(parents=True, exist_ok=True)
         self.playlists_dir.mkdir(exist_ok=True)
-        if not any(self.dir.glob("*.json")):
-            _write_atomic(self.dir / "welcome.json", json.dumps(default_scene(size), indent=2))
+        self.size = size
+        self._idle: Scene | None = None
         self.scenes: dict[str, Scene] = {}
         for path in sorted(self.dir.glob("*.json")):
             try:
@@ -267,6 +256,17 @@ class SceneManager:
         self._met = met
         return fired, held
 
+    def idle(self) -> Scene:
+        """What plays while no scene can: your own scene "idle" (System -> Screens), else the built-in
+        look, made on first use (the engine starts after the mods, so the typewriter text exists)."""
+        if "idle" in self.scenes:
+            return self.scenes["idle"]
+        if self._idle is None:
+            from . import screens  # screens pulls in notifications and wifi; only needed here
+
+            self._idle = self.parse_dict(screens.template("idle", self.size))
+        return self._idle
+
     def current(self, now: float) -> Scene | None:
         if self._overlay:
             scene, until = self._overlay
@@ -278,7 +278,7 @@ class SceneManager:
             return scenes[self.pinned]
         rotation = self._rotation()
         if not rotation:
-            return None
+            return self.idle()
         if any(item.trigger for item in rotation):
             fired, held = self._triggers(rotation)
             if fired is not None:  # just became true: show it right away
@@ -296,6 +296,6 @@ class SceneManager:
             i = self._next(rotation)
             if i is None:  # every condition fails: keep the current scene, look again in a second
                 self._switch_at = now + 1
-                return scenes.get(self._current_id)
+                return scenes.get(self._current_id) or self.idle()
             self._play(rotation, i, now)
         return scenes[self._current_id]  # looked up by id so saved edits show up immediately

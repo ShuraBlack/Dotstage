@@ -1,5 +1,5 @@
 <script>
-  import { Bell, Copy, Download, KeyRound, Pencil, Plus, Power, RefreshCw, RotateCcw, RotateCw, Save, Send, Trash } from '@lucide/svelte'
+  import { Bell, Copy, Download, Hourglass, KeyRound, Network, Pencil, Plus, Power, RefreshCw, RotateCcw, RotateCw, Save, Send, Trash, Wifi } from '@lucide/svelte'
   import SchemaForm from '../lib/SchemaForm.svelte'
   import WifiPanel from '../lib/WifiPanel.svelte'
   import NumberInput from '../lib/ui/NumberInput.svelte'
@@ -31,6 +31,9 @@
     boot: { icon: Power, label: t('Boot'), text: t('While Dotstage starts. Your own scene replaces the boot animation setting.') },
     notification: { icon: Bell, label: t('Notification'), text: t('Shown over everything when a notification comes in.') },
     update: { icon: Download, label: t('Update'), text: t('While an update installs.') },
+    'wifi-setup': { icon: Wifi, label: t('Wi-Fi setup'), text: t('QR code and password while the setup hotspot is open.') },
+    'ip-address': { icon: Network, label: t('IP address'), text: t('The new address after connecting to a network.') },
+    idle: { icon: Hourglass, label: t('Idle'), text: t('While no scene can play, e.g. no scenes yet or nothing in its time window.') },
   }
   async function editScreen(id) {
     if (await attempt(() => api(`/screens/${id}`, { method: 'POST' }))) location.hash = `#/scenes/${id}`

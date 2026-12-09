@@ -9,7 +9,7 @@ Open the web interface: `http://dotstage.local` (or `http://<hostname>.local`, o
 installer printed). On the first visit it asks for an admin password. If you put one into
 `dotstage.conf` or gave one to the installer, log in with that.
 
-The matrix shows a *Welcome* scene until you add your own.
+The matrix shows *Welcome* until you add a scene; you can redesign that screen under System → **Screens** (*Idle*).
 
 ## 2. Set your place
 

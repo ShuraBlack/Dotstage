@@ -27,8 +27,9 @@ remembers the hotspot can't keep the Pi off your network; a cable that gets plug
 once. Without `dnsmasq-base` Dotstage doesn't open it (phones would get no address). Turn it off with
 **Setup hotspot**.
 
-Scenes can show the connection with `{wifi.ssid}`, `{wifi.ip}` and `{wifi.mode}` (`wifi`, `ethernet`,
-`hotspot` or `offline`).
+Scenes can show the connection with `{wifi.ssid}`, `{wifi.ip}`, `{wifi.network}` (the network name, `LAN`
+on a cable) and `{wifi.mode}` (`wifi`, `ethernet`, `hotspot` or `offline`). The setup and IP screens
+can be redesigned under System → **Screens** (see [Screens](playlist.md#screens-boot-notification-update-wi-fi-idle)).
 
 This needs NetworkManager (Raspberry Pi OS Bookworm or newer) and the installer option `wifi`.
 Phones may warn that the hotspot has no internet: stay connected anyway. While the brightness

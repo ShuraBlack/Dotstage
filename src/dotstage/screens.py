@@ -1,6 +1,7 @@
-"""Built-in screens you can redesign: a scene with the id "boot", "notification" or "update"
-replaces the built-in look (boot logo, notification overlay, "Updating" screen). They never play in
-the normal rotation (see scenes.SCREENS)."""
+"""Built-in screens you can redesign: a scene with the id "boot", "notification", "update",
+"wifi-setup", "ip-address" or "idle" replaces the built-in look (boot logo, notification overlay,
+"Updating" screen, setup hotspot QR code, new IP address, "Welcome" while no scene can play). They
+never play in the normal rotation (see scenes.SCREENS)."""
 
 from __future__ import annotations
 
@@ -14,11 +15,31 @@ from .notifications import overlay_template
 log = logging.getLogger(__name__)
 
 
+def idle_template(size: tuple[int, int]) -> dict:
+    """Shown while no scene can play (none yet, nothing in its time window): "Welcome" typed out,
+    or a clock if the textfx mod is off, so the scene always loads."""
+    if "animated_text" not in REGISTRY:
+        return {"type": "scene", "name": "Idle",
+                "children": [{"type": "clock", "format": "%H:%M:%S", "color": "#ffaa00"}]}
+    return {"type": "scene", "name": "Idle", "children": [{
+        "type": "animated_text", "text": "Welcome", "font": "6x10", "align": "center",
+        "x": size[0] // 2, "y": (size[1] - 10) // 2, "accent": "#ffb224", "animation": "typewriter", "hold": 5,
+    }]}
+
+
 def template(screen: str, size: tuple[int, int]) -> dict:
     """The built-in look as a scene, starting point for your own."""
     w, h = size
+    if screen == "idle":
+        return idle_template(size)
     if screen == "notification":
         return {**overlay_template(size), "name": "Notification"}
+    if screen in ("wifi-setup", "ip-address"):
+        from .wifi import hotspot_scene, ip_scene  # wifi imports the scene machinery too
+
+        if screen == "wifi-setup":
+            return hotspot_scene(size, "{wifi.hotspot_ssid}", "{wifi.hotspot_password}")
+        return ip_scene(size, "{wifi.network}", "{wifi.ip}")
     logo = {"type": "gif", "asset": "dotstage-boot", "fit": "contain"}
     if screen == "boot":
         return {"type": "scene", "name": "Boot", "duration": 4, "children": [logo]}

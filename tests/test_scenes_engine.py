@@ -7,9 +7,18 @@ from dotstage.nodes import Context, Scene
 from dotstage.scenes import Playlist, PlaylistItem, SceneManager
 
 
-def test_default_scene_and_rotation(tmp_path):
+def test_rotation_and_the_idle_screen(tmp_path):
+    from dotstage.scenes import Condition
+
     mgr = SceneManager(tmp_path)
-    assert list(mgr.scenes) == ["welcome"]
+    assert mgr.scenes == {}  # a fresh install has no scenes: the idle screen plays
+    assert mgr.current(0).name == "Idle" and mgr.current(1) is mgr.idle()
+    mgr.save("idle", Scene(name="Mine", duration=3))
+    assert mgr.current(2) is mgr.scenes["idle"]  # your own look (System -> Screens)
+    mgr.delete("idle")
+    mgr.save("welcome", Scene())
+    mgr.save_playlist(Playlist(items=[PlaylistItem(scene="welcome", when=Condition(key="nope"))]))
+    assert mgr.current(3).name == "Idle"  # nothing played yet and nothing qualifies
     mgr.save("a", Scene(duration=5))
     mgr.save_playlist(Playlist(items=[PlaylistItem(scene="a", duration=1),
                                       PlaylistItem(scene="welcome"), PlaylistItem(scene="gone")]))
@@ -31,6 +40,7 @@ def test_playlist_skips_items_whose_condition_fails(tmp_path):
 
     data = {"spotify.is_playing": False, "temp": 21.5, "mode": "Party"}
     mgr = SceneManager(tmp_path, data)
+    mgr.save("welcome", Scene())
     mgr.save("music", Scene(duration=5))
     mgr.save_playlist(Playlist(items=[
         PlaylistItem(scene="welcome", duration=5),
@@ -57,6 +67,7 @@ def test_playlist_time_windows(tmp_path, monkeypatch):
     from dotstage.scenes import Playlist, PlaylistItem
 
     mgr = SceneManager(tmp_path)
+    mgr.save("welcome", Scene())
     mgr.save("morning", Scene(duration=5))
     mgr.save_playlist(Playlist(items=[
         PlaylistItem(scene="welcome", duration=5),
@@ -71,6 +82,7 @@ def test_playlist_time_windows(tmp_path, monkeypatch):
 
 def test_overlay_then_back(tmp_path):
     mgr = SceneManager(tmp_path)
+    mgr.save("welcome", Scene())
     overlay = Scene(name="ring")
     mgr.show_overlay(overlay, 2, now=0)
     assert mgr.current(1) is overlay
@@ -179,9 +191,9 @@ def test_boot_caption_decodes_left_to_right():
     assert decode_text("Up date", 0.0, rng)[2] == (" ", True)  # spaces never scramble
 
 
-def test_fresh_install_types_welcome(monkeypatch):
+def test_idle_screen_types_welcome(monkeypatch):
     from dotstage.nodes.base import REGISTRY
-    from dotstage.scenes import default_scene
+    from dotstage.screens import idle_template as default_scene
 
     monkeypatch.setitem(REGISTRY, "animated_text", object)
     text = default_scene((64, 64))["children"][0]
@@ -210,7 +222,7 @@ def test_playlist_triggers_jump_in_and_hold(tmp_path):
 
     data = {}
     mgr = SceneManager(tmp_path, data)
-    for sid in ("a", "bell", "print"):
+    for sid in ("welcome", "a", "bell", "print"):
         mgr.save(sid, Scene(duration=10))
     mgr.save_playlist(Playlist(items=[
         PlaylistItem(scene="welcome", duration=10), PlaylistItem(scene="a", duration=10),
@@ -241,6 +253,7 @@ def test_own_screens_render_and_stay_out_of_the_rotation(tmp_path):
     from dotstage.scenes import SCREENS
 
     mgr = SceneManager(tmp_path, size=(64, 32))
+    mgr.save("welcome", Scene())
     for screen in SCREENS:  # the built-in looks load as scenes, for both sizes
         mgr.save(screen, mgr.parse_dict(screens.template(screen, (64, 32))))
         mgr.parse_dict(screens.template(screen, (64, 64)))

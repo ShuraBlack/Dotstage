@@ -57,6 +57,7 @@ jobs:
     if: ${{ !cancelled() && (needs.release.result == 'success' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build SD card image from the released archive
         env:
           GH_TOKEN: ${{ github.token }}
@@ -66,13 +67,21 @@ jobs:
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "dotstage-$V.tar.gz*"
           sha256sum -c "dotstage-$V.tar.gz.sha256"
           tar -xzf "dotstage-$V.tar.gz"
+          # the base is the Lite image of Raspberry Pi's own Imager list: the manifest below copies its
+          # init format, which has to match what the image really understands
+          curl -fsSL -o os_list.json https://downloads.raspberrypi.com/os_list_imagingutility_v4.json
+          curl -fL -o base.img.xz "$(python3 scripts/imager_manifest.py base os_list.json)"
           # the archive is git archive + built web UI: exactly what goes onto the image, nothing else
-          sudo bash "dotstage-$V/scripts/build-image.sh" --out "dotstage-$V.img"
+          sudo bash "dotstage-$V/scripts/build-image.sh" --image base.img.xz --out "dotstage-$V.img"
           # -c: a new file of this user; xz would try to copy root's ownership of the image and fail
           xz -T0 -c "dotstage-$V.img" > "dotstage-$V.img.xz"
           sha256sum "dotstage-$V.img.xz" > "dotstage-$V.img.xz.sha256"
+          # Imager 2 offers user/Wi-Fi/SSH only for images listed in a manifest, not for "Use custom"
+          python3 scripts/imager_manifest.py manifest os_list.json "$V" "dotstage-$V.img" "dotstage-$V.img.xz" \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/dotstage-$V.img.xz" \
+            > dotstage.rpi-imager-manifest
           gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber \
-            "dotstage-$V.img.xz" "dotstage-$V.img.xz.sha256"
+            "dotstage-$V.img.xz" "dotstage-$V.img.xz.sha256" dotstage.rpi-imager-manifest
       # Only the newest releases keep their image (the archives always stay: the updater needs them).
       # Not on manual runs: an image rebuilt on purpose for an older release stays until the next release.
       - name: Remove images of older releases
@@ -85,7 +94,7 @@ jobs:
             -q ".[$KEEP:][].tagName" |  # newest first
           while read -r old; do
             gh release view "$old" -R "$GITHUB_REPOSITORY" --json assets \
-              -q '.assets[].name | select(endswith(".img.xz") or endswith(".img.xz.sha256"))' |
+              -q '.assets[].name | select(endswith(".img.xz") or endswith(".img.xz.sha256") or endswith(".rpi-imager-manifest"))' |
             while read -r asset; do
               echo "removing $asset from $old"
               gh release delete-asset "$old" "$asset" -R "$GITHUB_REPOSITORY" -y

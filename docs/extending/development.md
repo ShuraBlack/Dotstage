@@ -93,7 +93,7 @@ src/dotstage/
 └── assets_builtin/    bundled BDF fonts, icons, boot animation
 src/pyxel/             alias package: old "pyxel" imports map to dotstage
 web/                   Svelte 5 UI (Vite)
-scripts/               install.sh, build-image.sh, gen_docs.py, make_media.py, make_brand.py, build_icons.py
+scripts/               install.sh, build-image.sh, imager_manifest.py, gen_docs.py, make_media.py, make_brand.py, build_icons.py
 packaging/             systemd units, dotstage.conf.example
 examples/mods/hello    example mod
 ```
@@ -105,7 +105,8 @@ examples/mods/hello    example mod
 2. `git tag v1.0.0 && git push --tags`
 3. GitHub Actions builds the UI and publishes `dotstage-1.0.0.tar.gz` + `.sha256` (plus a copy named
    `pyxel-1.0.0.tar.gz` for installs from before the rename). A second job then builds the SD card
-   image `dotstage-1.0.0.img.xz` + `.sha256` from that archive and adds it (about 10 minutes). To
+   image `dotstage-1.0.0.img.xz` + `.sha256` and `dotstage.rpi-imager-manifest` (Raspberry Pi Imager 2
+   offers user/Wi-Fi/SSH only through it) from that archive and adds them (about 10 minutes). To
    rebuild only the image of an existing release (it failed, or a newer Raspberry Pi OS is out):
    **Actions → Release → Run workflow**, tag `v1.0.0`. That uses the workflow of the chosen branch;
    **Re-run failed jobs** uses the one of the tag.

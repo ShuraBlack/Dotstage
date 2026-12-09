@@ -13,23 +13,24 @@ You need: the parts from [Hardware](hardware.md), wired up as in [Wiring](wiring
 (8 GB or more); [Raspberry Pi Imager](https://www.raspberrypi.com/software/); and internet access for
 the Pi on its first boot.
 
-## Download
+## Open Dotstage in Raspberry Pi Imager
 
-From the [latest release](https://github.com/ShuraBlack/Dotstage/releases/latest), under *Assets*:
-`dotstage-<version>.img.xz`. Raspberry Pi Imager reads the `.xz` file directly; no need to unpack it.
-Optionally check it against `dotstage-<version>.img.xz.sha256`:
+Raspberry Pi Imager 2 only offers its settings (user, Wi-Fi, SSH) for images it knows. So instead of
+the image itself, give Imager the small Dotstage list file and let it download the image:
 
-```sh
-sha256sum -c dotstage-<version>.img.xz.sha256     # Linux; macOS: shasum -a 256 -c
-```
+1. Download [`dotstage.rpi-imager-manifest`](https://github.com/ShuraBlack/Dotstage/releases/latest/download/dotstage.rpi-imager-manifest)
+   from the latest release.
+2. Double-click it, or in Imager: **App Options** → **Content Repository** → **Edit** → **Use custom
+   file** → pick it → **Apply & restart**. Imager forgets this when closed; open the file again next time.
 
 The image only matters for the first installation: updates afterwards come through the web UI
 (**System → Updates**) and only download the small release archive.
 
 ## Flashing and first boot
 
-1. **Raspberry Pi Imager** → *Operating System* → *Use custom* → `dotstage-<version>.img.xz`.
-2. In the **OS customisation**, set the hostname (the docs assume `dotstage`, which makes the web UI
+1. In Imager pick your **Raspberry Pi** model, then **Dotstage &lt;version&gt;** as the operating system,
+   then the SD card. Imager downloads the image from the release and checks it.
+2. In the **customisation**, set the hostname (the docs assume `dotstage`, which makes the web UI
    `http://dotstage.local`), a user, Wi-Fi and SSH. The first boot needs internet access.
 3. After flashing, edit `dotstage.conf` on the boot partition (FAT, readable on any PC):
 
@@ -54,6 +55,12 @@ is generated and written to the log.
 When the matrix shows the first scene, open `http://dotstage.local` (or `http://<hostname>.local`) and
 continue with [First steps](first-steps.md).
 
+## The image file directly
+
+`dotstage-<version>.img.xz` (+ `.sha256`) is attached to the release as well, e.g. for other flashing
+tools. Imager 2 flashes it via *Use custom*, but then without its settings: no user, Wi-Fi or SSH, and
+a headless Pi can't be reached. Use the list file above instead.
+
 ## Building your own image
 
 Only needed for your own presets baked in, your own base image or the development state. On a Linux
@@ -67,6 +74,14 @@ sudo scripts/build-image.sh                     # downloads Raspberry Pi OS Lite
 # or with your own base image and your own presets:
 sudo scripts/build-image.sh --image 2026-xx-xx-raspios-trixie-arm64-lite.img.xz --conf my.conf --out dotstage.img
 xz -T0 dotstage.img                                # optional compression
+```
+
+For Imager's settings, write a list file for it as well (`os_list.json` from
+`https://downloads.raspberrypi.com/os_list_imagingutility_v4.json`, built on the same Lite image as
+`--image`; on Windows the URL looks like `file:///C:/images/dotstage.img.xz`):
+
+```sh
+python3 scripts/imager_manifest.py manifest os_list.json 0.0.0 dotstage.img dotstage.img.xz   file:///path/to/dotstage.img.xz > dotstage.rpi-imager-manifest
 ```
 
 The release images are built the same way by GitHub Actions (`.github/workflows/release.yml`), from

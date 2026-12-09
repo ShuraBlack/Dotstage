@@ -146,7 +146,6 @@ export default {
   'Active': 'Aktiv',
   All: 'Alle',
   'No mods match.': 'Keine passenden Mods.',
-  'Install mod': 'Mod installieren',
 
   // Assets
   'Images': 'Bilder',

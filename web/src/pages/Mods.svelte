@@ -67,6 +67,15 @@
 
   <ModResources />
 
+  <div class="install">
+    <div class="warn panel">
+      <ShieldAlert size={18} />
+      <span>{t('Mods are Python code and run on the Pi. Only install mods from trusted sources.')}</span>
+    </div>
+    <Dropzone accept=".zip" multiple={false} onfiles={upload} text={t('Drop a mod ZIP here or click')}
+      hint={t('mod.json in the root folder of the ZIP or in exactly one subfolder')} />
+  </div>
+
   <div class="tools sticky-tools">
     <input class="input search" type="search" bind:value={query} placeholder={t('Search…')} aria-label={t('Search…')} />
     <Segmented size="sm" bind:value={show}
@@ -102,16 +111,6 @@
   {:else}
     {#if mods.length}<p class="quiet">{t('No mods match.')}</p>{/if}
   {/each}
-
-  <h4 class="cat">{t('Install mod')}</h4>
-  <div class="install">
-    <div class="warn panel">
-      <ShieldAlert size={18} />
-      <span>{t('Mods are Python code and run on the Pi. Only install mods from trusted sources.')}</span>
-    </div>
-    <Dropzone accept=".zip" multiple={false} onfiles={upload} text={t('Drop a mod ZIP here or click')}
-      hint={t('mod.json in the root folder of the ZIP or in exactly one subfolder')} />
-  </div>
 </div>
 
 <style>
@@ -132,7 +131,7 @@
   .ctrl { display: flex; align-items: center; gap: 0.5rem; flex: none; }
   .state { display: flex; align-items: center; gap: 0.4rem; min-width: 7.5rem; }
   .quiet { color: var(--muted); }
-  .install { display: grid; gap: 0.8rem; }
+  .install { display: grid; gap: 0.8rem; margin-bottom: 1rem; }
   .warn { display: flex; gap: 0.7rem; align-items: center; padding: 0.8rem 1rem; color: var(--text-2); font-size: 0.9rem; }
   .warn :global(svg) { color: var(--amber); flex: none; }
 

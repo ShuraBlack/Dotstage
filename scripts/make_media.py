@@ -269,7 +269,7 @@ def capture(base: str, app: App) -> None:
         # Assets is left out: its storage bar would show this computer's disk, not an SD card
         for route, name, top in (("/", "overview", None), ("/scenes", "scenes", None), ("/scenes/weather", "editor", None),
                                  ("/playlist", "playlist", None), ("/services", "services", None),
-                                 ("/mods", "mods", "input.search, input[placeholder^='Search']"),
+                                 ("/mods", "mods", ".install"),
                                  ("/settings", "system", None)):
             page.goto(f"/#{route}")
             if top:  # skip panels that only have content on a Pi (RAM)

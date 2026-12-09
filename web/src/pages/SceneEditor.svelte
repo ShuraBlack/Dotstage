@@ -24,6 +24,8 @@
   let jsonMode = $state(false)
   let jsonText = $state('')
   let palette = $state(false)
+  let paletteQuery = $state('')
+  const focus = (el) => requestAnimationFrame(() => el.focus()) // autofocus does not fire inside the modal
   let hover = $state(null)
   let undoStack = $state([])
   let redoStack = $state([])
@@ -256,11 +258,15 @@
     }
   })
 
+  $effect(() => { if (palette) paletteQuery = '' })
   const paletteGroups = $derived(
     NODE_CATEGORIES.map((cat) => [
       cat,
-      Object.keys(catalog.types.nodes)
-        .filter((t) => t !== 'scene' && nodeMeta(t, schemaOf(t)).cat === cat),
+      Object.keys(catalog.types.nodes).filter((t) => {
+        const m = nodeMeta(t, schemaOf(t))
+        const q = paletteQuery.trim().toLowerCase()
+        return t !== 'scene' && m.cat === cat && (!q || [t, m.label, m.desc, cat].some((x) => x?.toLowerCase().includes(q)))
+      }),
     ]).filter(([, list]) => list.length),
   )
   const ROOT_SKIP = ['type', 'children', 'x', 'y', 'w', 'h', 'visible', 'when', 'update_hz', 'render_hz', 'name', 'motion']
@@ -411,6 +417,9 @@
 </div>
 
 <Modal bind:open={palette} title={t('Add element')} width="46rem">
+  <div class="psearch">
+    <input class="input search" type="search" bind:value={paletteQuery} placeholder={t('Search…')} aria-label={t('Search…')} use:focus />
+  </div>
   {#each paletteGroups as [cat, types] (cat)}
     <div class="pgroup">
       <span class="label">{cat}</span>
@@ -424,6 +433,8 @@
         {/each}
       </div>
     </div>
+  {:else}
+    <p class="muted">{t('No matches')}</p>
   {/each}
 </Modal>
 
@@ -487,6 +498,9 @@
 
   .pgroup { margin-bottom: 1.1rem; }
   .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.5rem; margin-top: 0.5rem; }
+  /* stays at the top while the elements scroll (-1.1rem = the modal's padding) */
+  .psearch { position: sticky; top: -1.1rem; z-index: 1; padding: 0.5rem 0; margin-bottom: 0.4rem; background: var(--panel); }
+  .psearch .search { width: 100%; }
   .ptile {
     display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.65rem; cursor: pointer; text-align: left;
     background: var(--inset); border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--text);

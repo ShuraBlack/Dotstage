@@ -10,6 +10,7 @@
   let tab = $state('images')
   let uploading = $state(0)
   let changed = $state(0) // reloads the SD card figures
+  let query = $state('')
 
   const KINDS = {
     images: { label: t('Images'), drop: t('Drop images here or click'), icon: Image, accept: '.png,.jpg,.jpeg,.gif,.bmp,.webp', hint: t('PNG, JPG, GIF (animated too), WebP, max. 10 MB') },
@@ -18,7 +19,8 @@
   }
 
   const tabs = $derived(Object.entries(KINDS).map(([k, v]) => ({ value: k, label: `${v.label} ${catalog[k]?.length ?? 0}`, icon: v.icon })))
-  const builtinFonts = $derived(catalog.fontNames.filter((f) => !catalog.fonts.includes(f)))
+  const match = (f) => f.toLowerCase().includes(query.trim().toLowerCase())
+  const builtinFonts = $derived(catalog.fontNames.filter((f) => !catalog.fonts.includes(f) && match(f)))
 
   async function upload(files) {
     for (const file of files) {
@@ -39,6 +41,7 @@
     loadCatalog(api)
   }
   const stem = (f) => f.replace(/\.\w+$/, '')
+  const files = $derived((catalog[tab] ?? []).filter(match))
   const ext = (f) => f.split('.').pop().toUpperCase()
 </script>
 
@@ -57,9 +60,13 @@
     <Dropzone accept={KINDS[tab].accept} onfiles={upload}
       text={uploading ? t('Uploading… ({n})', { n: uploading }) : KINDS[tab].drop} hint={KINDS[tab].hint} />
 
+    <div class="tools sticky-tools">
+      <input class="input search" type="search" bind:value={query} placeholder={t('Search…')} aria-label={t('Search…')} />
+    </div>
+
     {#if tab === 'images'}
       <div class="grid">
-        {#each catalog.images as f (f)}
+        {#each files as f (f)}
           <figure class="tile panel">
             <div class="img"><img class="pixelated" src={`/api/assets/images/${encodeURIComponent(f)}`} alt={f} loading="lazy" /></div>
             <figcaption>
@@ -67,11 +74,13 @@
               <button class="btn icon sm ghost" title={t('Delete')} onclick={() => remove(f)}><Trash size={14} /></button>
             </figcaption>
           </figure>
+        {:else}
+          {#if query.trim()}<p class="muted">{t('No matches')}</p>{/if}
         {/each}
       </div>
     {:else}
       <div class="rows panel">
-        {#each catalog[tab] as f (f)}
+        {#each files as f (f)}
           <div class="row">
             {#if tab === 'videos'}<Film size={16} />{:else}<Type size={16} />{/if}
             <span class="name">{stem(f)}</span><span class="chip">{ext(f)}</span>
@@ -87,8 +96,8 @@
             </div>
           {/each}
         {/if}
-        {#if !catalog[tab].length && !(tab === 'fonts' && builtinFonts.length)}
-          <div class="row muted">{t('No files yet.')}</div>
+        {#if !files.length && !(tab === 'fonts' && builtinFonts.length)}
+          <div class="row muted">{query.trim() ? t('No matches') : t('No files yet.')}</div>
         {/if}
       </div>
     {/if}
@@ -97,6 +106,8 @@
 
 <style>
   .stagger { display: grid; gap: 1.2rem; }
+  .tools { display: flex; align-items: center; margin-bottom: -0.6rem; }
+  .tools .search { width: 16rem; max-width: 100%; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.8rem; }
   .tile { margin: 0; overflow: hidden; }
   .img { aspect-ratio: 2 / 1; background: #000; display: grid; place-items: center; }

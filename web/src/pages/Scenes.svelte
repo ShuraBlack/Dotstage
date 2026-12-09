@@ -17,6 +17,7 @@
   let newName = $state('')
   let autoName = $state(true) // the name follows the chosen template until you type your own
   let query = $state('')
+  let sceneQuery = $state('')
   let serviceIds = $state(new Set())
 
   const ID_OK = /^[A-Za-z0-9_-]{1,64}$/
@@ -90,6 +91,8 @@
   const st = $derived(session.status)
   const tplLabel = (n) => n.split('/').pop().replace(/[-_]/g, ' ')
   const missingFor = (name) => neededServices(templates[name], catalog.types.nodes).filter((id) => !serviceIds.has(id))
+  const shownScenes = $derived(Object.entries(scenes).filter(([id, sc]) =>
+    `${sc.name ?? ''} ${id}`.toLowerCase().includes(sceneQuery.trim().toLowerCase())))
   const shownTemplates = $derived(Object.keys(templates).filter((n) =>
     `${templates[n].name ?? ''} ${n}`.toLowerCase().includes(query.trim().toLowerCase())))
 </script>
@@ -104,8 +107,11 @@
   </div>
 
   {#if Object.keys(scenes).length}
+    <div class="tools sticky-tools">
+      <input class="input search" type="search" bind:value={sceneQuery} placeholder={t('Search…')} aria-label={t('Search…')} />
+    </div>
     <div class="grid stagger">
-      {#each Object.entries(scenes) as [id, scene] (id)}
+      {#each shownScenes as [id, scene] (id)}
         <article class="card panel" class:live={st?.current === id}>
           <a class="shot" href={`#/scenes/${encodeURIComponent(id)}`}>
             <Thumb src={`/api/scenes/${encodeURIComponent(id)}/thumb.png?v=${stamp}`} />
@@ -127,6 +133,8 @@
             <button class="btn icon sm ghost" title={t('Delete')} onclick={() => remove(id)}><Trash size={15} /></button>
           </div>
         </article>
+      {:else}
+        <p class="muted">{t('No matches')}</p>
       {/each}
     </div>
   {:else}
@@ -178,6 +186,8 @@
 </Modal>
 
 <style>
+  .tools { display: flex; align-items: center; margin-bottom: 0.4rem; }
+  .tools .search { width: 16rem; max-width: 100%; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; }
   .card { display: grid; overflow: hidden; transition: transform 0.15s, border-color 0.15s; }
   .card:hover { transform: translateY(-2px); border-color: var(--line-2); }

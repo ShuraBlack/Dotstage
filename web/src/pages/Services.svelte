@@ -20,6 +20,9 @@
   let isNew = $state(false)
   let origId = '' // ID of the service being edited; a different one renames it
   let adding = $state(false)
+  let typeQuery = $state('')
+  const focus = (el) => requestAnimationFrame(() => el.focus()) // autofocus does not fire inside the modal
+  $effect(() => { if (adding) typeQuery = '' })
   let connecting = $state(null) // { id, redirect }
   let pasted = $state('')
   let now = $state(Date.now())
@@ -94,6 +97,11 @@
   }
 
   const problem = (s) => s.enabled && (!!data[s.id + '._error'] || (s._oauth && !s._oauth.connected))
+  const shownTypes = $derived(Object.keys(catalog.types.services).filter((type) => {
+    const q = typeQuery.trim().toLowerCase()
+    const m = serviceMeta(type)
+    return !q || [type, m.label, m.desc, serviceCat(type)].some((x) => x?.toLowerCase().includes(q))
+  }))
   const byId = $derived(Object.fromEntries(services.map((s) => [s.id, s])))
   const shown = $derived(services.filter((s) => {
     if (show === 'problem' ? !problem(s) : show === 'off' ? s.enabled : false) return false
@@ -306,7 +314,10 @@
   {#if wanted && !wanted.type}
     <p class="dim small want">{t('Which kind of service is "{id}"? It gets this ID so the scene finds it.', { id: wanted.id })}</p>
   {/if}
-  {#each byCategory(Object.keys(catalog.types.services), serviceCat) as [cat, types], i (cat)}
+  <div class="tsearch">
+    <input class="input search" type="search" bind:value={typeQuery} placeholder={t('Search…')} aria-label={t('Search…')} use:focus />
+  </div>
+  {#each byCategory(shownTypes, serviceCat) as [cat, types], i (cat)}
     <h4 class="cat" class:first={i === 0}>{t(cat)}</h4>
     <div class="types">
       {#each types as type (type)}
@@ -317,6 +328,8 @@
         </button>
       {/each}
     </div>
+  {:else}
+    <p class="muted">{t('No matches')}</p>
   {/each}
 </Modal>
 
@@ -419,6 +432,9 @@
   .spacer { flex: 1; }
   .cat { margin: 1.2rem 0 0.5rem; color: var(--text-2); font: 600 0.8rem var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
   .cat.first { margin-top: 0; }
+  /* stays at the top while the types scroll (-1.1rem = the modal's padding) */
+  .tsearch { position: sticky; top: -1.1rem; z-index: 1; padding: 0.5rem 0; margin-bottom: 0.6rem; background: var(--panel); }
+  .tsearch .search { width: 100%; }
   .types { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: 0.5rem; }
   .type {
     display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.7rem; text-align: left; cursor: pointer;

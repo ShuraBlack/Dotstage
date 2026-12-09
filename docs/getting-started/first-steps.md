@@ -6,8 +6,9 @@ have a few scenes with your own data running as a playlist on the panel.
 ## 1. Set the password
 
 Open the web interface: `http://dotstage.local` (or `http://<hostname>.local`, or the address the
-installer printed). On the first visit it asks for an admin password. If you put one into
-`dotstage.conf` or gave one to the installer, log in with that.
+installer printed). On the first visit it asks for an admin password, then offers to add Wi-Fi
+networks and ends on **System → Matrix hardware** for the size of your panels. If you put a password
+into `dotstage.conf` or gave one to the installer, log in with that.
 
 The matrix shows *Welcome* until you add a scene; you can redesign that screen under System → **Screens** (*Idle*).
 

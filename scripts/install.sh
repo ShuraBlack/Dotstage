@@ -316,11 +316,10 @@ configure() {
       pw="$DOTSTAGE_PASSWORD"
     elif interactive; then
       while [[ ${#pw} -lt 6 ]]; do pw="$(ask_password "Web UI admin password (min. 6 characters)")"; done
-    else
-      pw="$(head -c 12 /dev/urandom | base64 | tr -d '/+=' | head -c 12)"
-      log "Generated web UI password: $pw"
     fi
-    printf '%s\n' "$pw" | dotstage_cli set-password
+    # unattended without a preset (ready-made image): the web UI's initial setup asks for it
+    if [[ -n $pw ]]; then printf '%s\n' "$pw" | dotstage_cli set-password
+    else log "No web UI password yet: the first visit of the web UI sets it"; fi
     # do not leave the password readable on the FAT boot partition
     if [[ -f $CONF_FILE ]]; then sed -i -E "s/^(DOTSTAGE|PYXEL)_PASSWORD=.*/\1_PASSWORD=/" "$CONF_FILE"; fi
   fi

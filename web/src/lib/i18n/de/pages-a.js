@@ -23,6 +23,8 @@ export default {
   'Repeat': 'Wiederholen',
   'At least 6 characters.': 'Mindestens 6 Zeichen.',
   'Set password': 'Festlegen',
+  'Optional: add the Wi-Fi Dotstage should use. Next you set the size of your panels.': 'Optional: Füge das WLAN hinzu, das Dotstage nutzen soll. Danach stellst du die Größe deiner Panels ein.',
+  'Next': 'Weiter',
 
   // Dashboard
   'Sent': 'Gesendet',

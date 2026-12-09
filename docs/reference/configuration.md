@@ -55,7 +55,7 @@ environment variables. Template: [`packaging/dotstage.conf.example`](../../packa
 | `DOTSTAGE_PARALLEL` | `1` | Parallel chains (1–3) |
 | `DOTSTAGE_MAPPING` | `regular` | GPIO mapping: `regular`, `adafruit-hat`, `adafruit-hat-pwm`, `compute-module` |
 | `DOTSTAGE_SLOWDOWN` | by Pi model | GPIO slowdown (Pi 3: 2, Pi 4: 4, Pi 5: none) |
-| `DOTSTAGE_PASSWORD` | random | Web interface password, at least 6 characters. Removed from the file after the installation; a random one is written to `/var/log/dotstage-firstboot.log` |
+| `DOTSTAGE_PASSWORD` | empty | Web interface password, at least 6 characters. Removed from the file after the installation; empty = the first visit of the web UI sets it |
 | `DOTSTAGE_AUTO_UPDATE` | `check` | `off`, `check` or `install` |
 | `DOTSTAGE_OS_OPTIONS` | the installer's defaults | OS tuning options, e.g. `"onewire isolcpus governor bluetooth services port80 wifi"`; see [OS tuning](../getting-started/install-on-raspberry-pi-os.md#os-tuning) |
 | `DOTSTAGE_REPO` | `ShuraBlack/Dotstage` | GitHub repository to install and update from |

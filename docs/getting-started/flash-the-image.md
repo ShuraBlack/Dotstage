@@ -5,7 +5,7 @@ the Pi boots, installs Dotstage by itself and shows the first scene on the panel
 
 The three newest [releases](https://github.com/ShuraBlack/Dotstage/releases/latest) come with a ready-made image,
 `dotstage-<version>.img.xz` (about 500 MB). It is the official **Raspberry Pi OS Lite (64-bit)** plus
-the Dotstage release, an editable `dotstage.conf` and a systemd unit for the first boot: the
+the Dotstage release, an optional `dotstage.conf` and a systemd unit for the first boot: the
 installation itself happens on the Pi. If you'd rather not flash an image,
 [install on Raspberry Pi OS](install-on-raspberry-pi-os.md) instead: it ends in the same place.
 
@@ -32,28 +32,32 @@ The image only matters for the first installation: updates afterwards come throu
    then the SD card. Imager downloads the image from the release and checks it.
 2. In the **customisation**, set the hostname (the docs assume `dotstage`, which makes the web UI
    `http://dotstage.local`), a user, Wi-Fi and SSH. The first boot needs internet access.
-3. After flashing, edit `dotstage.conf` on the boot partition (FAT, readable on any PC):
-
-   ```sh
-   DOTSTAGE_ROWS=64
-   DOTSTAGE_COLS=64
-   DOTSTAGE_CHAIN=1
-   DOTSTAGE_MAPPING=regular
-   DOTSTAGE_PASSWORD=mypassword
-   ```
-
-   All values: [`packaging/dotstage.conf.example`](../../packaging/dotstage.conf.example) and
-   [Configuration](../reference/configuration.md#dotstageconf).
-4. Insert the SD card and boot. On a Pi 3 the first boot takes about **10–20 minutes**
+3. Insert the SD card and boot. On a Pi 3 the first boot takes about **10–20 minutes**
    (packages, compiling the matrix library). The Pi then reboots and Dotstage is running.
 
 Follow the progress via SSH: `sudo tail -f /var/log/dotstage-firstboot.log`.
 If the installation fails (e.g. no network), it retries on the next boot.
-The password is removed from `dotstage.conf` after installation; without a password a random one
-is generated and written to the log.
 
-When the matrix shows the first scene, open `http://dotstage.local` (or `http://<hostname>.local`) and
-continue with [First steps](first-steps.md).
+Then open `http://dotstage.local` (or `http://<hostname>.local`). The **initial setup** asks for the
+web UI password, offers to add Wi-Fi networks and ends on **System → Matrix hardware**, where you set
+the size of your panels. Continue with [First steps](first-steps.md).
+
+### Optional: presets in dotstage.conf
+
+To skip those questions, edit `dotstage.conf` on the boot partition (FAT, readable on any PC) after
+flashing, before the first boot:
+
+```sh
+DOTSTAGE_ROWS=64
+DOTSTAGE_COLS=64
+DOTSTAGE_CHAIN=1
+DOTSTAGE_MAPPING=regular
+DOTSTAGE_PASSWORD=mypassword
+```
+
+The password is removed from the file after the installation. All values:
+[`packaging/dotstage.conf.example`](../../packaging/dotstage.conf.example) and
+[Configuration](../reference/configuration.md#dotstageconf).
 
 ## The image file directly
 

@@ -1,5 +1,6 @@
 # Dotstage presets for the first-boot installation (ready-made image).
-# Edit this file on the SD card's boot partition before the first start.
+# Optional: all of this can also be set in the web UI after the first start. To preset it, edit
+# this file on the SD card's boot partition before the first start.
 # Values here answer the installer's questions; delete a line to use the default.
 
 DOTSTAGE_ROWS=32         # rows of one panel
@@ -10,7 +11,7 @@ DOTSTAGE_MAPPING=regular # regular, adafruit-hat, adafruit-hat-pwm, compute-modu
 #DOTSTAGE_SLOWDOWN=2     # GPIO slowdown, default depends on the Pi model
 
 # Web UI password (min. 6 characters). Removed from this file after installation.
-# Empty = random password, written to /var/log/dotstage-firstboot.log
+# Empty = the first visit of the web UI asks for it
 DOTSTAGE_PASSWORD=
 
 DOTSTAGE_AUTO_UPDATE=check  # off, check, install

@@ -1,5 +1,6 @@
 <script>
   import { ArrowRight, KeyRound } from '@lucide/svelte'
+  import WifiPanel from '../lib/WifiPanel.svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
   import { attempt, notify, session } from '../lib/state.svelte.js'
@@ -8,6 +9,7 @@
   let password = $state('')
   let repeat = $state('')
   let busy = $state(false)
+  let wifiStep = $state(false)  // initial setup, after the password: Wi-Fi, then System (matrix hardware)
   const setup = $derived(session.setupNeeded)
 
   // 5x5 dot font of the logo, same as docs/brand/dotstage-wordmark.svg
@@ -30,9 +32,15 @@
     busy = true
     await attempt(async () => {
       await api(setup ? '/setup' : '/login', { method: 'POST', body: { password } })
-      await onDone()
+      if (setup) wifiStep = true
+      else await onDone()
     })
     busy = false
+  }
+
+  function finish() {
+    location.hash = '#/settings'
+    onDone()
   }
 </script>
 
@@ -42,6 +50,16 @@
       <i class:on={d.on} style:grid-column={d.x + 1} style:grid-row={d.y + 1} style:--d="{(d.x * 25 + d.y * 25)}ms"></i>
     {/each}
   </div>
+  {#if wifiStep}
+    <div class="panel card wide">
+      <div class="panel-head"><span class="label">{t('Initial setup')} · {t('Wi-Fi')}</span></div>
+      <div class="panel-body">
+        <p class="dim">{t('Optional: add the Wi-Fi Dotstage should use. Next you set the size of your panels.')}</p>
+        <WifiPanel />
+        <button class="btn primary go" onclick={finish}>{t('Next')} <ArrowRight size={16} /></button>
+      </div>
+    </div>
+  {:else}
   <form class="panel card" onsubmit={submit}>
     <div class="panel-head"><span class="label">{setup ? t('Initial setup') : t('Log in')}</span></div>
     <div class="panel-body">
@@ -66,6 +84,7 @@
       </button>
     </div>
   </form>
+  {/if}
 </div>
 
 <style>
@@ -77,6 +96,7 @@
   .logo i.on { background: var(--amber); box-shadow: 0 0 var(--s) var(--amber); animation: light 0.6s var(--d) both; }
   @keyframes light { from { background: #1c1f24; box-shadow: none; } }
   .card { width: min(24rem, 92vw); }
+  .card.wide { width: min(40rem, 92vw); }
   .panel-body { display: grid; gap: 0.9rem; }
   .panel-body p { margin: 0; }
   .field { display: grid; gap: 0.35rem; }

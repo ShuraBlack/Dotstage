@@ -89,6 +89,7 @@
     {#if !pwOk}<p class="err">{t('Wi-Fi passwords have 8 to 63 characters.')}</p>{/if}
   {/if}
 
+  {#if settings}<!-- not in the initial setup: these are saved with the System page -->
   <div class="opt">
     <Toggle bind:checked={settings.show_ip} label={t('Show the IP address')} />
     <div><strong>{t('Show the IP address')}</strong><p class="note">{t('For a few seconds on the matrix after a reboot and when the network changes.')}</p></div>
@@ -103,6 +104,7 @@
       {/if}
     </div>
   </div>
+  {/if}
 </div>
 
 <style>

@@ -184,10 +184,22 @@ def frozen_clock():
         def today(cls):
             return cls.now()
 
+        # naive datetimes count as UTC too, not as the machine's zone (e.g. countdown targets)
+        @classmethod
+        def fromtimestamp(cls, t, tz=None):
+            return super().fromtimestamp(t, tz) if tz else super().fromtimestamp(t, dt.UTC).replace(tzinfo=None)
+
+        def timestamp(self):
+            return real_dt.timestamp(self.replace(tzinfo=dt.UTC) if self.tzinfo is None else self)
+
     class FrozenDate(real_date):
         @classmethod
         def today(cls):
             return FrozenDatetime.now().date()
+
+        @classmethod
+        def fromtimestamp(cls, t):
+            return FrozenDatetime.fromtimestamp(t).date()
 
     with patch.multiple(time, time=lambda: CLOCK[0], monotonic=lambda: CLOCK[0],
                         localtime=lambda secs=None: time.gmtime(CLOCK[0] if secs is None else secs),

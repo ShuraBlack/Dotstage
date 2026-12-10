@@ -63,5 +63,11 @@ export default {
   'Mandelbrot zoom': 'Mandelbrot-Zoom',
   'Endless slow zoom into the Mandelbrot set': 'Endloser, langsamer Zoom in die Mandelbrot-Menge',
   'Path color': 'Wegfarbe',
+  'Bouncing logo': 'Springendes Logo',
+  'An image glides across the screen and bounces off the edges, like the old screensavers': 'Ein Bild gleitet über den Bildschirm und prallt an den Rändern ab, wie bei den alten Bildschirmschonern',
+  'Image height': 'Bildhöhe',
+  'Pixels; 0 = its own size (at most half the screen)': 'Pixel; 0 = eigene Größe (höchstens der halbe Bildschirm)',
+  'Color change': 'Farbwechsel',
+  'A new color at every bounce': 'Bei jedem Aufprall eine neue Farbe',
   'The solver’s way; dead ends stay dimmed': 'Der Weg des Lösers; Sackgassen bleiben gedimmt',
 }

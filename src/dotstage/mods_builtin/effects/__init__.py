@@ -1,5 +1,5 @@
 """Animated procedural effects: plasma, lava lamp, fire, matrix rain, Game of Life, starfield,
-fireworks, aurora, ripples, tunnel, sparkle, equalizer.
+fireworks, aurora, ripples, tunnel, sparkle, equalizer, a bouncing logo.
 
 They work as full scenes and as backgrounds under other elements (w/h 0 = parent size). A Pi 3
 has no time for per-pixel Python loops, so every effect is built from whole-image Pillow
@@ -14,7 +14,7 @@ import os
 import random
 from typing import Literal
 
-from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFilter, ImageOps
 from pydantic import Field, PrivateAttr
 
 from dotstage.nodes.base import Node
@@ -1101,10 +1101,82 @@ class Mandelbrot(Effect):
                                                                        (w2 + cw) / 2, (h2 + ch) / 2))
 
 
+LOGO = "dotstage-logo"  # assets_builtin/images, made by scripts/make_brand.py
+BOUNCE_COLORS = ("#ff4040", "#40ff70", "#4090ff", "#ff40f0", "#40f0ff", "#fff040")
+# vertical speed / horizontal speed, irrational (1 / plastic number): with equal speeds a square area
+# (64x64) gives a closed diamond that only ever touches the middle of each edge
+BOUNCE_SLANT = 0.7548776662
+
+
+def _axis(span: int, travel: float) -> tuple[int, int]:
+    """(position, bounces so far) of something going back and forth over 0..span."""
+    if span <= 0:
+        return 0, 0
+    n, rest = divmod(travel, span)
+    return round(rest if n % 2 == 0 else span - rest), int(n)
+
+
+class Bounce(Effect):
+    """An image glides diagonally and bounces off the edges, with a new color at every bounce, like the
+    old screensavers. Its position follows from the time alone, so skipped frames don't make it drift."""
+
+    asset: str = Field(LOGO, description="image; empty = the Dotstage logo")
+    height: int = Field(0, ge=0, le=512, description="image height in pixels; 0 = its own size, at most half the area")
+    speed: float = Field(1, gt=0, le=10, description="1 = normal (8 pixels per second)")
+    color_change: bool = Field(True, description="new color at every bounce (between them its own colors)")
+
+    _src: Image.Image | None = PrivateAttr(None)
+    _sprites: dict = PrivateAttr(default_factory=dict)  # (size, color) -> image
+
+    def draw(self, img, draw, ctx):
+        src = ctx.image(self.asset or LOGO)
+        if src is not self._src:  # another image or a re-upload
+            self._src, self._out = src, None
+            self._sprites.clear()
+        super().draw(img, draw, ctx)
+
+    def _fit(self, area: tuple[int, int]) -> tuple[int, int]:
+        sw, sh = self._src.size
+        h = self.height or sh
+        w = sw * h / sh
+        limit = area if self.height else (area[0] // 2, area[1] // 2)
+        k = min(1.0, limit[0] / w, limit[1] / h)
+        return max(1, int(w * k)), max(1, int(h * k))
+
+    def _sprite(self, size: tuple[int, int], color: str) -> Image.Image:
+        key = (size, color)
+        if key not in self._sprites:
+            if len(self._sprites) > 20:
+                self._sprites.clear()
+            src = self._src.convert("RGBA")
+            method = Image.Resampling.LANCZOS if size[0] < src.width else Image.Resampling.NEAREST
+            sprite = src.resize(size, method)
+            if color:  # brightness of the image in the new color; its brightest pixel gets the full color
+                gray = sprite.convert("L")
+                tinted = ImageOps.colorize(gray, "black", color, whitepoint=max(1, gray.getextrema()[1]))
+                tinted.putalpha(sprite.getchannel("A"))
+                sprite = tinted
+            self._sprites[key] = sprite
+        return self._sprites[key]
+
+    def render(self, size, t):
+        out = Image.new("RGB", size)
+        if self._src is None:
+            return out
+        w, h = self._fit(size)
+        travel = 8 * self.speed * t
+        x, nx = _axis(size[0] - w, travel)
+        y, ny = _axis(size[1] - h, travel * BOUNCE_SLANT + (size[1] - h) / 2)  # not in a corner at the start
+        turn = (nx + ny) % (len(BOUNCE_COLORS) + 1) if self.color_change else 0
+        sprite = self._sprite((w, h), BOUNCE_COLORS[turn - 1] if turn else "")
+        out.paste(sprite, (x, y), sprite)
+        return out
+
+
 def setup(api) -> None:
     for name, cls in (("plasma", Plasma), ("lava_lamp", LavaLamp), ("fire", Fire),
                       ("matrix_rain", MatrixRain), ("life", Life), ("starfield", Starfield),
                       ("fireworks", Fireworks), ("aurora", Aurora), ("ripples", Ripples), ("tunnel", Tunnel),
                       ("sparkle", Sparkle), ("equalizer", Equalizer), ("sand", Sand), ("aquarium", Aquarium),
-                      ("maze", Maze), ("mandelbrot", Mandelbrot)):
+                      ("maze", Maze), ("mandelbrot", Mandelbrot), ("bounce", Bounce)):
         api.register_node(name)(cls)

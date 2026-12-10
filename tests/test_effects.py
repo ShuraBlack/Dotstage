@@ -138,7 +138,7 @@ def test_templates_valid_in_both_languages(app):
     for size in ((64, 32), (64, 64)):
         for lang in ("en", "de"):
             tpls = {k: v for k, v in app.templates_for(size, lang).items() if k.startswith("effects/")}
-            assert len(tpls) == 20
+            assert len(tpls) == 21
             for tpl in tpls.values():
                 app.scenes.parse_dict(tpl)
     assert app.templates_for((64, 64), "de")["effects/fireplace"]["name"] == "Kamin"
@@ -156,3 +156,40 @@ def test_effect_is_fast(app, typ):
         node.update(f / 25, ctx)
         node.draw(layer, None, ctx)
     assert (time.perf_counter() - start) / 50 < 0.01  # ~0.1-0.3 ms here; generous for slow CI
+
+
+def test_bounce_glides_bounces_and_changes_color(app):
+    ctx = Context(assets=app.assets)
+    node = from_dict({"type": "bounce"})  # default: the Dotstage logo, 14x14
+    scene = Scene(children=[node])
+    boxes, colors = set(), set()
+    for f in range(300):  # 30 s at 8 px/s: several bounces on 64x32
+        scene.tick(f / 10, ctx, (64, 32))
+        frame = scene._layer.convert("RGB")
+        box = frame.getbbox()
+        assert box and box[2] - box[0] == 14 and box[3] - box[1] == 14  # always whole, never cut off
+        boxes.add(box)
+        colors.add(max(frame.getcolors(), key=lambda c: sum(c[1]))[1])
+    assert {b[0] for b in boxes} >= {0, 50} and {b[1] for b in boxes} >= {0, 18}  # reaches every edge
+    assert len(colors) > 2 and (255, 178, 36) in colors  # new colors, and the logo's own in between
+
+    node.color_change = False
+    node.height = 100  # larger than the area: shrunk to fit
+    scene.tick(31, ctx, (64, 32))
+    assert scene._layer.convert("RGB").getbbox()[3] - scene._layer.convert("RGB").getbbox()[1] == 32
+
+    node.asset = "missing"
+    scene.tick(32, ctx, (64, 32))
+    assert scene._layer.convert("RGB").getbbox() is None  # nothing to bounce: stays black
+
+
+def test_bounce_on_a_square_panel_does_not_loop_through_the_edge_middles(app):
+    ctx = Context(assets=app.assets)
+    scene = Scene(children=[from_dict({"type": "bounce", "color_change": False})])
+    left = set()  # y where the logo touches the left edge
+    for f in range(600):  # 5 min at 8 px/s, 2 frames a second
+        scene.tick(f / 2, ctx, (64, 64))
+        box = scene._layer.convert("RGB").getbbox()
+        if box[0] == 0:
+            left.add(box[1])
+    assert len(left) >= 4 and max(left) - min(left) > 25  # all along the edge, not only its middle (y 25)

@@ -1,5 +1,5 @@
 // UI metadata for the built-in "effects" mod (format: see the end of lib/meta.js)
-import { AudioLines, Binary, CloudMoon, Disc3, Droplets, Fish, Flame, Grid3x3, Lamp, Mountain, PartyPopper, Rainbow, Rocket, Route, Shell, Sparkles } from '@lucide/svelte'
+import { AudioLines, Binary, CloudMoon, Disc3, Droplets, Fish, Flame, Grid3x3, Lamp, Mountain, MoveDiagonal, PartyPopper, Rainbow, Rocket, Route, Shell, Sparkles } from '@lucide/svelte'
 
 export default {
   label: 'Effects', icon: Sparkles,
@@ -24,9 +24,12 @@ export default {
     aquarium: { label: 'Aquarium', icon: Fish, cat: 'Effects', desc: 'Pixel fish, rising bubbles and swaying seaweed' },
     maze: { label: 'Maze', icon: Route, cat: 'Effects', desc: 'A maze carves itself, then a solver finds the way out; starts over' },
     mandelbrot: { label: 'Mandelbrot zoom', icon: Shell, cat: 'Effects', desc: 'Endless slow zoom into the Mandelbrot set' },
+    bounce: { label: 'Bouncing logo', icon: MoveDiagonal, cat: 'Effects', desc: 'An image glides across the screen and bounces off the edges, like the old screensavers' },
   },
   fields: {
     palette: ['Palette', 'Appearance', 'Color scheme of the effect'],
+    height: ['Image height', 'Appearance', 'Pixels; 0 = its own size (at most half the screen)'],
+    color_change: ['Color change', 'Appearance', 'A new color at every bounce'],
     intensity: ['Flame height', 'Appearance', 'How high the flames reach'],
     blobs: ['Blobs', 'Appearance', 'Number of wax blobs'],
     head_color: ['Head color', 'Appearance', 'Color of the leading glyph'],

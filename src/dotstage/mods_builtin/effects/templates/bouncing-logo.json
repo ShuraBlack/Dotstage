@@ -1,0 +1,11 @@
+{
+  "type": "scene",
+  "name": "Bouncing logo",
+  "duration": 30,
+  "children": [
+    {"type": "bounce"}
+  ],
+  "i18n": {"de": {
+    "Bouncing logo": "Springendes Logo"
+  }}
+}

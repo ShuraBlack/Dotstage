@@ -13,6 +13,7 @@ Writes:
   docs/brand/dotstage-icon.png / -dark.png        660x660
   web/public/favicon.svg (copy of the favicon), icon-512.png, icon-192.png, apple-touch-icon.png (180)
   src/dotstage/assets_builtin/images/dotstage-boot.gif  64x32 for the matrix: letters light up, grid blinks
+  src/dotstage/assets_builtin/images/dotstage-logo.png  14x14 grid for the matrix (the bouncing logo)
 A real browser renders the SVGs, so the PNGs look exactly like them. Needs Playwright with Edge or
 Chromium (only on the dev machine), like scripts/build_icons.py.
 """
@@ -32,6 +33,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BRAND = ROOT / "docs" / "brand"
 PUBLIC = ROOT / "web" / "public"
 BOOT = ROOT / "src" / "dotstage" / "assets_builtin" / "images" / "dotstage-boot.gif"
+LOGO = BOOT.with_name("dotstage-logo.png")
 BG = (10, 11, 13)  # web UI background
 FADE = 0.6  # seconds one dot takes to light up (same as the login page CSS)
 
@@ -142,7 +144,22 @@ def main() -> None:
         assert led[0].size == (64, 32), led[0].size  # one SVG unit must stay one LED
         led[0].save(BOOT, save_all=True, append_images=led[1:], duration=1000 // fps, loop=0)
         browser.close()
-    print("wrote", ", ".join(p.name for p in sorted(BRAND.glob("dotstage-*"))), "web/public icons and", BOOT.name)
+    led_logo()
+    print("wrote", ", ".join(p.name for p in sorted(BRAND.glob("dotstage-*"))), "web/public icons,", BOOT.name,
+          "and", LOGO.name)
+
+
+def led_logo() -> None:
+    """The icon's 3x3 grid for the matrix (the bouncing logo of the effects mod), 14x14: round dots of
+    4x4 LEDs with 1 LED gaps, as in dotstage-favicon.svg (dot 4 : gap 1), amber on transparent."""
+    logo = Image.new("RGBA", (14, 14))
+    for col in range(3):
+        for row in range(3):
+            for x in range(4):
+                for y in range(4):
+                    if (x in (0, 3)) + (y in (0, 3)) < 2:  # no corners: round
+                        logo.putpixel((5 * col + x, 5 * row + y), (255, 178, 36, 255))
+    logo.save(LOGO, optimize=True)
 
 
 if __name__ == "__main__":

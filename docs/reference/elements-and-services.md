@@ -509,6 +509,21 @@ Binary clock: one column per digit of HH MM SS, bits 8-4-2-1 from top to bottom.
 | `seconds` | bool | `True` |  |
 | `digits` | bool | `True` | the digits under the columns |
 
+### `bounce`
+
+An image glides diagonally and bounces off the edges, with a new color at every bounce, like the old screensavers. Its position follows from the time alone, so skipped frames don't make it drift.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `asset` | str | `dotstage-logo` | image; empty = the Dotstage logo |
+| `height` | int | `0` | image height in pixels; 0 = its own size, at most half the area |
+| `speed` | float | `1` | 1 = normal (8 pixels per second) |
+| `color_change` | bool | `True` | new color at every bounce (between them its own colors) |
+
 ### `bouncing_text`
 
 Text bouncing around its area (DVD-logo style).

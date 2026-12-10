@@ -44,7 +44,9 @@ exists, otherwise `./data`.
 ## Tests & quality
 
 ```sh
-pytest                    # about 540 tests: rendering, scheduler, API, mods, OAuth, updater, video
+pytest                    # about 580 tests: rendering, scheduler, API, mods, OAuth, updater, video
+UPDATE_GOLDEN=1 pytest tests/test_golden.py   # after a wanted change to how templates look
+(cd web && npm run check) # svelte-check: compiler and accessibility warnings
 ruff check src tests examples scripts
 python scripts/gen_docs.py   # regenerates docs/reference/*.md and docs/img/scenes/*.png
 python scripts/make_media.py # all of the above plus UI screenshots, docs/img/hero.gif, social preview
@@ -57,7 +59,13 @@ pictures before committing.
 
 The updater test needs symlinks and is skipped on Windows without developer mode;
 the video tests need ffmpeg. CI (`.github/workflows/ci.yml`) tests Python 3.11 and 3.13,
-checks the installer script with shellcheck and builds the UI.
+checks the installer script with shellcheck, runs svelte-check and builds the UI.
+
+**Golden images:** `tests/test_golden.py` renders every scene template the way `gen_docs.py` does (frozen
+clock, fixed random numbers, demo data) and compares the raw frames pixel by pixel with
+`tests/golden/*.png`. When a template, element or font changes on purpose, write new references with
+`UPDATE_GOLDEN=1 pytest tests/test_golden.py`, look at the changed files in the diff and commit them
+with the change.
 
 ## Project structure
 

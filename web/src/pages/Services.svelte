@@ -411,7 +411,6 @@
   .title { display: grid; line-height: 1.2; }
   .title strong { font: 600 1rem var(--font-display); letter-spacing: 0.03em; }
   .title .muted { font-size: 0.8rem; }
-  p.err { color: var(--red); font-size: 0.85rem; margin: 0 0 0.6rem; }
   .small { font-size: 0.8rem; }
   .dim.small { margin: 0 0 0.5rem; }
   .want { margin-bottom: 1rem !important; }

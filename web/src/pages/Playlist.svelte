@@ -192,6 +192,7 @@
         ondragstart={() => (dragIndex = i)} ondragend={() => (dragIndex = overIndex = armed = null)}
         ondragover={(e) => { e.preventDefault(); overIndex = i }} ondrop={() => drop(i)}
       >
+        <!-- svelte-ignore a11y_no_static_element_interactions (only arms mouse/touch dragging; no keyboard reordering yet) -->
         <span class="grip" title={t('Drag to reorder')} onpointerdown={() => (armed = i)}><GripVertical size={18} /></span>
         <span class="pos mono">{String(i + 1).padStart(2, '0')}</span>
         <div class="thumb"><Thumb src={item.scene ? `/api/scenes/${encodeURIComponent(item.scene)}/thumb.png?v=${stamp}` : ''} /></div>

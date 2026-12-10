@@ -22,6 +22,7 @@
 
   async function upload(files) {
     for (const file of files) {
+      if (!(await confirmDialog({ title: t('Install mod?'), text: t('"{name}" is Python code. It runs on the Pi with the same rights as Dotstage: your settings, API keys, files and network. Only install it if you trust where it comes from.', { name: file.name }), confirm: t('Install'), danger: true }))) continue
       const form = new FormData()
       form.append('file', file)
       await attempt(() => api('/mods', { method: 'POST', form }), t('{name} installed', { name: file.name }))

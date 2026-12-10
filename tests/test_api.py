@@ -36,6 +36,17 @@ def test_setup_and_auth(app):
     assert fresh.get("/api/status").json()["logged_in"] is True
 
 
+def test_login_locks_out_an_ip_after_too_many_failures(app, client):
+    c = TestClient(create_api(app))
+    for _ in range(4):
+        assert c.post("/api/login", json={"password": "wrong"}).status_code == 401
+    assert c.post("/api/login", json={"password": "secret123"}).status_code == 200  # success resets the count
+    for _ in range(5):
+        assert c.post("/api/login", json={"password": "wrong"}).status_code == 401
+    r = c.post("/api/login", json={"password": "secret123"})  # even the right one, until the window ends
+    assert r.status_code == 429 and int(r.headers["Retry-After"]) > 0
+
+
 def test_password_change_logs_out_others(app, client):
     other = TestClient(create_api(app))
     other.post("/api/login", json={"password": "secret123"})

@@ -68,6 +68,7 @@ MAX_UPLOAD = 10 * 1024 * 1024
 MAX_VIDEO = 300 * 1024 * 1024
 MAX_IMPORT = 2 * 1024 * 1024 * 1024  # a whole setup with videos
 PREVIEW_FPS = 15
+LOGIN_TRIES, LOGIN_WINDOW = 5, 300  # failed logins per client IP within that many seconds, then 429
 MASK = "**********"  # how pydantic serializes SecretStr
 RESTART_KEYS = {"backend", "fps", "matrix", "web_host", "web_port", "https", "https_port", "https_cert", "https_key"}
 
@@ -186,13 +187,23 @@ def create_api(app: App) -> FastAPI:
         set_cookie(response)
         return {"ok": True}
 
+    attempts: dict[str, list[float]] = {}  # client IP -> times of recent failed (or running) logins
+
     @api.post("/api/login")
-    async def login(body: Password, response: Response) -> dict[str, bool]:
+    async def login(body: Password, request: Request, response: Response) -> dict[str, bool]:
+        ip, now = request.client.host if request.client else "", time.monotonic()
+        recent = [t for t in attempts.get(ip, []) if now - t < LOGIN_WINDOW]
+        if len(recent) >= LOGIN_TRIES:
+            wait = int(LOGIN_WINDOW - (now - recent[0])) + 1
+            raise HTTPException(429, f"too many failed logins, try again in {wait} s",
+                                headers={"Retry-After": str(wait)})
+        # counted before checking, so parallel requests can't slip past the limit
+        attempts[ip] = [*recent, now]
         ok = bool(app.settings.password_hash) and await asyncio.to_thread(
             verify_password, body.password, app.settings.password_hash)
         if not ok:
-            await asyncio.sleep(1)  # slows down password guessing
             raise HTTPException(401, "wrong password")
+        attempts.pop(ip, None)
         set_cookie(response)
         return {"ok": True}
 

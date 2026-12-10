@@ -132,6 +132,8 @@ export default {
   // Mods
   '{name} installed': '{name} installiert',
   'Delete mod?': 'Mod löschen?',
+  'Install mod?': 'Mod installieren?',
+  '"{name}" is Python code. It runs on the Pi with the same rights as Dotstage: your settings, API keys, files and network. Only install it if you trust where it comes from.': '„{name}“ ist Python-Code. Er läuft auf dem Pi mit denselben Rechten wie Dotstage: deine Einstellungen, API-Schlüssel, Dateien und das Netzwerk. Installiere ihn nur, wenn du der Quelle vertraust.',
   '"{name}" will be removed. Scenes using its elements can no longer be loaded afterwards.': '„{name}“ wird entfernt. Szenen mit seinen Elementen lassen sich danach nicht mehr laden.',
   'Delete': 'Löschen',
   'Deleted': 'Gelöscht',

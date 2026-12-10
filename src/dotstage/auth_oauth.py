@@ -20,6 +20,7 @@ import secrets
 import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
+from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlencode, urlparse
 
 from pydantic import SecretStr
@@ -132,9 +133,15 @@ async def access_token(svc: Service) -> str:
     if tokens["expires_at"] < time.time():
         if not tokens.get("refresh_token"):
             raise NotConnected("login expired, use 'Verbinden' again")
-        new = await post_form(svc.oauth.token_url, {
-            "grant_type": "refresh_token", "refresh_token": tokens["refresh_token"], **_client(svc),
-        })
+        try:
+            new = await post_form(svc.oauth.token_url, {
+                "grant_type": "refresh_token", "refresh_token": tokens["refresh_token"], **_client(svc),
+            })
+        except HTTPError as exc:
+            if exc.code not in (400, 401):  # server trouble: try again next time
+                raise
+            store.delete(_key(svc))  # revoked or expired for good: retrying every fetch only gets us blocked
+            raise NotConnected("login expired, use 'Verbinden' again") from exc
         _store(svc, store, new)
         tokens = store.get(_key(svc))
     return tokens["access_token"]

@@ -1,3 +1,4 @@
+import asyncio
 import io
 import struct
 
@@ -449,8 +450,6 @@ def test_webhooks_without_a_notify_token_need_login(app, client):
 
 
 def test_parallel_setups_set_only_one_password(app):
-    import asyncio
-
     import httpx
 
     async def run():
@@ -478,3 +477,23 @@ def test_session_cookie_is_secure_over_https(app, client):
     for base, secure in (("https://pi", True), ("http://pi", False)):
         r = TestClient(create_api(app), base_url=base).post("/api/login", json={"password": "secret123"})
         assert ("secure" in r.headers["set-cookie"].lower()) is secure, base
+
+
+def test_preview_stops_when_the_browser_goes_away(app, client):
+    api = create_api(app)
+    cookie = "; ".join(f"{k}={v}" for k, v in client.cookies.items())
+    scope = {"type": "websocket", "path": "/api/preview", "raw_path": b"/api/preview",
+             "query_string": b"source=editor", "headers": [(b"cookie", cookie.encode())],
+             "scheme": "ws", "server": ("testserver", 80), "client": ("127.0.0.1", 1), "subprotocols": []}
+    messages = [{"type": "websocket.connect"}, {"type": "websocket.disconnect", "code": 1001}]
+
+    async def receive():
+        return messages.pop(0) if messages else await asyncio.Event().wait()
+
+    async def send(message):
+        pass
+
+    async def run():
+        await asyncio.wait_for(api(scope, receive, send), 3)  # ran forever before: live edit stayed on
+
+    asyncio.run(run())

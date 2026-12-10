@@ -265,7 +265,10 @@ def upcoming(ics: str, now: dt.datetime, days: int, color: str = COLORS[0], lang
                 except ValueError:
                     pass
         title = unescape(ev["SUMMARY"][0][1]) if "SUMMARY" in ev else ""
-        starts = occurrences(start, ev["RRULE"][0][1], horizon) if "RRULE" in ev else [start]
+        try:
+            starts = list(occurrences(start, ev["RRULE"][0][1], horizon)) if "RRULE" in ev else [start]
+        except (ValueError, TypeError):  # broken rule in someone else's calendar: its first date only
+            starts = [start]
         for t in starts:
             s, e = local(t), local(t + dur)
             if s in skip or not (e > now or s >= now) or s >= horizon:

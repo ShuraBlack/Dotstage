@@ -60,7 +60,7 @@ because the library drops root privileges afterwards. Changing them therefore ne
 
 **Schedule** ([Brightness schedule](../using/playlist.md#brightness-schedule)): the app applies it when a
 window starts or ends. At brightness 0 (scheduled or manual) the engine stops rendering and all services stop fetching;
-when the display comes back the scene is redrawn and every service fetches right away. While an
+when the display comes back the scene is redrawn and every service fetches whose interval has passed since its last fetch. While an
 update installs, the app shows the boot animation with "Updating" (the root updater has no access
 to the matrix).
 

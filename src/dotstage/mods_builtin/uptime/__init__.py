@@ -13,6 +13,7 @@ import http.client
 import re
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, ClassVar
 from urllib.parse import urlsplit
 
@@ -24,6 +25,9 @@ URL = re.compile(r"https?://\S+", re.IGNORECASE)  # urllib would also open file:
 HOST_PORT = re.compile(r"(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9.-]+):([0-9]{1,5})")
 TIMEOUT = 5
 GREEN, RED = "#3ddc97", "#ff4d4d"
+# own threads: in the shared pool a check could wait behind slow services, and its timeout (DOWN)
+# would run while it waits. shortcut: beyond 32 web targets checks queue again, raise it then.
+_POOL = ThreadPoolExecutor(32, thread_name_prefix="uptime")
 
 
 def _http_up(url: str) -> bool:
@@ -37,7 +41,7 @@ async def check(target: str, timeout: float = TIMEOUT) -> tuple[bool, int]:
     start = time.perf_counter()
     try:
         if URL.fullmatch(target):
-            up = await asyncio.wait_for(asyncio.to_thread(_http_up, target), timeout + 1)
+            up = await asyncio.wait_for(asyncio.get_running_loop().run_in_executor(_POOL, _http_up, target), timeout + 1)
         else:
             host, port = HOST_PORT.fullmatch(target).groups()
             _, writer = await asyncio.wait_for(asyncio.open_connection(host.strip("[]"), int(port)), timeout)

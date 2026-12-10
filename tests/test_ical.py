@@ -208,3 +208,9 @@ def test_waste_pickup_renders(tmp_path):
     scene = Scene(children=[from_dict({"type": "waste_pickup"})])
     scene.tick(0, Context(data={}), (64, 32))
     assert scene._layer.getbbox()  # "No pickups"
+
+
+def test_a_broken_rule_keeps_the_other_events():
+    ics = ICS.replace("RRULE:FREQ=YEARLY\r\n", "RRULE:FREQ=YEARLY;INTERVAL=x\r\n")
+    titles = [e["title"] for e in ical.upcoming(ics, NOW, 40, "#ff0000")]
+    assert "Call" in titles and "Grandma's birthday" not in titles  # broken: only its first date (1990)

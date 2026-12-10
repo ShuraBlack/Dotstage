@@ -127,8 +127,9 @@ class SceneManager:
 
     def upcoming(self, now: float) -> dict:
         """What the status bar shows: next scene in the rotation and seconds left."""
-        if self._overlay and now < self._overlay[1]:
-            return {"next": self.current_id(), "remaining": self._overlay[1] - now, "overlay": True}
+        overlay = self._overlay  # read once: the engine thread may clear it meanwhile
+        if overlay and now < overlay[1]:
+            return {"next": self.current_id(), "remaining": overlay[1] - now, "overlay": True}
         if self.pinned in self.scenes:
             return {"next": None, "remaining": None, "overlay": False}
         rotation = self._rotation()

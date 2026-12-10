@@ -12,7 +12,7 @@ import asyncio
 from typing import Any, ClassVar
 from urllib.parse import quote
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 
 API = "https://api.github.com"
 COLORS = {"success": "#3ddc97", "failure": "#ff4d4d", "running": "#ffb224", "": "#5a616c"}
@@ -63,6 +63,12 @@ def setup(api) -> None:
                           description="owner/name")
         token: SecretStr = Field(SecretStr(""), description="optional, for private repositories")
         interval: float = Field(300, ge=60)  # 60 requests/hour without a token
+
+        @model_validator(mode="after")
+        def _rate_limit(self):
+            if not self.token.get_secret_value() and self.interval < 180:
+                self.interval = 180  # without a token GitHub allows 60 requests an hour, a fetch takes 3
+            return self
 
         async def fetch(self) -> dict[str, Any]:
             headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}

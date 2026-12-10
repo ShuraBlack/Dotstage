@@ -185,8 +185,11 @@ class AssetManager:
         """Pillow can't load BDF directly; convert once to .pil/.pbm in the cache."""
         target = self.cache_dir / (path.stem + ".pil")
         if not target.exists() or target.stat().st_mtime < path.stat().st_mtime:
+            part = self.cache_dir / (path.stem + ".part.pil")  # save() writes .pil and .pbm
             with path.open("rb") as fp:
-                BdfFontFile.BdfFontFile(fp).save(str(target))
+                BdfFontFile.BdfFontFile(fp).save(str(part))
+            part.with_suffix(".pbm").replace(target.with_suffix(".pbm"))
+            part.replace(target)  # last: only a complete pair counts as cached
         return target
 
     def _load_image(self, name: str) -> Image.Image | None:

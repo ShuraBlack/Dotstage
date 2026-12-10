@@ -182,7 +182,7 @@ class App:
             tmp = path.with_suffix(".tmp")
             tmp.write_text(json.dumps(values, indent=2, ensure_ascii=False), encoding="utf-8")
             os.replace(tmp, path)
-        for key in [k for k in self.ctx.data if k.startswith("global.")]:
+        for key in [k for k in self.ctx.data.copy() if k.startswith("global.")]:  # services write meanwhile
             self.ctx.data.pop(key, None)
         self.ctx.data.update({f"global.{k}": v for k, v in values.items()})
         self.globals = dict(values)
@@ -209,7 +209,7 @@ class App:
                 await asyncio.to_thread(screen.finish, 0)
                 screen = None
                 self.engine.hold = False
-                self.display.show(self.engine.frame)
+                self.engine.redraw()  # the engine thread draws the scene again: only one thread at the panel
             await asyncio.sleep(1)
 
     async def run(self) -> None:

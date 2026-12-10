@@ -6,6 +6,7 @@ rss.count and rss._items (list of {title, source, time, ts}, newest first).
 
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 import html
 import re
@@ -105,7 +106,8 @@ def setup(api) -> None:
         async def fetch(self) -> dict[str, Any]:
             items: list[dict] = []
             for url in self.feeds:
-                items += parse_feed(await api.get_bytes(url, timeout=20, limit=MAX_FEED))
+                body = await api.get_bytes(url, timeout=20, limit=MAX_FEED)
+                items += await asyncio.to_thread(parse_feed, body)  # seconds on a Pi for a big feed
             # stable sort: undated items keep their feed order after the dated ones
             items = sorted(items, key=lambda i: -(i["ts"] or 0))[: self.max_items]
             first = items[0] if items else {"title": "", "source": ""}

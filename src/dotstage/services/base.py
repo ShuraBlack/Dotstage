@@ -27,6 +27,7 @@ log = logging.getLogger(__name__)
 
 SERVICE_TYPES: dict[str, type[Service]] = {}
 MAX_RESPONSE = 2 * 1024 * 1024  # keep a 1 GB Pi safe from huge responses
+TOTAL = 3  # a whole request may take this many times its timeout
 
 
 def register_service(type_name: str):
@@ -113,32 +114,45 @@ def _get(url: str, headers: dict[str, str], timeout: float, data: bytes | None =
         raise ValueError(f"not an http(s) URL: {url}")
     req = urllib.request.Request(
         url, data=data, headers={"User-Agent": f"Dotstage/{__version__}", **headers})
+    deadline = time.monotonic() + TOTAL * timeout  # timeout alone is per read: a trickling server never ends
+    body = bytearray()
     with _OPENERS[verify].open(req, timeout=timeout) as resp:
-        body = resp.read(limit + 1)
+        while len(body) <= limit and (chunk := resp.read1(65536)):
+            body += chunk
+            if time.monotonic() > deadline:
+                raise TimeoutError(f"{url} took longer than {TOTAL * timeout:g} s")
     if len(body) > limit:
         raise ValueError(f"response from {url} is larger than {limit} bytes")
-    return body
+    return bytes(body)
+
+
+async def _threaded(url: str, headers: dict[str, str], timeout: float, data: bytes | None,
+                    limit: int, verify: bool) -> bytes:
+    # shortcut: a server that trickles its headers keeps the thread until it gives up; only the
+    # service moves on. Add a socket watchdog if that ever shows up for real.
+    return await asyncio.wait_for(asyncio.to_thread(_get, url, headers, timeout, data, limit, verify),
+                                  TOTAL * timeout + 5)
 
 
 async def get_json(url: str, headers: dict[str, str] | None = None, timeout: float = 10,
                    verify: bool = True) -> Any:
     """GET and parse JSON; None for an empty body (e.g. HTTP 204). verify=False accepts any TLS
     certificate (only behind a user's "Verify TLS" switch)."""
-    body = await asyncio.to_thread(_get, url, headers or {}, timeout, None, MAX_RESPONSE, verify)
+    body = await _threaded(url, headers or {}, timeout, None, MAX_RESPONSE, verify)
     return json.loads(body) if body.strip() else None
 
 
 async def get_bytes(url: str, headers: dict[str, str] | None = None, timeout: float = 10,
                     limit: int = MAX_RESPONSE, verify: bool = True) -> bytes:
     """GET raw bytes; limit = maximum size (raise it only for sources that need it)."""
-    return await asyncio.to_thread(_get, url, headers or {}, timeout, None, limit, verify)
+    return await _threaded(url, headers or {}, timeout, None, limit, verify)
 
 
 async def post_form(url: str, data: dict[str, str], headers: dict[str, str] | None = None,
                     timeout: float = 10, verify: bool = True) -> Any:
     body = urllib.parse.urlencode(data).encode()
     hdrs = {"Content-Type": "application/x-www-form-urlencoded", **(headers or {})}
-    return json.loads(await asyncio.to_thread(_get, url, hdrs, timeout, body, MAX_RESPONSE, verify))
+    return json.loads(await _threaded(url, hdrs, timeout, body, MAX_RESPONSE, verify))
 
 
 def dump_with_secrets(svc: Service) -> dict[str, Any]:
@@ -198,9 +212,13 @@ class ServiceManager:
         await self.stop()
 
     def resume(self) -> None:
-        """Restart every loop, so each fetches fresh data right away."""
+        """Restart every loop. Each fetches once its interval since the last fetch is over: turning
+        the display off and on must not get around minimum intervals or daily API budgets."""
         self.paused = False
-        self.start()
+        now = time.time()
+        for svc in self.services.values():
+            last = self.data.get((getattr(svc, "replaces", "") or svc.id) + "._updated")
+            self._start(svc, last + svc.interval - now if isinstance(last, (int, float)) else 0)
 
     def put(self, svc: Service) -> None:
         """Add or replace a service (web thread runs in the same event loop)."""
@@ -249,9 +267,9 @@ class ServiceManager:
         tmp.write_text(json.dumps(items, indent=2), encoding="utf-8")
         os.replace(tmp, self.path)
 
-    def _start(self, svc: Service) -> None:
+    def _start(self, svc: Service, delay: float = 0) -> None:
         if svc.enabled and not self.paused:
-            self._tasks[svc.id] = asyncio.create_task(self._loop(svc), name=f"service-{svc.id}")
+            self._tasks[svc.id] = asyncio.create_task(self._loop(svc, delay), name=f"service-{svc.id}")
 
     def _wake(self, sid: str) -> None:
         """Fetch a service now (e.g. its test stand-in was changed or removed: real values back)."""
@@ -294,7 +312,9 @@ class ServiceManager:
             log.warning("service %s failed: %s", svc.id, exc)
             self.data[prefix + "_error"] = str(exc) or type(exc).__name__
 
-    async def _loop(self, svc: Service) -> None:
+    async def _loop(self, svc: Service, delay: float = 0) -> None:
+        if delay > 0:
+            await asyncio.sleep(delay)
         while True:
             await self._fetch_once(svc)
             await asyncio.sleep(svc.interval)

@@ -1,6 +1,9 @@
 import asyncio
 import io
+import socket
+import threading
 import urllib.request
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -263,3 +266,72 @@ def test_huge_images_from_services_are_refused():
     Image.new("1", (5000, 4000)).save(buf, "PNG")  # 20 Mpx, a few KB packed
     with pytest.raises(Image.DecompressionBombError):
         Image.open(io.BytesIO(buf.getvalue()))
+
+
+def test_a_trickling_server_cannot_hold_a_service_forever():
+    from dotstage.services import base
+
+    stop = threading.Event()
+    srv = socket.create_server(("127.0.0.1", 0))
+
+    def serve():
+        conn, _ = srv.accept()
+        conn.recv(65536)
+        conn.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: 1000\r\n\r\n")
+        while not stop.is_set():  # one byte now and then: each read is within the timeout
+            conn.sendall(b"x")
+            stop.wait(0.05)
+        conn.close()
+
+    threading.Thread(target=serve, daemon=True).start()
+
+    async def run():
+        task = asyncio.create_task(base.get_bytes(f"http://127.0.0.1:{srv.getsockname()[1]}/", timeout=0.2))
+        done, _ = await asyncio.wait([task], timeout=5)
+        stop.set()
+        return task in done and task.exception()
+
+    try:
+        assert isinstance(asyncio.run(run()), TimeoutError)
+    finally:
+        srv.close()
+
+
+def test_turning_the_display_on_keeps_the_interval(tmp_path):
+    async def run():
+        data = {}
+        mgr = ServiceManager(tmp_path, data)
+        mgr.put(svc({"type": "fake", "id": "f", "interval": 60}))
+        await asyncio.sleep(0.05)
+        first = data["f._updated"]
+        await mgr.pause()
+        mgr.resume()
+        await asyncio.sleep(0.05)
+        assert data["f._updated"] == first  # fetched a moment ago: waits for the rest of its interval
+        data["f._updated"] = first - 61
+        await mgr.pause()
+        mgr.resume()
+        await asyncio.sleep(0.05)
+        assert data["f._updated"] > first  # interval over: fetches right away
+        await mgr.stop()
+
+    asyncio.run(run())
+
+
+def test_a_font_cache_cut_off_halfway_is_rebuilt(tmp_path, monkeypatch):
+    from PIL import BdfFontFile
+
+    from dotstage.assets import Latin1Font
+
+    assets = AssetManager(tmp_path)
+    assets.save("fonts", "tiny.bdf", BDF.encode())
+
+    def crash(self, filename):
+        Path(filename).with_suffix(".pil").write_bytes(b"PILfont\n")  # half written
+        raise OSError("power cut")
+
+    with monkeypatch.context() as m:
+        m.setattr(BdfFontFile.BdfFontFile, "save", crash)
+        assert not isinstance(assets.font("tiny"), Latin1Font)  # falls back for now
+    assets._reset_caches()
+    assert isinstance(assets.font("tiny"), Latin1Font)  # the broken cache did not stay

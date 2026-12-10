@@ -30,9 +30,13 @@
     types = Object.fromEntries(services.map((s) => [s.id, s.type]))
   }
   $effect(() => {
-    load()
+    attempt(load)
     const timer = setInterval(async () => {
-      ;[notes, data] = await Promise.all([api('/notifications'), api('/data')])
+      try {
+        ;[notes, data] = await Promise.all([api('/notifications'), api('/data')])
+      } catch {
+        /* restarting: the next poll catches up */
+      }
     }, 5000)
     return () => clearInterval(timer)
   })
@@ -44,7 +48,7 @@
 
   async function send(e) {
     e.preventDefault()
-    await attempt(() => api('/notify', { method: 'POST', body: $state.snapshot(note) }), t('Sent'))
+    if (!(await attempt(() => api('/notify', { method: 'POST', body: $state.snapshot(note) }), t('Sent')))) return
     note.title = ''
     note.text = ''
     notes = await api('/notifications')

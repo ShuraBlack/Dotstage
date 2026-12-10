@@ -80,3 +80,9 @@ def test_template_renders(app):
         for f in range(3):
             scene.tick(f / 10, Context(data=data), (64, 32))
         assert scene._layer.convert("RGB").getpixel((2, 11)) == (0x3d, 0xdc, 0x97)  # green CI dot
+
+
+def test_without_a_token_the_interval_stays_in_the_rate_limit(app):
+    cls = SERVICE_TYPES["github"]
+    assert cls(id="gh", interval=60).interval == 180  # 3 requests a fetch, 60 an hour
+    assert cls(id="gh", interval=60, token="t").interval == 60

@@ -4,6 +4,7 @@ import time
 import zipfile
 from pathlib import Path
 from typing import ClassVar
+from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlparse
 
 import pytest
@@ -291,3 +292,23 @@ def test_mod_json_sharing_fields():
                 {"preview": "../../etc/passwd.png"}, {"preview": "/abs.png"}, {"preview": "notes.txt"}):
         with pytest.raises(ValidationError):
             ModInfo.model_validate({"name": "m", **bad})
+
+
+def test_a_revoked_login_asks_to_connect_again(tmp_path, monkeypatch):
+    store = SecretStore(tmp_path / "secrets.json")
+    svc = service_from_dict({"type": "oauth_test", "id": "o"})
+    svc._secrets = store
+    answer = [503]
+
+    async def fake_post(url, data, headers=None, timeout=10):
+        raise HTTPError(url, answer[0], "no", {}, None)
+
+    monkeypatch.setattr(auth_oauth, "post_form", fake_post)
+    store.set("oauth:o", {"access_token": "a", "refresh_token": "r", "expires_at": 0})
+    with pytest.raises(HTTPError):
+        asyncio.run(auth_oauth.access_token(svc))
+    assert auth_oauth.connected(svc, store)  # server trouble: tried again next time
+    answer[0] = 400  # invalid_grant: revoked or expired for good
+    with pytest.raises(auth_oauth.NotConnected):
+        asyncio.run(auth_oauth.access_token(svc))
+    assert not auth_oauth.connected(svc, store)  # no more requests, the UI offers "Connect"

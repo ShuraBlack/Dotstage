@@ -913,8 +913,11 @@ def create_api(app: App) -> FastAPI:
         await ws.accept()
         editor = ws.query_params.get("source") == "editor"
         last = -1
+        # the browser sends nothing: this only returns when it goes away. Sending alone would never
+        # notice while the picture stands still, and the editor's live edit would stay on the matrix.
+        gone = asyncio.create_task(ws.receive())
         try:
-            while True:
+            while not gone.done():
                 source = app.editor if editor else app.engine
                 if editor:
                     app.editor.watch()
@@ -926,6 +929,8 @@ def create_api(app: App) -> FastAPI:
                 await asyncio.sleep(1 / PREVIEW_FPS)
         except Exception:  # noqa: BLE001 - client went away
             return
+        finally:
+            gone.cancel()
 
     # --- mods: own routes and web pages ------------------------------------------------------------
     for mod in app.mods.mods.values():

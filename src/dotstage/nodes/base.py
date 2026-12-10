@@ -115,8 +115,11 @@ def running(value: float, rate: float, maximum: float | None = None) -> dict[str
 def live(value: Any) -> Any:
     """The current value of a running() value; anything else unchanged."""
     if isinstance(value, dict) and "rate" in value and "at" in value:
-        v = value.get("from", 0) + (time.time() - value["at"]) * value["rate"]
-        return min(v, value["max"]) if "max" in value else v
+        try:
+            v = value.get("from", 0) + (time.time() - value["at"]) * value["rate"]
+            return min(v, value["max"]) if "max" in value else v
+        except TypeError:  # an API's own object that only looks like one, e.g. {"rate": "1.2", "at": "..."}
+            pass
     return value
 
 
@@ -206,6 +209,7 @@ class Node(BaseModel):
     _next_render: float = PrivateAttr(0.0)
     _t0: float = PrivateAttr(0.0)  # when the node started: time base of its motion
     _shift: tuple[int, int, int] = PrivateAttr(NO_SHIFT)
+    _broken: bool = PrivateAttr(False)  # its tick failed: logged once, not every frame
 
     @model_serializer(mode="wrap")
     def _keep_placeholders(self, handler):
@@ -250,6 +254,7 @@ class Node(BaseModel):
         self._started = False
         self._dirty = True
         self._next_update = self._next_render = 0.0
+        self._broken = False
 
     def tick(self, now: float, ctx: Context, size: tuple[int, int]) -> bool:
         """Run due updates. True if the node changed and may be re-rendered now."""
@@ -317,7 +322,12 @@ class Container(Node):
         inner = self.layer_size(size)
         changed = False
         for p in self.parts():
-            changed |= p.tick(now, ctx, inner)  # no short-circuit: every child must tick
+            try:
+                changed |= p.tick(now, ctx, inner)  # no short-circuit: every child must tick
+            except Exception:  # one broken element must not freeze the scene (or kill the editor thread)
+                if not p._broken:
+                    p._broken = True
+                    log.exception("tick failed in %s %r", p.type, p.name)
         if changed:
             self._dirty = True
         if super().tick(now, ctx, size) or self._layer is None:  # parent size: for its own motion
@@ -394,7 +404,11 @@ class Widget(Container):
 
     def tick(self, now: float, ctx: Context, size: tuple[int, int]) -> bool:
         if not self._built:
-            self._parts = self.build(ctx, self.layer_size(size))
+            try:
+                self._parts = self.build(ctx, self.layer_size(size))
+            except Exception:  # stays empty until a field changes or the scene restarts
+                log.exception("build failed in %s %r", self.type, self.name)
+                self._parts = []
             self._built = True
             self._dirty = True
         return super().tick(now, ctx, size)

@@ -77,10 +77,10 @@ def setup(api) -> None:
             images = (item.get("album") or {}).get("images") or []
             cover = images[-1]["url"] if images else ""  # last = smallest (64 px)
             if cover != self._cover_url:
-                self._cover_url = cover
                 img = Image.open(io.BytesIO(await api.get_bytes(cover))) if cover else None
                 api.assets.put_memory(f"{self.id}_cover", img)  # RAM only, spares the SD card
                 self._colors = cover_colors(img, ACCENT)
+                self._cover_url = cover  # after the download: a failed one is tried again next time
             values = {
                 "is_playing": bool(data.get("is_playing")),
                 "title": item.get("name", ""),

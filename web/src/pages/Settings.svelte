@@ -50,11 +50,11 @@
     update = await api('/update')
   }
   $effect(() => {
-    load()
-    loadScreens()
-    loadUpdate()
-    loadBackups()
-    const t = setInterval(loadUpdate, 2000)
+    attempt(load)
+    attempt(loadScreens)
+    attempt(loadUpdate)
+    attempt(loadBackups)
+    const t = setInterval(() => loadUpdate().catch(() => {}), 2000) // fails while Dotstage restarts
     return () => clearInterval(t)
   })
 

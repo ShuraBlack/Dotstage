@@ -191,3 +191,29 @@ def test_sizes_are_bounded():
         with pytest.raises(ValidationError):
             from_dict(node)
     assert from_dict({"type": "circle", "r": 4096}).r == 4096
+
+
+def test_values_that_only_look_running_stay_as_they_are():
+    from dotstage.nodes.base import Condition, live
+
+    odd = {"rate": "1.5", "at": "2026-12-11"}  # an API's own object, published as a data value
+    assert live(odd) is odd
+    assert Condition(key="k", op="==", value="x").check({"k": odd}) is False  # playlist keeps rotating
+    assert bind("{k}", {"k": odd}).startswith("{")
+
+
+def test_a_broken_element_does_not_freeze_the_scene():
+    from dotstage.nodes.base import Widget
+
+    class Broken(Node):
+        def tick(self, now, ctx, size):
+            raise RuntimeError("bad data value")
+
+    class BrokenWidget(Widget):
+        def build(self, ctx, size):
+            raise RuntimeError("bad data value")
+
+    scene = Scene(children=[Broken(), BrokenWidget(), from_dict({"type": "text", "text": "A", "color": "#0f0"})])
+    for i in range(3):
+        scene.tick(i, Context(), (16, 16))  # raised before: the engine showed the same frame forever
+    assert scene._layer.getbbox() is not None  # the healthy text is drawn

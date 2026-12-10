@@ -3,6 +3,7 @@ import http.server
 import json
 import socket
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -93,3 +94,18 @@ def test_templates_render(app):
             scene.tick(0, Context(data=data), size)
             assert scene._layer.getbbox()
     assert app.templates_for((64, 32), "de")["uptime/status"]["name"] == "Serverstatus"
+
+
+def test_slow_services_do_not_make_checks_look_down(web):
+    async def run():
+        loop = asyncio.get_running_loop()
+        loop.set_default_executor(ThreadPoolExecutor(1))
+        release = threading.Event()
+        busy = loop.run_in_executor(None, release.wait, 10)  # a slow service holds the shared pool
+        try:
+            return await check(f"http://{web}/", timeout=0.3)
+        finally:
+            release.set()
+            await busy
+
+    assert asyncio.run(run())[0] is True

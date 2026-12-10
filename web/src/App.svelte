@@ -29,6 +29,9 @@
   let brightOpen = $state(false)
   let brightness = $state(80)
   let countdown = $state(null)
+  // logged in once: an expired session shows the login over the app, so the open editor keeps its changes
+  let shown = $state(false)
+  $effect(() => { if (session.loggedIn) shown = true })
 
   const nav = [
     ['/', t('Overview'), LayoutDashboard],
@@ -70,6 +73,7 @@
 
   async function logout() {
     await api('/logout', { method: 'POST' })
+    shown = false
     session.loggedIn = false
   }
 
@@ -94,9 +98,12 @@
 
 {#if !ready}
   <div class="boot"><span class="led-dot warn pulse"></span><span class="label">{t('Dotstage is starting…')}</span></div>
-{:else if !session.loggedIn}
+{:else if !session.loggedIn && !shown}
   <Login onDone={() => refreshStatus(true)} />
 {:else}
+  {#if !session.loggedIn}
+    <div class="relogin"><Login onDone={() => refreshStatus()} /></div>
+  {/if}
   <div class="shell" class:editing>
     <aside class="side">
       <a class="brand" href="#/">
@@ -224,6 +231,7 @@
 </div>
 
 <style>
+  .relogin { position: fixed; inset: 0; z-index: 90; overflow: auto; background: rgba(10, 11, 13, 0.94); }
   .boot { height: 100vh; display: grid; place-content: center; justify-items: center; gap: 0.8rem; }
   .shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
 

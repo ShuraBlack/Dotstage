@@ -43,7 +43,7 @@ notification and update screens look the way you want.
 **System → Schedule**: time windows with their own brightness, e.g. 23:00–08:00 at 0 %. Dotstage
 applies it when a window starts or ends; manual changes in between stay until then. At brightness 0
 (scheduled or manual) it stops rendering and all services stop fetching; when the display comes back
-the scene is redrawn and every service fetches right away. A light sensor or motion sensor can control
+the scene is redrawn and every service fetches whose interval has passed since its last fetch. A light sensor or motion sensor can control
 the brightness too (see [Sensors on the Pi](../integrations/data-sources.md#sensors-on-the-pi-bme280-light_sensor-motion-built-in-mod-sensors)).
 
 ## Screens (boot, notification, update, Wi-Fi, idle)

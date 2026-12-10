@@ -8,9 +8,10 @@
 <p align="center"><b>Dotstage turns a Raspberry Pi and a HUB75 RGB LED panel into a display you design in your browser.</b></p>
 
 <p align="center">
-  <a href="https://github.com/ShuraBlack/Dotstage/releases/latest"><img src="https://img.shields.io/github/v/release/ShuraBlack/Dotstage" alt="Latest release"></a>
-  <a href="https://github.com/ShuraBlack/Dotstage/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ShuraBlack/Dotstage/ci.yml?branch=main&label=build" alt="Build status"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/ShuraBlack/Dotstage" alt="MIT license"></a>
+  <a href="https://github.com/ShuraBlack/Dotstage/releases/latest"><img src="https://img.shields.io/github/v/release/ShuraBlack/Dotstage?style=for-the-badge" alt="Latest release"></a>
+  <img src="https://img.shields.io/github/downloads/ShuraBlack/Dotstage/total?style=for-the-badge&color=blue" alt="Total Downloads">
+  <a href="https://github.com/ShuraBlack/Dotstage/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ShuraBlack/Dotstage/ci.yml?style=for-the-badge" alt="Build status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/ShuraBlack/Dotstage?style=for-the-badge" alt="MIT license"></a>
 </p>
 
 <p align="center"><img src="docs/img/hero.gif" width="860" alt="Animation: in the browser's scene editor a weather icon is added from the element palette, set to 20 pixels and dragged below the clock; the rendered 64×64 panel next to it shows each step as it happens"></p>

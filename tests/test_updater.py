@@ -95,6 +95,18 @@ def test_request_validation(tmp_path):
     assert json.loads((tmp_path / updater.REQUEST).read_text()) == {"action": "check"}
 
 
+def test_poweroff_request_and_only_known_actions_run(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(updater, "needs_migration", lambda: False)
+    monkeypatch.setattr(updater.subprocess, "run", lambda cmd, check: calls.append(cmd))
+    updater.request(tmp_path, "poweroff")
+    Updater(tmp_path, tmp_path / "opt").run()
+    assert calls == [["systemctl", "--no-block", "poweroff"]] and not (tmp_path / updater.REQUEST).exists()
+    (tmp_path / updater.REQUEST).write_text(json.dumps({"action": "install_venv"}))  # written by the service user
+    monkeypatch.setattr(Updater, "install_venv", lambda self, *a: pytest.fail("not an action"))
+    Updater(tmp_path, tmp_path / "opt").run()
+
+
 def test_pip_is_retried_without_pip_conf(tmp_path, monkeypatch):
     envs = []
 

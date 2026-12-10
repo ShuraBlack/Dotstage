@@ -55,6 +55,15 @@ def test_session_cookie_from_before_the_rename_still_works_until_logout(app, cli
     assert all(any(c.startswith(f'{name}=""') for c in cleared) for name in ("dotstage_session", "pyxel_session"))
 
 
+def test_poweroff_goes_through_the_updater(app, client, monkeypatch):
+    from dotstage import updater
+    monkeypatch.setattr(updater, "installed", lambda: False)
+    assert client.post("/api/poweroff").status_code == 409
+    monkeypatch.setattr(updater, "installed", lambda: True)
+    assert client.post("/api/poweroff").status_code == 200
+    assert (app.data_dir / updater.REQUEST).read_text() == '{"action": "poweroff"}'
+
+
 def test_password_change_logs_out_others(app, client):
     other = TestClient(create_api(app))
     other.post("/api/login", json={"password": "secret123"})

@@ -69,6 +69,10 @@ installed here as a ZIP file. See [Writing mods](../extending/mods.md).
 | Updates | Installed and latest version, install, roll back | [Updates and maintenance](updates-and-maintenance.md) |
 | Security | Change the admin password | |
 
+**Restart** at the top restarts Dotstage. **Shut down** powers the Pi off cleanly, so you can unplug
+it without risking the SD card. To start it again, unplug the power and plug it back in. The button
+is there on installs with the updater (`install.sh` sets it up).
+
 ![The System page, Matrix hardware section](../img/ui/system.png)
 
 ## Apps

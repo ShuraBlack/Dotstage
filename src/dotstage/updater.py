@@ -1,7 +1,7 @@
 """Self-update from GitHub releases.
 
 Runs as root in dotstage-update.service. The app (user "dotstage") never installs code itself: it drops
-<data>/update-request ({"action": "check"|"apply"|"rollback"}), a systemd path unit starts the
+<data>/update-request ({"action": "check"|"apply"|"rollback"|"poweroff"}), a systemd path unit starts the
 updater, and the result lands in <data>/update-status.json. A daily timer runs the same service
 without a request, which then follows settings.auto_update.
 
@@ -53,6 +53,7 @@ PREFIX = OLD_PREFIX if OLD_PREFIX.is_dir() and not OLD_PREFIX.is_symlink() else 
 TOKEN_FILE = next((p for p in (Path("/etc/dotstage/github-token"), Path("/etc/pyxel/github-token")) if p.exists()),
                   Path("/etc/dotstage/github-token"))
 REQUEST = "update-request"
+ACTIONS = ("check", "apply", "rollback", "poweroff")  # what the app may request
 STATUS = "update-status.json"
 LOG = "update.log"  # console output of the last run, shown in the UI
 MAX_LOG = 20_000
@@ -124,7 +125,7 @@ def read_log(data_dir: Path) -> str:
 
 def request(data_dir: Path, action: str) -> None:
     """Called by the app (unprivileged)."""
-    if action not in ("check", "apply", "rollback"):
+    if action not in ACTIONS:
         raise ValueError(action)
     (data_dir / REQUEST).write_text(json.dumps({"action": action}))
 
@@ -253,7 +254,10 @@ class Updater:
             action = {"check": "check", "install": "apply"}.get(config.load(self.data_dir).auto_update)
         if needs_migration():
             action = "migrate"
-        if not action:
+        elif action not in ACTIONS:  # the request file belongs to the service user: never call anything else
+            return
+        if action == "poweroff":  # System -> Shut down: stops every service cleanly, then powers off
+            subprocess.run(["systemctl", "--no-block", "poweroff"], check=False)
             return
         # root writes into the service user's dir: never follow a planted symlink
         flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)

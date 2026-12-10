@@ -116,6 +116,10 @@ export default {
   'Schedule': 'Zeitplan',
   'Restart': 'Neu starten',
   'Restart Dotstage?': 'Dotstage neu starten?',
+  'Shut down': 'Herunterfahren',
+  'Shut down the Pi?': 'Pi herunterfahren?',
+  'Dotstage stops and the Pi powers off. To start it again, unplug the power and plug it back in.': 'Dotstage wird beendet und der Pi schaltet sich aus. Zum erneuten Starten den Strom kurz trennen und wieder einstecken.',
+  'Shutting down…': 'Fährt herunter…',
   'The display and the web interface are unavailable for a few seconds.': 'Display und Weboberfläche sind für ein paar Sekunden nicht erreichbar.',
   'Time window': 'Zeitfenster',
   'Brightness by time of day, e.g. off at night (0 %). Outside the windows the brightness from the matrix settings applies.':

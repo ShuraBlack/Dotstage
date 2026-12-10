@@ -833,6 +833,13 @@ def create_api(app: App) -> FastAPI:
             "log": updater.read_log(app.data_dir),
         }
 
+    @api.post("/api/poweroff", dependencies=auth)
+    async def poweroff() -> dict[str, bool]:
+        if not updater.installed():  # the root updater service does it
+            raise HTTPException(409, "shutting down needs the full install (install.sh)")
+        updater.request(app.data_dir, "poweroff")
+        return {"ok": True}
+
     @api.post("/api/update/{action}", dependencies=auth)
     async def update_action(action: str) -> dict[str, bool]:
         if not updater.installed():

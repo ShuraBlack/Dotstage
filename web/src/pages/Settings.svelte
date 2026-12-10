@@ -72,6 +72,11 @@
     loadUpdate()
   }
 
+  async function shutDown() {
+    if (!(await confirmDialog({ title: t('Shut down the Pi?'), text: t('Dotstage stops and the Pi powers off. To start it again, unplug the power and plug it back in.'), confirm: t('Shut down'), danger: true }))) return
+    await attempt(() => api('/poweroff', { method: 'POST' }), t('Shutting down…'))
+  }
+
   async function changePassword(e) {
     e.preventDefault()
     if (pw.new !== pw.repeat) return notify(t('Passwords do not match'), true)
@@ -119,6 +124,9 @@
     <button class="btn" onclick={async () => (await confirmDialog({ title: t('Restart Dotstage?'), text: t('The display and the web interface are unavailable for a few seconds.'), confirm: t('Restart') })) && restartDotstage(api)}>
       <RotateCw size={15} /> {t('Restart')}
     </button>
+    {#if update?.installed}
+      <button class="btn" onclick={shutDown}><Power size={15} /> {t('Shut down')}</button>
+    {/if}
     <button class="btn primary" disabled={!dirty} onclick={save}><Save size={15} /> {t('Save')}</button>
   </div>
 

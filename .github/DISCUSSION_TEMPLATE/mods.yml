@@ -1,0 +1,102 @@
+title: "[Mod] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share a mod you've built. A screenshot and a clear description help people decide whether
+        it's for them, and they will make it easy to add your mod to a mod list later.
+        New to mods? Start with [Writing mods](https://github.com/ShuraBlack/Dotstage/blob/main/docs/extending/mods.md).
+
+  - type: input
+    id: name
+    attributes:
+      label: Mod name
+      description: The `name` from your `mod.json`.
+      placeholder: printer_status
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What does it do?
+      description: A sentence or two, and what it adds (elements, data sources, templates, a page).
+      placeholder: Shows the progress, time left and nozzle temperature of an OctoPrint printer. Adds a data source and two scene templates.
+    validations:
+      required: true
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or video
+      description: Drag images or a short clip into this field. The PC preview works; a photo of the real panel is even better.
+    validations:
+      required: true
+
+  - type: input
+    id: link
+    attributes:
+      label: Repository or download
+      description: Link to the source code or the release with the ZIP.
+      placeholder: https://github.com/you/dotstage-printer-status
+    validations:
+      required: true
+
+  - type: dropdown
+    id: sizes
+    attributes:
+      label: Panel sizes
+      description: The sizes you made or tested it for.
+      multiple: true
+      options:
+        - 64×64
+        - 64×32
+        - 128×64
+        - 128×32
+        - Any size
+        - Other (please say in the description)
+    validations:
+      required: true
+
+  - type: input
+    id: min_version
+    attributes:
+      label: Minimum Dotstage version
+      description: The `min_dotstage` from your `mod.json`.
+      placeholder: 0.12.0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: account
+    attributes:
+      label: Does it need an account or API key?
+      options:
+        - "No"
+        - Yes, a free API key
+        - Yes, a sign-in to an account (OAuth)
+        - Yes, a paid service
+        - It talks to a device or server on the local network
+    validations:
+      required: true
+
+  - type: input
+    id: license
+    attributes:
+      label: License
+      placeholder: MIT
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else?
+      description: Setup steps, known limitations, plans, or what you'd like feedback on.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you post
+      options:
+        - label: The repository and ZIP contain no tokens, passwords or other secrets.
+          required: true
+        - label: I added the topic `dotstage-mod` to the GitHub repository (if it is on GitHub).

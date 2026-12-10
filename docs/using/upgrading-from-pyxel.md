@@ -16,10 +16,10 @@ follow with the normal updater, in two steps:
   boot partition to `dotstage.conf`. It takes a few seconds; the matrix restarts once. The old
   paths stay as links to the new ones, so scripts and paths you entered keep working, and so does
   a rollback to 0.8 from System → Updates (and back again). Your scenes,
-  settings, saved Wi-Fi networks and (until 0.12) the Home Assistant devices of the MQTT mod stay as they are.
+  settings, saved Wi-Fi networks and (until 0.12.1) the Home Assistant devices of the MQTT mod stay as they are.
   The setup hotspot is now called `Dotstage-<hostname>`. A Pi without the updater (installed
   with "no" to the systemd service) is renamed the next time you run `install.sh`.
-- **After 0.12.0 the MQTT mod uses the new name too.** With Home Assistant discovery on, the
+- **0.12.1 renames the MQTT device too.** With Home Assistant discovery on, the
   display shows up as a new device (`dotstage_<hostname>`, topics `dotstage/<hostname>/…`); the old
   `pyxel_<hostname>` device is removed. Automations that use its entities or publish to
   `pyxel/<hostname>/…` must be pointed at the new ones. You stay logged in to the web UI, and

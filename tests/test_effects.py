@@ -125,12 +125,12 @@ def test_mandelbrot_keeps_zooming_and_restarts_at_the_precision_limit(app):
     mod = sys.modules[REGISTRY["mandelbrot"].__module__]
     m = from_dict({"type": "mandelbrot"})
     m.setup((64, 32))
-    for f in range(150):  # 6 s at 25 fps, normal speed: 2 doublings, keyframes never hold it up
-        img = m.render((64, 32), f / 25)
+    for f in range(120):  # 6 s at 20 fps, normal speed: 2 doublings, keyframes never hold it up
+        img = m.render((64, 32), f / 20)
     assert img.size == (64, 32) and m._kz == 1 and m._z == pytest.approx(2, abs=0.05)
     m._kz = m._z = mod.ZOOM_LIMIT - 1
-    for f in range(100):
-        m.render((64, 32), f / 25)
+    for f in range(80):
+        m.render((64, 32), f / 20)
     assert m._spot == 1 and m._z < 1  # next spot, from the top again
 
 
@@ -193,3 +193,10 @@ def test_bounce_on_a_square_panel_does_not_loop_through_the_edge_middles(app):
         if box[0] == 0:
             left.add(box[1])
     assert len(left) >= 4 and max(left) - min(left) > 25  # all along the edge, not only its middle (y 25)
+
+
+def test_bounce_draws_only_when_it_moves(app):
+    scene = Scene(children=[from_dict({"type": "bounce"})])
+    ctx = Context(assets=app.assets)
+    redraws = sum(scene.tick(f / 25, ctx, (64, 32)) for f in range(250))  # 10 s at 8 px/s
+    assert redraws <= 150  # was every frame (200 at 20 fps)

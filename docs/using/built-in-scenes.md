@@ -76,7 +76,7 @@ put them first in the layer list; `w`/`h` 0 fills the parent.
 | `mandelbrot` | Endless slow zoom into the Mandelbrot set, visiting a few spots in turn | `palette`, `speed` |
 
 Palettes: `rainbow`, `sunset`, `ocean`, `neon`, `ember`, `aurora`, `vu`. `update_hz` sets the frame rate
-(25 by default, 10 for Life, 30 for sand, 20 for the aquarium). All effects are built from whole-image Pillow operations, so a Pi 3
+(20 by default, 10 for Life, 30 for sand). All effects are built from whole-image Pillow operations, so a Pi 3
 keeps up. For text on top, add a `gradient` with transparent colors (e.g.
 `["#00000000", "#000000c8", "#000000c8", "#00000000"]`) as a darkened band, as the templates
 `effects/plasma-clock`, `effects/matrix-clock` and `effects/fireplace` do.

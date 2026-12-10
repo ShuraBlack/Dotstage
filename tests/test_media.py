@@ -53,3 +53,14 @@ def test_notification_overlay_and_list_render(tmp_path):
     scene.tick(0, app.ctx, (64, 32))
     scene.tick(0.1, app.ctx, (64, 32))
     assert (255, 0, 0) in {c for _, c in scene._layer.convert("RGB").getcolors()}
+
+
+def test_slideshow_does_not_read_the_folder_every_frame(tmp_path, monkeypatch):
+    assets = AssetManager(tmp_path)
+    Image.new("RGB", (8, 8), (255, 0, 0)).save(tmp_path / "images" / "a.png")
+    listed, real = [], assets.files
+    monkeypatch.setattr(assets, "files", lambda kind, builtin=False: listed.append(kind) or real(kind, builtin))
+    scene = Scene(children=[from_dict({"type": "slideshow"})])
+    for f in range(100):
+        scene.tick(f / 25, Context(assets=assets), (4, 4))
+    assert len(listed) <= 2  # was every update and every draw

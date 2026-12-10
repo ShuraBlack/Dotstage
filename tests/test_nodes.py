@@ -217,3 +217,20 @@ def test_a_broken_element_does_not_freeze_the_scene():
     for i in range(3):
         scene.tick(i, Context(), (16, 16))  # raised before: the engine showed the same frame forever
     assert scene._layer.getbbox() is not None  # the healthy text is drawn
+
+
+def test_updates_keep_their_rate_when_frames_come_late():
+    import random
+
+    calls = []
+
+    class Tick(Node):
+        update_hz: float = 1
+
+        def update(self, now, ctx):
+            calls.append(now)
+
+    node, rnd = Tick(), random.Random(1)
+    for f in range(25 * 600):  # 10 minutes at 25 fps, each frame up to 30 ms late
+        node.tick(f / 25 + rnd.random() * 0.03, Context(), (8, 8))
+    assert len(calls) >= 600  # was ~590: every late frame pushed all following updates back

@@ -70,3 +70,10 @@ def test_templates_valid_in_both_languages(app):
             for tpl in tpls.values():
                 app.scenes.parse_dict(tpl)
     assert app.templates_for((64, 32), "de")["textfx/typewriter"]["children"][0]["text"] == "Willkommen"
+
+
+def test_finished_text_is_not_redrawn_every_frame(app):
+    scene = Scene(children=[from_dict({"type": "animated_text", "text": "Hi", "animation": "decode",
+                                       "hold": 0, "font": "6x10"})])
+    redraws = sum(scene.tick(f / 25, Context(), (64, 32)) for f in range(250))  # 10 s, the intro takes 0.4 s
+    assert redraws < 30  # was 250

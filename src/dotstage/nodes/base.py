@@ -235,6 +235,14 @@ class Node(BaseModel):
         if not key.startswith("_"):
             self._dirty = True  # any config change (e.g. from the web editor) forces a redraw
 
+    def __getattr__(self, name: str) -> Any:
+        # private attributes (_dirty, _layer ...) are read every frame; pydantic's own lookup takes
+        # ~25x as long and was about a third of the render time
+        try:
+            return self.__pydantic_private__[name]
+        except (KeyError, TypeError):
+            return super().__getattr__(name)
+
     # --- override in subclasses -------------------------------------------------
     def update(self, now: float, ctx: Context) -> None:
         """Change state; call self.mark_dirty() when the look changed."""
@@ -274,11 +282,11 @@ class Node(BaseModel):
         elif self.update_hz and now >= self._next_update:
             self._run_update(now, ctx)
         if self.update_hz and now >= self._next_update:
-            self._next_update = now + 1 / self.update_hz
+            self._next_update = _next(self._next_update, now, self.update_hz)
         if self._dirty and (not self.render_hz or now >= self._next_render):
             self._dirty = False
             if self.render_hz:
-                self._next_render = now + 1 / self.render_hz
+                self._next_render = _next(self._next_render, now, self.render_hz)
             return True
         return False
 
@@ -288,6 +296,13 @@ class Node(BaseModel):
         except Exception:
             # a broken node (e.g. from a mod) must not stop the render loop
             log.exception("update failed in %s %r", self.type, self.name)
+
+
+def _next(due: float, now: float, hz: float) -> float:
+    """Next due time on a fixed grid. `now + period` would add the frame's lateness every time: a
+    1 Hz clock with seconds skipped one about every 3 minutes."""
+    due += 1 / hz
+    return due if due > now else now + 1 / hz  # fell behind (start, pause, slow frame): start over
 
 
 def _paste(dst: Image.Image, src: Image.Image, x: int, y: int, opacity: int) -> None:

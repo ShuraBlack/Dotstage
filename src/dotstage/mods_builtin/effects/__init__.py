@@ -70,7 +70,7 @@ class Effect(Node):
 
     w: int = Field(0, ge=0)
     h: int = Field(0, ge=0)
-    update_hz: float = Field(25, ge=0)
+    update_hz: float = Field(20, ge=0)  # an effect frame costs real CPU on a Pi; 20 still looks smooth
 
     _t: float = PrivateAttr(0.0)
     _frame: int = PrivateAttr(-1)
@@ -1127,6 +1127,16 @@ class Bounce(Effect):
 
     _src: Image.Image | None = PrivateAttr(None)
     _sprites: dict = PrivateAttr(default_factory=dict)  # (size, color) -> image
+    _at: tuple = PrivateAttr(())  # (x, y, bounces) last drawn
+
+    def update(self, now, ctx):
+        if self._src is None or not self._size:  # not drawn yet, or a field changed
+            return super().update(now, ctx)
+        at = self._place(self._size, now)
+        if at != self._at:  # it moves 8 pixels a second: most frames would repeat the last picture
+            self._at, self._t = at, now
+            self._frame += 1
+            self.mark_dirty()
 
     def draw(self, img, draw, ctx):
         src = ctx.image(self.asset or LOGO)
@@ -1163,14 +1173,18 @@ class Bounce(Effect):
         out = Image.new("RGB", size)
         if self._src is None:
             return out
+        x, y, turn = self._place(size, t)
+        sprite = self._sprite(self._fit(size), BOUNCE_COLORS[turn - 1] if turn else "")
+        out.paste(sprite, (x, y), sprite)
+        return out
+
+    def _place(self, size: tuple[int, int], t: float) -> tuple[int, int, int]:
+        """(x, y, color index) at time t."""
         w, h = self._fit(size)
         travel = 8 * self.speed * t
         x, nx = _axis(size[0] - w, travel)
         y, ny = _axis(size[1] - h, travel * BOUNCE_SLANT + (size[1] - h) / 2)  # not in a corner at the start
-        turn = (nx + ny) % (len(BOUNCE_COLORS) + 1) if self.color_change else 0
-        sprite = self._sprite((w, h), BOUNCE_COLORS[turn - 1] if turn else "")
-        out.paste(sprite, (x, y), sprite)
-        return out
+        return x, y, (nx + ny) % (len(BOUNCE_COLORS) + 1) if self.color_change else 0
 
 
 def setup(api) -> None:

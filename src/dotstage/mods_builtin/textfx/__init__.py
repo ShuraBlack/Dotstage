@@ -67,6 +67,7 @@ class AnimatedText(Node):
     _t: float = PrivateAttr(0.0)
     _glyphs: dict = PrivateAttr(default_factory=dict)
     _rnd: random.Random = PrivateAttr(default_factory=random.Random)
+    _shown: tuple | None = PrivateAttr(None)  # what a still picture shows; None while it moves
 
     def reset(self) -> None:
         super().reset()
@@ -76,7 +77,22 @@ class AnimatedText(Node):
         if self._t0 is None:
             self._t0 = now
         self._t = (now - self._t0) * self.speed
-        self.mark_dirty()
+        shown = self._still(bind(self.text, ctx.data))
+        if shown is None or shown != self._shown:  # finished text in a solid color: no redraw 25 times a second
+            self._shown = shown
+            self.mark_dirty()
+
+    def _still(self, text: str) -> tuple | None:
+        """What the picture depends on while nothing moves (text, cursor), None while it moves."""
+        a = self.animation
+        if self.color_fx != "solid" or a in ("wave", "glitch"):
+            return None
+        intro = self._intro(len(text))
+        cycle = intro + self.hold + (0.6 if a == "fade" and self.hold else 0.0)
+        t = self._t % cycle if self.hold and cycle > 0 else self._t
+        if t < intro or (self.hold and t >= intro + self.hold):  # intro, or fading out
+            return None
+        return text, int(t * 2) % 2 if a == "typewriter" else 0  # the cursor blinks
 
     def _glyph(self, ch: str, ctx) -> Image.Image:
         key = (ch, self.font, self.scale)

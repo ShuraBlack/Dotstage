@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 from PIL import Image
 from pydantic import Field, PrivateAttr
 
@@ -24,15 +26,21 @@ class Slideshow(Node):
     _t0: float | None = PrivateAttr(None)
     _state: tuple[int, float] = PrivateAttr((0, 1.0))  # (index, fade progress 0..1)
     _cache: dict = PrivateAttr(default_factory=dict)
+    _listed: tuple[float, list[str]] = PrivateAttr((0.0, []))  # (until, names) of the image folder
 
     def reset(self) -> None:
         super().reset()
         self._t0 = None
+        self._listed = (0.0, [])  # new uploads show when the scene comes on
 
     def names(self, ctx: Context) -> list[str]:
         if self.assets:
             return self.assets
-        return ctx.assets.files("images") if ctx.assets else []
+        if not ctx.assets:
+            return []
+        if time.monotonic() >= self._listed[0]:  # read the folder every few seconds, not 20-40 times a second
+            self._listed = (time.monotonic() + 5, ctx.assets.files("images"))
+        return self._listed[1]
 
     def update(self, now: float, ctx: Context) -> None:
         count = len(self.names(ctx))

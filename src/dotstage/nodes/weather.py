@@ -311,12 +311,20 @@ class Sky(Node):
     particles: int = Field(24, ge=0, le=200, description="raindrops / snowflakes / stars")
 
     _frame: int = PrivateAttr(-1)
+    _shown: Any = PrivateAttr(None)
     _gradient: dict = PrivateAttr(default_factory=dict)
 
     def update(self, now: float, ctx: Context) -> None:
         frame = int(now * self.update_hz) if self.update_hz else 0
-        if frame != self._frame:
-            self._frame = frame
+        d = ctx.data
+        kind = condition(d.get(f"{self.service}.code"))
+        hour = local_hour()
+        night = hour < (d.get(f"{self.service}.sunrise_h") or 7.0) or hour > (d.get(f"{self.service}.sunset_h") or 19.0)
+        moving = kind in ("partly", "cloudy", "rain", "snow", "storm") or (night and kind == "clear" and self.particles)
+        # a clear day or fog stands still: redraw only when its colors may have moved on with the hour
+        shown = frame if moving else (kind, night, int(now // 30))
+        if shown != self._shown:
+            self._frame, self._shown = frame, shown
             self.mark_dirty()
 
     def _bg(self, size, top, bottom) -> Image.Image:

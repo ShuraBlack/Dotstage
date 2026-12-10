@@ -17,11 +17,11 @@
   let types = $state({}) // service id -> type, for the icon
   let query = $state('')
   // live data: one line per service, opened ones show all values (kept per browser)
-  let opened = $state(new Set(JSON.parse(localStorage.getItem('pyxel.dash.open') ?? '[]')))
+  let opened = $state(new Set(JSON.parse(localStorage.getItem('dotstage.dash.open') ?? '[]')))
   function toggle(svc) {
     opened.has(svc) ? opened.delete(svc) : opened.add(svc)
     opened = new Set(opened)
-    localStorage.setItem('pyxel.dash.open', JSON.stringify([...opened]))
+    localStorage.setItem('dotstage.dash.open', JSON.stringify([...opened]))
   }
 
   async function load() {

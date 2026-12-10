@@ -20,7 +20,7 @@
   if (Live.mediaBlocked($('notice'))) $('start').disabled = true
 
   for (const id of ['style', 'theme', 'gain']) { // remembered like the Retro page's settings
-    const el = $(id), key = `pyxel.live.${id}`
+    const el = $(id), key = `dotstage.live.${id}`
     if (localStorage.getItem(key)) el.value = localStorage.getItem(key)
     el.addEventListener('change', () => localStorage.setItem(key, el.value))
   }

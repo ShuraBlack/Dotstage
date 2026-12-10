@@ -4,6 +4,7 @@
 // timing (fixed steps, draw on every animation frame), sound, input and streaming are shared.
 ;(() => {
   'use strict'
+  for (const k of Object.keys(localStorage)) if (k.startsWith('pyxel.')) { const n = 'dotstage' + k.slice(5); if (localStorage.getItem(n) === null) localStorage.setItem(n, localStorage.getItem(k)); localStorage.removeItem(k) } // keys from before the rename
   const SEND_FPS = 30, IN_FLIGHT = 2 // frames sent but not yet confirmed by Dotstage
 
   // --- language: same choice as the Dotstage UI ----------------------------------------------
@@ -46,7 +47,7 @@
     'Save game': 'Spielstand', 'Quick save state': 'Schnellspeicher', 'never played': 'noch nie gespielt', 'played ': 'gespielt ',
     '1 game': '1 Spiel', '{n} games': '{n} Spiele', '{name}: not a ROM this page can play': '{name}: keine ROM, die diese Seite abspielen kann',
   }
-  const saved = localStorage.getItem('pyxel.lang')
+  const saved = localStorage.getItem('dotstage.lang')
   const lang = saved || ((navigator.languages || [navigator.language]).some((l) => l?.startsWith('de')) ? 'de' : 'en')
   const t = (s, params) => Object.entries(params || {}).reduce((out, [k, v]) => out.replaceAll(`{${k}}`, v), (lang === 'de' && DE[s]) || s)
   document.documentElement.lang = lang
@@ -106,8 +107,8 @@
 
   // --- volume and mute (kept per browser) ----------------------------------------------------------
   let gain = null
-  let volume = Number(localStorage.getItem('pyxel.retro.volume') ?? 80)
-  let muted = localStorage.getItem('pyxel.retro.muted') === '1'
+  let volume = Number(localStorage.getItem('dotstage.retro.volume') ?? 80)
+  let muted = localStorage.getItem('dotstage.retro.muted') === '1'
   function showSound() {
     const level = muted ? 0 : (volume / 100) ** 2 // squared: the slider feels even to the ear
     if (gain) gain.gain.value = level
@@ -119,8 +120,8 @@
     for (const b of document.querySelectorAll('.mutebtn')) b.textContent = icon
     $('volume').value = volume
     paintSlider($('volume'), `${volume} %`)
-    localStorage.setItem('pyxel.retro.volume', volume)
-    localStorage.setItem('pyxel.retro.muted', muted ? '1' : '0')
+    localStorage.setItem('dotstage.retro.volume', volume)
+    localStorage.setItem('dotstage.retro.muted', muted ? '1' : '0')
   }
   $('mute').addEventListener('click', () => { muted = !muted; showSound() })
   $('volume').addEventListener('input', (e) => { volume = Number(e.target.value); muted = false; showSound() })
@@ -173,7 +174,7 @@
   const GB_TICKS_PER_FRAME = 70224, GB_AUDIO_FRAMES = 2048
   const EVENT_NEW_FRAME = 1, EVENT_AUDIO_BUFFER_FULL = 2, EVENT_UNTIL_TICKS = 4
   const GB_PALETTES = 84
-  let binjgb = null, gbPalette = Number(localStorage.getItem('pyxel.retro.palette') ?? 79)
+  let binjgb = null, gbPalette = Number(localStorage.getItem('dotstage.retro.palette') ?? 79)
   async function createGB(bytes) {
     const m = (binjgb ??= await Binjgb())
     const img = resizeScreen(160, 144)
@@ -573,7 +574,7 @@
   })
   $('palette').addEventListener('click', () => {
     gbPalette = (gbPalette + 1) % GB_PALETTES
-    localStorage.setItem('pyxel.retro.palette', gbPalette)
+    localStorage.setItem('dotstage.retro.palette', gbPalette)
     sys?.palette?.(gbPalette)
   })
 
@@ -728,7 +729,7 @@
   const LOOK_NEUTRAL = { zoom: 100, bright: 100, contrast: 100, gamma: 100, sat: 100, sharp: 0 }
   const LOOK_LED = { bright: 90, contrast: 115, gamma: 180, sat: 130, sharp: 60 }
   let look = { ...LOOK_NEUTRAL }
-  try { Object.assign(look, JSON.parse(localStorage.getItem('pyxel.retro.look'))) } catch { /* keep neutral */ }
+  try { Object.assign(look, JSON.parse(localStorage.getItem('dotstage.retro.look'))) } catch { /* keep neutral */ }
   const lut = new Uint8ClampedArray(256) // gamma, contrast and brightness in one table
   const clamp = (v) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v))
 
@@ -776,7 +777,7 @@
       const key = el.dataset.look, v = (el.value = look[key])
       paintSlider(el, key === 'gamma' ? (v / 100).toFixed(1) : `${v} %`, v !== LOOK_NEUTRAL[key])
     }
-    localStorage.setItem('pyxel.retro.look', JSON.stringify(look))
+    localStorage.setItem('dotstage.retro.look', JSON.stringify(look))
     if (sys) renderMini() // also while paused
   }
   for (const el of sliders) {

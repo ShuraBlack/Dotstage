@@ -3,6 +3,7 @@
 // stream to the matrix (same protocol as the Retro page). Exposed as window.Live.
 ;(() => {
   'use strict'
+  for (const k of Object.keys(localStorage)) if (k.startsWith('pyxel.')) { const n = 'dotstage' + k.slice(5); if (localStorage.getItem(n) === null) localStorage.setItem(n, localStorage.getItem(k)); localStorage.removeItem(k) } // keys from before the rename
   const IN_FLIGHT = 2 // frames sent but not yet confirmed by Dotstage: a busy Pi never gets a backlog
 
   const DE = {
@@ -17,7 +18,7 @@
     ', choose Enabled and restart the browser.': ' ein, wähle „Enabled“ und starte den Browser neu.',
     'Drawing works everywhere.': 'Malen geht überall.',
   }
-  const saved = localStorage.getItem('pyxel.lang')
+  const saved = localStorage.getItem('dotstage.lang')
   const lang = saved || ((navigator.languages || [navigator.language]).some((l) => l?.startsWith('de')) ? 'de' : 'en')
   const t = (s) => (lang === 'de' && DE[s]) || s
 

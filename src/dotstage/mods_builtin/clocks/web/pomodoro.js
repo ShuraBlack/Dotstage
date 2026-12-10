@@ -2,6 +2,7 @@
 // (/api/ext/clocks/pomodoro/...); this page only shows it and counts down locally between polls.
 ;(() => {
   'use strict'
+  for (const k of Object.keys(localStorage)) if (k.startsWith('pyxel.')) { const n = 'dotstage' + k.slice(5); if (localStorage.getItem(n) === null) localStorage.setItem(n, localStorage.getItem(k)); localStorage.removeItem(k) } // keys from before the rename
   const API = '/api/ext/clocks/pomodoro/'
   const DE = {
     Start: 'Start', Pause: 'Pause', Resume: 'Weiter', Skip: 'Überspringen', Reset: 'Zurücksetzen',
@@ -10,7 +11,7 @@
     'Add the Pomodoro template to a scene to see the timer on the matrix. Minutes and rounds are set on that element.':
       'Füge die Vorlage „Pomodoro“ in eine Szene ein, um den Timer auf der Matrix zu sehen. Minuten und Runden stellst du an diesem Element ein.',
   }
-  const saved = localStorage.getItem('pyxel.lang')
+  const saved = localStorage.getItem('dotstage.lang')
   const lang = saved || ((navigator.languages || [navigator.language]).some((l) => l?.startsWith('de')) ? 'de' : 'en')
   const t = (s) => (lang === 'de' && DE[s]) || s
   document.documentElement.lang = lang

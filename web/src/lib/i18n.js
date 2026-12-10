@@ -4,7 +4,7 @@
 const dictionaries = import.meta.glob('./i18n/*/*.js', { eager: true, import: 'default' })
 
 export const LANGS = ['en', 'de']
-const KEY = 'pyxel.lang'
+const KEY = 'dotstage.lang'
 
 function detect() {
   const saved = globalThis.localStorage?.getItem(KEY)

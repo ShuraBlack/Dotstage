@@ -3,6 +3,7 @@
 // over /api/ext/doom/stream, the same protocol as the Retro page. Input: keyboard, gamepads, touch pad.
 ;(() => {
   'use strict'
+  for (const k of Object.keys(localStorage)) if (k.startsWith('pyxel.')) { const n = 'dotstage' + k.slice(5); if (localStorage.getItem(n) === null) localStorage.setItem(n, localStorage.getItem(k)); localStorage.removeItem(k) } // keys from before the rename
   const SEND_FPS = 30, IN_FLIGHT = 2 // frames sent but not yet confirmed by Dotstage
   const TICRATE = 35, ASPECT = 4 / 3 // Doom's 320x200 (here doubled) was made for a 4:3 screen
   const API = '/api/ext/doom'
@@ -26,7 +27,7 @@
     'Gamepad: left stick = move/strafe · right stick = turn · RT = fire · A = use/OK · B = back · LB/RB or Y = weapon · LT = run · View = map · Start = menu.':
       'Gamepad: linker Stick = laufen/seitwärts · rechter Stick = drehen · RT = schießen · A = benutzen/OK · B = zurück · LB/RB oder Y = Waffe · LT = rennen · View = Karte · Start = Menü.',
   }
-  const lang = localStorage.getItem('pyxel.lang') || ((navigator.languages || [navigator.language]).some((l) => l?.startsWith('de')) ? 'de' : 'en')
+  const lang = localStorage.getItem('dotstage.lang') || ((navigator.languages || [navigator.language]).some((l) => l?.startsWith('de')) ? 'de' : 'en')
   const t = (s, params) => Object.entries(params || {}).reduce((out, [k, v]) => out.replaceAll(`{${k}}`, v), (lang === 'de' && DE[s]) || s)
   document.documentElement.lang = lang
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t)
@@ -209,9 +210,9 @@
     down.clear()
   })
 
-  $('run').checked = localStorage.getItem('pyxel.doom.run') !== '0'
+  $('run').checked = localStorage.getItem('dotstage.doom.run') !== '0'
   $('run').addEventListener('change', (e) => {
-    localStorage.setItem('pyxel.doom.run', e.target.checked ? '1' : '0')
+    localStorage.setItem('dotstage.doom.run', e.target.checked ? '1' : '0')
     key('SHIFT', e.target.checked)
     e.target.blur() // keys go to the game again
   })
@@ -350,13 +351,13 @@
   }
   for (const id of ['fit', 'smooth']) {
     $(id).addEventListener('change', (e) => {
-      localStorage.setItem(`pyxel.doom.${id}`, id === 'fit' ? e.target.value : e.target.checked ? '1' : '0')
+      localStorage.setItem(`dotstage.doom.${id}`, id === 'fit' ? e.target.value : e.target.checked ? '1' : '0')
       e.target.blur()
       if (doom) drawMini()
     })
   }
-  $('fit').value = localStorage.getItem('pyxel.doom.fit') || 'fill'
-  $('smooth').checked = localStorage.getItem('pyxel.doom.smooth') !== '0'
+  $('fit').value = localStorage.getItem('dotstage.doom.fit') || 'fill'
+  $('smooth').checked = localStorage.getItem('dotstage.doom.smooth') !== '0'
 
   function send() {
     drawMini()

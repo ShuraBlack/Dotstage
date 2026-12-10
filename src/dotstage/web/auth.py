@@ -28,7 +28,8 @@ def verify_password(password: str, stored: str) -> bool:
 
 
 SESSION_TTL = 30 * 24 * 3600
-COOKIE = "pyxel_session"
+COOKIE = "dotstage_session"
+OLD_COOKIE = "pyxel_session"  # from before the rename: still accepted until it expires (30 days)
 
 
 class Sessions:

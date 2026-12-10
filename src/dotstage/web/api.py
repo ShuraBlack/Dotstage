@@ -45,7 +45,7 @@ from ..scenes import SCREENS, Playlist, check_id
 from ..services import SERVICE_TYPES, dump_with_secrets, service_from_dict
 from ..transitions import TRANSITIONS
 from ..wifi import WifiError
-from .auth import COOKIE, Sessions, hash_password, verify_password
+from .auth import COOKIE, OLD_COOKIE, Sessions, hash_password, verify_password
 
 VAR_NAME = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 MAX_VARS = 100
@@ -125,11 +125,11 @@ def create_api(app: App) -> FastAPI:
     )
     sessions = Sessions(app.data_dir / "session.key")
 
-    def logged_in(token: str | None) -> bool:
-        return sessions.valid(token, time.time())
+    def logged_in(cookies: dict[str, str]) -> bool:
+        return any(sessions.valid(cookies.get(c), time.time()) for c in (COOKIE, OLD_COOKIE))
 
     def require_auth(conn: HTTPConnection) -> None:  # HTTP requests and WebSockets (mod routes)
-        if not logged_in(conn.cookies.get(COOKIE)):
+        if not logged_in(conn.cookies):
             if conn.scope["type"] == "websocket":
                 raise WebSocketException(code=4401)
             raise HTTPException(401, "login required")
@@ -168,7 +168,7 @@ def create_api(app: App) -> FastAPI:
         return {
             "version": __version__,
             "setup_needed": not app.settings.password_hash,
-            "logged_in": logged_in(request.cookies.get(COOKIE)),
+            "logged_in": logged_in(request.cookies),
             "display": {"backend": app.display.name, "width": app.display.width,
                         "height": app.display.height, "brightness": app.display.brightness},
             "current": scenes.current_id(),
@@ -210,6 +210,7 @@ def create_api(app: App) -> FastAPI:
     @api.post("/api/logout")
     async def logout(response: Response) -> dict[str, bool]:
         response.delete_cookie(COOKIE)
+        response.delete_cookie(OLD_COOKIE)
         return {"ok": True}
 
     @api.post("/api/password", dependencies=auth)
@@ -518,7 +519,7 @@ def create_api(app: App) -> FastAPI:
         token = request.query_params.get("token") or request.headers.get(
             "authorization", "").removeprefix("Bearer ").strip()
         expected = app.settings.notify_token
-        if not logged_in(request.cookies.get(COOKIE)) and not (
+        if not logged_in(request.cookies) and not (
                 expected and hmac.compare_digest(token.encode(), expected.encode())):
             raise HTTPException(401, "login or notify token required")
 
@@ -845,7 +846,7 @@ def create_api(app: App) -> FastAPI:
     # --- live preview -----------------------------------------------------------------------
     @api.websocket("/api/preview")
     async def preview(ws: WebSocket) -> None:
-        if not logged_in(ws.cookies.get(COOKIE)):
+        if not logged_in(ws.cookies):
             await ws.close(code=4401)
             return
         await ws.accept()

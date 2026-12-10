@@ -169,7 +169,7 @@ def record(base: str, app: App) -> Recorder:
     with sync_playwright() as p:
         b = mm.browser(p)
         ctx = b.new_context(viewport=mm.VIEW, base_url=base, locale="en-US")
-        ctx.add_init_script("localStorage.setItem('pyxel.lang', 'en')")
+        ctx.add_init_script("localStorage.setItem('dotstage.lang', 'en')")
         page = ctx.new_page()
         page.request.post("/api/setup", data={"password": mm.PASSWORD})
         rec = Recorder(page, app)
@@ -227,7 +227,7 @@ def record(base: str, app: App) -> Recorder:
         rec.cut()
         phone = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True,
                               has_touch=True, base_url=base, locale="en-US", storage_state=ctx.storage_state())
-        phone.add_init_script("localStorage.setItem('pyxel.lang', 'en')")
+        phone.add_init_script("localStorage.setItem('dotstage.lang', 'en')")
         rec.page = phone.new_page()
         rec.page.goto("/#/")
         rec.pin("clock", page.request)

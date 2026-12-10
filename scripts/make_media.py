@@ -263,7 +263,7 @@ def capture(base: str, app: App) -> None:
     with sync_playwright() as p:
         b = browser(p)
         ctx = b.new_context(viewport=VIEW, base_url=base, locale="en-US")
-        ctx.add_init_script("localStorage.setItem('pyxel.lang', 'en')")
+        ctx.add_init_script("localStorage.setItem('dotstage.lang', 'en')")
         page = ctx.new_page()
         page.request.post("/api/setup", data={"password": PASSWORD})
         # Assets is left out: its storage bar would show this computer's disk, not an SD card
@@ -279,7 +279,7 @@ def capture(base: str, app: App) -> None:
         hero(page, app)
         phone = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True,
                               has_touch=True, base_url=base, locale="en-US", storage_state=ctx.storage_state())
-        phone.add_init_script("localStorage.setItem('pyxel.lang', 'en')")
+        phone.add_init_script("localStorage.setItem('dotstage.lang', 'en')")
         page = phone.new_page()
         page.goto("/#/")
         shoot(page, UI / "phone.png")

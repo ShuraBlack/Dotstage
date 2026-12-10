@@ -91,8 +91,8 @@
 
   // --- sound: tiny square-wave beeps -----------------------------------------------------------------
   const sound = $('sound')
-  sound.checked = localStorage.getItem('pyxel.games.sound') !== 'off'
-  sound.addEventListener('change', () => localStorage.setItem('pyxel.games.sound', sound.checked ? 'on' : 'off'))
+  sound.checked = localStorage.getItem('dotstage.games.sound') !== 'off'
+  sound.addEventListener('change', () => localStorage.setItem('dotstage.games.sound', sound.checked ? 'on' : 'off'))
   let audio = null
   function unlock() { // browsers only allow sound after a key, click or touch
     audio ??= new (window.AudioContext || window.webkitAudioContext)()
@@ -122,7 +122,7 @@
   const target = [null, null, null] // paddle position from a touch zone, 0..1 (Paddle duel)
   const hold = (b) => held[1][b] || held[2][b] // the one-player games listen to both
   let twoPlayers = false
-  const hi = (name) => Number(localStorage.getItem(`pyxel.games.hi.${name}`)) || 0
+  const hi = (name) => Number(localStorage.getItem(`dotstage.games.hi.${name}`)) || 0
 
   // --- Snake: walls around the board, 2 px cells, faster the longer it gets ------------------------
   const DIRS = { UP: [0, -1], DOWN: [0, 1], LEFT: [-1, 0], RIGHT: [1, 0] }
@@ -593,7 +593,7 @@
   const ITEMS = [DIRT, STONE, WOOD, LEAF, SAND, GOLD] // the hotbar; grass gives dirt
   const PW = 0.75, PH = 1.75 // the player's box in blocks: through 1-block gaps, up 1-block steps
   const BW = 256, BH = 48, SEA = 28 // world size in blocks; water fills the dips below the sea line
-  const SAVE = 'pyxel.games.blocks'
+  const SAVE = 'dotstage.games.blocks'
   const solid = (v) => v !== AIR && v !== WATER
   const night = (t) => clamp(-Math.cos((t / 18000) * 2 * Math.PI) * 1.8 - 0.6, 0, 1) // a day is 10 minutes
   const blocks = {
@@ -869,7 +869,7 @@
       const old = hi(hiName)
       result.best = score > old
       result.hi = Math.max(old, score)
-      if (result.best) localStorage.setItem(`pyxel.games.hi.${hiName}`, score)
+      if (result.best) localStorage.setItem(`dotstage.games.hi.${hiName}`, score)
     }
     state = 'over'
     overAt = tick

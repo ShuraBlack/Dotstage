@@ -47,6 +47,14 @@ def test_login_locks_out_an_ip_after_too_many_failures(app, client):
     assert r.status_code == 429 and int(r.headers["Retry-After"]) > 0
 
 
+def test_session_cookie_from_before_the_rename_still_works_until_logout(app, client):
+    token = client.cookies["dotstage_session"]
+    old = TestClient(create_api(app), cookies={"pyxel_session": token})
+    assert old.get("/api/scenes").status_code == 200
+    cleared = old.post("/api/logout").headers.get_list("set-cookie")
+    assert all(any(c.startswith(f'{name}=""') for c in cleared) for name in ("dotstage_session", "pyxel_session"))
+
+
 def test_password_change_logs_out_others(app, client):
     other = TestClient(create_api(app))
     other.post("/api/login", json={"password": "secret123"})

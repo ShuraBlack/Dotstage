@@ -47,3 +47,68 @@ def test_schedule_brightness_windows():
     assert weekend.active(at("09:00", "2026-12-13"))  # Sunday morning, still Saturday night
     assert not weekend.active(at("09:00", "2026-12-14"))  # Monday morning, Sunday night
     assert not weekend.active(at("23:30", "2026-12-13"))  # Sunday evening
+
+
+def test_a_short_session_key_is_replaced(tmp_path):
+    from dotstage.web.auth import Sessions
+
+    (tmp_path / "session.key").write_bytes(b"")  # e.g. a power cut right after it was created
+    s = Sessions(tmp_path / "session.key")
+    assert len(s.key) == 32 and (tmp_path / "session.key").read_bytes() == s.key
+    forged = "9999999999." + __import__("hmac").new(b"", b"9999999999", "sha256").hexdigest()
+    assert not s.valid(forged, 0)
+
+
+def test_write_atomic_never_follows_a_planted_link(tmp_path):
+    victim = tmp_path / "passwd"
+    victim.write_text("root:x:0:0")
+    try:
+        (tmp_path / "settings.json.tmp").symlink_to(victim)
+    except OSError:
+        pytest.skip("no symlinks here (Windows without developer mode)")
+    config.save(tmp_path, config.Settings())  # as root (CLI, installer) into the service user's folder
+    assert victim.read_text() == "root:x:0:0"
+    assert config.load(tmp_path) == config.Settings()
+
+
+@pytest.mark.skipif(__import__("sys").platform == "win32", reason="POSIX file modes")
+def test_settings_file_is_only_for_the_service_user(tmp_path):
+    config.save(tmp_path, config.Settings())
+    assert (tmp_path / "settings.json").stat().st_mode & 0o777 == 0o600
+
+
+def test_privileges_are_always_dropped_to_the_service_user(monkeypatch):
+    import sys
+    import types
+
+    from dotstage import display
+
+    s = config.Settings.model_validate({"matrix": {"drop_priv_user": "root", "drop_priv_group": "root"}})
+    assert "drop_priv_user" not in s.matrix.model_dump()
+
+    class Matrix:
+        def __init__(self, options):
+            self.options, self.width, self.height = options, 64, 32
+
+        def CreateFrameCanvas(self):
+            return None
+
+    fake = types.SimpleNamespace(RGBMatrix=Matrix, RGBMatrixOptions=types.SimpleNamespace)
+    monkeypatch.setitem(sys.modules, "rgbmatrix", fake)
+    opts = display.RGBMatrixDisplay(s.matrix).matrix.options
+    assert opts.drop_priv_user == opts.drop_priv_group == config.service_user()
+
+
+def test_set_password_logs_everyone_out(tmp_path, monkeypatch, capsys):
+    import io
+
+    from dotstage.__main__ import main
+    from dotstage.web.auth import Sessions
+
+    old = Sessions(tmp_path / "session.key")
+    token = old.issue(time.time())
+    monkeypatch.setattr("sys.stdin", io.StringIO("newsecret\n"))
+    assert main(["--data", str(tmp_path), "set-password"]) == 0
+    assert verify_password("newsecret", config.load(tmp_path).password_hash)
+    assert not Sessions(tmp_path / "session.key").valid(token, time.time())  # the app's next start
+    assert "restart" in capsys.readouterr().out.lower()

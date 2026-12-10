@@ -7,7 +7,7 @@ from typing import Literal
 from PIL import Image, ImageColor, ImageDraw, ImageOps
 from pydantic import Field, PrivateAttr
 
-from .base import Context, Node, bind, register
+from .base import MAX_PX, Context, Node, bind, register
 from .decor import paint, scale_mask
 
 
@@ -39,7 +39,7 @@ class Line(Node):
     x2: int = 0
     y2: int = 0
     color: str = "#ffffff"
-    width: int = Field(1, ge=1)
+    width: int = Field(1, ge=1, le=MAX_PX)
 
     def draw(self, img, draw, ctx):
         draw.line((self.x, self.y, self.x2, self.y2), fill=color(self.color, ctx), width=self.width)
@@ -53,12 +53,12 @@ class Line(Node):
 class Rect(Node):
     """w/h of 0 = up to the parent's edge."""
 
-    w: int = Field(8, ge=0)
-    h: int = Field(8, ge=0)
+    w: int = Field(8, ge=0, le=MAX_PX)
+    h: int = Field(8, ge=0, le=MAX_PX)
     fill: str | None = None
     outline: str | None = "#ffffff"
-    width: int = Field(1, ge=0)
-    radius: int = Field(0, ge=0)
+    width: int = Field(1, ge=0, le=MAX_PX)
+    radius: int = Field(0, ge=0, le=MAX_PX)
 
     def draw(self, img, draw, ctx):
         w, h = self.w or img.width - self.x, self.h or img.height - self.y
@@ -79,10 +79,10 @@ class Rect(Node):
 class Circle(Node):
     """(x, y) is the center, like DrawCircle in rpi-rgb-led-matrix."""
 
-    r: int = Field(4, ge=0)
+    r: int = Field(4, ge=0, le=MAX_PX)
     fill: str | None = None
     outline: str | None = "#ffffff"
-    width: int = Field(1, ge=0)
+    width: int = Field(1, ge=0, le=MAX_PX)
 
     def draw(self, img, draw, ctx):
         box = (self.x - self.r, self.y - self.r, self.x + self.r, self.y + self.r)
@@ -102,7 +102,7 @@ class Polygon(Node):
     points: list[tuple[int, int]] = [(0, 0), (4, 0), (2, 4)]
     fill: str | None = None
     outline: str | None = "#ffffff"
-    width: int = Field(1, ge=0)
+    width: int = Field(1, ge=0, le=MAX_PX)
 
     def draw(self, img, draw, ctx):
         pts = self._points()
@@ -207,8 +207,8 @@ class ImageNode(Node):
     w x h (0 = parent size)."""
 
     asset: str = ""
-    w: int = Field(0, ge=0)
-    h: int = Field(0, ge=0)
+    w: int = Field(0, ge=0, le=MAX_PX)
+    h: int = Field(0, ge=0, le=MAX_PX)
     fit: Fit = "stretch"
 
     _fitted: dict = PrivateAttr(default_factory=dict)  # id(source) -> scaled copy

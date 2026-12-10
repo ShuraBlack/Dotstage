@@ -56,6 +56,10 @@ def main(argv: list[str] | None = None) -> int:
         settings = config.load(data_dir)
         settings.password_hash = hash_password(pw)
         config.save(data_dir, settings)
+        # logs out every browser: the app makes a new key at its start
+        (data_dir / "session.key").unlink(missing_ok=True)
+        print("Password set. Restart Dotstage now (sudo systemctl restart dotstage): until then the old "
+              "password and logins still work, and saving settings in the web UI would bring the old one back.")
         return 0
 
     if args.cmd == "update":

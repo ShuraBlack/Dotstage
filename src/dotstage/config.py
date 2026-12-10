@@ -58,8 +58,7 @@ class MatrixConfig(BaseModel):
     disable_hardware_pulsing: bool | None = None
     show_refresh_rate: bool | None = None
     inverse_colors: bool | None = None
-    drop_priv_user: str | None = Field(default_factory=service_user)
-    drop_priv_group: str | None = Field(default_factory=service_user)
+    # no drop_priv_user/group: settings.json belongs to the service user, who could name root there
 
 
 HHMM = r"^([01]\d|2[0-3]):[0-5]\d$"
@@ -141,10 +140,27 @@ def load(data_dir: Path) -> Settings:
 
 def save(data_dir: Path, settings: Settings) -> None:
     data_dir.mkdir(parents=True, exist_ok=True)
-    path = data_dir / "settings.json"
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(settings.model_dump_json(indent=2), encoding="utf-8")
-    os.replace(tmp, path)  # atomic: a crash mid-write never leaves a truncated settings file
+    # 0600: password hash, notify token and backup password
+    write_atomic(data_dir / "settings.json", settings.model_dump_json(indent=2).encode(), 0o600)
+
+
+def write_atomic(path: Path, data: bytes, mode: int) -> None:
+    """Write via a temp file and rename: a crash (or power cut) never leaves a half-written file.
+    Also safe as root in the service user's folder (CLI, updater): a planted symlink is never
+    followed, and the file gets the folder's owner, so the app can still read it."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.unlink(missing_ok=True)  # removes a planted link itself; O_EXCL then refuses any new one
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+    with os.fdopen(os.open(tmp, flags, mode), "wb") as fh:
+        if hasattr(os, "fchown") and os.geteuid() == 0:
+            st = os.stat(path.parent)
+            os.fchown(fh.fileno(), st.st_uid, st.st_gid)
+        if hasattr(os, "fchmod"):
+            os.fchmod(fh.fileno(), mode)  # the mode given to open() is reduced by the umask
+        fh.write(data)
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp, path)
 
 
 def set_value(settings: Settings, dotted: str, raw: str) -> Settings:

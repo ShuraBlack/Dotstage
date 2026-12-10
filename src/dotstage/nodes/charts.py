@@ -8,7 +8,7 @@ from typing import Any, Literal
 from PIL import Image, ImageDraw
 from pydantic import Field, PrivateAttr
 
-from .base import Context, Node, bind, register
+from .base import MAX_PX, Context, Node, bind, register
 from .decor import paint
 from .primitives import color
 
@@ -34,8 +34,8 @@ class Graph(Node):
     value: str = ""
     every: float = Field(10, gt=0, description="seconds between samples of value")
     points: int = Field(32, ge=2, le=512, description="most recent points shown")
-    w: int = Field(0, ge=0)
-    h: int = Field(12, ge=1)
+    w: int = Field(0, ge=0, le=MAX_PX)
+    h: int = Field(12, ge=1, le=MAX_PX)
     style: Literal["area", "line", "bars"] = "area"
     color: str = "#ffb224"
     color2: str | None = Field(None, description="bars: gradient to this color at the bottom; area: fill color")

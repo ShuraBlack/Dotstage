@@ -60,6 +60,7 @@ class Condition(BaseModel):
         return same == (self.op == "==")
 
 REGISTRY: dict[str, type[Node]] = {}
+MAX_PX = 4096  # sizes far beyond any panel; drawing a huge circle or layer would stall the render loop
 
 
 def register(type_name: str):
@@ -296,8 +297,8 @@ def _paste(dst: Image.Image, src: Image.Image, x: int, y: int, opacity: int) -> 
 class Container(Node):
     """Node with its own cached layer. w/h of 0 = size of the parent."""
 
-    w: int = Field(0, ge=0)
-    h: int = Field(0, ge=0)
+    w: int = Field(0, ge=0, le=MAX_PX)
+    h: int = Field(0, ge=0, le=MAX_PX)
 
     _layer: Image.Image | None = PrivateAttr(None)
 

@@ -179,3 +179,15 @@ def test_element_condition_hides_and_shows_it():
 def test_empty_color():
     scene = Scene(children=[from_dict({"type": "data_list", "key": "x._list", "empty_color": "#ff0000"})])
     assert (255, 0, 0) in {c for _, c in render(scene, size=(64, 32)).getcolors()}
+
+
+def test_sizes_are_bounded():
+    """A scene from an import with a huge circle or layer would stall the render loop or fill the RAM."""
+    import pytest
+    from pydantic import ValidationError
+
+    for node in ({"type": "circle", "r": 1_000_000}, {"type": "rect", "w": 10, "radius": 99_999},
+                 {"type": "group", "w": 30_000, "h": 30_000}, {"type": "line", "width": 50_000}):
+        with pytest.raises(ValidationError):
+            from_dict(node)
+    assert from_dict({"type": "circle", "r": 4096}).r == 4096

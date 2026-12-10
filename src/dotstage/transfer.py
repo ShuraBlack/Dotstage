@@ -18,6 +18,7 @@ import io
 import json
 import logging
 import re
+import shutil
 import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -40,6 +41,7 @@ SETTINGS = ("transition", "transition_time", "fps", "auto_update", "show_ip", "s
 MAX_JSON = 5 * 1024 * 1024
 MAX_FILE = {"images": 10 * 1024 * 1024, "fonts": 10 * 1024 * 1024, "videos": 300 * 1024 * 1024}  # as uploads
 MAX_FILES = 5000
+MIN_FREE = 200 * 1024 * 1024  # left on the SD card after each file: settings, logs and updates still fit
 MAX_MOD_ZIP = 25 * 1024 * 1024  # packed; install_zip checks the unpacked size itself
 ID = r"[A-Za-z0-9_-]{1,64}"
 SCENE_FILE = re.compile(rf"^scenes/({ID})\.json$")
@@ -129,6 +131,13 @@ def _read(zf: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int) -> bytes:
     if len(data) > limit:
         raise ValueError(f"{info.filename} is larger than {limit // (1024 * 1024)} MB")
     return data
+
+
+def _room(app: App, info: zipfile.ZipInfo) -> None:
+    """Refuses a file that would leave less than MIN_FREE (its header size is an upper bound: zipfile
+    never returns more). Without this, many tiny, highly compressed entries could fill the SD card."""
+    if shutil.disk_usage(app.data_dir).free - info.file_size < MIN_FREE:
+        raise ValueError("not enough free space")
 
 
 def _json(zf: zipfile.ZipFile, name: str, default: Any) -> Any:
@@ -223,6 +232,7 @@ def import_zip(app: App, path: Path, extras: frozenset[str] | set[str] = frozens
                 continue
             kind, name = m.groups()
             try:
+                _room(app, info)
                 if kind == "videos":
                     with zf.open(info) as fh:
                         app.assets.save_stream(kind, name, iter(lambda: fh.read(1024 * 1024), b""),
@@ -308,6 +318,7 @@ def import_zip(app: App, path: Path, extras: frozenset[str] | set[str] = frozens
                 if not (m := MOD_ZIP.match(info.filename)):
                     continue
                 try:  # install_zip checks paths and sizes as for mods installed on the Mods page
+                    _room(app, info)
                     name = app.mods.install_zip(_read(zf, info, MAX_MOD_ZIP))
                     app.mods.set_enabled(name, name not in disabled)
                     report["restart_required"] = True
@@ -321,6 +332,7 @@ def import_zip(app: App, path: Path, extras: frozenset[str] | set[str] = frozens
                     dest = (base / info.filename[len(MOD_DATA):]).resolve()
                     if not dest.is_relative_to(base) or dest == base:
                         raise ValueError("unsafe path")
+                    _room(app, info)
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     _copy(zf, info, dest, MAX_FILE["videos"])
                 except Exception as exc:  # noqa: BLE001

@@ -90,11 +90,30 @@ _UNVERIFIED.check_hostname = False
 _UNVERIFIED.verify_mode = ssl.CERT_NONE
 
 
+class _KeepCredentialsHome(urllib.request.HTTPRedirectHandler):
+    """urllib passes every header on when redirected, also to another host or from https to http:
+    API keys and tokens would go along."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        old, to = urllib.parse.urlsplit(req.full_url), urllib.parse.urlsplit(newurl)
+        if new is not None and (to.netloc != old.netloc or (old.scheme == "https" and to.scheme != "https")):
+            new.headers = {k: v for k, v in new.headers.items() if k == "User-agent"}
+        return new
+
+
+_OPENERS = {verify: urllib.request.build_opener(
+    urllib.request.HTTPSHandler(context=None if verify else _UNVERIFIED), _KeepCredentialsHome)
+    for verify in (True, False)}
+
+
 def _get(url: str, headers: dict[str, str], timeout: float, data: bytes | None = None,
          limit: int = MAX_RESPONSE, verify: bool = True) -> bytes:
+    if urllib.parse.urlsplit(url).scheme not in ("http", "https"):  # no file:// from an API's answer
+        raise ValueError(f"not an http(s) URL: {url}")
     req = urllib.request.Request(
         url, data=data, headers={"User-Agent": f"Dotstage/{__version__}", **headers})
-    with urllib.request.urlopen(req, timeout=timeout, context=None if verify else _UNVERIFIED) as resp:
+    with _OPENERS[verify].open(req, timeout=timeout) as resp:
         body = resp.read(limit + 1)
     if len(body) > limit:
         raise ValueError(f"response from {url} is larger than {limit} bytes")

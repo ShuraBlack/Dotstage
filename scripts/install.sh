@@ -318,7 +318,7 @@ configure() {
       while [[ ${#pw} -lt 6 ]]; do pw="$(ask_password "Web UI admin password (min. 6 characters)")"; done
     fi
     # unattended without a preset (ready-made image): the web UI's initial setup asks for it
-    if [[ -n $pw ]]; then printf '%s\n' "$pw" | dotstage_cli set-password
+    if [[ -n $pw ]]; then printf '%s\n' "$pw" | dotstage_cli set-password >/dev/null  # restarted below anyway
     else log "No web UI password yet: the first visit of the web UI sets it"; fi
     # do not leave the password readable on the FAT boot partition
     if [[ -f $CONF_FILE ]]; then sed -i -E "s/^(DOTSTAGE|PYXEL)_PASSWORD=.*/\1_PASSWORD=/" "$CONF_FILE"; fi
@@ -501,9 +501,6 @@ migrate_from_pyxel() {
   fi
   move_with_link /var/lib/pyxel "$DATA"
   move_with_link /etc/pyxel "$(dirname "$TOKEN_FILE")"
-  if [[ -f $DATA/settings.json ]]; then
-    sed -i -E 's/"drop_priv_(user|group)": "pyxel"/"drop_priv_\1": "dotstage"/' "$DATA/settings.json"
-  fi
 
   if [[ -f /etc/modprobe.d/pyxel-blacklist.conf ]]; then
     mv /etc/modprobe.d/pyxel-blacklist.conf /etc/modprobe.d/dotstage-blacklist.conf

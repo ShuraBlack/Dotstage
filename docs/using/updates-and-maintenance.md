@@ -21,6 +21,7 @@ sudo systemctl restart dotstage
 /opt/dotstage/current/venv/bin/python -m dotstage --data /var/lib/dotstage config               # show settings
 sudo /opt/dotstage/current/venv/bin/python -m dotstage --data /var/lib/dotstage config matrix.rows=16
 sudo /opt/dotstage/current/venv/bin/python -m dotstage --data /var/lib/dotstage set-password    # forgot the password
+sudo systemctl restart dotstage         # after set-password: the new password counts, all browsers are logged out
 ```
 
 After `config`/`set-password` as root: `sudo chown -R dotstage: /var/lib/dotstage`.

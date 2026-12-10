@@ -169,7 +169,6 @@ export const SETTINGS_FIELDS = {
   pixel_mapper_config: F('Pixel mapper', 'Panel', 'e.g. U-mapper;Rotate:180'),
   limit_refresh_rate_hz: F('Refresh limit (Hz)', 'Timing'), disable_hardware_pulsing: F('Hardware pulsing off', 'Timing'),
   show_refresh_rate: F('Show refresh rate', 'Timing'), inverse_colors: F('Invert colors', 'Image'),
-  drop_priv_user: F('Drop privileges to', 'System'), drop_priv_group: F('Group', 'System'),
   backend: F('Output', 'Display', 'auto uses the matrix if available'), fps: F('Frame rate', 'Display'),
   web_host: F('Web address', 'Server'), web_port: F('Web port', 'Server'),
   https: F('HTTPS', 'Server', 'Encrypted access; needed for app install, camera and microphone. Browsers are sent there.'),

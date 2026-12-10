@@ -1677,5 +1677,3 @@ Hardware options; they take effect after a restart.
 | `disable_hardware_pulsing` | bool \| None | `None` |  |
 | `show_refresh_rate` | bool \| None | `None` |  |
 | `inverse_colors` | bool \| None | `None` |  |
-| `drop_priv_user` | str \| None |  |  |
-| `drop_priv_group` | str \| None |  |  |

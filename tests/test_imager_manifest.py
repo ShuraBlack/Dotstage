@@ -1,5 +1,6 @@
 import hashlib
 import importlib.util
+import json
 import lzma
 from pathlib import Path
 
@@ -36,3 +37,11 @@ def test_manifest_takes_init_format_and_devices_from_the_base(tmp_path):
 def test_missing_base_fails():
     with pytest.raises(SystemExit):
         im.base_entry({"imager": {}, "os_list": []})
+
+
+def test_base_sha256_checks_the_download(tmp_path, capsys):
+    os_list = json.loads(json.dumps(OS_LIST))
+    os_list["os_list"][0]["subitems"][1]["image_download_sha256"] = "ab" * 32
+    (tmp_path / "os_list.json").write_text(json.dumps(os_list))
+    im.main(["base-sha256", str(tmp_path / "os_list.json")])
+    assert capsys.readouterr().out.strip() == "ab" * 32

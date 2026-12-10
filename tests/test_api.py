@@ -397,3 +397,84 @@ def test_spa_serves_ui_files_but_not_outside(client):
     assert client.get("/some/client/route").text == index.text
     # traversal out of dist falls back to index.html instead of leaking files
     assert client.get("/..%2f..%2f__init__.py").text == index.text
+
+
+PUBLIC = {("GET", "/api/status"), ("POST", "/api/setup"), ("POST", "/api/login"), ("POST", "/api/logout"),
+          ("GET", "/api/tls/ca.crt"), ("POST", "/api/notify"), ("POST", "/api/vars")}
+
+
+def test_every_api_route_needs_login_except_the_public_ones(app, client):
+    from fastapi.routing import APIRoute
+
+    anon = TestClient(create_api(app))
+    checked = 0
+    for route in create_api(app).routes:
+        if not isinstance(route, APIRoute) or not route.path.startswith(("/api/", "/ext/")):
+            continue
+        path = route.path.replace("{", "").replace("}", "").replace(":path", "")  # any value will do
+        for method in route.methods - {"HEAD"}:
+            if (method, route.path) not in PUBLIC:
+                assert anon.request(method, path).status_code == 401, (method, route.path)
+                checked += 1
+    assert checked > 50
+
+
+def test_sessions_expire_and_need_their_signature(tmp_path):
+    from dotstage.web.auth import SESSION_TTL, Sessions
+
+    s = Sessions(tmp_path / "session.key")
+    token = s.issue(1000)
+    assert s.valid(token, 1000 + SESSION_TTL - 1)
+    assert not s.valid(token, 1000 + SESSION_TTL)  # expired
+    exp, sig = token.split(".")
+    assert not s.valid(f"{int(exp) + 9999}.{sig}", 1000)  # a longer life needs a new signature
+    assert not s.valid(f"{exp}.{'0' * len(sig)}", 1000)
+    assert not s.valid(exp, 1000) and not s.valid("", 1000) and not s.valid(None, 1000)
+
+
+def test_preview_websocket_needs_login(app, client):
+    from starlette.websockets import WebSocketDisconnect
+
+    with pytest.raises(WebSocketDisconnect) as exc, TestClient(create_api(app)).websocket_connect("/api/preview") as ws:
+        ws.receive_bytes()
+    assert exc.value.code == 4401
+
+
+def test_webhooks_without_a_notify_token_need_login(app, client):
+    app.settings.notify_token = ""
+    anon = TestClient(create_api(app))
+    assert anon.post("/api/notify?token=", json={"title": "x"}).status_code == 401
+    assert anon.post("/api/vars", json={"a": 1}, headers={"Authorization": "Bearer "}).status_code == 401
+    assert client.post("/api/vars", json={"a": 1}).status_code == 200
+
+
+def test_parallel_setups_set_only_one_password(app):
+    import asyncio
+
+    import httpx
+
+    async def run():
+        transport = httpx.ASGITransport(app=create_api(app))
+        async with httpx.AsyncClient(transport=transport, base_url="http://pi") as a, \
+                httpx.AsyncClient(transport=transport, base_url="http://pi") as b:
+            return await asyncio.gather(a.post("/api/setup", json={"password": "owner123"}),
+                                        b.post("/api/setup", json={"password": "intruder1"}))
+
+    assert sorted(r.status_code for r in asyncio.run(run())) == [200, 409]
+
+
+def test_big_bodies_without_login_are_refused_before_reading(app, client):
+    anon = TestClient(create_api(app))
+    big = b'{"a": "' + b"x" * (2 * 1024 * 1024) + b'"}'
+    headers = {"Content-Type": "application/json"}
+    assert anon.post("/api/vars", content=big, headers=headers).status_code == 413
+    chunked = anon.post("/api/vars", content=iter([big[:1024 * 1024], big[1024 * 1024:]]), headers=headers)
+    assert chunked.status_code == 413  # no length up front
+    assert anon.post("/api/notify", json={"title": "x"}).status_code == 401  # small ones still get through
+    assert client.post("/api/vars", content=big, headers=headers).status_code == 400  # logged in: the route decides
+
+
+def test_session_cookie_is_secure_over_https(app, client):
+    for base, secure in (("https://pi", True), ("http://pi", False)):
+        r = TestClient(create_api(app), base_url=base).post("/api/login", json={"password": "secret123"})
+        assert ("secure" in r.headers["set-cookie"].lower()) is secure, base

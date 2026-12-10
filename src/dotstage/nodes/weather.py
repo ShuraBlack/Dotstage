@@ -15,7 +15,7 @@ from typing import Any
 from PIL import Image, ImageDraw
 from pydantic import Field, PrivateAttr
 
-from .base import Container, Context, Node, register
+from .base import MAX_PX, Container, Context, Node, register
 
 
 def condition(code: Any) -> str:
@@ -192,7 +192,7 @@ class WeatherIcon(Node):
     """Animated icon for the current weather. size 0 = height of the parent."""
 
     service: str = "weather"
-    size: int = Field(0, ge=0)
+    size: int = Field(0, ge=0, le=MAX_PX)
     update_hz: float = Field(8, ge=0)
 
     _key: tuple = PrivateAttr(())
@@ -247,7 +247,7 @@ class Moon(Node):
     the parent."""
 
     service: str = "weather"
-    size: int = Field(0, ge=0)
+    size: int = Field(0, ge=0, le=MAX_PX)
     update_hz: float = Field(0.1, ge=0)
 
     _phase: Any = PrivateAttr(None)

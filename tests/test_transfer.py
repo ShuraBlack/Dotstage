@@ -257,3 +257,18 @@ def test_extra_mod_data_cannot_leave_its_folder(tmp_path):
                    "extra/mod-data/x/../../evil.txt": "x"})
     r = c.post("/api/import?extras=mods", files={"file": ("d.zip", data, "application/zip")}).json()
     assert not (tmp_path / "b" / "evil.txt").exists() and "unsafe path" in str(r["skipped"])
+
+
+def test_import_stops_before_the_sd_card_is_full(tmp_path, monkeypatch):
+    from collections import namedtuple
+
+    from dotstage import transfer
+
+    _, c = client_for(tmp_path)
+    usage = namedtuple("usage", "total used free")
+    monkeypatch.setattr(transfer.shutil, "disk_usage", lambda p: usage(0, 0, transfer.MIN_FREE + 1000))
+    report = do_import(c, zip_of({"manifest.json": json.dumps({"dotstage_export": 1}),
+                                  "assets/videos/a.mp4": b"\0" * 2000,  # zeros pack to almost nothing
+                                  "assets/images/small.png": png()})).json()
+    assert report["skipped"] == {"assets/videos/a.mp4": "not enough free space"}
+    assert report["assets"] == ["images/small.png"]

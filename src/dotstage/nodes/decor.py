@@ -11,7 +11,7 @@ from typing import Literal
 from PIL import Image, ImageColor
 from pydantic import Field, PrivateAttr, field_validator
 
-from .base import Context, Node, bind, register
+from .base import MAX_PX, Context, Node, bind, register
 
 
 # ---- color helpers ---------------------------------------------------------------------------
@@ -127,8 +127,8 @@ class Gradient(Node):
     """Color gradient over w x h (0 = to the parent's edge). Colors may be transparent, e.g.
     ["#00000000", "#000000d0"] darkens the bottom of a photo so text stays readable."""
 
-    w: int = Field(0, ge=0)
-    h: int = Field(0, ge=0)
+    w: int = Field(0, ge=0, le=MAX_PX)
+    h: int = Field(0, ge=0, le=MAX_PX)
     colors: list[str] = Field(default_factory=lambda: ["#1d2b64", "#000000"], min_length=1, max_length=6)
     direction: Literal["vertical", "horizontal", "diagonal"] = "vertical"
 
@@ -245,8 +245,8 @@ class Progress(Node):
     value: str = "%S"
     min: float = 0
     max: float = 59
-    w: int = Field(0, ge=0)
-    h: int = Field(1, ge=1)
+    w: int = Field(0, ge=0, le=MAX_PX)
+    h: int = Field(1, ge=1, le=MAX_PX)
     color: str = "#ffb224"
     color2: str | None = Field(None, description="end color: gradient along the bar")
     track: str | None = "#1c1c1c"

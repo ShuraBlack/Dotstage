@@ -9,7 +9,7 @@ from pydantic import Field, PrivateAttr
 
 from ..i18n import Lang, strftime
 from ..i18n import text as i18n_text
-from .base import Context, Group, Widget, bind, register
+from .base import MAX_PX, Context, Group, Widget, bind, register
 from .primitives import Rect, Text
 
 
@@ -29,7 +29,7 @@ class Label(Widget):
     background: str | None = None
     border: str | None = None
     border_width: int = Field(1, ge=0)
-    radius: int = Field(0, ge=0)
+    radius: int = Field(0, ge=0, le=MAX_PX)
     align: Literal["left", "center", "right"] = "center"
     padding: int = Field(1, ge=0)
     shadow: str | None = Field(None, description="1px shadow color for text on images")
@@ -57,7 +57,7 @@ class ScrollingText(Widget):
     color2: str | None = Field(None, description="second color: gradient from top to bottom")
     scale: int = Field(1, ge=1, le=4, description="enlarge the font; smoothed (EPX)")
     speed: float = Field(20, gt=0, description="pixels per second")
-    gap: int = Field(16, ge=0)
+    gap: int = Field(16, ge=0, le=MAX_PX)
     always: bool = Field(False, description="scroll even if the text fits")
     update_hz: float = Field(30, ge=0)
     shadow: str | None = Field(None, description="1px shadow color for text on images")

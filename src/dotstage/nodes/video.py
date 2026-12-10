@@ -17,7 +17,7 @@ from PIL import Image
 from pydantic import Field, PrivateAttr
 
 from ..i18n import Lang, text
-from .base import Context, Node, register
+from .base import MAX_PX, Context, Node, register
 from .primitives import Fit
 
 log = logging.getLogger(__name__)
@@ -40,8 +40,8 @@ class Video(Node):
 
     asset: str = ""
     fit: Fit = "cover"
-    w: int = Field(0, ge=0)
-    h: int = Field(0, ge=0)
+    w: int = Field(0, ge=0, le=MAX_PX)
+    h: int = Field(0, ge=0, le=MAX_PX)
     fps: float = Field(25, gt=0, le=60)
     loop: bool = True
     lang: Lang = Field("en", description="language of the hint shown when the video is missing")

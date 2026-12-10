@@ -17,6 +17,9 @@ from pathlib import Path
 from PIL import BdfFontFile, Image, ImageFont, ImageSequence
 
 log = logging.getLogger(__name__)
+# Pillow refuses images over twice this: 4096² like uploads (64 MB as RGBA). Its default (179 Mpx) would let
+# a small PNG from a service (cover art, camera) unpack to over 500 MB on a Pi with 1 GB.
+Image.MAX_IMAGE_PIXELS = 4096 * 4096 // 2
 
 KINDS = {
     "fonts": {".bdf", ".ttf", ".otf"},

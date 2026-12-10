@@ -7,6 +7,8 @@ import hashlib
 import hmac
 import os
 
+from ..config import write_atomic
+
 _N, _R, _P = 2**14, 8, 1  # ~16 MB, a few 100 ms on a Pi 3
 
 
@@ -37,17 +39,13 @@ class Sessions:
 
     def __init__(self, key_path):
         self.key_path = key_path
-        if key_path.exists():
-            self.key = key_path.read_bytes()
-        else:
+        self.key = key_path.read_bytes() if key_path.exists() else b""
+        if len(self.key) < 32:  # missing, or empty after a power cut: anyone could sign with b""
             self.rotate()
 
     def rotate(self) -> None:
         self.key = os.urandom(32)
-        tmp = self.key_path.with_suffix(".tmp")
-        tmp.write_bytes(self.key)
-        os.chmod(tmp, 0o600)
-        os.replace(tmp, self.key_path)
+        write_atomic(self.key_path, self.key, 0o600)
 
     def _sign(self, payload: str) -> str:
         return hmac.new(self.key, payload.encode(), hashlib.sha256).hexdigest()

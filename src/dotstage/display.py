@@ -6,7 +6,7 @@ import logging
 
 from PIL import Image
 
-from .config import MatrixConfig
+from .config import MatrixConfig, service_user
 
 log = logging.getLogger(__name__)
 
@@ -38,6 +38,7 @@ class RGBMatrixDisplay:
         opts = RGBMatrixOptions()
         for key, value in cfg.model_dump(exclude_none=True).items():
             setattr(opts, key, value)
+        opts.drop_priv_user = opts.drop_priv_group = service_user()  # fixed, never from settings.json
         self.matrix = RGBMatrix(options=opts)  # needs root; library drops to drop_priv_user here
         self.canvas = self.matrix.CreateFrameCanvas()
         self.width = self.matrix.width  # includes pixel mapper transforms

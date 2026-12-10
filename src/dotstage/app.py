@@ -40,7 +40,7 @@ class App:
         # matrix first: it needs root and drops privileges right after init
         self.display = display.create(backend or self.settings.backend, self.settings.matrix)
         if hasattr(os, "geteuid") and os.geteuid() == 0:
-            log.warning("still running as root (preview backend or drop_priv_user unset)")
+            log.warning("still running as root (preview backend)")
         # boot animation on the matrix while everything else loads (no hardware -> nothing to show);
         # your own boot scene needs the mods for its elements, so it starts once they are loaded
         own_boot = (data_dir / "scenes" / "boot.json").is_file()

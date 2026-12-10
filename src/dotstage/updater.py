@@ -112,10 +112,7 @@ def read_status(data_dir: Path) -> dict[str, Any]:
 
 def _status(data_dir: Path, **values: Any) -> None:
     status = {**read_status(data_dir), **values, "updated_at": time.time()}
-    tmp = data_dir / (STATUS + ".tmp")
-    tmp.write_text(json.dumps(status, indent=2))
-    os.chmod(tmp, 0o644)
-    os.replace(tmp, data_dir / STATUS)
+    config.write_atomic(data_dir / STATUS, json.dumps(status, indent=2).encode(), 0o644)  # root, user's dir
 
 
 def read_log(data_dir: Path) -> str:
@@ -235,6 +232,19 @@ class Updater:
         if shutil.which("systemctl"):
             subprocess.run(["systemctl", "restart", "--no-block", unit], check=False)
 
+    def refresh_unit(self) -> bool:
+        """Install this release's dotstage.service when it differs from the installed one (only the
+        installer writes units, so fixes in them would otherwise never reach existing installs)."""
+        new = Path(sys.prefix).parent / "src" / "packaging" / "dotstage.service"
+        unit = UNITS / "dotstage.service"
+        if not new.is_file() or not unit.is_file() or unit.is_symlink() or unit.read_bytes() == new.read_bytes():
+            return False
+        self.say("installing the new dotstage.service")
+        shutil.copyfile(new, unit)
+        if shutil.which("systemctl"):
+            subprocess.run(["systemctl", "daemon-reload"], check=False)
+        return True
+
     def migrate(self) -> None:
         """Rename an install from before the rename; the script of this release starts the service."""
         _status(self.data_dir, state="installing", message="renaming Pyxel to Dotstage")
@@ -254,8 +264,11 @@ class Updater:
             action = {"check": "check", "install": "apply"}.get(config.load(self.data_dir).auto_update)
         if needs_migration():
             action = "migrate"
-        elif action not in ACTIONS:  # the request file belongs to the service user: never call anything else
-            return
+        else:
+            if self.refresh_unit():
+                self.restart()  # the new unit takes effect now, not at the next reboot
+            if action not in ACTIONS:  # the request file belongs to the service user: never call anything else
+                return
         if action == "poweroff":  # System -> Shut down: stops every service cleanly, then powers off
             subprocess.run(["systemctl", "--no-block", "poweroff"], check=False)
             return

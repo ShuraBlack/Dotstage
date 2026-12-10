@@ -1,5 +1,7 @@
 import asyncio
 import io
+import urllib.request
+from types import SimpleNamespace
 
 import pytest
 from PIL import Image
@@ -155,15 +157,32 @@ def test_get_json_verify_switch(monkeypatch):
         def __exit__(self, *exc):
             return False
 
-    def fake_urlopen(req, timeout, context=None):
-        seen.append(context)
-        return Resp(b'{"ok": 1}')
+    def opener(name):
+        def open(req, timeout):
+            seen.append(name)
+            return Resp(b'{"ok": 1}')
+        return SimpleNamespace(open=open)
 
-    monkeypatch.setattr(base.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(base, "_OPENERS", {True: opener("checked"), False: opener("unchecked")})
     assert asyncio.run(base.get_json("https://pve:8006/x")) == {"ok": 1}
     asyncio.run(base.get_json("https://pve:8006/x", verify=False))
-    assert seen == [None, base._UNVERIFIED]  # default context checks certificates
+    assert seen == ["checked", "unchecked"]
     assert base._UNVERIFIED.verify_mode.name == "CERT_NONE"
+
+
+def test_get_refuses_other_schemes_and_keeps_credentials_home():
+    from dotstage.services import base
+
+    with pytest.raises(ValueError, match="not an http"):
+        asyncio.run(base.get_bytes("file:///etc/passwd"))
+
+    def redirect(old, new):
+        req = urllib.request.Request(old, headers={"Authorization": "Bearer x", "User-Agent": "D"})
+        return base._KeepCredentialsHome().redirect_request(req, None, 302, "Found", {}, new).headers
+
+    assert redirect("https://api.x/a", "https://api.x/b") == {"Authorization": "Bearer x", "User-agent": "D"}
+    assert redirect("https://api.x/a", "https://cdn.y/b") == {"User-agent": "D"}  # another host
+    assert redirect("https://api.x/a", "http://api.x/b") == {"User-agent": "D"}  # no longer encrypted
 
 
 def test_testdata_stands_in_for_a_service(tmp_path):
@@ -234,3 +253,13 @@ def test_bitmap_fonts_take_text_outside_latin1(tmp_path):
     img = Image.new("L", (120, 12))
     ImageDraw.Draw(img).text((0, 0), "R\u016bta \U0001f3b5", font=font, fill=255)  # raised UnicodeEncodeError
     assert img.getbbox()
+
+
+def test_huge_images_from_services_are_refused():
+    """A small PNG can unpack to hundreds of MB (cover art, camera snapshots come from the network)."""
+    import dotstage.assets  # noqa: F401 - sets Pillow's limit
+
+    buf = io.BytesIO()
+    Image.new("1", (5000, 4000)).save(buf, "PNG")  # 20 Mpx, a few KB packed
+    with pytest.raises(Image.DecompressionBombError):
+        Image.open(io.BytesIO(buf.getvalue()))

@@ -7,11 +7,16 @@ Wants=network-online.target
 Type=simple
 # Starts as root for GPIO timing; rgbmatrix drops to the user "dotstage" right after init.
 ExecStart=/opt/dotstage/current/venv/bin/python -m dotstage --data /var/lib/dotstage run --backend rgbmatrix
-WorkingDirectory=/var/lib/dotstage
+# Not the data folder: the service user can write there, and Python would import from it as root.
+WorkingDirectory=/
 Restart=always
 RestartSec=3
 # The updater and "apply settings" exit the process on purpose; systemd brings it back.
 Environment=PYTHONUNBUFFERED=1
+# Never put the working directory or the script's folder on sys.path (a second guard for the above).
+Environment=PYTHONSAFEPATH=1
+# Files only for the service user (settings with password hash and tokens, backups, keys).
+UMask=0077
 
 [Install]
 WantedBy=multi-user.target

@@ -4,6 +4,7 @@ a Dotstage image, taking init format and devices from the Raspberry Pi OS Lite (
 official list, the one the image is built on.
 
     python3 scripts/imager_manifest.py base OS_LIST                    -> URL of that Lite image
+    python3 scripts/imager_manifest.py base-sha256 OS_LIST             -> its SHA-256, to check the download
     python3 scripts/imager_manifest.py manifest OS_LIST VERSION IMG IMG_XZ URL > dotstage.rpi-imager-manifest
 
 OS_LIST: https://downloads.raspberrypi.com/os_list_imagingutility_v4.json, downloaded.
@@ -67,6 +68,8 @@ def main(argv: list[str]) -> None:
     os_list = json.loads(Path(argv[1]).read_text(encoding="utf-8"))
     if argv[0] == "base" and len(argv) == 2:
         print(base_entry(os_list)["url"])
+    elif argv[0] == "base-sha256" and len(argv) == 2:
+        print(base_entry(os_list)["image_download_sha256"])
     elif argv[0] == "manifest" and len(argv) == 6:
         print(json.dumps(manifest(os_list, argv[2], Path(argv[3]), Path(argv[4]), argv[5]), indent=2))
     else:

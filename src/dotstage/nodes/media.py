@@ -5,7 +5,7 @@ from __future__ import annotations
 from PIL import Image
 from pydantic import Field, PrivateAttr
 
-from .base import Context, Node, register
+from .base import MAX_PX, Context, Node, register
 from .primitives import Fit, fit_image
 
 
@@ -17,8 +17,8 @@ class Slideshow(Node):
     interval: float = Field(8, gt=0, description="seconds per image")
     fade: float = Field(1, ge=0, description="cross-fade seconds")
     fit: Fit = "cover"
-    w: int = Field(0, ge=0)
-    h: int = Field(0, ge=0)
+    w: int = Field(0, ge=0, le=MAX_PX)
+    h: int = Field(0, ge=0, le=MAX_PX)
     update_hz: float = Field(20, ge=0)
 
     _t0: float | None = PrivateAttr(None)

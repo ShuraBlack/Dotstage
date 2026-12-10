@@ -144,3 +144,43 @@ def test_alias_unit_left_by_the_migration_is_not_an_old_install(tmp_path, monkey
         os.unlink(tmp_path / "pyxel.service")
     (tmp_path / "pyxel.service").write_text("[Unit]\n")
     assert updater.needs_migration()  # a real old unit: a migration that stopped half-way
+
+
+def test_status_written_as_root_never_follows_a_planted_link(tmp_path):
+    victim = tmp_path / "passwd"
+    victim.write_text("root:x:0:0")
+    try:
+        (tmp_path / (updater.STATUS + ".tmp")).symlink_to(victim)
+    except OSError:
+        pytest.skip("no symlinks here (Windows without developer mode)")
+    updater._status(tmp_path, state="idle")
+    assert victim.read_text() == "root:x:0:0" and updater.read_status(tmp_path)["state"] == "idle"
+
+
+def test_service_does_not_import_from_the_data_folder():
+    from pathlib import Path
+
+    unit = (Path(__file__).parent.parent / "packaging" / "dotstage.service").read_text()
+    assert "WorkingDirectory=/\n" in unit and "PYTHONSAFEPATH=1" in unit
+
+
+def test_a_changed_service_unit_reaches_existing_installs(tmp_path, monkeypatch):
+    release = tmp_path / "releases" / "1.0"
+    (release / "src" / "packaging").mkdir(parents=True)
+    (release / "src" / "packaging" / "dotstage.service").write_text("new")
+    units = tmp_path / "units"
+    units.mkdir()
+    (units / "dotstage.service").write_text("old")
+    calls = []
+    monkeypatch.setattr(updater.sys, "prefix", str(release / "venv"))
+    monkeypatch.setattr(updater, "UNITS", units)
+    monkeypatch.setattr(updater, "needs_migration", lambda: False)
+    monkeypatch.setattr(updater.shutil, "which", lambda cmd: cmd)
+    monkeypatch.setattr(updater.subprocess, "run", lambda cmd, check: calls.append(cmd))
+    data = tmp_path / "data"
+    updater.config.save(data, updater.config.Settings(auto_update="off"))
+    Updater(data, tmp_path / "opt").run()  # the daily timer: no request, auto_update off
+    assert (units / "dotstage.service").read_text() == "new"
+    assert calls == [["systemctl", "daemon-reload"], ["systemctl", "restart", "--no-block", "dotstage.service"]]
+    Updater(data, tmp_path / "opt").run()
+    assert len(calls) == 2  # unchanged: nothing to do

@@ -26,7 +26,7 @@ from fastapi import (
     WebSocket,
     WebSocketException,
 )
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from pydantic import BaseModel, Field, SecretStr, ValidationError, field_validator
@@ -67,6 +67,7 @@ log = logging.getLogger(__name__)
 MAX_UPLOAD = 10 * 1024 * 1024
 MAX_VIDEO = 300 * 1024 * 1024
 MAX_IMPORT = 2 * 1024 * 1024 * 1024  # a whole setup with videos
+MAX_ANON_BODY = 1024 * 1024  # without a login: login, setup and webhooks only need a little
 PREVIEW_FPS = 15
 LOGIN_TRIES, LOGIN_WINDOW = 5, 300  # failed logins per client IP within that many seconds, then 429
 MASK = "**********"  # how pydantic serializes SecretStr
@@ -111,6 +112,32 @@ class WifiNetwork(BaseModel):
         return v
 
 
+class AnonBodyLimit:
+    """Caps request bodies of clients without a login. FastAPI reads a body before the route's checks
+    run, so without this anyone in the network could fill the Pi's memory before getting the 401."""
+
+    def __init__(self, app, logged_in):
+        self.app, self.logged_in = app, logged_in
+
+    async def __call__(self, scope, receive, send):
+        conn = HTTPConnection(scope) if scope["type"] == "http" else None
+        if conn is None or self.logged_in(conn.cookies):
+            return await self.app(scope, receive, send)
+        if int(conn.headers.get("content-length") or 0) > MAX_ANON_BODY:
+            return await PlainTextResponse("request too large", 413)(scope, receive, send)
+        seen = 0
+
+        async def limited():  # chunked bodies have no length up front
+            nonlocal seen
+            message = await receive()
+            seen += len(message.get("body", b""))
+            if seen > MAX_ANON_BODY:
+                raise HTTPException(413, "request too large")
+            return message
+
+        await self.app(scope, limited, send)
+
+
 def bad_request(exc: Exception) -> HTTPException:
     if isinstance(exc, ValidationError):
         return HTTPException(422, exc.errors(include_url=False, include_context=False))
@@ -134,12 +161,15 @@ def create_api(app: App) -> FastAPI:
                 raise WebSocketException(code=4401)
             raise HTTPException(401, "login required")
 
-    def set_cookie(response: Response) -> None:
-        # SameSite=Strict blocks cross-site requests (CSRF); HttpOnly keeps it from scripts
+    def set_cookie(response: Response, request: Request) -> None:
+        # SameSite=Strict blocks cross-site requests (CSRF); HttpOnly keeps it from scripts;
+        # Secure over HTTPS: a typed http:// address must not send it in clear text
         response.set_cookie(COOKIE, sessions.issue(time.time()), max_age=30 * 24 * 3600,
-                            httponly=True, samesite="strict")
+                            httponly=True, samesite="strict", secure=request.url.scheme == "https")
 
     auth = [Depends(require_auth)]
+    api.add_middleware(AnonBodyLimit, logged_in=logged_in)
+    setup_lock = asyncio.Lock()
 
     @api.middleware("http")
     async def to_https(request: Request, call_next):
@@ -180,11 +210,12 @@ def create_api(app: App) -> FastAPI:
         }
 
     @api.post("/api/setup")
-    async def setup(body: Password, response: Response) -> dict[str, bool]:
-        if app.settings.password_hash:
-            raise HTTPException(409, "password already set")
-        await _set_password(body.password)
-        set_cookie(response)
+    async def setup(body: Password, request: Request, response: Response) -> dict[str, bool]:
+        async with setup_lock:  # hashing awaits: a second request must not get past the check meanwhile
+            if app.settings.password_hash:
+                raise HTTPException(409, "password already set")
+            await _set_password(body.password)
+        set_cookie(response, request)
         return {"ok": True}
 
     attempts: dict[str, list[float]] = {}  # client IP -> times of recent failed (or running) logins
@@ -204,7 +235,7 @@ def create_api(app: App) -> FastAPI:
         if not ok:
             raise HTTPException(401, "wrong password")
         attempts.pop(ip, None)
-        set_cookie(response)
+        set_cookie(response, request)
         return {"ok": True}
 
     @api.post("/api/logout")
@@ -214,12 +245,12 @@ def create_api(app: App) -> FastAPI:
         return {"ok": True}
 
     @api.post("/api/password", dependencies=auth)
-    async def change_password(body: PasswordChange, response: Response) -> dict[str, bool]:
+    async def change_password(body: PasswordChange, request: Request, response: Response) -> dict[str, bool]:
         if not await asyncio.to_thread(verify_password, body.old, app.settings.password_hash):
             raise HTTPException(401, "wrong password")
         await _set_password(body.new)
         sessions.rotate()  # logs out all other browsers
-        set_cookie(response)
+        set_cookie(response, request)
         return {"ok": True}
 
     async def _set_password(password: str) -> None:

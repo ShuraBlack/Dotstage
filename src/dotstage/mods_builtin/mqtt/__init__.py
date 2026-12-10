@@ -26,9 +26,11 @@ from dotstage.services import pick
 KEY = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
 MAX_PAYLOAD = 64 * 1024  # bigger messages are ignored (1 GB Pi)
 PLAYLIST = "playlist"  # select option: no pinned scene
-HOST = re.sub(r"[^a-z0-9_]", "_", socket.gethostname().lower()) or "pyxel"
-NODE, BASE = f"pyxel_{HOST}", f"pyxel/{HOST}"  # discovery node id and topic prefix of this device
-# (from before the rename; new ones would duplicate the device in Home Assistant and break automations)
+HOST = re.sub(r"[^a-z0-9_]", "_", socket.gethostname().lower()) or "dotstage"
+NODE, BASE = f"dotstage_{HOST}", f"dotstage/{HOST}"  # discovery node id and topic prefix of this device
+# retained messages from before the rename: cleared, so Home Assistant drops the old device
+OLD_TOPICS = [*(f"homeassistant/{k}/pyxel_{HOST}/{k}/config" for k in ("light", "select", "sensor")),
+              *(f"pyxel/{HOST}/{t}" for t in ("status", "light/state", "scene/state", "scene/current"))]
 _clients: dict[str, mqtt.Client] = {}  # service id -> its connection
 
 
@@ -237,6 +239,8 @@ def setup(api) -> None:
             for topic in subs:
                 client.subscribe(topic)
             if self.discovery:
+                for topic in OLD_TOPICS:
+                    client.publish(topic, "", retain=True)
                 client.publish(f"{BASE}/status", "online", retain=True)
                 self._published = {}
                 self._sync()

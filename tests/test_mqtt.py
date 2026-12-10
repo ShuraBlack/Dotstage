@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from dotstage.app import App
 from dotstage.mods_builtin.mqtt import (
     BASE,
+    HOST,
     NODE,
     PLAYLIST,
     command,
@@ -136,7 +137,7 @@ def test_service_config(app):
 
 
 def test_messages_reach_data_and_notify(app):
-    svc = SERVICE_TYPES["mqtt"](id="mqtt", host="broker.local", topics={"temp": "t/x"}, notify_topic="pyxel/notify")
+    svc = SERVICE_TYPES["mqtt"](id="mqtt", host="broker.local", topics={"temp": "t/x"}, notify_topic="dotstage/notify")
     notes = []
 
     async def run():
@@ -146,8 +147,8 @@ def test_messages_reach_data_and_notify(app):
         try:
             msg = SimpleNamespace(topic="t/x", payload=b"21.5", retain=False)
             svc._on_message(None, None, msg)
-            svc._on_message(None, None, SimpleNamespace(topic="pyxel/notify", payload=b"Hello", retain=False))
-            svc._on_message(None, None, SimpleNamespace(topic="pyxel/notify", payload=b"old", retain=True))
+            svc._on_message(None, None, SimpleNamespace(topic="dotstage/notify", payload=b"Hello", retain=False))
+            svc._on_message(None, None, SimpleNamespace(topic="dotstage/notify", payload=b"old", retain=True))
             await asyncio.sleep(0)
         finally:
             app.notifications.push = app_notify
@@ -156,3 +157,14 @@ def test_messages_reach_data_and_notify(app):
 
     assert asyncio.run(run()) == {"temp": 21.5}
     assert [n.title for n in notes] == ["Hello"]  # retained messages are not replayed
+
+
+def test_connect_clears_the_topics_from_before_the_rename(app):
+    svc = SERVICE_TYPES["mqtt"](id="mqtt", host="broker.local", discovery=True)
+    sent = []
+    client = SimpleNamespace(subscribe=lambda t: None, publish=lambda t, p, retain: sent.append((t, p)))
+    svc._client = client
+    svc._on_connect(client, None, None, SimpleNamespace(is_failure=False), None)
+    cleared = {t for t, p in sent if p == ""}
+    assert f"homeassistant/light/pyxel_{HOST}/light/config" in cleared and f"pyxel/{HOST}/status" in cleared
+    assert f"homeassistant/light/{NODE}/light/config" in {t for t, p in sent if p}

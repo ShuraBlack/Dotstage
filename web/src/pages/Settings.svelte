@@ -336,8 +336,9 @@
   .versions strong { font-size: 1rem; }
   .new { color: var(--amber); }
   .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-  .err { color: var(--red); margin: 0; }
-  .dim { margin: 0; display: flex; align-items: center; gap: 0.5rem; }
+  /* messages can hold URLs without spaces, which would otherwise widen the page on phones */
+  .err { color: var(--red); margin: 0; overflow-wrap: anywhere; }
+  .dim { margin: 0; display: flex; align-items: center; gap: 0.5rem; overflow-wrap: anywhere; }
   .notes { max-height: 14rem; overflow: auto; }
   .console { font: 0.72rem/1.5 var(--font-mono); }
   .screen { display: flex; align-items: center; gap: 0.8rem; padding: 0.6rem 0; border-top: 1px solid var(--line); color: var(--text-2); }

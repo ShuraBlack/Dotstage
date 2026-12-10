@@ -27,11 +27,32 @@ my_mod/
 ```
 
 ```json
-{"name": "my_mod", "version": "1.0.0", "description": "What it does", "min_dotstage": "0.1.0"}
+{
+  "name": "printer_status",
+  "version": "1.2.0",
+  "description": "Shows OctoPrint progress",
+  "min_dotstage": "0.12.0",
+  "author": "someone",
+  "homepage": "https://github.com/someone/dotstage-printer-status",
+  "license": "MIT",
+  "tags": ["3d-printing", "home"],
+  "sizes": ["64x64", "64x32"],
+  "preview": "preview.png"
+}
 ```
 
-`name`: letters, digits, `-`, `_`. `min_dotstage`: older Dotstage versions don't load the mod (`min_pyxel` from mods written
-for Pyxel works too).
+| Field | |
+|---|---|
+| `name` | required: letters, digits, `-`, `_` |
+| `version` | the mod's own version, e.g. `1.2.0` |
+| `description` | one sentence, shown under **Mods** |
+| `min_dotstage` | older Dotstage versions don't load the mod (`min_pyxel` from mods written for Pyxel works too) |
+| `author`, `homepage`, `license` | who made it, where it lives (`https://…`), its license as an SPDX id (`MIT`, `GPL-3.0-only`, …) |
+| `tags` | lowercase words with `-`, e.g. `3d-printing` |
+| `sizes` | panel sizes you made or tested it for, `<width>x<height>` |
+| `preview` | an image in the mod folder (PNG, GIF, JPG, WebP), e.g. a screenshot of the PC preview |
+
+Only `name` is required. Fill in the rest for mods you share: a mod catalog will read them later.
 
 ## Developing without hardware
 

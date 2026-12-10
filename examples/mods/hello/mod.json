@@ -2,5 +2,9 @@
   "name": "hello",
   "version": "1.0.0",
   "description": "Example mod: bouncing text + dice service",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/examples/mods/hello",
+  "license": "MIT",
+  "tags": ["example"]
 }

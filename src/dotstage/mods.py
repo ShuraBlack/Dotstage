@@ -26,10 +26,10 @@ import zipfile
 from dataclasses import dataclass
 from importlib.resources import files
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
 from fastapi import APIRouter
-from pydantic import AliasChoices, BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field, StringConstraints
 
 from . import __version__, nodes, services, transitions
 from .scenes import SCENE_ID
@@ -48,6 +48,13 @@ class ModInfo(BaseModel):
     version: str = "0.0.0"
     description: str = ""
     min_dotstage: str = Field("0", validation_alias=AliasChoices("min_dotstage", "min_pyxel"))
+    # for sharing mods (docs/extending/mods.md); all optional
+    author: str = ""
+    homepage: str = Field("", pattern=r"^(https?://\S+)?$")
+    license: str = ""  # SPDX id, e.g. MIT
+    tags: list[Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]*$")]] = []
+    sizes: list[Annotated[str, StringConstraints(pattern=r"^\d+x\d+$")]] = []  # made or tested for
+    preview: str = Field("", pattern=r"^([\w-]+/)*[\w.-]+\.(png|gif|jpe?g|webp)$|^$")  # image file in the mod folder
 
 
 @dataclass

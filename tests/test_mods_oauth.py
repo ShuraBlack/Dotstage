@@ -9,7 +9,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
-from pydantic import SecretStr
+from pydantic import SecretStr, ValidationError
 
 from dotstage import auth_oauth
 from dotstage.app import App
@@ -277,3 +277,17 @@ def test_now_playing_colors(tmp_path):
     img = scene._layer.convert("RGB")
     assert img.getpixel((35 + 20, 30)) == (255, 0, 255)  # empty part of the progress bar
     assert (0, 255, 0) in {c for _, c in img.getcolors()}
+
+
+def test_mod_json_sharing_fields():
+    from dotstage.mods import ModInfo
+
+    info = ModInfo.model_validate({
+        "name": "printer_status", "version": "1.2.0", "min_dotstage": "0.12.0", "author": "someone",
+        "homepage": "https://github.com/someone/dotstage-printer-status", "license": "MIT",
+        "tags": ["3d-printing", "home"], "sizes": ["64x64", "64x32"], "preview": "preview.png"})
+    assert info.sizes == ["64x64", "64x32"] and info.preview == "preview.png"
+    for bad in ({"homepage": "javascript:alert(1)"}, {"tags": ["Home Lab"]}, {"sizes": ["64*32"]},
+                {"preview": "../../etc/passwd.png"}, {"preview": "/abs.png"}, {"preview": "notes.txt"}):
+        with pytest.raises(ValidationError):
+            ModInfo.model_validate({"name": "m", **bad})

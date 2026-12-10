@@ -60,7 +60,7 @@ installed here as a ZIP file. See [Writing mods](../extending/mods.md).
 | Section | What it holds | More |
 |---|---|---|
 | Matrix hardware | Panel size, chain, GPIO mapping and the other library options (apply after a restart) | [Hardware](../getting-started/hardware.md#settings-for-your-parts) |
-| Display & server | Default transition, boot animation, your place, web port, HTTPS | [Network, HTTPS and phone app](network-and-access.md) |
+| Display & server | Default transition, your place, web port, HTTPS | [Network, HTTPS and phone app](network-and-access.md) |
 | Wi-Fi | Connection, saved networks, setup hotspot | [Wi-Fi away from home](network-and-access.md#wi-fi-away-from-home) |
 | Schedule | Brightness by time of day | [Playlist, schedule and screens](playlist.md#brightness-schedule) |
 | Screens | Your own look for the boot, notification, update, Wi-Fi setup, IP address and idle screens | [Screens](playlist.md#screens-boot-notification-update-wi-fi-idle) |

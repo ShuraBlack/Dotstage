@@ -159,7 +159,7 @@ export default {
   'How to set it up': 'So richtest du es ein',
   Screens: 'Bildschirme',
   Boot: 'Start',
-  'While Dotstage starts. Your own scene replaces the boot animation setting.': 'Während Dotstage startet. Eine eigene Szene ersetzt die Einstellung „Boot-Animation“.',
+  'While Dotstage starts, instead of the Dotstage logo.': 'Während Dotstage startet, statt des Dotstage-Logos.',
   'Shown over everything when a notification comes in.': 'Erscheint über allem, wenn eine Benachrichtigung kommt.',
   'While an update installs.': 'Während ein Update installiert wird.',
   'Export & import': 'Export & Import',

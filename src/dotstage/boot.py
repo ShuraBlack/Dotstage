@@ -1,8 +1,8 @@
 """Boot animation on the matrix while Dotstage starts, until the engine takes over.
 
 The display is ready long before mods, scenes and services are loaded (a few seconds on a Pi 3),
-so a thread plays a GIF in the meantime. Setting `boot_animation`: "dotstage" (built-in), the name of
-an image/GIF in the assets, or "" for off. A caption (e.g. "Updating") decodes itself in a loop:
+so a thread plays the Dotstage logo GIF in the meantime (your own "boot" scene replaces it, see
+screens.py). A caption (e.g. "Updating") decodes itself in a loop:
 random glyphs settle into the text from left to right.
 """
 

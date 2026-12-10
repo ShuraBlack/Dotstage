@@ -54,7 +54,7 @@ it again. The scene ids are fixed:
 
 | Id | Shown | Notes |
 |---|---|---|
-| `boot` | while Dotstage starts | replaces the boot animation setting; shown for its *duration* (at most 6 s more than starting takes). It starts once the mods are loaded, so the matrix stays dark for about a second first |
+| `boot` | while Dotstage starts | replaces the Dotstage logo animation; shown for its *duration* (at most 6 s more than starting takes). It starts once the mods are loaded, so the matrix stays dark for about a second first |
 | `notification` | over everything when a notification comes in | placeholders `{notify.last_title}`, `{notify.last_text}`, `{notify.last_color}`, `{notify.last_time}`; **Test** sends one |
 | `update` | while an update installs | until the update is done |
 | `wifi-setup` | while the [setup hotspot](network-and-access.md) is open | placeholders `{wifi.hotspot_ssid}`, `{wifi.hotspot_password}`; the QR code to join is `WIFI:T:WPA;S:{wifi.hotspot_ssid};P:{wifi.hotspot_password};;` |
@@ -66,6 +66,6 @@ They never play in the normal rotation (only if you add them to a playlist yours
 ## Boot animation
 
 While Dotstage starts (loading mods, scenes and services takes a few seconds on a Pi 3), the matrix
-plays the Dotstage logo. `boot_animation` in the settings: `dotstage` (built-in), the name of any uploaded
-image or GIF, or empty for off. The built-in animation is also available as the image asset
+plays the Dotstage logo. To show something else, or nothing, redesign the `boot` screen above (a
+scene without elements stays dark). The built-in animation is also available as the image asset
 `dotstage-boot`, e.g. for a `gif` element.

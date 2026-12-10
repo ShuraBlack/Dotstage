@@ -42,7 +42,7 @@ or a playlist, use **Export** on the Playlist page instead.
 System → **Export & import** puts your whole setup into one ZIP file to give to someone else (or
 to move to a second panel): scenes (also your own system screens), playlists and the active one,
 services, global values, uploaded images/videos/fonts, and the display settings (transitions,
-brightness and its schedule, boot animation, frames per second, update mode, IP display).
+brightness and its schedule, frames per second, update mode, IP display).
 
 Never in it: the admin password, the webhook token and Wi-Fi networks. API keys of services only if
 you switch on **Include the API keys of the services**; then share the file only with people you trust.

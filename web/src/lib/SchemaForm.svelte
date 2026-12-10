@@ -60,7 +60,6 @@
       else if (key === 'format') kind = 'format'
       else if (key === 'text') kind = 'text'
       else if (key === 'transition') kind = 'transition'
-      else if (key === 'boot_animation') kind = 'boot'
       else if (s.pattern?.endsWith(':[0-5]\\d$')) kind = 'time' // HH:MM
       else kind = 'string'
     } else if (s.type === 'array' && key === 'assets') kind = 'assets'
@@ -133,9 +132,6 @@
     ...(optional ? [{ value: '', label: t('Default from settings') }] : []),
     ...(catalog.types.transitions ?? []).map((n) => ({ value: n, label: TRANSITION_LABELS[n] ?? n })),
   ]
-  const bootOptions = $derived([
-    { value: 'dotstage', label: t('Dotstage logo') }, { value: '', label: t('Off') }, ...imageOptions,
-  ])
   const imageOptions = $derived(catalog.images.map((f) => ({ value: f.replace(/\.\w+$/, ''), label: f })))
 </script>
 
@@ -205,8 +201,6 @@
   {:else if f.kind === 'transition'}
     <Select value={value[f.key] ?? ''} options={transitionOptions(f.optional)}
       onchange={(v) => set(f.key, v === '' && f.optional ? null : v)} />
-  {:else if f.kind === 'boot'}
-    <Select value={value[f.key] ?? ''} options={bootOptions} onchange={(v) => set(f.key, v)} />
   {:else if f.kind === 'text'}
     <div class="with-tool">
       <input class="input" value={value[f.key] ?? ''} oninput={(e) => set(f.key, e.target.value)} />

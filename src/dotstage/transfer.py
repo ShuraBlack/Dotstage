@@ -36,7 +36,7 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 FORMAT = 1
-SETTINGS = ("transition", "transition_time", "boot_animation", "fps", "auto_update", "show_ip", "schedule")
+SETTINGS = ("transition", "transition_time", "fps", "auto_update", "show_ip", "schedule")
 MAX_JSON = 5 * 1024 * 1024
 MAX_FILE = {"images": 10 * 1024 * 1024, "fonts": 10 * 1024 * 1024, "videos": 300 * 1024 * 1024}  # as uploads
 MAX_FILES = 5000
@@ -355,8 +355,6 @@ def import_zip(app: App, path: Path, extras: frozenset[str] | set[str] = frozens
     for sid in report["scenes"]:
         if sid in app.scenes.scenes:
             _asset_refs(app.scenes.scenes[sid].model_dump(mode="json"), refs)
-    if app.settings.boot_animation not in ("", "dotstage", "pyxel"):
-        refs["media"].add(app.settings.boot_animation)
     report["missing_assets"] = sorted(
         [n for n in refs["media"] if not n.endswith("_cover")  # covers come from music services at run time
          and not app.assets.path("images", n) and not app.assets.path("videos", n)]

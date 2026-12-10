@@ -1637,7 +1637,6 @@ Statistics of a YouTube channel: subscribers, views, videos, name.
 | `notify_token` | str |  | token for POST /api/notify (webhooks), set on first start |
 | `transition` | str | `fade` | default transition between scenes ('none' = hard cut) |
 | `transition_time` | float | `0.6` | seconds |
-| `boot_animation` | str | `dotstage` | shown while Dotstage starts: 'dotstage', the name of an image/GIF asset, or empty = off |
 | `auto_update` | `off` \| `check` \| `install` | `check` | daily: off, only check, or check and install new releases |
 | `backup` | `off` \| `daily` \| `weekly` | `off` | automatic backup of the setup (like Export) into <data>/backups |
 | `backup_keep` | int | `7` | newest backups kept, older ones are deleted |

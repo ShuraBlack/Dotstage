@@ -158,7 +158,6 @@ export const COLLAPSED_GROUPS = [t('Timing')]
 export const SETTINGS_FIELDS = {
   transition: F('Scene transition', 'Display', 'Default when scenes change; a scene can choose its own'),
   transition_time: F('Transition time', 'Display', 'Seconds'),
-  boot_animation: F('Boot animation', 'Display', 'Shown on the matrix while Dotstage starts; any uploaded image or GIF works too'),
   rows: F('Rows per panel', 'Panel'), cols: F('Columns per panel', 'Panel'),
   chain_length: F('Panels in chain', 'Panel'), parallel: { ...F('Parallel chains', 'Panel'), slider: false }, // a count like chain_length, not an amount
   hardware_mapping: F('GPIO mapping', 'Panel', 'regular, adafruit-hat, adafruit-hat-pwm, compute-module'),

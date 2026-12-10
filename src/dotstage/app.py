@@ -45,7 +45,7 @@ class App:
         # your own boot scene needs the mods for its elements, so it starts once they are loaded
         own_boot = (data_dir / "scenes" / "boot.json").is_file()
         self.boot = None if self.display.name == "preview" or own_boot else BootScreen.start(
-            self.display, self.settings.boot_animation, data_dir / "assets")
+            self.display, "dotstage", data_dir / "assets")
         self.assets = AssetManager(data_dir / "assets")
         self.ctx = Context(data={}, assets=self.assets)
         self.globals: dict = {}
@@ -202,7 +202,7 @@ class App:
             if installing and screen is None:
                 own = self.scenes.scenes.get("update")
                 screen = SceneScreen(self.display, own, self.ctx) if own else await asyncio.to_thread(
-                    BootScreen.start, self.display, self.settings.boot_animation or "dotstage",
+                    BootScreen.start, self.display, "dotstage",
                     self.data_dir / "assets", "Updating", self.assets.font(""))
                 self.engine.hold = screen is not None
             elif not installing and screen is not None:

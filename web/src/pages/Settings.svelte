@@ -30,7 +30,7 @@
   let screens = $state([])
   const loadScreens = async () => { screens = await api('/screens') }
   const SCREENS = {
-    boot: { icon: Power, label: t('Boot'), text: t('While Dotstage starts. Your own scene replaces the boot animation setting.') },
+    boot: { icon: Power, label: t('Boot'), text: t('While Dotstage starts, instead of the Dotstage logo.') },
     notification: { icon: Bell, label: t('Notification'), text: t('Shown over everything when a notification comes in.') },
     update: { icon: Download, label: t('Update'), text: t('While an update installs.') },
     'wifi-setup': { icon: Wifi, label: t('Wi-Fi setup'), text: t('QR code and password while the setup hotspot is open.') },

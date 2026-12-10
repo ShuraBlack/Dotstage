@@ -104,8 +104,6 @@ class Settings(BaseModel):
     notify_token: str = Field("", description="token for POST /api/notify (webhooks), set on first start")
     transition: str = Field("fade", description="default transition between scenes ('none' = hard cut)")
     transition_time: float = Field(0.6, ge=0, le=5, description="seconds")
-    boot_animation: str = Field(
-        "dotstage", description="shown while Dotstage starts: 'dotstage', the name of an image/GIF asset, or empty = off")
     auto_update: Literal["off", "check", "install"] = Field(
         "check", description="daily: off, only check, or check and install new releases")
     backup: Literal["off", "daily", "weekly"] = Field(

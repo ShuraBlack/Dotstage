@@ -16,6 +16,9 @@ class SecretStore:
     def get(self, key: str) -> Any:
         return self._data.get(key)
 
+    def all(self) -> dict[str, Any]:
+        return dict(self._data)
+
     def set(self, key: str, value: Any) -> None:
         self._data[key] = value
         self._save()

@@ -1,15 +1,20 @@
 """Whole-setup export/import (System -> Export & import): a ZIP with scenes, playlists, services,
 globals, the look-and-behaviour settings and the uploaded assets, to hand to someone else.
 
-Never in it: hardware, network, password, webhook token, location (also not the coordinates of
-services), OAuth logins and other entries of
-secrets.json, and mod code. API keys of services only on request. Importing overwrites scenes,
+Not in it: hardware, network, location (also not the coordinates of services), OAuth logins and other
+entries of secrets.json, and mod code (all of them only as extras, see below); never the password,
+webhook token or Wi-Fi networks. API keys of services only on request. Importing overwrites scenes,
 services and playlists with the same id and keeps everything else; whatever needs a mod that is
 missing here is skipped and reported, as are assets the imported scenes use but nobody has.
+
+extras=True (backups, moving to a new Pi) adds extra/: the location, the account logins
+(secrets.json), hardware & server settings and the installed mods with their data. Each of these is
+only imported when asked for (EXTRAS); the others in the file are reported as "extras_not_chosen".
 """
 
 from __future__ import annotations
 
+import io
 import json
 import logging
 import re
@@ -35,10 +40,16 @@ SETTINGS = ("transition", "transition_time", "boot_animation", "fps", "auto_upda
 MAX_JSON = 5 * 1024 * 1024
 MAX_FILE = {"images": 10 * 1024 * 1024, "fonts": 10 * 1024 * 1024, "videos": 300 * 1024 * 1024}  # as uploads
 MAX_FILES = 5000
+MAX_MOD_ZIP = 25 * 1024 * 1024  # packed; install_zip checks the unpacked size itself
 ID = r"[A-Za-z0-9_-]{1,64}"
 SCENE_FILE = re.compile(rf"^scenes/({ID})\.json$")
 PLAYLIST_FILE = re.compile(rf"^playlists/({ID})\.json$")
 ASSET_FILE = re.compile(r"^assets/(images|videos|fonts)/([^/\\]+)$")
+EXTRAS = ("location", "logins", "hardware", "mods")
+HARDWARE = ("backend", "matrix", "web_host", "web_port", "https", "https_port", "https_cert", "https_key",
+            "wifi_hotspot")
+MOD_ZIP = re.compile(rf"^extra/mods/({ID})\.zip$")
+MOD_DATA = "extra/mod-data/"
 
 
 def _mod_of(cls: type) -> str:
@@ -47,24 +58,37 @@ def _mod_of(cls: type) -> str:
     return module.split(".")[1] if module.startswith("dotstage_mods.") else ""
 
 
-def export_zip(app: App, path: Path, keys: bool = False) -> None:
-    """Write the export to path; keys=True also writes the API keys of the services."""
+def _zip_dir(folder: Path) -> bytes:
+    """A mod folder as a mod ZIP (mod.json at the top), what ModManager.install_zip takes."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for p in sorted(folder.rglob("*")):
+            if p.is_file() and "__pycache__" not in p.parts:
+                zf.write(p, p.relative_to(folder).as_posix())
+    return buf.getvalue()
+
+
+def export_zip(app: App, path: Path, keys: bool = False, extras: bool = False) -> None:
+    """Write the export to path; keys=True also writes the API keys of the services, extras=True
+    the parts in EXTRAS."""
     s = app.settings
     manifest = {
-        "dotstage_export": FORMAT, "version": __version__, "keys": keys,
+        "dotstage_export": FORMAT, "version": __version__, "keys": keys, "extras": list(EXTRAS) if extras else [],
         "display": [app.display.width, app.display.height], "active_playlist": app.scenes.active,
         # what to tell the receiver when a scene or service of a mod can't load there
         "node_mods": {t: m for t, c in REGISTRY.items() if (m := _mod_of(c))},
         "service_mods": {t: m for t, c in SERVICE_TYPES.items() if (m := _mod_of(c))},
     }
     settings = s.model_dump(mode="json", include=set(SETTINGS)) | {"brightness": s.matrix.brightness}
-    services = []
+    services, coords = [], {}
     for svc in app.services.services.values():
         data = dump_with_secrets(svc) if keys else svc.model_dump(mode="json")
         if not keys:
             for name in type(svc).model_fields:
                 if isinstance(getattr(svc, name), SecretStr):
                     data[name] = ""
+        if "latitude" in data:
+            coords[svc.id] = [data["latitude"], data.get("longitude")]
         for name in ("latitude", "longitude"):  # no location: empty = the receiver's own place
             if name in data:
                 data[name] = None
@@ -82,6 +106,20 @@ def export_zip(app: App, path: Path, keys: bool = False) -> None:
             for name in app.assets.files(kind):  # only uploaded ones: built-in ones exist everywhere
                 zf.write(app.assets.root / kind / name, f"assets/{kind}/{name}", zipfile.ZIP_STORED
                          if kind != "fonts" else zipfile.ZIP_DEFLATED)  # images/videos are compressed already
+        if not extras:
+            return
+        zf.writestr("extra/location.json", json.dumps(
+            {"latitude": s.latitude, "longitude": s.longitude, "services": coords}, indent=2))
+        zf.writestr("extra/hardware.json", s.model_dump_json(include=set(HARDWARE), indent=2))
+        zf.writestr("extra/logins.json", json.dumps(app.secrets.all(), indent=2))
+        zf.writestr("extra/mods.json", json.dumps({"disabled": sorted(app.mods.disabled)}))
+        for name, mod in app.mods.mods.items():
+            if mod.removable:  # not the built-in ones and not --mods dev folders
+                zf.writestr(f"extra/mods/{name}.zip", _zip_dir(mod.path))
+        mod_data = app.data_dir / "mod-data"
+        for p in sorted(mod_data.rglob("*")) if mod_data.is_dir() else []:
+            if p.is_file():
+                zf.write(p, MOD_DATA + p.relative_to(mod_data).as_posix())
 
 
 def _read(zf: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int) -> bytes:
@@ -129,8 +167,20 @@ def _asset_refs(data: Any, out: dict[str, set[str]]) -> None:
             _asset_refs(v, out)
 
 
-def import_zip(app: App, path: Path) -> dict[str, Any]:
+def _copy(zf: zipfile.ZipFile, info: zipfile.ZipInfo, dest: Path, limit: int) -> None:
+    """Stream a member to dest, at most limit bytes."""
+    size = 0
+    with zf.open(info) as src, dest.open("wb") as out:
+        while chunk := src.read(1024 * 1024):
+            size += len(chunk)
+            if size > limit:
+                raise ValueError(f"{info.filename} is larger than {limit // (1024 * 1024)} MB")
+            out.write(chunk)
+
+
+def import_zip(app: App, path: Path, extras: frozenset[str] | set[str] = frozenset()) -> dict[str, Any]:
     """Apply an export; returns what was imported, skipped (with the reason) and is missing.
+    extras: the parts of EXTRAS to apply when the file has them.
     Runs in a worker thread: the checked services come back in "_services", for the caller to put
     on the event loop (starting a service starts its fetch task there)."""
     try:
@@ -147,6 +197,13 @@ def import_zip(app: App, path: Path) -> dict[str, Any]:
         report: dict[str, Any] = {"scenes": [], "playlists": [], "services": [], "assets": [], "skipped": {},
                                   "missing_assets": [], "needed_mods": set(), "restart_required": False,
                                   "_services": []}
+        in_file = [e for e in manifest.get("extras") or [] if e in EXTRAS]
+        extras = {e for e in in_file if e in extras}
+        report["extras"] = sorted(extras)
+        report["extras_not_chosen"] = [e for e in in_file if e not in extras]
+        location = _json(zf, "extra/location.json", {}) if "location" in extras else {}
+        location = location if isinstance(location, dict) else {}
+        coords = location.get("services") if isinstance(location.get("services"), dict) else {}
 
         def skip(what: str, reason: str, mod: str = "") -> None:
             report["skipped"][what] = f"needs the mod {mod!r}" if mod else reason
@@ -198,6 +255,9 @@ def import_zip(app: App, path: Path) -> dict[str, Any]:
                 skip(f"service {sid}", f"unknown service type {typ!r}", service_mods.get(typ, ""))
                 continue
             try:
+                c = coords.get(sid)
+                if "latitude" in data and isinstance(c, list) and len(c) == 2:
+                    data["latitude"], data["longitude"] = c
                 old = app.services.services.get(sid)
                 if old is not None:  # an empty key in the export keeps the one set up here
                     stored = dump_with_secrets(old)
@@ -231,18 +291,63 @@ def import_zip(app: App, path: Path) -> dict[str, Any]:
         except Exception as exc:  # noqa: BLE001
             failed("global values", exc)
 
+        if "logins" in extras:
+            try:
+                logins = _json(zf, "extra/logins.json", {})
+                if not isinstance(logins, dict):
+                    raise ValueError("not an object")  # noqa: TRY004 - reported like the other bad parts
+                for key, value in logins.items():
+                    app.secrets.set(key, value)
+            except Exception as exc:  # noqa: BLE001
+                failed("account logins", exc)
+
+        if "mods" in extras:
+            state = _json(zf, "extra/mods.json", {})
+            disabled = state.get("disabled") or [] if isinstance(state, dict) else []
+            for info in zf.infolist():
+                if not (m := MOD_ZIP.match(info.filename)):
+                    continue
+                try:  # install_zip checks paths and sizes as for mods installed on the Mods page
+                    name = app.mods.install_zip(_read(zf, info, MAX_MOD_ZIP))
+                    app.mods.set_enabled(name, name not in disabled)
+                    report["restart_required"] = True
+                except Exception as exc:  # noqa: BLE001 - one bad mod must not stop the rest
+                    failed(f"mod {m.group(1)}", exc)
+            base = (app.data_dir / "mod-data").resolve()
+            for info in zf.infolist():
+                if not info.filename.startswith(MOD_DATA) or info.is_dir():
+                    continue
+                try:
+                    dest = (base / info.filename[len(MOD_DATA):]).resolve()
+                    if not dest.is_relative_to(base) or dest == base:
+                        raise ValueError("unsafe path")
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    _copy(zf, info, dest, MAX_FILE["videos"])
+                except Exception as exc:  # noqa: BLE001
+                    failed(info.filename, exc)
+
         wanted = _json(zf, "settings.json", {})
         if isinstance(wanted, dict):
             try:
                 old = app.settings.model_dump()
-                new = {**old, **{k: v for k, v in wanted.items() if k in SETTINGS}}
+                allowed = set(SETTINGS)
+                if "hardware" in extras:
+                    hardware = _json(zf, "extra/hardware.json", {})
+                    wanted = {**wanted, **(hardware if isinstance(hardware, dict) else {})}
+                    allowed |= set(HARDWARE)
+                if "location" in extras:
+                    wanted = {**wanted, **{k: location[k] for k in ("latitude", "longitude") if k in location}}
+                    allowed |= {"latitude", "longitude"}
+                new = {**old, **{k: v for k, v in wanted.items() if k in allowed}}
                 if isinstance(wanted.get("brightness"), int):
-                    new["matrix"] = {**old["matrix"], "brightness": wanted["brightness"]}
+                    new["matrix"] = {**new["matrix"], "brightness": wanted["brightness"]}  # the imported one with hardware
                 settings = config.Settings.model_validate(new)
                 config.save(app.data_dir, settings)
                 app.settings = settings
                 app.display.set_brightness(settings.matrix.brightness)
-                report["restart_required"] = settings.fps != old["fps"]
+                now = settings.model_dump()
+                now["matrix"]["brightness"] = old["matrix"]["brightness"]  # applies without a restart
+                report["restart_required"] |= any(now[k] != old[k] for k in ("fps", *HARDWARE) if k != "wifi_hotspot")
             except Exception as exc:  # noqa: BLE001
                 failed("settings", exc)
 

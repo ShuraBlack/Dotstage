@@ -44,15 +44,39 @@ to move to a second panel): scenes (also your own system screens), playlists and
 services, global values, uploaded images/videos/fonts, and the display settings (transitions,
 brightness and its schedule, boot animation, frames per second, update mode, IP display).
 
-Never in it: panel hardware, network and HTTPS, the admin password, the webhook token, your
-location, account logins (Spotify, Google …) and mod code. API keys of services only if you switch
-on **Include the API keys of the services**; then share the file only with people you trust.
+Never in it: the admin password, the webhook token and Wi-Fi networks. API keys of services only if
+you switch on **Include the API keys of the services**; then share the file only with people you trust.
+
+**Include extra data** is for your own backups and for moving to a new Pi. It adds your location
+(also the coordinates of services), account logins (Spotify, Google …), hardware & server settings
+(panel, port, HTTPS, setup hotspot) and the installed mods with their data (e.g. save games). Keep
+such a file private: it holds your logins.
 
 **Import** on the other Dotstage replaces scenes, services and playlists with the same id and keeps
 everything else. An empty API key in the file keeps the key set up there. What can't work there is
 skipped and listed, with the reason: scenes and services of mods that aren't installed (with the
 mod's name, so you can install it and import again) and files the scenes use that are missing.
 Panels of another size show the scenes as they are; check them in the editor.
+
+Extra data is only restored for the parts you switch on under **When importing, also restore**.
+The report lists what else was in the file. Restored mods and hardware settings need a restart. Then
+import the file once more: scenes and services of the restored mods can only load after the restart.
+Mods are Python code, so only restore them from your own backups or sources you trust.
+
+## Automatic backups
+
+Under System → **Export & import → Automatic backups**, Dotstage writes the same file as **Export**
+daily or weekly to `backups/` in its data folder and keeps the newest ones (7 by default). **Include
+the API keys of the services** and **Include extra data** work here too. The list below it has the backups for download and
+**Back up now** makes one right away. To restore one, download it and **Import** it.
+
+A backup on the Pi's SD card is gone if the card fails. To keep a copy somewhere else, fill in a
+**backup server**: a WebDAV folder, e.g. on Nextcloud
+(`https://cloud.example.com/remote.php/dav/files/<user>/dotstage`), a Synology/QNAP NAS or a Hetzner
+Storage Box, plus user and password (for Nextcloud use an app password). Every backup is uploaded
+there too, and the ones deleted on the Pi are deleted there as well. If an upload fails, the backup on
+the Pi is still written and the error is shown under the list. Use `https://`: with `http://` the
+password goes over the network unencrypted.
 
 ## Uninstalling
 

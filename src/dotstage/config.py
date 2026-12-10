@@ -108,6 +108,16 @@ class Settings(BaseModel):
         "dotstage", description="shown while Dotstage starts: 'dotstage', the name of an image/GIF asset, or empty = off")
     auto_update: Literal["off", "check", "install"] = Field(
         "check", description="daily: off, only check, or check and install new releases")
+    backup: Literal["off", "daily", "weekly"] = Field(
+        "off", description="automatic backup of the setup (like Export) into <data>/backups")
+    backup_keep: int = Field(7, ge=1, le=100, description="newest backups kept, older ones are deleted")
+    backup_keys: bool = Field(False, description="backups include the API keys of the services")
+    backup_extras: bool = Field(False, description="backups also include location, account logins, "
+                                "hardware & server settings and installed mods")
+    backup_url: str = Field("", pattern=r"^(https?://\S+)?$",
+                            description="optional WebDAV folder the backups are also uploaded to")
+    backup_user: str = ""
+    backup_password: str = Field("", description="never sent to the web UI")
     schedule: list[ScheduleRule] = Field([], description="brightness by time of day; first match wins")
     latitude: float = Field(52.52, ge=-90, le=90, description="your place: services without own coordinates use it")
     longitude: float = Field(13.41, ge=-180, le=180)

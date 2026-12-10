@@ -33,7 +33,7 @@ from pydantic import BaseModel, Field, SecretStr, ValidationError, field_validat
 from starlette.background import BackgroundTask
 from starlette.requests import HTTPConnection
 
-from .. import __version__, config, screens, sysinfo, transfer, updater
+from .. import __version__, backup, config, screens, sysinfo, transfer, updater
 from .. import auth_oauth as oauth
 from ..assets import KINDS, check_name
 from ..editor import element_bounds, render_png
@@ -683,7 +683,7 @@ def create_api(app: App) -> FastAPI:
     @api.get("/api/settings", dependencies=auth)
     async def get_settings() -> dict[str, Any]:
         return {
-            "settings": app.settings.model_dump(mode="json", exclude={"password_hash"}),
+            "settings": app.settings.model_dump(mode="json", exclude={"password_hash", "backup_password"}),
             "schema": config.Settings.model_json_schema(),
             "restart_required": app.restart_required,
             "https": {"port": app.https_port, "error": app.https_error,
@@ -694,7 +694,8 @@ def create_api(app: App) -> FastAPI:
     async def put_settings(body: dict[str, Any]) -> dict[str, bool]:
         try:
             new = config.Settings.model_validate(
-                {**body, "password_hash": app.settings.password_hash})
+                {**body, "password_hash": app.settings.password_hash,  # empty = keep the stored one
+                 "backup_password": body.get("backup_password") or app.settings.backup_password})
         except ValidationError as exc:
             raise bad_request(exc) from exc
         old = app.settings.model_dump()
@@ -724,20 +725,42 @@ def create_api(app: App) -> FastAPI:
         return Path(name)
 
     @api.get("/api/export", dependencies=auth)
-    async def export_all(keys: bool = False) -> FileResponse:
-        """Scenes, playlists, services (API keys only with keys=true), globals, settings, assets."""
+    async def export_all(keys: bool = False, extras: bool = False) -> FileResponse:
+        """Scenes, playlists, services (API keys only with keys=true), globals, settings, assets;
+        extras=true: also location, account logins, hardware & server settings and mods."""
         path = _temp_zip()
         try:
-            await asyncio.to_thread(transfer.export_zip, app, path, keys)
+            await asyncio.to_thread(transfer.export_zip, app, path, keys, extras)
         except BaseException:
             path.unlink(missing_ok=True)
             raise
         return FileResponse(path, media_type="application/zip", filename=f"dotstage-{time.strftime('%Y-%m-%d')}.zip",
                             background=BackgroundTask(path.unlink, missing_ok=True))
 
+    @api.get("/api/backups", dependencies=auth)
+    async def list_backups() -> dict[str, Any]:
+        return {"files": [{"name": p.name, "bytes": (st := p.stat()).st_size, "time": st.st_mtime}
+                          for p in reversed(backup.files(app.data_dir))], "error": app.backup_error}
+
+    @api.post("/api/backups", dependencies=auth)
+    async def backup_now() -> dict[str, str]:
+        try:
+            app.backup_error = await asyncio.to_thread(backup.make, app)
+        except OSError as exc:
+            raise bad_request(exc) from exc
+        return {"error": app.backup_error}
+
+    @api.get("/api/backups/{name}", dependencies=auth)
+    async def get_backup(name: str) -> FileResponse:
+        path = backup.folder(app.data_dir) / name
+        if not backup.NAME.match(name) or not path.is_file():
+            raise HTTPException(404, "no such backup")
+        return FileResponse(path, media_type="application/zip", filename=name)
+
     @api.post("/api/import", dependencies=auth)
-    async def import_all(file: UploadFile) -> dict[str, Any]:
-        """Apply an export: same ids are overwritten, the rest stays; returns what was skipped and why."""
+    async def import_all(file: UploadFile, extras: str = "") -> dict[str, Any]:
+        """Apply an export: same ids are overwritten, the rest stays; returns what was skipped and why.
+        extras: comma-separated parts of transfer.EXTRAS to apply too, if the file has them."""
         path = _temp_zip()
         try:
             size = 0
@@ -747,7 +770,7 @@ def create_api(app: App) -> FastAPI:
                     if size > MAX_IMPORT:
                         raise HTTPException(413, "file too large")
                     fh.write(chunk)
-            report = await asyncio.to_thread(transfer.import_zip, app, path)
+            report = await asyncio.to_thread(transfer.import_zip, app, path, set(extras.split(",")))
         except ValueError as exc:
             raise bad_request(exc) from exc
         finally:

@@ -1,5 +1,6 @@
 import io
 import json
+import time
 import zipfile
 
 import pytest
@@ -149,3 +150,110 @@ def test_an_unexpected_error_skips_only_that_part(tmp_path, monkeypatch):
     out = report.json()
     assert out["skipped"] == {"scene bad": "read-only"} and out["scenes"] == ["good"] and out["services"] == ["sys"]
     assert "sys" in app.services.services
+
+
+def test_backups_rotate_upload_and_hide_the_password(sender, monkeypatch):
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    from dotstage import backup
+
+    got: list[tuple[str, str, str, int]] = []
+
+    class Dav(BaseHTTPRequestHandler):
+        def do_PUT(self):
+            n = int(self.headers["Content-Length"])
+            got.append(("PUT", self.path, self.headers.get("Authorization", ""), len(self.rfile.read(n))))
+            self.send_response(201)
+            self.end_headers()
+
+        def do_DELETE(self):
+            got.append(("DELETE", self.path, "", 0))
+            self.send_response(404)  # already gone there: not an error
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Dav)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    app, c = sender
+    s = c.get("/api/settings").json()["settings"]
+    url = f"http://127.0.0.1:{server.server_port}/dav/"
+    c.put("/api/settings", json={**s, "backup": "daily", "backup_keep": 2, "backup_keys": True,
+                                 "backup_url": url, "backup_user": "me", "backup_password": "pw"})
+    s = c.get("/api/settings").json()["settings"]
+    assert "backup_password" not in s and app.settings.backup_password == "pw"
+    c.put("/api/settings", json=s)  # saving without the password keeps it
+    assert app.settings.backup_password == "pw"
+
+    stamps = iter(["2026-01-01-000001", "2026-01-01-000002", "2026-01-01-000003", "2026-01-01-000004"])
+    monkeypatch.setattr(backup.time, "strftime", lambda fmt: next(stamps))
+    for _ in range(3):
+        assert c.post("/api/backups").json() == {"error": ""}
+    names = [f["name"] for f in c.get("/api/backups").json()["files"]]
+    assert names == ["dotstage-2026-01-01-000003.zip", "dotstage-2026-01-01-000002.zip"]
+    assert ("DELETE", "/dav/dotstage-2026-01-01-000001.zip", "", 0) in got
+    puts = [g for g in got if g[0] == "PUT"]
+    assert len(puts) == 3 and puts[0][2] == "Basic bWU6cHc=" and puts[0][3] > 0
+    with zipfile.ZipFile(io.BytesIO(c.get(f"/api/backups/{names[0]}").content)) as zf:
+        assert "s3cret" in zf.read("services.json").decode()  # backup_keys
+    assert c.get("/api/backups/settings.json").status_code == 404
+    assert not backup.due(app.settings, app.data_dir, time.time())
+    assert backup.due(app.settings, app.data_dir, time.time() + 86400)
+
+    server.shutdown()
+    server.server_close()
+    assert c.post("/api/backups").json()["error"].startswith("Upload failed")
+    assert len(c.get("/api/backups").json()["files"]) == 2  # the local one is still written
+
+
+def test_extras_only_when_exported_and_chosen(tmp_path):
+    mod = tmp_path / "a" / "mods" / "hello"
+    mod.mkdir(parents=True)
+    (mod / "mod.json").write_text(json.dumps({"name": "hello", "version": "1.0.0"}))
+    (mod / "__init__.py").write_text("def setup(api):\n    pass\n")
+    (mod / "__pycache__").mkdir()
+    (mod / "__pycache__" / "x.pyc").write_bytes(b"x")
+    (tmp_path / "a" / "mod-data" / "doom").mkdir(parents=True)
+    (tmp_path / "a" / "mod-data" / "doom" / "save.bin").write_bytes(b"\x01\x02")
+    app_a, a = client_for(tmp_path / "a")
+    app_a.secrets.set("oauth:spot", {"refresh_token": "r"})
+    a.put("/api/services/home", json={"type": "weather", "latitude": 48.1, "longitude": 11.6})
+    a.put("/api/settings", json={**a.get("/api/settings").json()["settings"], "latitude": 1.0, "web_port": 8080,
+                                 "matrix": {**app_a.settings.matrix.model_dump(), "rows": 64, "brightness": 30}})
+
+    plain = a.get("/api/export").content
+    with zipfile.ZipFile(io.BytesIO(plain)) as zf:
+        assert not [n for n in zf.namelist() if n.startswith("extra/")]
+    full = a.get("/api/export?extras=true").content
+    with zipfile.ZipFile(io.BytesIO(full)) as zf:
+        names = zf.namelist()
+        assert "extra/mods/hello.zip" in names and "extra/mod-data/doom/save.bin" in names
+        assert "__pycache__" not in str(zipfile.ZipFile(io.BytesIO(zf.read("extra/mods/hello.zip"))).namelist())
+
+    app_b, b = client_for(tmp_path / "b")
+    r = do_import(b, full).json()  # nothing chosen: only reported
+    assert r["extras"] == [] and r["extras_not_chosen"] == ["location", "logins", "hardware", "mods"]
+    assert not r["restart_required"]  # brightness alone needs none
+    assert app_b.settings.web_port != 8080 and app_b.settings.latitude != 1.0
+    assert app_b.secrets.get("oauth:spot") is None and not (tmp_path / "b" / "mods" / "hello").exists()
+    assert app_b.services.services["home"].latitude is None
+
+    r = b.post("/api/import?extras=location,logins,hardware,mods,bogus",
+               files={"file": ("d.zip", full, "application/zip")}).json()
+    assert r["extras"] == ["hardware", "location", "logins", "mods"] and r["restart_required"]
+    assert app_b.settings.web_port == 8080 and app_b.settings.matrix.rows == 64 and app_b.settings.latitude == 1.0
+    assert app_b.settings.password_hash == json.loads((tmp_path / "b" / "settings.json").read_text())["password_hash"]
+    assert app_b.secrets.get("oauth:spot") == {"refresh_token": "r"}
+    assert app_b.services.services["home"].latitude == 48.1
+    assert (tmp_path / "b" / "mods" / "hello" / "__init__.py").is_file()
+    assert (tmp_path / "b" / "mod-data" / "doom" / "save.bin").read_bytes() == b"\x01\x02"
+
+
+def test_extra_mod_data_cannot_leave_its_folder(tmp_path):
+    _, c = client_for(tmp_path / "b")
+    data = zip_of({"manifest.json": json.dumps({"dotstage_export": 1, "extras": ["mods"]}),
+                   "extra/mod-data/x/../../evil.txt": "x"})
+    r = c.post("/api/import?extras=mods", files={"file": ("d.zip", data, "application/zip")}).json()
+    assert not (tmp_path / "b" / "evil.txt").exists() and "unsafe path" in str(r["skipped"])

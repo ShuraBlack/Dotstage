@@ -1624,6 +1624,13 @@ Statistics of a YouTube channel: subscribers, views, videos, name.
 | `transition_time` | float | `0.6` | seconds |
 | `boot_animation` | str | `dotstage` | shown while Dotstage starts: 'dotstage', the name of an image/GIF asset, or empty = off |
 | `auto_update` | `off` \| `check` \| `install` | `check` | daily: off, only check, or check and install new releases |
+| `backup` | `off` \| `daily` \| `weekly` | `off` | automatic backup of the setup (like Export) into <data>/backups |
+| `backup_keep` | int | `7` | newest backups kept, older ones are deleted |
+| `backup_keys` | bool | `False` | backups include the API keys of the services |
+| `backup_extras` | bool | `False` | backups also include location, account logins, hardware & server settings and installed mods |
+| `backup_url` | str |  | optional WebDAV folder the backups are also uploaded to |
+| `backup_user` | str |  |  |
+| `backup_password` | str |  | never sent to the web UI |
 | `schedule` | list[ScheduleRule] | `[]` | brightness by time of day; first match wins |
 | `latitude` | float | `52.52` | your place: services without own coordinates use it |
 | `longitude` | float | `13.41` |  |

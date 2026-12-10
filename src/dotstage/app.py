@@ -13,7 +13,7 @@ from collections import deque
 from importlib.resources import files
 from pathlib import Path
 
-from . import config, display, fit, sysinfo, updater
+from . import backup, config, display, fit, sysinfo, updater
 from .assets import AssetManager
 from .boot import BootScreen
 from .editor import EditorPreview
@@ -80,6 +80,7 @@ class App:
         self._servers: list = []
         self.https_port: int | None = None  # set while HTTPS is being served
         self.https_error = ""
+        self.backup_error = ""  # why the last automatic backup or its upload failed
         self.ram_history: deque[tuple[float, float]] = deque(maxlen=90)  # (time, % used), 15 min
 
     def templates_for(self, size: tuple[int, int], lang: str = "en") -> dict[str, dict]:
@@ -125,6 +126,17 @@ class App:
                 else:
                     self.services.resume()
             await asyncio.sleep(2)
+
+    async def _backups(self) -> None:
+        """settings.backup: checked every 10 min, the first time 10 min after the start."""
+        while True:
+            await asyncio.sleep(600)
+            if backup.due(self.settings, self.data_dir, time.time()):
+                try:
+                    self.backup_error = await asyncio.to_thread(backup.make, self)
+                except Exception as exc:  # e.g. disk full: try again next time
+                    log.exception("backup failed")
+                    self.backup_error = str(exc) or type(exc).__name__
 
     async def _serve_https(self, web) -> None:
         """Second server with TLS next to the plain HTTP one (webhooks keep working over HTTP).
@@ -223,7 +235,7 @@ class App:
         self._servers = [uvicorn.Server(server_config)]
         log.info("web UI on http://%s:%d", self.settings.web_host, self.settings.web_port)
         tasks = [asyncio.create_task(self._update_screen()), asyncio.create_task(self._schedule()),
-                 asyncio.create_task(self.wifi.run())]
+                 asyncio.create_task(self.wifi.run()), asyncio.create_task(self._backups())]
         if self.settings.https:
             tasks.append(asyncio.create_task(self._serve_https(web)))
         try:

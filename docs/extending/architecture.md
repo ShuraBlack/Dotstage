@@ -95,6 +95,7 @@ root-owned files).
 ├── services.json, secrets.json (0600: OAuth tokens), globals.json (global values)
 ├── assets/{fonts,images,videos}/, assets/.cache/ (converted BDF fonts)
 ├── mods/<name>/, mods.json (disabled mods), mod-data/<mod>/ (files mods keep, e.g. ROMs)
+├── backups/dotstage-<time>.zip  automatic backups (0600, settings.backup*, see backup.py)
 ├── session.key                  key for login sessions
 └── update-request, update-status.json
 ```

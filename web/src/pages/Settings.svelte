@@ -1,5 +1,5 @@
 <script>
-  import { Bell, Copy, Download, Hourglass, KeyRound, Network, Pencil, Plus, Power, RefreshCw, RotateCcw, RotateCw, Save, Send, Trash, Upload, Wifi } from '@lucide/svelte'
+  import { Bell, Copy, Download, Hourglass, KeyRound, Network, Pencil, Plus, Power, RefreshCw, RotateCcw, RotateCw, Save, Send, Trash, TriangleAlert, Upload, Wifi } from '@lucide/svelte'
   import SchemaForm from '../lib/SchemaForm.svelte'
   import WifiPanel from '../lib/WifiPanel.svelte'
   import NumberInput from '../lib/ui/NumberInput.svelte'
@@ -196,7 +196,7 @@
           <div class="panel-body">
             <SchemaForm
               {schema} value={settings} fields={SETTINGS_FIELDS}
-              skip={['matrix', 'password_hash', 'notify_token', 'auto_update', 'schedule', 'show_ip', 'wifi_hotspot', 'backup', 'backup_keep', 'backup_keys', 'backup_extras', 'backup_url', 'backup_user', 'backup_password']}
+              skip={['matrix', 'password_hash', 'notify_token', 'auto_update', 'update_prereleases', 'schedule', 'show_ip', 'wifi_hotspot', 'backup', 'backup_keep', 'backup_keys', 'backup_extras', 'backup_url', 'backup_user', 'backup_password']}
               groupOrder={['Display', 'Location', 'Server'].map((g) => t(g))} collapsed={[]}
             />
             {#if settings.https || https?.port}
@@ -373,7 +373,7 @@
                 {#if update.available && update.notes}<pre class="notes">{update.notes}</pre>{/if}
               {/if}
               <SchemaForm {schema} value={settings} fields={SETTINGS_FIELDS} skip={Object.keys(schema.properties).filter((k) => !['auto_update', 'update_prereleases'].includes(k))} collapsed={[]} />
-              {#if settings.update_prereleases}<p class="warn">{t('Pre-releases are for testing and can break things. Turning this off again does not go back by itself: roll back, or wait for the next regular release.')}</p>{/if}
+              {#if settings.update_prereleases}<div class="banner" role="alert"><TriangleAlert size={16} /><span>{t('Pre-releases are for testing and can break things. Turning this off again does not go back by itself: roll back, or wait for the next regular release.')}</span></div>{/if}
             {/if}
           </div>
         </section>

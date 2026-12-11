@@ -4,7 +4,7 @@ a Dotstage image, taking init format and devices from the Raspberry Pi OS Lite (
 official list, the one the image is built on.
 
     python3 scripts/imager_manifest.py base OS_LIST                    -> URL of that Lite image
-    python3 scripts/imager_manifest.py base-sha256 OS_LIST             -> its SHA-256, to check the download
+    python3 scripts/imager_manifest.py check-base OS_LIST FILE         -> fails unless FILE is that image
     python3 scripts/imager_manifest.py manifest OS_LIST VERSION IMG IMG_XZ URL > dotstage.rpi-imager-manifest
 
 OS_LIST: https://downloads.raspberrypi.com/os_list_imagingutility_v4.json, downloaded.
@@ -15,6 +15,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import lzma
 import sys
 from pathlib import Path
 
@@ -33,12 +34,23 @@ def base_entry(os_list: dict) -> dict:
     return found
 
 
-def sha256(path: Path) -> str:
+def sha256(path: Path, unpack: bool = False) -> str:
     h = hashlib.sha256()
-    with path.open("rb") as fh:
+    with lzma.open(path) if unpack else path.open("rb") as fh:
         while chunk := fh.read(1 << 20):
             h.update(chunk)
     return h.hexdigest()
+
+
+def check_base(os_list: dict, path: Path) -> None:
+    """The downloaded base image against the list: the .xz's hash, or (the list doesn't always carry
+    that one) the hash of the unpacked image."""
+    base = base_entry(os_list)
+    want = base.get("image_download_sha256")
+    got = sha256(path) if want else sha256(path, unpack=True)
+    want = want or base["extract_sha256"]
+    if got != want:
+        raise SystemExit(f"{path}: SHA-256 {got} is not {want} from the OS list")
 
 
 def manifest(os_list: dict, version: str, img: Path, img_xz: Path, url: str) -> dict:
@@ -68,8 +80,8 @@ def main(argv: list[str]) -> None:
     os_list = json.loads(Path(argv[1]).read_text(encoding="utf-8"))
     if argv[0] == "base" and len(argv) == 2:
         print(base_entry(os_list)["url"])
-    elif argv[0] == "base-sha256" and len(argv) == 2:
-        print(base_entry(os_list)["image_download_sha256"])
+    elif argv[0] == "check-base" and len(argv) == 3:
+        check_base(os_list, Path(argv[2]))
     elif argv[0] == "manifest" and len(argv) == 6:
         print(json.dumps(manifest(os_list, argv[2], Path(argv[3]), Path(argv[4]), argv[5]), indent=2))
     else:

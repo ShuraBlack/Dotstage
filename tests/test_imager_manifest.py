@@ -39,9 +39,18 @@ def test_missing_base_fails():
         im.base_entry({"imager": {}, "os_list": []})
 
 
-def test_base_sha256_checks_the_download(tmp_path, capsys):
-    os_list = json.loads(json.dumps(OS_LIST))
-    os_list["os_list"][0]["subitems"][1]["image_download_sha256"] = "ab" * 32
-    (tmp_path / "os_list.json").write_text(json.dumps(os_list))
-    im.main(["base-sha256", str(tmp_path / "os_list.json")])
-    assert capsys.readouterr().out.strip() == "ab" * 32
+def test_the_base_download_is_checked(tmp_path):
+    xz = tmp_path / "base.img.xz"
+    xz.write_bytes(lzma.compress(b"image"))
+    base = json.loads(json.dumps(OS_LIST))
+    entry = base["os_list"][0]["subitems"][1]
+    entry["extract_sha256"] = hashlib.sha256(b"image").hexdigest()  # since 2026-12 often the only one
+    (tmp_path / "os_list.json").write_text(json.dumps(base))
+    im.main(["check-base", str(tmp_path / "os_list.json"), str(xz)])
+    entry["image_download_sha256"] = hashlib.sha256(xz.read_bytes()).hexdigest()  # preferred when listed
+    im.check_base(base, xz)
+    xz.write_bytes(lzma.compress(b"other"))
+    for listed in (entry, {k: v for k, v in entry.items() if k != "image_download_sha256"}):
+        base["os_list"][0]["subitems"][1] = listed
+        with pytest.raises(SystemExit):
+            im.check_base(base, xz)

@@ -79,7 +79,7 @@ jobs:
           # init format, which has to match what the image really understands
           curl -fsSL -o os_list.json https://downloads.raspberrypi.com/os_list_imagingutility_v4.json
           curl -fL -o base.img.xz "$(python3 scripts/imager_manifest.py base os_list.json)"
-          echo "$(python3 scripts/imager_manifest.py base-sha256 os_list.json)  base.img.xz" | sha256sum -c
+          python3 scripts/imager_manifest.py check-base os_list.json base.img.xz
           # the archive is git archive + built web UI: exactly what goes onto the image, nothing else;
           # only the build script is the current one, so a rebuild also picks up its fixes
           cp scripts/build-image.sh "dotstage-$V/scripts/build-image.sh"

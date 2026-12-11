@@ -207,6 +207,11 @@ and blended into the new one, which keeps running during the transition.
 | `slide-left`, `slide-right`, `slide-up`, `slide-down` | the new scene pushes the old one out |
 | `wipe` | a soft edge reveals the new scene from left to right |
 | `dissolve` | pixels flip one by one in random order |
+| `iris` | a circle with a soft edge opens from the center |
+| `pixelate` | the old scene breaks up into big blocks, the new one resolves from them |
+| `blinds` | venetian blinds: horizontal stripes open from top to bottom |
+| `zoom` | the new scene grows from the center over the old one |
+| `glitch` | a short digital glitch (jumping rows, split colors), cut in the middle |
 
 The default is set under **System → Display & server** (`transition`, `transition_time`, 0.6 s). A scene can
 choose its own with `transition` and `transition_time`; this applies whenever that scene appears.

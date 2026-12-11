@@ -3,7 +3,7 @@
 For anyone who wants a good-looking display without designing from scratch. At the end you know
 which templates exist, what the clock, effect and text elements can do, and how to adapt a template.
 
-Dotstage comes with 88 scene templates. A few of them on a 64×64 panel (rendered from the software;
+Dotstage comes with 117 scene templates. A few of them on a 64×64 panel (rendered from the software;
 data scenes show sample values):
 
 | | | | |
@@ -46,6 +46,14 @@ Seven clock faces, each with templates for 64x32 and 64x64 (`clocks/word-clock`,
   dim while paused.
 - `pong_clock`: two paddles play Pong by themselves; the score shows hours (left) and minutes
   (right). When a number changes, the other paddle misses the ball, so the score always equals the time.
+- `sunrise` (template `clocks/sunrise-alarm`, "Sunrise alarm"): a night sky with stars that slowly
+  turns into a sunrise during the `duration` minutes (30) before `wake` (`"06:30"`, or a placeholder
+  such as `{var.wake}` set by a webhook) and stays light for `hold` minutes after it. It only changes
+  the picture: to make the LEDs themselves brighter, add windows under **System → Schedule**, e.g.
+  06:00-06:10 at 20 %, 06:10-06:20 at 50 % and 06:20-08:00 at 100 % (the schedule switches in steps,
+  it doesn't fade). Show the scene in the playlist with a `time` window as condition.
+- `year_progress` (template `clocks/year-progress`): how much of the year is over, big in percent,
+  with a bar (quarter marks), "Day 345/365", ISO week and quarter; leap years count 366 days.
 
 The `clocks/timer` template can be started from a phone shortcut or Home Assistant
 ([Timer from anywhere](../integrations/webhooks.md#timer-from-anywhere)), and the Pomodoro timer has its own
@@ -74,6 +82,14 @@ put them first in the layer list; `w`/`h` 0 fills the parent.
 | `aquarium` | Pixel fish, rising bubbles and swaying seaweed over a sand bottom in dark water | `water`, `fish`, `bubbles`, `speed` |
 | `maze` | A maze carves itself, then a solver finds the way out, backing out of dead ends; starts over | `color`, `head_color`, `path_color`, `cell`, `speed` |
 | `mandelbrot` | Endless slow zoom into the Mandelbrot set, visiting a few spots in turn | `palette`, `speed` |
+| `wireframe` | A 3D wireframe solid tumbles; near edges bright, far ones dark | `shape` (`cube`, `octahedron`, `icosahedron`, `torus`), `palette`, `speed` |
+| `curves` | Line art: a spirograph draws itself, holds and fades for a new one; a Lissajous figure morphs with an afterglow; or a pendulum wave drifts in and out of step | `mode` (`spirograph`, `lissajous`, `pendulum_wave`), `palette`, `speed` |
+| `sorting` | Rainbow bars get shuffled, then sorted step by step with the compared bars lit; a sweep checks the order, a pause, and it starts over | `algorithm` (`bubble`, `insertion`, `quick`, `merge`, `heap`, `random`), `speed` |
+| `hourglass` | Sand sinks in the top chamber with a funnel, trickles through the neck and piles up below; then the glass turns over and it starts again | `duration` (seconds), `color` (sand), `glass_color` |
+| `metaballs` | Blobs merge and split, with a crisp glowing edge whose color drifts through the palette | `palette`, `speed`, `count` |
+| `swarm` | Boids: a flock of birds that keep apart, align and stay together, with short trails; or fireflies that wander slowly and blink with a soft glow | `style` (`birds`, `fireflies`), `color` (empty = per style), `count` (up to 40), `speed`, `trail` |
+| `automaton` | Other cellular automata: Langton's ants painting colored trails; rule 30, 90 or 110 rows growing upward; Wireworld electrons running from clock loops through copper wires. Starts over when stuck, crowded or old | `rule` (`langton`, `rule30`, `rule90`, `rule110`, `wireworld`), `palette`, `cell`, `speed` |
+| `reaction` | Gray-Scott reaction-diffusion: maze and coral patterns grow from a few seeds until they settle, then it starts over with the other pattern | `palette`, `speed` (up to 3) |
 
 Palettes: `rainbow`, `sunset`, `ocean`, `neon`, `ember`, `aurora`, `vu`. `update_hz` sets the frame rate
 (20 by default, 10 for Life, 30 for sand). All effects are built from whole-image Pillow operations, so a Pi 3
@@ -100,8 +116,37 @@ after `hold` seconds (0 = once). `accent` colors the cursor, the scrambled chara
 `speed` 1 = normal. Dimming works through transparency, so text fades over images instead of turning
 dark. Templates: **Neon sign**, **Typewriter**, **Decode**, **Rainbow wave**, **Gold shine**, **Glitch**.
 
+## Seasonal (built-in mod `seasonal`)
+
+- `advent_wreath`: a fir wreath with ribbons and four candles. With `candles` -1 the lit candles
+  follow the date: one more on each Advent Sunday (the 4th Advent is the last Sunday before
+  December 25), all four until January 6, none from January 7 until the 1st Advent; 0-4 sets them
+  by hand. The flames flicker. Template `seasonal/advent` (wreath, time and date).
+- `seasonal/new-year` ("New Year's Eve"): a `countdown` to `01-01` that shows "Happy New Year!" on
+  New Year's Day, with `fireworks` behind it on January 1. The fireworks use the conditions
+  `time.month` == 1 (on a group) and `time.day` == 1 (on the fireworks), so they need the `time`
+  service with the ID `time` ([Data sources](../integrations/data-sources.md#time)); an element has
+  one condition, nesting it in a group with another one combines both.
+- `seasonal/birthday` ("Birthday"): add a calendar that holds only birthdays as an iCal service with
+  the ID `birthdays` (mod `ical`; its `today` value counts today's events). While `birthdays.today` is
+  set, the scene shows a cake, "Happy Birthday!" and the event title (e.g. "Anna's birthday") over
+  sparkles, otherwise the next birthday and when it is. In the playlist give it the condition
+  `birthdays.today` **set**, so it only appears on the day. The iCal service has no title filter: a
+  mixed calendar would greet every event of the day.
+
+More templates for everyday routines: `sensors/ventilate` ("Ventilate") shows the indoor humidity
+of the `bme280` service and "Open window!" above 60 % (to move the threshold, change 60 in the
+elements' conditions `bme280.humidity` > 60 and < 60.1); `transit/commute` ("Commute") puts the next departures, the
+temperature and the rain of the next two hours (services `transit`, `weather` and `nowcast`) on one
+screen.
+
 ## More data elements
 
+- `sky`: animated background with the weather on top. `background` empty = sky colors by time of day
+  (sunrise and sunset from the weather service, stars on clear nights, greyer when overcast), or one
+  fixed color. `kind` `auto` follows the weather service's `code`; or always `clear`, `clouds`, `rain`,
+  `storm` (with lightning), `snow`, `fog`, `leaves` or `blossoms`. `intensity` sets how much falls. A
+  clear day stands still, so it costs no CPU. Template `dotstage/weather`.
 - `forecast`: daily forecast columns from `weather._daily`. `days` sets the number of columns and
   `start` the first day (0 = today). Each column has a weekday, a 12 px pixel icon, the high and the
   low, plus the chance of rain if there is room. Template `dotstage/forecast`.

@@ -1,0 +1,14 @@
+{
+  "launches.name": "Falcon 9 Block 5 | Starlink Group 10-12", "launches.rocket": "Falcon 9 Block 5",
+  "launches.mission": "Starlink Group 10-12", "launches.provider": "SpaceX", "launches.pad": "Space Launch Complex 40",
+  "launches.location": "Cape Canaveral SFS, FL, USA", "launches.status": "Go", "launches.net": "Mon 15.06. 20:00",
+  "launches.net_ts": 1781553600.0, "launches.countdown": "in 2 days", "launches.count": 2,
+  "launches._launches": [
+    {"name": "Falcon 9 Block 5 | Starlink Group 10-12", "rocket": "Falcon 9 Block 5", "mission": "Starlink Group 10-12",
+     "provider": "SpaceX", "pad": "Space Launch Complex 40", "location": "Cape Canaveral SFS, FL, USA", "status": "Go",
+     "net": "Mon 15.06. 20:00", "net_ts": 1781553600.0, "countdown": "in 2 days"},
+    {"name": "Ariane 6 | Galileo L14", "rocket": "Ariane 6", "mission": "Galileo L14", "provider": "Arianespace",
+     "pad": "ELA-4", "location": "Guiana Space Centre, French Guiana", "status": "TBC",
+     "net": "Wed 17.06. 03:30", "net_ts": 1781667000.0, "countdown": "in 4 days"}
+  ]
+}

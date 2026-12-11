@@ -1,0 +1,26 @@
+{
+  "type": "scene",
+  "name": "Earthquake",
+  "duration": 15,
+  "children": [
+    {"type": "gradient", "name": "Header", "colors": ["#8a3b12", "#1f0b04"], "direction": "horizontal", "h": 10},
+    {"type": "text", "text": "Quake", "font": "4x6", "x": 2, "y": 2, "color": "#ffffff"},
+    {"type": "text", "name": "Time", "text": "{quakes.time}", "font": "4x6", "x": 62, "y": 2, "align": "right", "color": "#ffd0b0", "update_hz": 0.2},
+    {"type": "text", "name": "Magnitude", "text": "M{quakes.mag}", "font": "6x10", "scale": 2, "x": 32, "y": 13, "align": "center", "color": "#ffb347", "update_hz": 0.2},
+    {"type": "scrolling_text", "name": "Place", "text": "{quakes.place}", "font": "4x6", "x": 1, "y": 36, "w": 62, "h": 6, "color": "#ffffff", "speed": 12},
+    {"type": "text", "name": "Distance", "text": "{quakes.distance} km away", "font": "4x6", "x": 32, "y": 45, "align": "center", "color": "#8a96ad", "update_hz": 0.2},
+    {"type": "text", "name": "Count", "text": "{quakes.count} quakes", "font": "4x6", "x": 32, "y": 55, "align": "center", "color": "#8a96ad", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "Earthquake": "Erdbeben",
+    "Header": "Kopfzeile",
+    "Quake": "Beben",
+    "Time": "Zeit",
+    "Magnitude": "Magnitude",
+    "Distance": "Entfernung",
+    "{quakes.distance} km away": "{quakes.distance} km entfernt",
+    "Count": "Anzahl",
+    "{quakes.count} quakes": "{quakes.count} Beben",
+    "Place": "Ort"
+  }}
+}

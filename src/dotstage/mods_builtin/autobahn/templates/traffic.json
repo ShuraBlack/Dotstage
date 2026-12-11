@@ -1,0 +1,27 @@
+{
+  "type": "scene",
+  "name": "Motorway traffic",
+  "duration": 20,
+  "children": [
+    {"type": "rect", "name": "Road shield", "x": 1, "y": 1, "w": 21, "h": 11, "radius": 2, "fill": "#1f5fbf", "outline": "#ffffff", "width": 1},
+    {"type": "text", "name": "Road", "text": "{autobahn.road}", "font": "5x7", "x": 11, "y": 3, "align": "center", "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "name": "Jams", "text": "{autobahn.jams} jams", "font": "4x6", "x": 63, "y": 0, "align": "right", "color": "#ffb224", "update_hz": 0.2},
+    {"type": "text", "name": "Closures", "text": "{autobahn.closures} closed", "font": "4x6", "x": 63, "y": 7, "align": "right", "color": "#ff4d4d", "update_hz": 0.2},
+    {"type": "scrolling_text", "name": "Ticker", "text": "{autobahn.ticker}", "font": "5x7", "x": 0, "y": 15, "w": 64, "h": 8, "color": "#ffffff", "speed": 18, "always": true, "when": {"key": "autobahn.count"}},
+    {"type": "text", "name": "No warnings", "text": "Free flow", "font": "5x7", "x": 32, "y": 16, "align": "center", "color": "#3ddc97", "when": {"key": "autobahn.count", "op": "unset"}},
+    {"type": "text", "name": "Delay", "text": "max +{autobahn.delay} min", "font": "4x6", "x": 32, "y": 25, "align": "center", "color": "#8a96ad", "update_hz": 0.2, "when": {"key": "autobahn.delay"}}
+  ],
+  "i18n": {"de": {
+    "Motorway traffic": "Autobahnverkehr",
+    "Road shield": "Autobahnschild",
+    "Road": "Autobahn",
+    "Jams": "Staus",
+    "{autobahn.jams} jams": "{autobahn.jams} Staus",
+    "Closures": "Sperrungen",
+    "{autobahn.closures} closed": "{autobahn.closures} gesperrt",
+    "No warnings": "Keine Warnungen",
+    "Free flow": "Freie Fahrt",
+    "Delay": "Verzögerung",
+    "max +{autobahn.delay} min": "bis +{autobahn.delay} min"
+  }}
+}

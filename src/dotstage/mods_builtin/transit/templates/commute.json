@@ -1,0 +1,22 @@
+{
+  "type": "scene",
+  "name": "Commute",
+  "duration": 15,
+  "children": [
+    {"type": "departure_board", "name": "Departure board", "rows": 3, "h": 22},
+    {"type": "gradient", "name": "Divider", "colors": ["#00000000", "#3a4a70", "#00000000"], "direction": "horizontal", "y": 22, "h": 1},
+    {"type": "weather_icon", "name": "Weather", "size": 8, "x": 0, "y": 24},
+    {"type": "text", "name": "Temperature", "text": "{weather.temp:.0f}°", "font": "4x6", "x": 10, "y": 25, "color": "#ffd27a", "update_hz": 0.1},
+    {"type": "icon", "name": "Rain", "icon": "drop", "x": 25, "y": 24, "color": "#7ec8ff", "when": {"key": "nowcast.total_mm", "op": ">", "value": "0"}},
+    {"type": "scrolling_text", "name": "Rain forecast", "text": "{nowcast.summary}", "font": "4x6", "x": 32, "y": 25, "w": 32, "h": 6, "color": "#d8e8ff", "speed": 10}
+  ],
+  "i18n": {"de": {
+    "Commute": "Pendeln",
+    "Departure board": "Abfahrtstafel",
+    "Divider": "Trennlinie",
+    "Weather": "Wetter",
+    "Temperature": "Temperatur",
+    "Rain": "Regen",
+    "Rain forecast": "Regenvorschau"
+  }}
+}

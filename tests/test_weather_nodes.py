@@ -45,7 +45,7 @@ def test_moon_phase_and_node():
 
 
 def test_a_still_sky_is_not_redrawn_every_frame(monkeypatch):
-    monkeypatch.setattr(W, "local_hour", lambda: 12.0)
+    monkeypatch.setattr("dotstage.nodes.sky.local_hour", lambda: 12.0)
     scene = Scene(children=[from_dict({"type": "sky"})])
     ctx = Context(data={"weather.code": 0})  # clear day: nothing moves
     assert sum(scene.tick(f / 25, ctx, (32, 16)) for f in range(250)) <= 2  # was 10 a second

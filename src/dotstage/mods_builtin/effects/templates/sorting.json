@@ -1,0 +1,11 @@
+{
+  "type": "scene",
+  "name": "Sorting algorithms",
+  "duration": 40,
+  "children": [
+    {"type": "sorting"}
+  ],
+  "i18n": {"de": {
+    "Sorting algorithms": "Sortieralgorithmen"
+  }}
+}

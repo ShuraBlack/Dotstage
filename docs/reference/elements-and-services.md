@@ -346,14 +346,16 @@ Marquee. The text is drawn twice so the loop has no hole. Text that fits stays c
 
 ### `sky`
 
-Animated background: sky color by time of day, stars at night, drifting clouds, rain or snow depending on the weather service.
+Animated background: sky color by time of day (or a fixed color), stars at night, and the weather on top: clouds, rain, thunderstorm, snow, fog, or falling leaves / cherry blossoms.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `when` | Condition \| None | `None` | only drawn while this data condition holds |
 | `motion` | list[Motion] | `[]` | simple animations, combined |
-| `service` | str | `weather` |  |
-| `particles` | int | `24` | raindrops / snowflakes / stars |
+| `kind` | `auto` \| `clear` \| `clouds` \| `rain` \| `storm` \| `snow` \| `fog` \| `leaves` \| `blossoms` | `auto` | auto = from the weather service; clear = only the sky |
+| `service` | str | `weather` | weather service: code for auto, sunrise and sunset |
+| `intensity` | float | `0.6` | how much falls (clouds and fog: how much of the sky) |
+| `background` | str |  | empty = sky color by time of day; a color = always this color |
 
 ### `slideshow`
 
@@ -414,6 +416,21 @@ Animated icon for the current weather. size 0 = height of the parent.
 | `size` | int | `0` |  |
 
 ## Elements from mods
+
+### `advent_wreath`
+
+Advent wreath of fir with ribbons and four candles. The number of lit candles follows the date (see advent_candles) unless `candles` is 0-4. w/h of 0 = to the parent's edge.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `candles` | int | `-1` | lit candles; -1 = by date (Advent Sundays) |
+| `candle_color` | str | `#c81e32` |  |
+| `fir_color` | str | `#1d6a2c` |  |
+| `ribbon_color` | str | `#e8b23a` |  |
 
 ### `analog_clock`
 
@@ -491,6 +508,21 @@ Northern lights: glowing curtains that sway and ripple over a starry sky.
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 | `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `aurora` |  |
+| `speed` | float | `1` | 1 = normal |
+
+### `automaton`
+
+Other cellular automata: Langton's ants leave colored trails; an elementary automaton (rule 30, 90 or 110) grows one row at a time and scrolls upward; Wireworld sends electrons from clock loops through copper wires. Each starts over when it gets stuck, full or old.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `rule` | `langton` \| `rule30` \| `rule90` \| `rule110` \| `wireworld` | `langton` |  |
+| `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `neon` |  |
+| `cell` | int | `2` | pixels per cell |
 | `speed` | float | `1` | 1 = normal |
 
 ### `binary_clock`
@@ -571,6 +603,20 @@ Days/hours/minutes/seconds until target: a date and time "2026-12-24 18:00", a y
 | `title_color` | str | `#8fb8ff` |  |
 | `bar_color` | str \| None | `None` | bar with the time left since the countdown was first shown |
 | `track` | str | `#1c1308` |  |
+
+### `curves`
+
+Line art from parametric curves: a spirograph that draws itself, a morphing Lissajous figure with an afterglow, or a pendulum wave whose bobs drift in and out of step.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `mode` | `spirograph` \| `lissajous` \| `pendulum_wave` | `spirograph` |  |
+| `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `rainbow` |  |
+| `speed` | float | `1` | 1 = normal |
 
 ### `departure_board`
 
@@ -690,6 +736,20 @@ Ring/dial for a value between min and max (placeholder or time format like the p
 | `font` | str |  |  |
 | `text_color` | str | `#ffffff` |  |
 
+### `hourglass`
+
+An hourglass: the sand in the top chamber sinks with a funnel in the middle, a trickle of grains falls through the neck and piles up below. When it has run through, it turns over and starts again. The top is a precomputed order in which its grains leave; only the falling grains are simulated.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `duration` | float | `60` | seconds until the sand has run through |
+| `color` | str | `#ffb43c` | sand |
+| `glass_color` | str | `#5a7fb0` |  |
+
 ### `lava_lamp`
 
 Soft metaballs that rise, merge and sink again, lit from below.
@@ -772,6 +832,20 @@ A maze carves itself (randomized depth-first search), then a solver walks from t
 | `path_color` | str | `#ffc400` | the solver's way; dead ends stay dimmed |
 | `cell` | int | `2` | pixels per passage and wall |
 | `speed` | float | `1` | 1 = normal: about 12 s to carve |
+
+### `metaballs`
+
+Crisp metaballs: blobs that merge and split, with a bright edge band in a color that drifts through the palette. The field is falloff sprites added at half resolution, smoothed up and cut into bands by a lookup table.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `neon` |  |
+| `speed` | float | `1` | 1 = normal |
+| `count` | int | `5` | number of blobs |
 
 ### `nixie_clock`
 
@@ -926,6 +1000,19 @@ QR code of a text with placeholders (URL, "WIFI:T:WPA;S:<name>;P:<password>;;" �
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
 
+### `reaction`
+
+Gray-Scott reaction-diffusion: from a few seeds, maze- or coral-like patterns grow until they fill the area and settle, then it starts over with new seeds and the other pattern. Pillow has no float kernels, so U and V are fixed-point "I" images: a 3x3 kernel does diffusion, feed and kill in one pass, ImageMath the U * V² reaction.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `ocean` |  |
+| `speed` | float | `1` | 1 = normal: about 30 s to grow |
+
 ### `retro_screen`
 
 The game picture from the Retro page (also usable in your own scenes).
@@ -961,6 +1048,19 @@ Falling sand: grains rain from a wandering spout in slowly shifting colors and p
 | `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `rainbow` |  |
 | `speed` | float | `1` | 1 = normal: a full pile in about a minute |
 | `grain` | int | `1` | pixels per grain |
+
+### `sorting`
+
+Sorting algorithms at work: rainbow bars get shuffled, then sorted step by step with the compared bars lit up; when done, a sweep checks the order, a pause, and it starts over.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `algorithm` | `random` \| `bubble` \| `insertion` \| `quick` \| `merge` \| `heap` | `random` |  |
+| `speed` | float | `1` | 1 = normal: a sort takes about 12 seconds |
 
 ### `sparkle`
 
@@ -1005,6 +1105,36 @@ Flying through stars; at high speed they stretch into warp streaks.
 | `speed` | float | `1` | 1 = cruise, 5+ = warp |
 | `stars` | int | `110` |  |
 
+### `sunrise`
+
+Sunrise alarm sky: night until `duration` minutes before the wake time, then the sky slowly brightens and the sun rises; it stays light for `hold` minutes after. Only the picture changes: the LED brightness ramps up only with brightness windows under System → Schedule (e.g. 06:00-06:10 at 20 %, 06:10-06:20 at 50 %, from 06:20 at 100 %).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `wake` | str | `06:30` | wake time "HH:MM" or a placeholder like {var.wake} |
+| `duration` | float | `30` | minutes the sunrise takes |
+| `hold` | float | `30` | minutes it stays light after the wake time |
+
+### `swarm`
+
+Boids: birds keep apart, align with and stay near their neighbours, leaving short trails; or fireflies that wander slowly and blink with a soft glow. O(n²) per frame, so at most 40.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `style` | `birds` \| `fireflies` | `birds` |  |
+| `color` | str |  | empty = light blue birds, yellow-green fireflies |
+| `count` | int | `22` | number of birds or fireflies |
+| `speed` | float | `1` | 1 = normal |
+| `trail` | float | `0.4` | how long trails keep glowing |
+
 ### `tunnel`
 
 Flight through a striped, twisting tunnel (demo-scene classic).
@@ -1040,6 +1170,20 @@ Next waste collections from an iCal service with the town's pickup calendar: a b
 | `empty_text` | str | `No pickups` |  |
 | `lang` | `en` \| `de` | `en` |  |
 
+### `wireframe`
+
+A wireframe solid tumbles in 3D; near edges are bright, far ones dark (by the palette).
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `shape` | `cube` \| `octahedron` \| `icosahedron` \| `torus` | `cube` |  |
+| `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `neon` |  |
+| `speed` | float | `1` | 1 = normal |
+
 ### `word_clock`
 
 Word clock: the words of the time light up in 5-minute steps ("IT IS HALF PAST TWO" / "ES IST HALB DREI"), dots in the corners count the minutes in between. From 55x59 pixels (e.g. 64x64) it shows the classic letter grid, smaller areas show the lit words only.
@@ -1054,6 +1198,23 @@ Word clock: the words of the time light up in 5-minute steps ("IT IS HALF PAST T
 | `color` | str | `#fff1d6` |  |
 | `color2` | str \| None | `#ff9a3c` | second color: gradient from top to bottom |
 | `dim_color` | str | `#1c1814` | unlit letters and dots |
+
+### `year_progress`
+
+How much of the year is over: the percentage big, a bar with quarter marks, the day of the year ("Day 345/365"), the ISO week and the quarter.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `lang` | `en` \| `de` | `en` |  |
+| `color` | str | `#ffe08a` |  |
+| `color2` | str \| None | `#ff7a18` | second color: gradient from top to bottom |
+| `label_color` | str | `#8fb8ff` |  |
+| `bar_color` | str | `#3a7bd5` |  |
+| `track` | str | `#141a2a` |  |
 
 ## Services
 
@@ -1083,6 +1244,25 @@ Air quality index, particulate matter, ozone, UV and pollen for one place.
 | `longitude` | float \| None | `None` | empty = location from the settings |
 | `aqi_index` | `european` \| `us` | `european` | scale of aqi and its levels |
 | `lang` | `en` \| `de` | `en` | language of the level texts |
+
+### `autobahn` (Mod)
+
+Warnings, jams and closures on chosen German motorways, see the module docstring for the keys.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `300` |  |
+| `roads` | list[str] | `['A3']` | motorways, e.g. A3, A5 |
+| `filter` | str |  | only messages whose section or direction contains this, e.g. Frankfurt |
+
+### `bluesky` (Mod)
+
+Followers, following and posts of a Bluesky account, see the module docstring.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `300` |  |
+| `handle` | str |  | e.g. name.bsky.social |
 
 ### `bme280` (Mod)
 
@@ -1177,6 +1357,29 @@ Computes values from other services' data, see the module docstring for the keys
 | `interval` | float | `10` |  |
 | `formulas` | list[Formula] |  |  |
 
+### `fritzbox` (Mod)
+
+Internet connection of a Fritz!Box via UPnP, see the module docstring for the keys.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `5` |  |
+| `host` | str | `fritz.box` | fritz.box or the box's IP address |
+| `external_ip` | bool | `False` | also fetch the public IPv4 address |
+
+### `fritzbox_calls` (Mod)
+
+Incoming calls from the Fritz!Box call monitor, see the module docstring for the keys.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `1` |  |
+| `host` | str | `fritz.box` | fritz.box or the box's IP address |
+| `names` | dict |  | phone number -> name |
+| `notify` | bool | `True` | incoming calls also as Dotstage notifications |
+| `popup` | float | `20` | pop-up seconds, 0 = only in the notification list |
+| `lang` | `en` \| `de` | `en` | language of the call texts |
+
 ### `fuel` (Mod)
 
 Cheapest fuel price around a place from Tankerkönig, see the module docstring for the keys.
@@ -1213,6 +1416,14 @@ Upcoming events of one or more calendars.
 | `days` | int | `7` | look ahead this many days |
 | `max_events` | int | `10` |  |
 | `lang` | `en` \| `de` | `en` | language of the date labels |
+
+### `gridmix` (Mod)
+
+Renewable share, traffic light and greenest hour of the German power grid, see the module docstring for the keys.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `900` |  |
 
 ### `holidays` (Mod)
 
@@ -1291,6 +1502,16 @@ The track a Last.fm user scrobbles right now (no progress): the keys of the spot
 | `user` | str |  | Last.fm user name |
 | `lastfm_key` | str |  | Last.fm API key |
 
+### `launches` (Mod)
+
+Next rocket launches worldwide, see the module docstring for the keys.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `3600` |  |
+| `max_launches` | int | `5` | launches in the list |
+| `lang` | `en` \| `de` | `en` | language of the day names and the countdown |
+
 ### `light_sensor` (Mod)
 
 Ambient light in lux from a BH1750 on I²C; optionally sets the brightness.
@@ -1330,6 +1551,15 @@ Prices with change and a sparkline per symbol; see the module docstring for the 
 | `source` | `crypto` \| `stock` | `crypto` | crypto: CoinGecko ids, stock: Yahoo symbols |
 | `symbols` | str | `bitcoin,ethereum` | comma-separated |
 | `currency` | str | `eur` | crypto only, e.g. eur, usd |
+
+### `mastodon` (Mod)
+
+Followers, following and posts of a Mastodon account, see the module docstring.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `300` |  |
+| `account` | str |  | e.g. @Gargron@mastodon.social |
 
 ### `motion` (Mod)
 
@@ -1423,6 +1653,16 @@ Water level of a German gauge, see the module docstring for the keys.
 | `station` | str | `DRESDEN` | gauge name or UUID |
 | `lang` | `en` \| `de` | `en` | language of trend_text |
 
+### `picture_of_day` (Mod)
+
+Picture of the day as image asset <id>_image with title, source, date and credit.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `3600` | seconds between checks for a new picture |
+| `source` | `wikimedia` \| `nasa` | `wikimedia` |  |
+| `nasa_key` | str |  | api.nasa.gov key; empty = DEMO_KEY |
+
 ### `plex` (Mod)
 
 What plays on a Plex server (first session): the keys of the spotify service, cover as "<id>_cover".
@@ -1457,6 +1697,20 @@ Proxmox VE: CPU/memory of the nodes and running VMs/containers, see the module d
 | `token` | str |  | secret of the API token |
 | `verify_tls` | bool | `False` | off for Proxmox' self-signed certificate |
 
+### `quakes` (Mod)
+
+Recent earthquakes, see the module docstring for the keys.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `600` |  |
+| `min_magnitude` | float | `4.5` |  |
+| `radius` | int | `0` | km around your place, 0 = worldwide |
+| `days` | int | `1` | how far back |
+| `latitude` | float \| None | `None` | empty = location from the settings |
+| `longitude` | float \| None | `None` | empty = location from the settings |
+| `lang` | `en` \| `de` | `en` | language of the day names |
+
 ### `rss` (Mod)
 
 Headlines of one or more RSS/Atom feeds: headlines, title, source, count, _items.
@@ -1478,6 +1732,19 @@ Live, latest or next game from ESPN's scoreboard, see the module docstring for t
 | `competition` | str | `nba` | ESPN league, e.g. nba, nfl, nhl, eng.1 |
 | `team` | str |  | abbreviation or part of the name; empty = any game |
 
+### `solar` (Mod)
+
+OpenDTU, Fronius or Shelly: power, energy_today, energy_total, grid, load, battery, see the module docstring.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `30` |  |
+| `source` | `opendtu` \| `fronius` \| `shelly` \| `shelly_gen1` | `opendtu` |  |
+| `address` | str | `http://192.168.1.50` | e.g. http://192.168.1.50 |
+| `user` | str |  | OpenDTU, Shelly Gen1: only if it asks for a login |
+| `password` | str |  |  |
+| `peak` | int | `800` | W your system delivers at most, for {solar.percent} |
+
 ### `sonos` (Mod)
 
 What a Sonos speaker plays (UPnP on port 1400): the keys of the spotify service, cover as "<id>_cover".
@@ -1486,6 +1753,16 @@ What a Sonos speaker plays (UPnP on port 1400): the keys of the spotify service,
 |---|---|---|---|
 | `interval` | float | `5` |  |
 | `host` | str |  | IP address of the speaker |
+
+### `spaceweather` (Mod)
+
+Kp index and aurora alert, see the module docstring for the keys.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `1800` |  |
+| `threshold` | float \| None | `None` | Kp from which aurora is likely; empty = from your latitude |
+| `lang` | `en` \| `de` | `en` | language of the level text |
 
 ### `speedtest_tracker` (Mod)
 
@@ -1638,6 +1915,7 @@ Statistics of a YouTube channel: subscribers, views, videos, name.
 | `transition` | str | `fade` | default transition between scenes ('none' = hard cut) |
 | `transition_time` | float | `0.6` | seconds |
 | `auto_update` | `off` \| `check` \| `install` | `check` | daily: off, only check, or check and install new releases |
+| `update_prereleases` | bool | `False` | also offer pre-releases (test versions before a release) |
 | `backup` | `off` \| `daily` \| `weekly` | `off` | automatic backup of the setup (like Export) into <data>/backups |
 | `backup_keep` | int | `7` | newest backups kept, older ones are deleted |
 | `backup_keys` | bool | `False` | backups include the API keys of the services |

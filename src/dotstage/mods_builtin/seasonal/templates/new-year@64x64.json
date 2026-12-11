@@ -1,0 +1,24 @@
+{
+  "type": "scene",
+  "name": "New Year's Eve",
+  "duration": 15,
+  "children": [
+    {"type": "gradient", "name": "Night sky", "colors": ["#0b1030", "#000000"]},
+    {"type": "group", "name": "January", "when": {"key": "time.month", "op": "==", "value": "1"}, "children": [
+      {"type": "fireworks", "name": "Fireworks on New Year's Day", "rate": 1.6, "when": {"key": "time.day", "op": "==", "value": "1"}}
+    ]},
+    {"type": "gradient", "name": "Dark band", "colors": ["#00000000", "#000000b0", "#000000b0", "#00000000"], "y": 16, "h": 48},
+    {"type": "date", "name": "Year", "format": "%Y", "font": "5x7", "scale": 2, "color": "#ffe9a8", "color2": "#ffb030", "y": 2, "h": 16},
+    {"type": "countdown", "name": "Countdown", "target": "01-01", "title": "New Year", "done_text": "Happy New Year!", "color": "#ffe9a8", "color2": "#ffb030", "title_color": "#9fc0ff", "y": 20, "h": 40}
+  ],
+  "i18n": {"de": {
+    "New Year's Eve": "Silvester",
+    "Night sky": "Nachthimmel",
+    "January": "Januar",
+    "Fireworks on New Year's Day": "Feuerwerk an Neujahr",
+    "Dark band": "Dunkles Band",
+    "Year": "Jahr",
+    "New Year": "Neujahr",
+    "Happy New Year!": "Frohes neues Jahr!"
+  }}
+}

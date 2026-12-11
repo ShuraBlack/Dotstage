@@ -1,0 +1,11 @@
+{
+  "type": "scene",
+  "name": "Flock of birds",
+  "duration": 30,
+  "children": [
+    {"type": "swarm"}
+  ],
+  "i18n": {"de": {
+    "Flock of birds": "Vogelschwarm"
+  }}
+}

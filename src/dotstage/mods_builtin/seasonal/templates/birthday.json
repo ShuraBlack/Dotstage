@@ -1,0 +1,28 @@
+{
+  "type": "scene",
+  "name": "Birthday",
+  "duration": 15,
+  "children": [
+    {"type": "sparkle", "name": "Confetti", "color": "#ff7ac8", "density": 0.3, "when": {"key": "birthdays.today"}},
+    {"type": "gradient", "name": "Dark band", "colors": ["#000000a0", "#000000a0"], "y": 20, "h": 11, "when": {"key": "birthdays.today"}},
+    {"type": "icon", "name": "Cake", "icon": "lucide:cake", "size": 15, "x": 1, "y": 2, "color": "#ffd166", "color2": "#ff7ac8"},
+    {"type": "text", "name": "Greeting", "text": "Happy", "font": "5x7", "x": 18, "y": 2, "color": "#ffe9a8", "color2": "#ffb030", "when": {"key": "birthdays.today"}},
+    {"type": "text", "name": "Greeting 2", "text": "Birthday!", "font": "5x7", "x": 18, "y": 10, "color": "#ffe9a8", "color2": "#ffb030", "when": {"key": "birthdays.today"}},
+    {"type": "text", "name": "Next", "text": "Coming up", "font": "5x7", "x": 18, "y": 2, "color": "#9fc0ff", "when": {"key": "birthdays.today", "op": "unset"}},
+    {"type": "text", "name": "When", "text": "{birthdays.next_when}", "font": "4x6", "x": 18, "y": 11, "color": "#8a96ad", "update_hz": 0.1, "when": {"key": "birthdays.today", "op": "unset"}},
+    {"type": "scrolling_text", "name": "Name", "text": "{birthdays.next_title}", "font": "5x7", "x": 1, "y": 22, "w": 62, "h": 8, "color": "#ffffff", "speed": 14, "update_hz": 30}
+  ],
+  "i18n": {"de": {
+    "Birthday": "Geburtstag",
+    "Confetti": "Konfetti",
+    "Dark band": "Dunkles Band",
+    "Cake": "Torte",
+    "Greeting": "Gruß",
+    "Greeting 2": "Gruß 2",
+    "Happy": "Alles",
+    "Birthday!": "Gute!",
+    "Next": "Nächster",
+    "Coming up": "Demnächst",
+    "When": "Wann"
+  }}
+}

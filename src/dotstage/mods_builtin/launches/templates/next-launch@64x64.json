@@ -1,0 +1,25 @@
+{
+  "type": "scene",
+  "name": "Next launch",
+  "duration": 15,
+  "children": [
+    {"type": "gradient", "name": "Header", "colors": ["#1b3a6b", "#050b18"], "direction": "horizontal", "h": 10},
+    {"type": "text", "text": "Launch", "font": "4x6", "x": 2, "y": 2, "color": "#ffffff"},
+    {"type": "text", "name": "Status", "text": "{launches.status}", "font": "4x6", "x": 62, "y": 2, "align": "right", "color": "#9cc8ff", "update_hz": 0.2},
+    {"type": "scrolling_text", "name": "Rocket", "text": "{launches.rocket}", "font": "4x6", "x": 1, "y": 13, "w": 62, "h": 6, "color": "#ffffff", "speed": 10},
+    {"type": "scrolling_text", "name": "Mission", "text": "{launches.mission}", "font": "4x6", "x": 1, "y": 20, "w": 62, "h": 6, "color": "#8a96ad", "speed": 10},
+    {"type": "scrolling_text", "name": "Location", "text": "{launches.location}", "font": "4x6", "x": 1, "y": 27, "w": 62, "h": 6, "color": "#8a96ad", "speed": 10},
+    {"type": "text", "name": "Start time", "text": "{launches.net}", "font": "4x6", "x": 1, "y": 36, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "countdown", "name": "Countdown", "target": "{launches.net_ts}", "done_text": "Liftoff!", "color": "#ffffff", "color2": "#9cc8ff", "y": 44, "h": 20}
+  ],
+  "i18n": {"de": {
+    "Next launch": "Nächster Start",
+    "Launch": "Start",
+    "Header": "Kopfzeile",
+    "Rocket": "Rakete",
+    "Mission": "Mission",
+    "Location": "Startplatz",
+    "Start time": "Startzeit",
+    "Liftoff!": "Abheben!"
+  }}
+}

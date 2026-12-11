@@ -1,0 +1,12 @@
+{
+  "autobahn.road": "A3", "autobahn.location": "Feuerbach - Kitzingen/Schwarzach", "autobahn.direction": "Nürnberg -> Würzburg",
+  "autobahn.event": "Im Stillstand", "autobahn.delay": 60, "autobahn.count": 4, "autobahn.jams": 3, "autobahn.closures": 2,
+  "autobahn.text": "A3 Feuerbach - Kitzingen/Schwarzach (Nürnberg -> Würzburg): Im Stillstand, +60 min",
+  "autobahn.ticker": "A3 Feuerbach - Kitzingen/Schwarzach (Nürnberg -> Würzburg): Im Stillstand, +60 min  +++  A3 Rosenhof - Kirchroth (Nürnberg -> Passau): Stockender Verkehr, +11 min  +++  A3 Niedernhausen - Medenbach (Köln -> Frankfurt): Im Stillstand, +8 min  +++  A3 Limburg-Süd - Idstein (Köln -> Frankfurt): Fahrbahnschäden",
+  "autobahn._items": [
+    {"road": "A3", "location": "Feuerbach - Kitzingen/Schwarzach", "direction": "Nürnberg -> Würzburg", "event": "Im Stillstand", "delay": 60, "jam": true, "text": "A3 Feuerbach - Kitzingen/Schwarzach (Nürnberg -> Würzburg): Im Stillstand, +60 min"},
+    {"road": "A3", "location": "Rosenhof - Kirchroth", "direction": "Nürnberg -> Passau", "event": "Stockender Verkehr", "delay": 11, "jam": true, "text": "A3 Rosenhof - Kirchroth (Nürnberg -> Passau): Stockender Verkehr, +11 min"},
+    {"road": "A3", "location": "Niedernhausen - Medenbach", "direction": "Köln -> Frankfurt", "event": "Im Stillstand", "delay": 8, "jam": true, "text": "A3 Niedernhausen - Medenbach (Köln -> Frankfurt): Im Stillstand, +8 min"},
+    {"road": "A3", "location": "Limburg-Süd - Idstein", "direction": "Köln -> Frankfurt", "event": "Fahrbahnschäden", "delay": 0, "jam": false, "text": "A3 Limburg-Süd - Idstein (Köln -> Frankfurt): Fahrbahnschäden"}
+  ]
+}

@@ -126,6 +126,7 @@
   const TRANSITION_LABELS = {
     none: t('Cut (none)'), fade: t('Fade'), 'slide-left': t('Slide left'), 'slide-right': t('Slide right'),
     'slide-up': t('Slide up'), 'slide-down': t('Slide down'), wipe: t('Wipe'), dissolve: t('Dissolve'),
+    iris: t('Iris'), pixelate: t('Pixelate'), blinds: t('Blinds'), zoom: t('Zoom'), glitch: t('Glitch'),
   }
   // transitions come from the server (mods can add their own); optional fields offer "default"
   const transitionOptions = (optional) => [

@@ -1,0 +1,31 @@
+{
+  "type": "scene",
+  "name": "Motorway traffic",
+  "duration": 25,
+  "children": [
+    {"type": "rect", "name": "Asphalt", "x": 0, "y": 0, "w": 64, "h": 64, "fill": "#14181f", "outline": null, "width": 0},
+    {"type": "rect", "name": "Road shield", "x": 18, "y": 2, "w": 28, "h": 16, "radius": 3, "fill": "#1f5fbf", "outline": "#ffffff", "width": 1},
+    {"type": "text", "name": "Road", "text": "{autobahn.road}", "font": "6x10", "x": 32, "y": 5, "align": "center", "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "name": "Jams", "text": "{autobahn.jams} jams", "font": "4x6", "x": 32, "y": 21, "align": "center", "color": "#ffb224", "update_hz": 0.2},
+    {"type": "text", "name": "Closures", "text": "{autobahn.closures} closed", "font": "4x6", "x": 32, "y": 28, "align": "center", "color": "#ff4d4d", "update_hz": 0.2},
+    {"type": "line", "name": "Lane marking", "x": 0, "y": 36, "x2": 63, "y2": 36, "color": "#3a4250"},
+    {"type": "scrolling_text", "name": "Location", "text": "{autobahn.location}", "font": "5x7", "x": 0, "y": 38, "w": 64, "h": 8, "color": "#ffd27a", "speed": 12, "when": {"key": "autobahn.count"}},
+    {"type": "text", "name": "Delay", "text": "+{autobahn.delay} min", "font": "4x6", "x": 32, "y": 47, "align": "center", "color": "#ffb224", "update_hz": 0.2, "when": {"key": "autobahn.delay"}},
+    {"type": "text", "name": "No warnings", "text": "Free flow", "font": "5x7", "x": 32, "y": 42, "align": "center", "color": "#3ddc97", "when": {"key": "autobahn.count", "op": "unset"}},
+    {"type": "scrolling_text", "name": "Ticker", "text": "{autobahn.ticker}", "font": "6x10", "x": 0, "y": 53, "w": 64, "h": 11, "color": "#ffffff", "speed": 20, "always": true, "when": {"key": "autobahn.count"}}
+  ],
+  "i18n": {"de": {
+    "Motorway traffic": "Autobahnverkehr",
+    "Road": "Autobahn",
+    "Road shield": "Autobahnschild",
+    "Jams": "Staus",
+    "{autobahn.jams} jams": "{autobahn.jams} Staus",
+    "Closures": "Sperrungen",
+    "{autobahn.closures} closed": "{autobahn.closures} gesperrt",
+    "Lane marking": "Fahrbahnmarkierung",
+    "Location": "Abschnitt",
+    "Delay": "Verzögerung",
+    "No warnings": "Keine Warnungen",
+    "Free flow": "Freie Fahrt"
+  }}
+}

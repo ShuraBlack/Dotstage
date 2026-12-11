@@ -25,7 +25,7 @@
 ## Scenes
 
 Clocks, weather, calendars, departures, effects and more, ready to use and editable. These are 12 of
-the 88 built-in templates, rendered from the software on a 64×64 and a 64×32 panel
+the 117 built-in templates, rendered from the software on a 64×64 and a 64×32 panel
 ([all templates](docs/reference/templates.md)):
 
 | | | | |
@@ -43,7 +43,7 @@ the 88 built-in templates, rendered from the software on a 64×64 and a 64×32 p
 </tr>
 <tr>
 <td><img src="docs/img/ui/services.png" alt="The Services page: weather, air quality, calendar, system and transit sources with their current values"></td>
-<td><h3>Show your data</h3>48 kinds of data sources: weather, rain in the next two hours, departures, calendars, Spotify and other players, Home Assistant, MQTT, prices, sports, server status and more. Most need no account or API key.</td>
+<td><h3>Show your data</h3>59 kinds of data sources: weather, rain in the next two hours, departures, motorway traffic, calendars, Spotify and other players, Home Assistant, MQTT, FRITZ!Box calls, solar power, green electricity, prices, sports, server status and more. Most need no account or API key.</td>
 </tr>
 <tr>
 <td><img src="docs/img/ui/playlist.png" alt="The Playlist page with scene thumbnails, durations, a weekday time window and condition buttons"></td>
@@ -123,7 +123,7 @@ def setup(api):
 ```
 
 Try it with `python -m dotstage --data data run --backend preview --mods my_mod`, then install it on
-the Pi as a ZIP from the **Mods** page. The 39 built-in mods use the same API. Guide:
+the Pi as a ZIP from the **Mods** page. The 51 built-in mods use the same API. Guide:
 [Writing mods](docs/extending/mods.md).
 
 ## Status

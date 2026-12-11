@@ -1,0 +1,35 @@
+{
+  "type": "scene",
+  "name": "Phone call",
+  "duration": 10,
+  "children": [
+    {"type": "group", "name": "Ringing", "when": {"key": "fritzbox_calls.ringing"}, "children": [
+      {"type": "gradient", "name": "Glow", "colors": ["#3ddc9740", "#00000000"], "direction": "diagonal"},
+      {"type": "text", "text": "CALLING", "font": "4x6", "x": 1, "y": 2, "color": "#3ddc97"},
+      {"type": "text", "name": "Time", "text": "{fritzbox_calls.time}", "font": "4x6", "x": 63, "y": 2, "align": "right", "color": "#7a7f88", "update_hz": 0.5},
+      {"type": "scrolling_text", "name": "Caller", "text": "{fritzbox_calls.who}", "font": "6x10", "x": 1, "y": 12, "w": 62, "h": 10, "speed": 16},
+      {"type": "text", "name": "Number", "text": "{fritzbox_calls.caller}", "font": "4x6", "x": 1, "y": 25, "color": "#8a96ad", "update_hz": 0.5, "when": {"key": "fritzbox_calls.name"}}
+    ]},
+    {"type": "group", "name": "Last call", "when": {"key": "fritzbox_calls.ringing", "op": "unset"}, "children": [
+      {"type": "text", "text": "LAST CALL", "font": "4x6", "x": 1, "y": 2, "color": "#8a96ad"},
+      {"type": "text", "name": "Time", "text": "{fritzbox_calls.time}", "font": "4x6", "x": 63, "y": 2, "align": "right", "color": "#7a7f88", "update_hz": 0.5},
+      {"type": "scrolling_text", "name": "Caller", "text": "{fritzbox_calls.who}", "font": "5x7", "x": 1, "y": 13, "w": 62, "h": 7, "color": "#b8c2d6", "speed": 16},
+      {"type": "text", "name": "Missed today", "text": "{fritzbox_calls.missed} missed", "font": "4x6", "x": 1, "y": 25, "color": "#ff4d4d", "update_hz": 0.5, "when": {"key": "fritzbox_calls.missed"}},
+      {"type": "text", "name": "None missed", "text": "None missed", "font": "4x6", "x": 1, "y": 25, "color": "#5a616c", "when": {"key": "fritzbox_calls.missed", "op": "unset"}}
+    ]}
+  ],
+  "i18n": {"de": {
+    "Phone call": "Anruf",
+    "Ringing": "Klingelt",
+    "Glow": "Schein",
+    "CALLING": "ANRUF",
+    "Time": "Uhrzeit",
+    "Caller": "Anrufer",
+    "Number": "Nummer",
+    "Last call": "Letzter Anruf",
+    "LAST CALL": "ZULETZT",
+    "Missed today": "Heute verpasst",
+    "{fritzbox_calls.missed} missed": "{fritzbox_calls.missed} verpasst",
+    "None missed": "Nichts verpasst"
+  }}
+}

@@ -1,0 +1,6 @@
+{
+  "name": "seasonal",
+  "version": "1.0.0",
+  "description": "Seasonal scenes: an Advent wreath whose candles follow the Advent Sundays, a New Year's Eve countdown with fireworks and birthday greetings from an iCal calendar",
+  "min_dotstage": "0.13.0"
+}

@@ -1,5 +1,5 @@
 // UI metadata for the built-in "effects" mod (format: see the end of lib/meta.js)
-import { AudioLines, Binary, CloudMoon, Disc3, Droplets, Fish, Flame, Grid3x3, Lamp, Mountain, MoveDiagonal, PartyPopper, Rainbow, Rocket, Route, Shell, Sparkles } from '@lucide/svelte'
+import { AudioLines, Binary, Bird, Blend, Bug, ChartColumnIncreasing, CloudMoon, Cuboid, Disc3, Droplets, Fish, Flame, Grid3x3, Hourglass, InfinityIcon, Lamp, Microscope, Mountain, MoveDiagonal, PartyPopper, Rainbow, Rocket, Route, Shell, Sparkles } from '@lucide/svelte'
 
 export default {
   label: 'Effects', icon: Sparkles,
@@ -25,6 +25,14 @@ export default {
     maze: { label: 'Maze', icon: Route, cat: 'Effects', desc: 'A maze carves itself, then a solver finds the way out; starts over' },
     mandelbrot: { label: 'Mandelbrot zoom', icon: Shell, cat: 'Effects', desc: 'Endless slow zoom into the Mandelbrot set' },
     bounce: { label: 'Bouncing logo', icon: MoveDiagonal, cat: 'Effects', desc: 'An image glides across the screen and bounces off the edges, like the old screensavers' },
+    wireframe: { label: 'Wireframe', icon: Cuboid, cat: 'Effects', desc: 'A tumbling 3D wireframe solid, near edges bright and far ones dark' },
+    curves: { label: 'Curves', icon: InfinityIcon, cat: 'Effects', desc: 'Line art: a self-drawing spirograph, a morphing Lissajous figure or a pendulum wave' },
+    sorting: { label: 'Sorting algorithms', icon: ChartColumnIncreasing, cat: 'Effects', desc: 'Rainbow bars get shuffled and sorted step by step; the compared bars light up' },
+    hourglass: { label: 'Hourglass', icon: Hourglass, cat: 'Effects', desc: 'Sand runs through an hourglass, then it turns over and starts again' },
+    metaballs: { label: 'Metaballs', icon: Blend, cat: 'Effects', desc: 'Blobs that merge and split, with a crisp glowing edge' },
+    swarm: { label: 'Swarm', icon: Bird, cat: 'Effects', desc: 'A flock of birds with short trails, or blinking fireflies' },
+    automaton: { label: 'Cellular automaton', icon: Bug, cat: 'Effects', desc: 'Langton’s ants, rule 30/90/110 rows scrolling up, or Wireworld electrons in copper circuits' },
+    reaction: { label: 'Reaction-diffusion', icon: Microscope, cat: 'Effects', desc: 'Coral and maze patterns grow from a few seeds (Gray-Scott); starts over when settled' },
   },
   fields: {
     palette: ['Palette', 'Appearance', 'Color scheme of the effect'],
@@ -45,5 +53,12 @@ export default {
     fish: ['Fish', 'Appearance', 'Number of fish'],
     bubbles: ['Bubbles', 'Appearance', 'How many bubbles rise (1 = normal)'],
     path_color: ['Path color', 'Appearance', 'The solver’s way; dead ends stay dimmed'],
+    shape: ['Shape', 'Appearance', 'cube, octahedron, icosahedron or torus (donut)'],
+    mode: ['Curve', 'Appearance', 'spirograph draws itself and starts a new one; lissajous slowly morphs with an afterglow; pendulum_wave: pendulums drift in and out of step'],
+    algorithm: ['Algorithm', 'Appearance', 'random = a different one each round'],
+    duration: ['Run time', 'Appearance', 'Seconds until the sand has run through'],
+    glass_color: ['Glass color', 'Appearance'],
+    count: ['Count', 'Appearance', 'Metaballs: number of blobs. Swarm: number of birds or fireflies'],
+    rule: ['Rule', 'Appearance', 'langton: ants painting trails; rule30/90/110: one-dimensional rows growing upward; wireworld: electrons in copper circuits'],
   },
 }

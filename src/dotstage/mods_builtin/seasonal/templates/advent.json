@@ -1,0 +1,19 @@
+{
+  "type": "scene",
+  "name": "Advent",
+  "duration": 15,
+  "children": [
+    {"type": "gradient", "name": "Candlelight", "colors": ["#00000000", "#2a120440"], "direction": "vertical"},
+    {"type": "advent_wreath", "name": "Advent wreath", "w": 34},
+    {"type": "clock", "name": "Time", "format": "%H:%M", "font": "5x7", "color": "#ffe6b0", "x": 34, "y": 3, "w": 30, "h": 9},
+    {"type": "date", "name": "Day", "format": "%a %d", "font": "4x6", "color": "#e8b23a", "x": 34, "y": 15, "w": 30, "h": 7},
+    {"type": "date", "name": "Month", "format": "%b", "font": "4x6", "color": "#c86a5a", "x": 34, "y": 23, "w": 30, "h": 7}
+  ],
+  "i18n": {"de": {
+    "Candlelight": "Kerzenschein",
+    "Advent wreath": "Adventskranz",
+    "Time": "Uhrzeit",
+    "Day": "Tag",
+    "Month": "Monat"
+  }}
+}

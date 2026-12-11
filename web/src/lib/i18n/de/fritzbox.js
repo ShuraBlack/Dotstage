@@ -1,0 +1,20 @@
+// German for lib/meta/fritzbox.js
+export default {
+  'FRITZ!Box': 'FRITZ!Box',
+  'FRITZ!Box calls': 'FRITZ!Box-Anrufe',
+  'Incoming calls from the FRITZ!Box call monitor: pop-up, caller name, missed calls': 'Eingehende Anrufe vom Anrufmonitor der FRITZ!Box: Pop-up, Name des Anrufers, verpasste Anrufe',
+  'FRITZ!Box internet': 'FRITZ!Box-Internet',
+  'Online status and current download/upload of a FRITZ!Box, no password': 'Online-Status und aktueller Download/Upload einer FRITZ!Box, ohne Passwort',
+  Host: 'Host',
+  'fritz.box or the IP address of the box, e.g. 192.168.178.1': 'fritz.box oder die IP-Adresse der Box, z. B. 192.168.178.1',
+  Names: 'Namen',
+  'Phone number → name shown instead of the number': 'Telefonnummer → Name, der statt der Nummer erscheint',
+  'Pop-up': 'Pop-up',
+  'Incoming calls also as Dotstage notifications (overlay and message list)': 'Eingehende Anrufe auch als Dotstage-Benachrichtigung (Overlay und Nachrichtenliste)',
+  'Pop-up seconds': 'Pop-up-Sekunden',
+  '0 = only in the message list': '0 = nur in der Nachrichtenliste',
+  Language: 'Sprache',
+  'Language of the call texts on the matrix': 'Sprache der Anruftexte auf der Matrix',
+  'External IP': 'Externe IP',
+  'Also fetch the public IPv4 address (anyone in the room can read it)': 'Auch die öffentliche IPv4-Adresse holen (jeder im Raum kann sie lesen)',
+}

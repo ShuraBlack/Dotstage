@@ -1,0 +1,24 @@
+{
+  "type": "scene",
+  "name": "Ventilate",
+  "duration": 10,
+  "children": [
+    {"type": "gradient", "name": "Alert glow", "colors": ["#00000000", "#5a2a0080"], "when": {"key": "bme280.humidity", "op": ">", "value": "60"}},
+    {"type": "icon", "icon": "drop", "x": 2, "y": 3, "color": "#7cc4ff"},
+    {"type": "text", "name": "Humidity", "text": "{bme280.humidity:.0f}%", "font": "5x7", "scale": 2, "x": 10, "y": 1, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "name": "Temperature", "text": "{bme280.temp:.1f}°", "font": "4x6", "x": 63, "y": 2, "align": "right", "color": "#8a96ad", "update_hz": 0.2},
+    {"type": "progress", "name": "Humidity bar", "value": "{bme280.humidity}", "min": 30, "max": 80, "x": 2, "y": 17, "w": 60, "h": 2, "color": "#3a7bd5", "color2": "#ff9a3a", "track": "#1c2233", "update_hz": 0.2},
+    {"type": "text", "name": "Open the windows", "text": "Open window!", "font": "5x7", "x": 32, "y": 23, "align": "center", "color": "#ffb347", "when": {"key": "bme280.humidity", "op": ">", "value": "60"}, "motion": [{"type": "pulse", "amount": 60, "speed": 0.5}]},
+    {"type": "text", "name": "Air is fine", "text": "Air is fine", "font": "5x7", "x": 32, "y": 23, "align": "center", "color": "#3ddc97", "when": {"key": "bme280.humidity", "op": "<", "value": "60.1"}}
+  ],
+  "i18n": {"de": {
+    "Ventilate": "Lüften",
+    "Alert glow": "Warnschein",
+    "Humidity": "Luftfeuchte",
+    "Temperature": "Temperatur",
+    "Humidity bar": "Luftfeuchte-Balken",
+    "Open the windows": "Fenster öffnen",
+    "Open window!": "Lüften!",
+    "Air is fine": "Luft ist gut"
+  }}
+}

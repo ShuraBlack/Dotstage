@@ -1,0 +1,6 @@
+{
+  "name": "social",
+  "version": "1.0.0",
+  "description": "Mastodon and Bluesky follower counts of public profiles (no login) + scene templates",
+  "min_dotstage": "0.1.0"
+}

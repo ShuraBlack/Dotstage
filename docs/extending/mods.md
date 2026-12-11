@@ -5,7 +5,7 @@ you have a mod folder that loads in the PC preview and installs on a Pi as a ZIP
 
 A mod extends Dotstage with **elements** (for scenes), **services** (data sources, including ones
 with an OAuth login), **scene templates**, **assets**, **transitions** and its own **web page**. It is a
-folder with a `mod.json` and a bit of Python. The built-in features use the same API: all 39 built-in
+folder with a `mod.json` and a bit of Python. The built-in features use the same API: all 51 built-in
 mods live in [`src/dotstage/mods_builtin/`](../../src/dotstage/mods_builtin/), and Spotify and Google
 Calendar there are complete examples of a sign-in.
 
@@ -313,16 +313,16 @@ progress `t` from 0 to 1 (already eased). It must return `old` at 0 and `new` at
 in the transition lists of the settings and the scene editor.
 
 ```python
-from PIL import Image
-
 def setup(api):
-    @api.register_transition("venetian")
-    def venetian(old, new, t):
-        mask = Image.new("L", old.size)
-        for y in range(old.height):
-            if y % 4 < round(t * 4):
-                mask.paste(255, (0, y, old.width, y + 1))
-        return Image.composite(new, old, mask)
+    @api.register_transition("curtain")
+    def curtain(old, new, t):
+        """The old scene splits in the middle and both halves slide out to the sides."""
+        w, h = old.size
+        half = round(w / 2 * (1 - t))
+        out = new.copy()
+        out.paste(old.crop((0, 0, w // 2, h)), (half - w // 2, 0))
+        out.paste(old.crop((w // 2, 0, w, h)), (w - half, 0))
+        return out
 ```
 
 ## Own web page and routes

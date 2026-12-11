@@ -1,0 +1,6 @@
+{
+  "name": "quakes",
+  "version": "1.0.0",
+  "description": "Earthquakes from the USGS (no API key), worldwide or around your place: strongest and newest quake, magnitude, distance + scene template",
+  "min_dotstage": "0.1.0"
+}

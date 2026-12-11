@@ -1,0 +1,19 @@
+{
+  "type": "scene",
+  "name": "Sun power now",
+  "duration": 10,
+  "children": [
+    {"type": "gauge", "name": "Share of the peak", "value": "{solar.percent}", "min": 0, "max": 100, "x": 1, "y": 1, "w": 30, "h": 30, "thickness": 3, "color": "#ff9f1c", "color2": "#ffe066", "update_hz": 0.5},
+    {"type": "icon", "icon": "sun", "x": 12, "y": 12, "color": "#ffd166"},
+    {"type": "text", "name": "Power now", "text": "{solar.power}", "font": "6x10", "x": 63, "y": 3, "align": "right", "color": "#ffd166", "update_hz": 0.5},
+    {"type": "text", "text": "watts", "font": "4x6", "x": 63, "y": 14, "align": "right", "color": "#8a96ad"},
+    {"type": "text", "name": "Today", "text": "{solar.energy_today:.1f} kWh", "font": "4x6", "x": 63, "y": 25, "align": "right", "color": "#8a96ad", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "Sun power now": "Sonnenstrom jetzt",
+    "Share of the peak": "Anteil der Spitze",
+    "Power now": "Leistung jetzt",
+    "watts": "Watt",
+    "Today": "Heute"
+  }}
+}

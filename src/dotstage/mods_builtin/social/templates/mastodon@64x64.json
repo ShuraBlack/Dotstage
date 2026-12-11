@@ -1,0 +1,31 @@
+{
+  "type": "scene",
+  "name": "Mastodon followers",
+  "duration": 12,
+  "children": [
+    {"type": "rect", "name": "Mastodon logo", "x": 23, "y": 3, "w": 18, "h": 15, "fill": "#6364ff", "outline": null, "width": 0, "radius": 4},
+    {"type": "text", "name": "Logo letter", "text": "m", "font": "6x10", "x": 32, "y": 5, "align": "center", "color": "#ffffff"},
+    {"type": "scrolling_text", "name": "Name", "text": "{mastodon.name}", "font": "5x7", "x": 0, "y": 21, "w": 64, "h": 8, "color": "#ffffff", "speed": 12, "always": false},
+    {"type": "text", "name": "Followers", "text": "{mastodon.followers:,}", "font": "7x13", "x": 32, "y": 31, "align": "center", "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "text": "followers", "font": "4x6", "x": 32, "y": 44, "align": "center", "color": "#8a96ad"},
+    {"type": "text", "text": "posts", "font": "4x6", "x": 2, "y": 51, "color": "#8a96ad"},
+    {"type": "text", "name": "Posts", "text": "{mastodon.posts:,}", "font": "4x6", "x": 62, "y": 51, "align": "right", "color": "#a5a6ff", "update_hz": 0.2},
+    {"type": "text", "text": "today", "font": "4x6", "x": 2, "y": 58, "color": "#8a96ad"},
+    {"type": "text", "name": "Gained", "text": "{mastodon.change:+,}", "font": "4x6", "x": 62, "y": 58, "align": "right", "color": "#3ddc97", "update_hz": 0.2, "when": {"key": "mastodon.change", "op": ">", "value": "0"}},
+    {"type": "text", "name": "Lost", "text": "{mastodon.change:,}", "font": "4x6", "x": 62, "y": 58, "align": "right", "color": "#ff6b6b", "update_hz": 0.2, "when": {"key": "mastodon.change", "op": "<", "value": "0"}},
+    {"type": "text", "name": "No change", "text": "0", "font": "4x6", "x": 62, "y": 58, "align": "right", "color": "#8a96ad", "update_hz": 0.2, "when": {"key": "mastodon.change", "op": "unset"}}
+  ],
+  "i18n": {"de": {
+    "Mastodon followers": "Mastodon-Follower",
+    "Logo letter": "Logo-Buchstabe",
+    "Mastodon logo": "Mastodon-Logo",
+    "Followers": "Follower",
+    "followers": "Follower",
+    "Gained": "Dazu",
+    "Lost": "Verloren",
+    "No change": "Keine Änderung",
+    "posts": "Beitr.",
+    "Posts": "Beiträge",
+    "today": "heute"
+  }}
+}

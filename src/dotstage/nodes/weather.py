@@ -1,18 +1,18 @@
-"""Weather visuals drawn in code (no icon files, no licensing): animated icon and sky background.
+"""Weather visuals drawn in code (no icon files, no licensing): animated icon, moon and forecast
+(the sky background lives in sky.py).
 
-Both read the weather service's data keys: <service>.code, .is_day, .sunrise_h, .sunset_h.
+They read the weather service's data keys: <service>.code, .is_day, .sunrise_h, .sunset_h.
 """
 
 from __future__ import annotations
 
 import math
-import random
 import time
 from functools import cache
 from itertools import pairwise
 from typing import Any
 
-from PIL import Image, ImageDraw
+from PIL import Image
 from pydantic import Field, PrivateAttr
 
 from .base import MAX_PX, Container, Context, Node, register
@@ -36,15 +36,6 @@ def condition(code: Any) -> str:
     if code >= 95:
         return "storm"
     return "rain"
-
-
-def _cloud(d: ImageDraw.ImageDraw, cx: float, cy: float, s: float, color) -> None:
-    """Soft background cloud of three bumps and a flat bottom, centered at (cx, cy), width ~ s."""
-    r = s * 0.22
-    for dx, dy, rr in ((-0.22, 0.05, r), (0.0, -0.1, r * 1.3), (0.24, 0.05, r * 0.95)):
-        x, y = cx + dx * s, cy + dy * s
-        d.ellipse((x - rr, y - rr, x + rr, y + rr), fill=color)
-    d.rectangle((cx - s * 0.42, cy + 0.02 * s, cx + s * 0.44, cy + r + 0.05 * s), fill=color)
 
 
 # ---- 16x16 pixel-art icons: shapes as 1-bit masks, shaded by their edges ----------------------
@@ -299,90 +290,6 @@ def sky_colors(hour: float, sunrise: float, sunset: float) -> tuple[tuple, tuple
             (a1, b1), (a2, b2) = _SKY[n1], _SKY[n2]
             return _mix(a1, a2, t), _mix(b1, b2, t)
     return _SKY["day"]
-
-
-@register("sky")
-class Sky(Node):
-    """Animated background: sky color by time of day, stars at night, drifting clouds,
-    rain or snow depending on the weather service."""
-
-    service: str = "weather"
-    update_hz: float = Field(10, ge=0)
-    particles: int = Field(24, ge=0, le=200, description="raindrops / snowflakes / stars")
-
-    _frame: int = PrivateAttr(-1)
-    _shown: Any = PrivateAttr(None)
-    _gradient: dict = PrivateAttr(default_factory=dict)
-
-    def update(self, now: float, ctx: Context) -> None:
-        frame = int(now * self.update_hz) if self.update_hz else 0
-        d = ctx.data
-        kind = condition(d.get(f"{self.service}.code"))
-        hour = local_hour()
-        night = hour < (d.get(f"{self.service}.sunrise_h") or 7.0) or hour > (d.get(f"{self.service}.sunset_h") or 19.0)
-        moving = kind in ("partly", "cloudy", "rain", "snow", "storm") or (night and kind == "clear" and self.particles)
-        # a clear day or fog stands still: redraw only when its colors may have moved on with the hour
-        shown = frame if moving else (kind, night, int(now // 30))
-        if shown != self._shown:
-            self._frame, self._shown = frame, shown
-            self.mark_dirty()
-
-    def _bg(self, size, top, bottom) -> Image.Image:
-        key = (size, top, bottom)
-        if key not in self._gradient:
-            self._gradient.clear()
-            col = Image.new("RGBA", (1, size[1]))
-            for y in range(size[1]):
-                col.putpixel((0, y), (*_mix(top, bottom, y / max(1, size[1] - 1)), 255))
-            self._gradient[key] = col.resize(size)
-        return self._gradient[key]
-
-    def bounds(self, ctx, parent):
-        return (0, 0, *parent)
-
-    def draw(self, img, draw, ctx):
-        d = ctx.data
-        hour = local_hour()
-        sunrise = d.get(f"{self.service}.sunrise_h") or 7.0
-        sunset = d.get(f"{self.service}.sunset_h") or 19.0
-        top, bottom = sky_colors(hour, sunrise, sunset)
-        kind = condition(d.get(f"{self.service}.code"))
-        if kind in ("cloudy", "rain", "snow", "storm", "fog"):  # overcast: greyer sky
-            grey = (70, 75, 85) if kind in ("rain", "storm") else (120, 125, 135)
-            top, bottom = _mix(top, grey, 0.55), _mix(bottom, grey, 0.55)
-        w, h = img.size
-        img.alpha_composite(self._bg((w, h), top, bottom))
-        t = self._frame / max(1.0, self.update_hz)
-        rnd = random.Random(42)  # same star/drop layout every frame, only time moves it
-        night = hour < sunrise or hour > sunset
-        if night and kind in ("clear", "partly"):
-            for _ in range(self.particles):
-                x, y, p = rnd.randrange(w), rnd.randrange(max(1, h * 2 // 3)), rnd.random()
-                level = int(120 + 120 * (0.5 + 0.5 * math.sin(t * 2 + p * 6.28)))
-                draw.point((x, y), fill=(level, level, level))
-        if kind in ("partly", "cloudy", "rain", "snow", "storm"):
-            # drifting haze clouds, semi-transparent so text on top stays readable
-            haze = Image.new("RGBA", (w, h))
-            hd = ImageDraw.Draw(haze)
-            shade = (90, 97, 112, 110) if kind in ("rain", "storm") else ((150, 160, 175, 70) if night else (255, 255, 255, 80))
-            for i in range(3 if kind != "partly" else 2):
-                cx = (rnd.random() * w + t * (1.5 + i)) % (w + 30) - 15
-                _cloud(hd, cx, h * (0.12 + 0.12 * i), w * 0.3, shade)
-            img.alpha_composite(haze)
-        if kind in ("rain", "storm"):
-            for _ in range(self.particles):
-                x0, speed = rnd.randrange(w), 20 + rnd.random() * 15
-                y = (rnd.random() * h + t * speed) % h
-                draw.line((x0, y, x0, y + 1), fill=(90, 160, 255))
-        elif kind == "snow":
-            for _ in range(self.particles):
-                x0, speed = rnd.randrange(w), 4 + rnd.random() * 4
-                y = (rnd.random() * h + t * speed) % h
-                draw.point((x0 + int(math.sin(t + x0) * 1.5), y), fill=(255, 255, 255))
-        elif kind == "fog":
-            for i in range(4):
-                y = int(h * (0.3 + 0.15 * i))
-                draw.line((0, y, w, y), fill=_mix(bottom, (200, 205, 215), 0.5))
 
 
 # ---- 12x12 pixel-art icons for forecasts, hand-drawn (scaling the 16x16 ones loses detail) ----

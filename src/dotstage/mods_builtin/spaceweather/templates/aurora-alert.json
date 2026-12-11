@@ -1,0 +1,23 @@
+{
+  "type": "scene",
+  "name": "Aurora alert",
+  "duration": 12,
+  "children": [
+    {"type": "aurora", "name": "Aurora", "speed": 0.6},
+    {"type": "text", "text": "Kp", "font": "5x7", "x": 2, "y": 2, "color": "#c8d4e0", "shadow": "#000000"},
+    {"type": "text", "name": "Kp now", "text": "{spaceweather.kp}", "font": "6x10", "x": 14, "y": 0, "color": "#ffffff", "shadow": "#000000", "update_hz": 0.2},
+    {"type": "text", "name": "Level", "text": "{spaceweather.level}", "font": "4x6", "x": 2, "y": 13, "color": "#ffffff", "shadow": "#000000", "update_hz": 0.2},
+    {"type": "text", "name": "Forecast", "text": "24h max {spaceweather.kp_max}", "font": "4x6", "x": 32, "y": 25, "align": "center", "color": "#c8d4e0", "shadow": "#000000", "update_hz": 0.2, "when": {"key": "spaceweather.aurora_likely", "op": "unset"}},
+    {"type": "text", "name": "Aurora hint", "text": "Aurora likely!", "font": "4x6", "x": 32, "y": 25, "align": "center", "color": "#ffd27a", "shadow": "#000000", "when": {"key": "spaceweather.aurora_likely"}}
+  ],
+  "i18n": {"de": {
+    "Aurora alert": "Polarlicht-Alarm",
+    "Aurora": "Polarlicht",
+    "Kp now": "Kp jetzt",
+    "Level": "Stufe",
+    "Aurora hint": "Polarlicht-Hinweis",
+    "Aurora likely!": "Polarlicht!",
+    "Forecast": "Vorhersage",
+    "24h max {spaceweather.kp_max}": "24h max. {spaceweather.kp_max}"
+  }}
+}

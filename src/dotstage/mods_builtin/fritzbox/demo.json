@@ -1,0 +1,8 @@
+{
+  "fritzbox_calls.ringing": true, "fritzbox_calls.caller": "01701234567", "fritzbox_calls.name": "Anna",
+  "fritzbox_calls.who": "Anna", "fritzbox_calls.callee": "0301234567", "fritzbox_calls.time": "14:21",
+  "fritzbox_calls.missed": 2,
+  "fritzbox.online": true, "fritzbox.color": "#3ddc97", "fritzbox.down": 48.6, "fritzbox.up": 7.9,
+  "fritzbox.down_max": 116, "fritzbox.up_max": 40, "fritzbox.down_pct": 42, "fritzbox.up_pct": 20,
+  "fritzbox.ip": "203.0.113.42"
+}

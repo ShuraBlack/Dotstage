@@ -1,0 +1,11 @@
+{
+  "type": "scene",
+  "name": "Curves",
+  "duration": 30,
+  "children": [
+    {"type": "curves", "mode": "spirograph"}
+  ],
+  "i18n": {"de": {
+    "Curves": "Kurven"
+  }}
+}

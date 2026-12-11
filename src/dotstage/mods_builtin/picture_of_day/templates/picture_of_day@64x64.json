@@ -1,0 +1,18 @@
+{
+  "type": "scene",
+  "name": "Picture of the day",
+  "duration": 15,
+  "children": [
+    {"type": "image", "name": "Picture", "asset": "picture_of_day_image", "x": 0, "y": 0, "w": 64, "h": 49, "fit": "cover"},
+    {"type": "scrolling_text", "name": "Title", "text": "{picture_of_day.title}", "font": "5x7", "x": 0, "y": 50, "w": 64, "h": 8, "color": "#ffffff", "speed": 12},
+    {"type": "scrolling_text", "name": "Credit", "text": "{picture_of_day.credit}", "font": "4x6", "x": 0, "y": 58, "w": 64, "h": 6, "color": "#8a96ad", "speed": 10, "when": {"key": "picture_of_day.credit"}},
+    {"type": "text", "name": "Source", "text": "{picture_of_day.source}", "font": "4x6", "x": 0, "y": 58, "color": "#8a96ad", "when": {"key": "picture_of_day.credit", "op": "unset"}}
+  ],
+  "i18n": {"de": {
+    "Picture of the day": "Bild des Tages",
+    "Picture": "Bild",
+    "Title": "Titel",
+    "Credit": "Urheber",
+    "Source": "Quelle"
+  }}
+}

@@ -1,0 +1,6 @@
+{
+  "name": "picture_of_day",
+  "version": "1.0.0",
+  "description": "Picture of the day from NASA APOD or Wikimedia Commons, downscaled for the matrix + scene template",
+  "min_dotstage": "0.1.0"
+}

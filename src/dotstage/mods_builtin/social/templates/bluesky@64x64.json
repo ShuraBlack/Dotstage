@@ -1,0 +1,29 @@
+{
+  "type": "scene",
+  "name": "Bluesky followers",
+  "duration": 12,
+  "children": [
+    {"type": "polygon", "name": "Bluesky logo", "x": 21, "y": 3, "points": [[0, 0], [11, 7], [22, 0], [22, 6], [16, 10], [19, 15], [11, 12], [3, 15], [6, 10], [0, 6]], "fill": "#1185fe", "outline": "#1185fe"},
+    {"type": "scrolling_text", "name": "Name", "text": "{bluesky.name}", "font": "5x7", "x": 0, "y": 21, "w": 64, "h": 8, "color": "#ffffff", "speed": 12, "always": false},
+    {"type": "text", "name": "Followers", "text": "{bluesky.followers:,}", "font": "7x13", "x": 32, "y": 31, "align": "center", "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "text": "followers", "font": "4x6", "x": 32, "y": 44, "align": "center", "color": "#8a96ad"},
+    {"type": "text", "text": "posts", "font": "4x6", "x": 2, "y": 51, "color": "#8a96ad"},
+    {"type": "text", "name": "Posts", "text": "{bluesky.posts:,}", "font": "4x6", "x": 62, "y": 51, "align": "right", "color": "#7cc0ff", "update_hz": 0.2},
+    {"type": "text", "text": "today", "font": "4x6", "x": 2, "y": 58, "color": "#8a96ad"},
+    {"type": "text", "name": "Gained", "text": "{bluesky.change:+,}", "font": "4x6", "x": 62, "y": 58, "align": "right", "color": "#3ddc97", "update_hz": 0.2, "when": {"key": "bluesky.change", "op": ">", "value": "0"}},
+    {"type": "text", "name": "Lost", "text": "{bluesky.change:,}", "font": "4x6", "x": 62, "y": 58, "align": "right", "color": "#ff6b6b", "update_hz": 0.2, "when": {"key": "bluesky.change", "op": "<", "value": "0"}},
+    {"type": "text", "name": "No change", "text": "0", "font": "4x6", "x": 62, "y": 58, "align": "right", "color": "#8a96ad", "update_hz": 0.2, "when": {"key": "bluesky.change", "op": "unset"}}
+  ],
+  "i18n": {"de": {
+    "Bluesky followers": "Bluesky-Follower",
+    "Bluesky logo": "Bluesky-Logo",
+    "Followers": "Follower",
+    "followers": "Follower",
+    "Gained": "Dazu",
+    "Lost": "Verloren",
+    "No change": "Keine Änderung",
+    "posts": "Beitr.",
+    "Posts": "Beiträge",
+    "today": "heute"
+  }}
+}

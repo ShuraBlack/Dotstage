@@ -1,0 +1,14 @@
+{
+  "type": "scene",
+  "name": "Picture of the day",
+  "duration": 15,
+  "children": [
+    {"type": "image", "name": "Picture", "asset": "picture_of_day_image", "x": 0, "y": 0, "w": 64, "h": 32, "fit": "cover"},
+    {"type": "scrolling_text", "name": "Title", "text": "{picture_of_day.title}", "font": "4x6", "x": 0, "y": 25, "w": 64, "h": 7, "color": "#ffffff", "shadow": "#000000", "speed": 12}
+  ],
+  "i18n": {"de": {
+    "Picture of the day": "Bild des Tages",
+    "Picture": "Bild",
+    "Title": "Titel"
+  }}
+}

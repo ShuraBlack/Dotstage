@@ -1,0 +1,11 @@
+{
+  "type": "scene",
+  "name": "Metaballs",
+  "duration": 20,
+  "children": [
+    {"type": "metaballs", "palette": "neon"}
+  ],
+  "i18n": {"de": {
+    "Metaballs": "Metabälle"
+  }}
+}

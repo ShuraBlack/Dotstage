@@ -1,0 +1,23 @@
+{
+  "type": "scene",
+  "name": "Mastodon followers",
+  "duration": 10,
+  "children": [
+    {"type": "rect", "name": "Mastodon logo", "x": 1, "y": 1, "w": 9, "h": 8, "fill": "#6364ff", "outline": null, "width": 0, "radius": 2},
+    {"type": "text", "name": "Logo letter", "text": "m", "font": "4x6", "x": 3, "y": 1, "color": "#ffffff"},
+    {"type": "scrolling_text", "name": "Name", "text": "{mastodon.name}", "font": "4x6", "x": 13, "y": 2, "w": 51, "h": 6, "color": "#ffffff", "speed": 10, "always": false},
+    {"type": "text", "name": "Followers", "text": "{mastodon.followers:,}", "font": "7x13", "x": 32, "y": 11, "align": "center", "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "text": "followers", "font": "4x6", "x": 2, "y": 25, "color": "#8a96ad"},
+    {"type": "text", "name": "Gained", "text": "{mastodon.change:+,}", "font": "4x6", "x": 62, "y": 25, "align": "right", "color": "#3ddc97", "update_hz": 0.2, "when": {"key": "mastodon.change", "op": ">", "value": "0"}},
+    {"type": "text", "name": "Lost", "text": "{mastodon.change:,}", "font": "4x6", "x": 62, "y": 25, "align": "right", "color": "#ff6b6b", "update_hz": 0.2, "when": {"key": "mastodon.change", "op": "<", "value": "0"}}
+  ],
+  "i18n": {"de": {
+    "Mastodon followers": "Mastodon-Follower",
+    "Logo letter": "Logo-Buchstabe",
+    "Mastodon logo": "Mastodon-Logo",
+    "Followers": "Follower",
+    "followers": "Follower",
+    "Gained": "Dazu",
+    "Lost": "Verloren"
+  }}
+}

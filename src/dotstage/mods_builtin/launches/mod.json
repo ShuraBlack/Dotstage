@@ -1,0 +1,6 @@
+{
+  "name": "launches",
+  "version": "1.0.0",
+  "description": "Next rocket launches from The Space Devs Launch Library 2 (no API key): rocket, mission, pad, start time, countdown + scene template",
+  "min_dotstage": "0.1.0"
+}

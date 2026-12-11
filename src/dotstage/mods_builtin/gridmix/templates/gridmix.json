@@ -1,0 +1,38 @@
+{
+  "type": "scene",
+  "name": "Green power",
+  "duration": 12,
+  "children": [
+    {"type": "rect", "name": "Traffic light", "x": 1, "y": 1, "w": 11, "h": 30, "radius": 2, "fill": "#1a1f29", "outline": null, "width": 0},
+    {"type": "circle", "name": "Red off", "x": 6, "y": 6, "r": 3, "fill": "#3a1414", "outline": null, "width": 0},
+    {"type": "circle", "name": "Yellow off", "x": 6, "y": 16, "r": 3, "fill": "#3a3014", "outline": null, "width": 0},
+    {"type": "circle", "name": "Green off", "x": 6, "y": 26, "r": 3, "fill": "#123222", "outline": null, "width": 0},
+    {"type": "circle", "name": "Red on", "x": 6, "y": 6, "r": 3, "fill": "#ff4d4d", "outline": null, "width": 0, "when": {"key": "gridmix.level", "op": "==", "value": "red"}},
+    {"type": "circle", "name": "Yellow on", "x": 6, "y": 16, "r": 3, "fill": "#ffd166", "outline": null, "width": 0, "when": {"key": "gridmix.level", "op": "==", "value": "yellow"}},
+    {"type": "circle", "name": "Green on", "x": 6, "y": 26, "r": 3, "fill": "#3ddc97", "outline": null, "width": 0, "when": {"key": "gridmix.level", "op": "==", "value": "green"}},
+    {"type": "text", "name": "Renewable share", "text": "{gridmix.share}%", "font": "5x7", "scale": 2, "x": 15, "y": 1, "color": "{gridmix.color}", "update_hz": 0.2},
+    {"type": "text", "name": "Green", "text": "Green now", "font": "4x6", "x": 15, "y": 17, "color": "#3ddc97", "when": {"key": "gridmix.level", "op": "==", "value": "green"}},
+    {"type": "text", "name": "Yellow", "text": "Average", "font": "4x6", "x": 15, "y": 17, "color": "#ffd166", "when": {"key": "gridmix.level", "op": "==", "value": "yellow"}},
+    {"type": "text", "name": "Red", "text": "Not green", "font": "4x6", "x": 15, "y": 17, "color": "#ff4d4d", "when": {"key": "gridmix.level", "op": "==", "value": "red"}},
+    {"type": "text", "name": "Best hour", "text": "Best {gridmix.best_hour}", "font": "4x6", "x": 15, "y": 25, "color": "#8a96ad", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "Green power": "Grüner Strom",
+    "Traffic light": "Ampel",
+    "Red off": "Rot aus",
+    "Yellow off": "Gelb aus",
+    "Green off": "Grün aus",
+    "Red on": "Rot an",
+    "Yellow on": "Gelb an",
+    "Green on": "Grün an",
+    "Renewable share": "Anteil Erneuerbare",
+    "Green": "Grün",
+    "Green now": "Jetzt grün",
+    "Yellow": "Gelb",
+    "Average": "Mittel",
+    "Red": "Rot",
+    "Not green": "Nicht grün",
+    "Best hour": "Beste Stunde",
+    "Best {gridmix.best_hour}": "Beste {gridmix.best_hour}"
+  }}
+}

@@ -1,0 +1,31 @@
+{
+  "type": "scene",
+  "name": "Internet",
+  "duration": 12,
+  "children": [
+    {"type": "gradient", "name": "Glow in the status color", "colors": ["{fritzbox.color}30", "#00000000", "#00000000"]},
+    {"type": "text", "text": "INTERNET", "font": "4x6", "x": 2, "y": 2, "color": "#b8c2d6"},
+    {"type": "text", "name": "Online", "text": "ONLINE", "font": "4x6", "x": 62, "y": 2, "align": "right", "color": "{fritzbox.color}", "when": {"key": "fritzbox.online"}},
+    {"type": "text", "name": "Offline", "text": "OFFLINE", "font": "4x6", "x": 62, "y": 2, "align": "right", "color": "{fritzbox.color}", "when": {"key": "fritzbox.online", "op": "unset"}},
+    {"type": "icon", "name": "Download", "icon": "down", "x": 1, "y": 12, "color": "#7ab8ff"},
+    {"type": "text", "name": "Download now", "text": "{fritzbox.down:.1f}", "font": "6x10", "x": 11, "y": 11, "color": "#ffffff", "update_hz": 1},
+    {"type": "text", "name": "Download link rate", "text": "/{fritzbox.down_max}", "font": "4x6", "x": 62, "y": 14, "align": "right", "color": "#5a616c", "update_hz": 0.2},
+    {"type": "progress", "name": "Download use", "value": "{fritzbox.down_pct}", "min": 0, "max": 100, "x": 2, "y": 23, "w": 60, "h": 3, "color": "#7ab8ff", "update_hz": 1},
+    {"type": "icon", "name": "Upload", "icon": "up", "x": 1, "y": 30, "color": "#c9a0ff"},
+    {"type": "text", "name": "Upload now", "text": "{fritzbox.up:.1f}", "font": "6x10", "x": 11, "y": 29, "color": "#ffffff", "update_hz": 1},
+    {"type": "text", "name": "Upload link rate", "text": "/{fritzbox.up_max}", "font": "4x6", "x": 62, "y": 32, "align": "right", "color": "#5a616c", "update_hz": 0.2},
+    {"type": "progress", "name": "Upload use", "value": "{fritzbox.up_pct}", "min": 0, "max": 100, "x": 2, "y": 41, "w": 60, "h": 3, "color": "#c9a0ff", "update_hz": 1},
+    {"type": "graph", "name": "Download history", "value": "{fritzbox.down}", "every": 5, "points": 60, "min": 0, "x": 2, "y": 48, "w": 60, "h": 10, "color": "#7ab8ff"},
+    {"type": "text", "text": "Mbit/s", "font": "4x6", "x": 62, "y": 58, "align": "right", "color": "#5a616c"}
+  ],
+  "i18n": {"de": {
+    "Glow in the status color": "Schein in der Statusfarbe",
+    "Download now": "Download jetzt",
+    "Download link rate": "Download-Leitungsrate",
+    "Download use": "Download-Auslastung",
+    "Upload now": "Upload jetzt",
+    "Upload link rate": "Upload-Leitungsrate",
+    "Upload use": "Upload-Auslastung",
+    "Download history": "Download-Verlauf"
+  }}
+}

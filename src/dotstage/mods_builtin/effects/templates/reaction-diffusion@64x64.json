@@ -1,0 +1,11 @@
+{
+  "type": "scene",
+  "name": "Reaction-diffusion",
+  "duration": 60,
+  "children": [
+    {"type": "reaction"}
+  ],
+  "i18n": {"de": {
+    "Reaction-diffusion": "Reaktion-Diffusion"
+  }}
+}

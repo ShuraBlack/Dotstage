@@ -24,6 +24,12 @@ Every template under **Scenes → New scene**, rendered as it looks on a 64x64 p
 |---|---|---|---|
 | <img src="../img/scenes/air_air_64x64.png" width="180" alt="Air quality template on a 64x64 panel"><br>Air quality<br>`air/air` | <img src="../img/scenes/air_pollen_64x64.png" width="180" alt="Pollen template on a 64x64 panel"><br>Pollen<br>`air/pollen` |  |  |
 
+## `autobahn`
+
+| | | | |
+|---|---|---|---|
+| <img src="../img/scenes/autobahn_traffic_64x64.png" width="180" alt="Motorway traffic template on a 64x64 panel"><br>Motorway traffic<br>`autobahn/traffic` |  |  |  |
+
 ## `bundesliga`
 
 | | | | |
@@ -35,18 +41,21 @@ Every template under **Scenes → New scene**, rendered as it looks on a 64x64 p
 | | | | |
 |---|---|---|---|
 | <img src="../img/scenes/clocks_analog_64x64.png" width="180" alt="Analog clock template on a 64x64 panel"><br>Analog clock<br>`clocks/analog` | <img src="../img/scenes/clocks_binary_64x64.png" width="180" alt="Binary clock template on a 64x64 panel"><br>Binary clock<br>`clocks/binary` | <img src="../img/scenes/clocks_countdown_64x64.png" width="180" alt="Countdown template on a 64x64 panel"><br>Countdown<br>`clocks/countdown` | <img src="../img/scenes/clocks_nixie_64x64.png" width="180" alt="Nixie clock template on a 64x64 panel"><br>Nixie clock<br>`clocks/nixie` |
-| <img src="../img/scenes/clocks_pomodoro_64x64.png" width="180" alt="Pomodoro template on a 64x64 panel"><br>Pomodoro<br>`clocks/pomodoro` | <img src="../img/scenes/clocks_pong_64x64.png" width="180" alt="Pong clock template on a 64x64 panel"><br>Pong clock<br>`clocks/pong` | <img src="../img/scenes/clocks_timer_64x64.png" width="180" alt="Timer template on a 64x64 panel"><br>Timer<br>`clocks/timer` | <img src="../img/scenes/clocks_word-clock_64x64.png" width="180" alt="Word clock template on a 64x64 panel"><br>Word clock<br>`clocks/word-clock` |
+| <img src="../img/scenes/clocks_pomodoro_64x64.png" width="180" alt="Pomodoro template on a 64x64 panel"><br>Pomodoro<br>`clocks/pomodoro` | <img src="../img/scenes/clocks_pong_64x64.png" width="180" alt="Pong clock template on a 64x64 panel"><br>Pong clock<br>`clocks/pong` | <img src="../img/scenes/clocks_sunrise-alarm_64x64.png" width="180" alt="Sunrise alarm template on a 64x64 panel"><br>Sunrise alarm<br>`clocks/sunrise-alarm` | <img src="../img/scenes/clocks_timer_64x64.png" width="180" alt="Timer template on a 64x64 panel"><br>Timer<br>`clocks/timer` |
+| <img src="../img/scenes/clocks_word-clock_64x64.png" width="180" alt="Word clock template on a 64x64 panel"><br>Word clock<br>`clocks/word-clock` | <img src="../img/scenes/clocks_year-progress_64x64.png" width="180" alt="Year progress template on a 64x64 panel"><br>Year progress<br>`clocks/year-progress` |  |  |
 
 ## `effects`
 
 | | | | |
 |---|---|---|---|
 | <img src="../img/scenes/effects_ambient_64x64.png" width="180" alt="Ambient template on a 64x64 panel"><br>Ambient<br>`effects/ambient` | <img src="../img/scenes/effects_aquarium_64x64.png" width="180" alt="Aquarium template on a 64x64 panel"><br>Aquarium<br>`effects/aquarium` | <img src="../img/scenes/effects_aurora.png" width="180" alt="Aurora template on a 64x32 panel"><br>Aurora<br>`effects/aurora` | <img src="../img/scenes/effects_bouncing-logo.png" width="180" alt="Bouncing logo template on a 64x32 panel"><br>Bouncing logo<br>`effects/bouncing-logo` |
-| <img src="../img/scenes/effects_equalizer.png" width="180" alt="Equalizer template on a 64x32 panel"><br>Equalizer<br>`effects/equalizer` | <img src="../img/scenes/effects_fire_64x64.png" width="180" alt="Fire template on a 64x64 panel"><br>Fire<br>`effects/fire` | <img src="../img/scenes/effects_fireplace_64x64.png" width="180" alt="Fireplace template on a 64x64 panel"><br>Fireplace<br>`effects/fireplace` | <img src="../img/scenes/effects_fireworks.png" width="180" alt="Fireworks template on a 64x32 panel"><br>Fireworks<br>`effects/fireworks` |
-| <img src="../img/scenes/effects_lava-lamp_64x64.png" width="180" alt="Lava lamp template on a 64x64 panel"><br>Lava lamp<br>`effects/lava-lamp` | <img src="../img/scenes/effects_life_64x64.png" width="180" alt="Game of Life template on a 64x64 panel"><br>Game of Life<br>`effects/life` | <img src="../img/scenes/effects_mandelbrot_64x64.png" width="180" alt="Mandelbrot zoom template on a 64x64 panel"><br>Mandelbrot zoom<br>`effects/mandelbrot` | <img src="../img/scenes/effects_matrix-clock_64x64.png" width="180" alt="Matrix clock template on a 64x64 panel"><br>Matrix clock<br>`effects/matrix-clock` |
-| <img src="../img/scenes/effects_matrix-rain_64x64.png" width="180" alt="Matrix rain template on a 64x64 panel"><br>Matrix rain<br>`effects/matrix-rain` | <img src="../img/scenes/effects_maze_64x64.png" width="180" alt="Maze template on a 64x64 panel"><br>Maze<br>`effects/maze` | <img src="../img/scenes/effects_plasma_64x64.png" width="180" alt="Plasma template on a 64x64 panel"><br>Plasma<br>`effects/plasma` | <img src="../img/scenes/effects_plasma-clock_64x64.png" width="180" alt="Plasma clock template on a 64x64 panel"><br>Plasma clock<br>`effects/plasma-clock` |
-| <img src="../img/scenes/effects_ripples.png" width="180" alt="Raindrops template on a 64x32 panel"><br>Raindrops<br>`effects/ripples` | <img src="../img/scenes/effects_sand_64x64.png" width="180" alt="Falling sand template on a 64x64 panel"><br>Falling sand<br>`effects/sand` | <img src="../img/scenes/effects_sparkle.png" width="180" alt="Sparkle template on a 64x32 panel"><br>Sparkle<br>`effects/sparkle` | <img src="../img/scenes/effects_starfield_64x64.png" width="180" alt="Starfield template on a 64x64 panel"><br>Starfield<br>`effects/starfield` |
-| <img src="../img/scenes/effects_tunnel.png" width="180" alt="Tunnel template on a 64x32 panel"><br>Tunnel<br>`effects/tunnel` |  |  |  |
+| <img src="../img/scenes/effects_curves_64x64.png" width="180" alt="Curves template on a 64x64 panel"><br>Curves<br>`effects/curves` | <img src="../img/scenes/effects_equalizer.png" width="180" alt="Equalizer template on a 64x32 panel"><br>Equalizer<br>`effects/equalizer` | <img src="../img/scenes/effects_fire_64x64.png" width="180" alt="Fire template on a 64x64 panel"><br>Fire<br>`effects/fire` | <img src="../img/scenes/effects_fireplace_64x64.png" width="180" alt="Fireplace template on a 64x64 panel"><br>Fireplace<br>`effects/fireplace` |
+| <img src="../img/scenes/effects_fireworks.png" width="180" alt="Fireworks template on a 64x32 panel"><br>Fireworks<br>`effects/fireworks` | <img src="../img/scenes/effects_hourglass_64x64.png" width="180" alt="Hourglass template on a 64x64 panel"><br>Hourglass<br>`effects/hourglass` | <img src="../img/scenes/effects_langtons-ants_64x64.png" width="180" alt="Langton's ants template on a 64x64 panel"><br>Langton's ants<br>`effects/langtons-ants` | <img src="../img/scenes/effects_lava-lamp_64x64.png" width="180" alt="Lava lamp template on a 64x64 panel"><br>Lava lamp<br>`effects/lava-lamp` |
+| <img src="../img/scenes/effects_life_64x64.png" width="180" alt="Game of Life template on a 64x64 panel"><br>Game of Life<br>`effects/life` | <img src="../img/scenes/effects_mandelbrot_64x64.png" width="180" alt="Mandelbrot zoom template on a 64x64 panel"><br>Mandelbrot zoom<br>`effects/mandelbrot` | <img src="../img/scenes/effects_matrix-clock_64x64.png" width="180" alt="Matrix clock template on a 64x64 panel"><br>Matrix clock<br>`effects/matrix-clock` | <img src="../img/scenes/effects_matrix-rain_64x64.png" width="180" alt="Matrix rain template on a 64x64 panel"><br>Matrix rain<br>`effects/matrix-rain` |
+| <img src="../img/scenes/effects_maze_64x64.png" width="180" alt="Maze template on a 64x64 panel"><br>Maze<br>`effects/maze` | <img src="../img/scenes/effects_metaballs_64x64.png" width="180" alt="Metaballs template on a 64x64 panel"><br>Metaballs<br>`effects/metaballs` | <img src="../img/scenes/effects_plasma_64x64.png" width="180" alt="Plasma template on a 64x64 panel"><br>Plasma<br>`effects/plasma` | <img src="../img/scenes/effects_plasma-clock_64x64.png" width="180" alt="Plasma clock template on a 64x64 panel"><br>Plasma clock<br>`effects/plasma-clock` |
+| <img src="../img/scenes/effects_reaction-diffusion_64x64.png" width="180" alt="Reaction-diffusion template on a 64x64 panel"><br>Reaction-diffusion<br>`effects/reaction-diffusion` | <img src="../img/scenes/effects_ripples.png" width="180" alt="Raindrops template on a 64x32 panel"><br>Raindrops<br>`effects/ripples` | <img src="../img/scenes/effects_sand_64x64.png" width="180" alt="Falling sand template on a 64x64 panel"><br>Falling sand<br>`effects/sand` | <img src="../img/scenes/effects_sorting_64x64.png" width="180" alt="Sorting algorithms template on a 64x64 panel"><br>Sorting algorithms<br>`effects/sorting` |
+| <img src="../img/scenes/effects_sparkle.png" width="180" alt="Sparkle template on a 64x32 panel"><br>Sparkle<br>`effects/sparkle` | <img src="../img/scenes/effects_starfield_64x64.png" width="180" alt="Starfield template on a 64x64 panel"><br>Starfield<br>`effects/starfield` | <img src="../img/scenes/effects_swarm_64x64.png" width="180" alt="Flock of birds template on a 64x64 panel"><br>Flock of birds<br>`effects/swarm` | <img src="../img/scenes/effects_tunnel.png" width="180" alt="Tunnel template on a 64x32 panel"><br>Tunnel<br>`effects/tunnel` |
+| <img src="../img/scenes/effects_wireframe_64x64.png" width="180" alt="Wireframe template on a 64x64 panel"><br>Wireframe<br>`effects/wireframe` |  |  |  |
 
 ## `energy`
 
@@ -72,6 +81,12 @@ Every template under **Scenes → New scene**, rendered as it looks on a 64x64 p
 |---|---|---|---|
 | <img src="../img/scenes/formula_formula_64x64.png" width="180" alt="Formula template on a 64x64 panel"><br>Formula<br>`formula/formula` |  |  |  |
 
+## `fritzbox`
+
+| | | | |
+|---|---|---|---|
+| <img src="../img/scenes/fritzbox_call_64x64.png" width="180" alt="Phone call template on a 64x64 panel"><br>Phone call<br>`fritzbox/call` | <img src="../img/scenes/fritzbox_internet_64x64.png" width="180" alt="Internet template on a 64x64 panel"><br>Internet<br>`fritzbox/internet` |  |  |
+
 ## `fuel`
 
 | | | | |
@@ -89,6 +104,12 @@ Every template under **Scenes → New scene**, rendered as it looks on a 64x64 p
 | | | | |
 |---|---|---|---|
 | <img src="../img/scenes/google_calendar_agenda_64x64.png" width="180" alt="Events template on a 64x64 panel"><br>Events<br>`google_calendar/agenda` |  |  |  |
+
+## `gridmix`
+
+| | | | |
+|---|---|---|---|
+| <img src="../img/scenes/gridmix_gridmix_64x64.png" width="180" alt="Green power template on a 64x64 panel"><br>Green power<br>`gridmix/gridmix` |  |  |  |
 
 ## `hello` (the example mod in `examples/mods`, not built in)
 
@@ -125,6 +146,12 @@ Every template under **Scenes → New scene**, rendered as it looks on a 64x64 p
 | | | | |
 |---|---|---|---|
 | <img src="../img/scenes/iss_iss_64x64.png" width="180" alt="ISS template on a 64x64 panel"><br>ISS<br>`iss/iss` |  |  |  |
+
+## `launches`
+
+| | | | |
+|---|---|---|---|
+| <img src="../img/scenes/launches_next-launch_64x64.png" width="180" alt="Next launch template on a 64x64 panel"><br>Next launch<br>`launches/next-launch` |  |  |  |
 
 ## `mail`
 
@@ -180,11 +207,23 @@ Every template under **Scenes → New scene**, rendered as it looks on a 64x64 p
 |---|---|---|---|
 | <img src="../img/scenes/pegel_level_64x64.png" width="180" alt="Water level template on a 64x64 panel"><br>Water level<br>`pegel/level` |  |  |  |
 
+## `picture_of_day`
+
+| | | | |
+|---|---|---|---|
+| <img src="../img/scenes/picture_of_day_picture_of_day_64x64.png" width="180" alt="Picture of the day template on a 64x64 panel"><br>Picture of the day<br>`picture_of_day/picture_of_day` |  |  |  |
+
 ## `printer3d`
 
 | | | | |
 |---|---|---|---|
 | <img src="../img/scenes/printer3d_printer3d_64x64.png" width="180" alt="3D printer template on a 64x64 panel"><br>3D printer<br>`printer3d/printer3d` |  |  |  |
+
+## `quakes`
+
+| | | | |
+|---|---|---|---|
+| <img src="../img/scenes/quakes_earthquake_64x64.png" width="180" alt="Earthquake template on a 64x64 panel"><br>Earthquake<br>`quakes/earthquake` |  |  |  |
 
 ## `rss`
 
@@ -198,11 +237,35 @@ Every template under **Scenes → New scene**, rendered as it looks on a 64x64 p
 |---|---|---|---|
 | <img src="../img/scenes/scores_game_64x64.png" width="180" alt="Game template on a 64x64 panel"><br>Game<br>`scores/game` |  |  |  |
 
+## `seasonal`
+
+| | | | |
+|---|---|---|---|
+| <img src="../img/scenes/seasonal_advent_64x64.png" width="180" alt="Advent template on a 64x64 panel"><br>Advent<br>`seasonal/advent` | <img src="../img/scenes/seasonal_birthday_64x64.png" width="180" alt="Birthday template on a 64x64 panel"><br>Birthday<br>`seasonal/birthday` | <img src="../img/scenes/seasonal_new-year_64x64.png" width="180" alt="New Year's Eve template on a 64x64 panel"><br>New Year's Eve<br>`seasonal/new-year` |  |
+
 ## `sensors`
 
 | | | | |
 |---|---|---|---|
-| <img src="../img/scenes/sensors_climate_64x64.png" width="180" alt="Indoor climate template on a 64x64 panel"><br>Indoor climate<br>`sensors/climate` |  |  |  |
+| <img src="../img/scenes/sensors_climate_64x64.png" width="180" alt="Indoor climate template on a 64x64 panel"><br>Indoor climate<br>`sensors/climate` | <img src="../img/scenes/sensors_ventilate_64x64.png" width="180" alt="Ventilate template on a 64x64 panel"><br>Ventilate<br>`sensors/ventilate` |  |  |
+
+## `social`
+
+| | | | |
+|---|---|---|---|
+| <img src="../img/scenes/social_bluesky_64x64.png" width="180" alt="Bluesky followers template on a 64x64 panel"><br>Bluesky followers<br>`social/bluesky` | <img src="../img/scenes/social_mastodon_64x64.png" width="180" alt="Mastodon followers template on a 64x64 panel"><br>Mastodon followers<br>`social/mastodon` |  |  |
+
+## `solar`
+
+| | | | |
+|---|---|---|---|
+| <img src="../img/scenes/solar_solar_64x64.png" width="180" alt="Solar power template on a 64x64 panel"><br>Solar power<br>`solar/solar` | <img src="../img/scenes/solar_solar-now_64x64.png" width="180" alt="Sun power now template on a 64x64 panel"><br>Sun power now<br>`solar/solar-now` |  |  |
+
+## `spaceweather`
+
+| | | | |
+|---|---|---|---|
+| <img src="../img/scenes/spaceweather_aurora-alert_64x64.png" width="180" alt="Aurora alert template on a 64x64 panel"><br>Aurora alert<br>`spaceweather/aurora-alert` |  |  |  |
 
 ## `spotify`
 
@@ -233,7 +296,7 @@ Every template under **Scenes → New scene**, rendered as it looks on a 64x64 p
 
 | | | | |
 |---|---|---|---|
-| <img src="../img/scenes/transit_departures_64x64.png" width="180" alt="Departures template on a 64x64 panel"><br>Departures<br>`transit/departures` |  |  |  |
+| <img src="../img/scenes/transit_commute_64x64.png" width="180" alt="Commute template on a 64x64 panel"><br>Commute<br>`transit/commute` | <img src="../img/scenes/transit_departures_64x64.png" width="180" alt="Departures template on a 64x64 panel"><br>Departures<br>`transit/departures` |  |  |
 
 ## `uptime`
 

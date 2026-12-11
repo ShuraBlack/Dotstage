@@ -1,0 +1,10 @@
+{
+  "gridmix.share": 71, "gridmix.signal": 2, "gridmix.level": "green", "gridmix.color": "#3ddc97",
+  "gridmix.best_hour": "13:00", "gridmix.best_share": 78, "gridmix.solar": 14, "gridmix.wind": 49, "gridmix.co2": 236,
+  "gridmix._hours": [
+    {"hour": "11", "share": 71.7}, {"hour": "12", "share": 74.5}, {"hour": "13", "share": 78.2}, {"hour": "14", "share": 76.4},
+    {"hour": "15", "share": 70.6}, {"hour": "16", "share": 66.1}, {"hour": "17", "share": 61.9}, {"hour": "18", "share": 59.4},
+    {"hour": "19", "share": 58.6}, {"hour": "20", "share": 57.9}, {"hour": "21", "share": 58.8}, {"hour": "22", "share": 58.3},
+    {"hour": "23", "share": 58.4}
+  ]
+}

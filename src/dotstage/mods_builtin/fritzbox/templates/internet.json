@@ -1,0 +1,26 @@
+{
+  "type": "scene",
+  "name": "Internet",
+  "duration": 10,
+  "children": [
+    {"type": "text", "text": "INTERNET", "font": "4x6", "x": 1, "y": 1, "color": "#8a96ad"},
+    {"type": "text", "name": "Online", "text": "ONLINE", "font": "4x6", "x": 63, "y": 1, "align": "right", "color": "{fritzbox.color}", "when": {"key": "fritzbox.online"}},
+    {"type": "text", "name": "Offline", "text": "OFFLINE", "font": "4x6", "x": 63, "y": 1, "align": "right", "color": "{fritzbox.color}", "when": {"key": "fritzbox.online", "op": "unset"}},
+    {"type": "icon", "name": "Download", "icon": "down", "x": 0, "y": 8, "color": "#7ab8ff"},
+    {"type": "text", "name": "Download now", "text": "{fritzbox.down:.1f}", "font": "5x7", "x": 10, "y": 9, "color": "#ffffff", "update_hz": 1},
+    {"type": "text", "name": "Download link rate", "text": "/{fritzbox.down_max}", "font": "4x6", "x": 63, "y": 10, "align": "right", "color": "#5a616c", "update_hz": 0.2},
+    {"type": "progress", "name": "Download use", "value": "{fritzbox.down_pct}", "min": 0, "max": 100, "x": 1, "y": 17, "w": 62, "h": 2, "color": "#7ab8ff", "update_hz": 1},
+    {"type": "icon", "name": "Upload", "icon": "up", "x": 0, "y": 20, "color": "#c9a0ff"},
+    {"type": "text", "name": "Upload now", "text": "{fritzbox.up:.1f}", "font": "5x7", "x": 10, "y": 21, "color": "#ffffff", "update_hz": 1},
+    {"type": "text", "name": "Upload link rate", "text": "/{fritzbox.up_max}", "font": "4x6", "x": 63, "y": 22, "align": "right", "color": "#5a616c", "update_hz": 0.2},
+    {"type": "progress", "name": "Upload use", "value": "{fritzbox.up_pct}", "min": 0, "max": 100, "x": 1, "y": 29, "w": 62, "h": 2, "color": "#c9a0ff", "update_hz": 1}
+  ],
+  "i18n": {"de": {
+    "Download now": "Download jetzt",
+    "Download link rate": "Download-Leitungsrate",
+    "Download use": "Download-Auslastung",
+    "Upload now": "Upload jetzt",
+    "Upload link rate": "Upload-Leitungsrate",
+    "Upload use": "Upload-Auslastung"
+  }}
+}

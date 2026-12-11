@@ -22,7 +22,7 @@ export const NODE_META = {
   graph: { label: t('Graph'), icon: ChartArea, cat: DATA, desc: t('Line, area or bar chart of a list or of a value over time') },
   progress: { label: t('Bar'), icon: Gauge, cat: DATA, desc: t('Progress of a value, e.g. seconds (%S) or {system.load}') },
   weather_icon: { label: t('Weather icon'), icon: CloudSun, cat: DATA, desc: t('Animated symbol for the current weather') },
-  sky: { label: t('Sky'), icon: Sun, cat: MEDIA, desc: t('Animated background depending on time of day and weather') },
+  sky: { label: t('Sky'), icon: Sun, cat: MEDIA, desc: t('Sky by time of day or in a fixed color, with the weather: clouds, rain, thunderstorm, snow, fog, leaves or blossoms') },
   image: { label: t('Image'), icon: Image, cat: MEDIA, desc: t('Image from the assets') },
   gif: { label: t('GIF'), icon: Sparkles, cat: MEDIA, desc: t('Animated GIF or WebP') },
   slideshow: { label: t('Slideshow'), icon: Images, cat: MEDIA, desc: t('Images one after another with crossfade') },
@@ -130,7 +130,6 @@ export const FIELDS = {
   artist_color: F('Artist color', 'Appearance'), bar_color: F('Bar color', 'Appearance'),
   artist_speed: F('Artist speed', 'Motion', 'Pixels per second'),
   cover_accent: F('Accent from cover', 'Appearance', 'Artist and progress bar take a bright color from the cover'),
-  particles: F('Particles', 'Appearance', 'Raindrops, snowflakes, stars'),
   speed: F('Speed', 'Motion', 'Text: pixels per second. Effects: 1 = normal'), gap: F('Gap', 'Motion'),
   interval: F('Interval', 'Motion', 'Seconds per image or between fetches'),
   fade: F('Crossfade', 'Motion', 'Seconds'), fps: F('Frames/s', 'Motion'),
@@ -194,6 +193,12 @@ export const SETTINGS_FIELDS = {
 // } with German texts in lib/i18n/de/<name>.js. Plain data only: these files must not import meta.js.
 const MOD_META = {}
 const TYPE_FIELDS = { // node/service type -> its own field labels (mods: from their meta file)
+  sky: {
+    kind: F('Weather', 'Appearance', 'auto = from the weather service; clear = only the sky'),
+    intensity: F('Intensity', 'Appearance', 'How much falls; clouds and fog: how much of the sky'),
+    background: F('Background', 'Appearance', 'Empty = sky color by time of day; a color = always this color'),
+    service: F('Service ID', 'Content', 'Weather service: its weather for auto, sunrise and sunset for the sky color'),
+  },
   time: {
     windows: F('Time windows', 'Time windows', 'Each one is true inside, false outside; to before from runs over midnight'),
     name: F('Name', 'Time windows', 'Data key, e.g. night gives {time.night}'),

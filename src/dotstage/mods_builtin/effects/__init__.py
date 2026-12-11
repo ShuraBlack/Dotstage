@@ -1,5 +1,7 @@
 """Animated procedural effects: plasma, lava lamp, fire, matrix rain, Game of Life, starfield,
-fireworks, aurora, ripples, tunnel, sparkle, equalizer, a bouncing logo.
+fireworks, aurora, ripples, tunnel, sparkle, equalizer, a bouncing logo; in fx_alife: a boids swarm,
+other cellular automata and reaction-diffusion; in fx_lines: a 3D wireframe, parametric curves and a
+sorting visualizer; in fx_shapes: an hourglass and metaballs.
 
 They work as full scenes and as backgrounds under other elements (w/h 0 = parent size). A Pi 3
 has no time for per-pixel Python loops, so every effect is built from whole-image Pillow
@@ -10,7 +12,6 @@ at half resolution that are smoothed up, and per-object loops only for a few doz
 from __future__ import annotations
 
 import math
-import os
 import random
 from typing import Literal
 
@@ -18,6 +19,7 @@ from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFilter, ImageOps
 from pydantic import Field, PrivateAttr
 
 from dotstage.nodes.base import Node
+from dotstage.nodes.sky import _noise, _scrolling_noise  # shared with the sky's fog
 
 # color stops; plasma cycles through them, the other effects use them as a dark-to-bright ramp
 PALETTES = {
@@ -58,10 +60,6 @@ def ramp(stops: list[str], n: int = 256) -> list[int]:
 def _colorize(index: Image.Image, palette: list[int] | bytes) -> Image.Image:
     index.putpalette(palette)  # L -> P: the palette maps 0..255 to colors in C
     return index.convert("RGB")
-
-
-def _noise(size: tuple[int, int]) -> Image.Image:
-    return Image.frombytes("L", size, os.urandom(size[0] * size[1]))
 
 
 class Effect(Node):
@@ -224,17 +222,6 @@ class LavaLamp(Effect):
             field.paste(ImageChops.add(region, sprite), box)
         field = field.crop((pad, pad, pad + sw, pad + sh)).resize(size, Image.Resampling.BILINEAR)
         return _colorize(field.point(self._lut), self._pal)
-
-
-def _scrolling_noise(w: int, h: int, cells: tuple[int, int], amp: int) -> Image.Image:
-    """Smooth noise 0..amp, w x h, stacked twice so any h-high window wraps without a seam."""
-    small = _noise((max(2, cells[0]), max(3, cells[1])))
-    small.paste(small.crop((0, 0, small.width, 1)), (0, small.height - 1))  # last row = first
-    tile = small.point(lambda v: v * amp // 255).resize((w, h), Image.Resampling.BICUBIC)
-    out = Image.new("L", (w, 2 * h))
-    out.paste(tile, (0, 0))
-    out.paste(tile, (0, h))
-    return out
 
 
 class Fire(Effect):
@@ -741,6 +728,33 @@ class Equalizer(Effect):
         return out
 
 
+def fall(grid: bytearray, free: set, gw: int, gh: int, rnd: random.Random) -> int:
+    """One tick of falling sand on a gw x gh byte grid (0 = empty, anything else blocks): every grain
+    in free (grid indices, updated in place) moves down, else diagonally down. Returns how many settled."""
+    settled = 0
+    for i in sorted(free, reverse=True):  # bottom first: a grain below has already moved
+        below = i + gw
+        if below >= gw * gh:
+            target = None
+        elif not grid[below]:
+            target = below
+        else:
+            target = None
+            col = i % gw
+            for dx in (-1, 1) if rnd.random() < 0.5 else (1, -1):
+                if 0 <= col + dx < gw and not grid[below + dx] and not grid[i + dx]:
+                    target = below + dx
+                    break
+        if target is not None:
+            grid[target], grid[i] = grid[i], 0
+            free.discard(i)
+            free.add(target)
+        elif below >= gw * gh or below not in free:  # resting on the floor or the pile: settle
+            free.discard(i)
+            settled += 1
+    return settled
+
+
 class Sand(Effect):
     """Falling sand: grains rain from a wandering spout in slowly shifting colors and pile up in
     layers; when the pile reaches the top, the floor opens, the sand drains away and it starts over.
@@ -800,26 +814,7 @@ class Sand(Effect):
             if not grid[i]:
                 grid[i] = 1 + int(self._hue + rnd.uniform(-5, 5)) % 254
                 free.add(i)
-        for i in sorted(free, reverse=True):  # bottom first: a grain below has already moved
-            below = i + gw
-            if below >= gw * gh:
-                target = None
-            elif not grid[below]:
-                target = below
-            else:
-                target = None
-                col = i % gw
-                for dx in (-1, 1) if rnd.random() < 0.5 else (1, -1):
-                    if 0 <= col + dx < gw and not grid[below + dx] and not grid[i + dx]:
-                        target = below + dx
-                        break
-            if target is not None:
-                grid[target], grid[i] = grid[i], 0
-                free.discard(i)
-                free.add(target)
-            elif below >= gw * gh or below not in free:  # resting on the floor or the pile: settle
-                free.discard(i)
-                self._settled += 1
+        self._settled += fall(grid, free, gw, gh, rnd)
         self._free = list(free)
         # (nearly) full: most of the area, or the pile reaches the top across a good part of the width
         if self._settled > gw * gh * 0.75 or grid[gw:2 * gw].count(0) < gw * 0.6:
@@ -1193,4 +1188,14 @@ def setup(api) -> None:
                       ("fireworks", Fireworks), ("aurora", Aurora), ("ripples", Ripples), ("tunnel", Tunnel),
                       ("sparkle", Sparkle), ("equalizer", Equalizer), ("sand", Sand), ("aquarium", Aquarium),
                       ("maze", Maze), ("mandelbrot", Mandelbrot), ("bounce", Bounce)):
+        api.register_node(name)(cls)
+    # imported here: the submodules import from this module
+    from .fx_lines import Curves, Sorting, Wireframe
+    for name, cls in (("wireframe", Wireframe), ("curves", Curves), ("sorting", Sorting)):
+        api.register_node(name)(cls)
+    from .fx_shapes import Hourglass, Metaballs
+    for name, cls in (("hourglass", Hourglass), ("metaballs", Metaballs)):
+        api.register_node(name)(cls)
+    from .fx_alife import Automaton, Reaction, Swarm  # same here
+    for name, cls in (("swarm", Swarm), ("automaton", Automaton), ("reaction", Reaction)):
         api.register_node(name)(cls)

@@ -2,7 +2,7 @@
 
 Data (the same keys as google_calendar, so its "Events" template works with the ID "calendar"):
 next_title, next_when, next_color, count, _events (list of {title, when, short, start, color,
-ts, end_ts, all_day}) and _later (the events after the next one).
+ts, end_ts, all_day}) and _later (the events after the next one); today = how many of them run today.
 Element waste_pickup: the next waste collections of a city's pickup calendar, read from _events.
 """
 
@@ -328,7 +328,11 @@ def setup(api) -> None:
               'the templates **Upcoming**, **Next event** and **Events**. Values: `{calendar.next_title}`,'
               ' `{calendar.next_when}`, the list `calendar._events`.\n\n**Waste collection:** most '
               'towns offer their pickup dates as an iCal address. Add it as a second iCal service '
-              'with the ID `waste` and use the template **Bin day**.',
+              'with the ID `waste` and use the template **Bin day**.\n\n**Birthdays:** add a calendar '
+              'that holds only birthdays (e.g. your own "Birthdays" calendar) as an iCal service with '
+              'the ID `birthdays` and use the template **Birthday**. `{birthdays.today}` counts the '
+              'events of today; show the scene in the playlist with the condition `birthdays.today` '
+              '**set**.',
             "de": 'Zeigt die nächsten Termine aus jedem Kalender mit **iCal-Adresse** (endet auf '
               '`.ics` oder beginnt mit `webcal://`). Keine Anmeldung nötig. Unter **Kalender** pro '
               'Zeile eine Adresse eintragen, optional mit einer Farbe wie `#ff7a59` für die '
@@ -351,7 +355,10 @@ def setup(api) -> None:
               '`{calendar.next_title}`, `{calendar.next_when}`, die Liste `calendar._events`.\n\n'
               '**Müllabfuhr:** Die meisten Städte bieten ihren Abfuhrkalender als iCal-Adresse an. '
               'Als zweiten iCal-Service mit der ID `waste` anlegen und die Vorlage **Müllabfuhr** '
-              'nutzen.',
+              'nutzen.\n\n**Geburtstage:** Einen Kalender nur mit Geburtstagen (z. B. einen eigenen '
+              'Kalender „Geburtstage“) als iCal-Service mit der ID `birthdays` anlegen und die Vorlage '
+              '**Geburtstag** nutzen. `{birthdays.today}` zählt die Termine von heute; in der Playlist '
+              'die Szene mit der Bedingung `birthdays.today` **gesetzt** zeigen.',
         }
 
         calendars: dict[str, str] = Field(
@@ -385,8 +392,10 @@ def setup(api) -> None:
             events = sorted(events, key=lambda x: (x["ts"], not x["all_day"]))[: self.max_events]
             first = events[0] if events else {"title": text("no_events", self.lang), "when": "",
                                               "color": COLORS[0]}
+            tomorrow = (now + dt.timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
             return {"next_title": first["title"], "next_when": first["when"], "next_color": first["color"],
-                    "count": len(events), "_events": events, "_later": events[1:]}
+                    "count": len(events), "today": sum(e["ts"] < tomorrow for e in events),
+                    "_events": events, "_later": events[1:]}
 
     @api.register_node("event_countdown")
     class Countdown(api.Widget):

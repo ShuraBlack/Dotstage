@@ -1,0 +1,21 @@
+{
+  "type": "scene",
+  "name": "Bluesky followers",
+  "duration": 10,
+  "children": [
+    {"type": "polygon", "name": "Bluesky logo", "x": 1, "y": 1, "points": [[0, 0], [5, 3], [10, 0], [10, 3], [7, 5], [9, 7], [5, 6], [1, 7], [3, 5], [0, 3]], "fill": "#1185fe", "outline": "#1185fe"},
+    {"type": "scrolling_text", "name": "Name", "text": "{bluesky.name}", "font": "4x6", "x": 13, "y": 2, "w": 51, "h": 6, "color": "#ffffff", "speed": 10, "always": false},
+    {"type": "text", "name": "Followers", "text": "{bluesky.followers:,}", "font": "7x13", "x": 32, "y": 11, "align": "center", "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "text": "followers", "font": "4x6", "x": 2, "y": 25, "color": "#8a96ad"},
+    {"type": "text", "name": "Gained", "text": "{bluesky.change:+,}", "font": "4x6", "x": 62, "y": 25, "align": "right", "color": "#3ddc97", "update_hz": 0.2, "when": {"key": "bluesky.change", "op": ">", "value": "0"}},
+    {"type": "text", "name": "Lost", "text": "{bluesky.change:,}", "font": "4x6", "x": 62, "y": 25, "align": "right", "color": "#ff6b6b", "update_hz": 0.2, "when": {"key": "bluesky.change", "op": "<", "value": "0"}}
+  ],
+  "i18n": {"de": {
+    "Bluesky followers": "Bluesky-Follower",
+    "Bluesky logo": "Bluesky-Logo",
+    "Followers": "Follower",
+    "followers": "Follower",
+    "Gained": "Dazu",
+    "Lost": "Verloren"
+  }}
+}

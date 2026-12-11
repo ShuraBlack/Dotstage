@@ -801,6 +801,129 @@ class Pomodoro(Face):
         return out
 
 
+# ---- sunrise alarm and year progress ----------------------------------------------------------
+SKY = [(0.0, ["#02030c", "#050a1c", "#0b1430"]), (0.35, ["#0a0f2e", "#3a1f4f", "#a03c4a"]),
+       (0.7, ["#284a8c", "#d0607a", "#ff9a48"]), (1.0, ["#5fa0e0", "#ffc08a", "#ffe6a8"])]
+
+
+def _mix(a: str, b: str, f: float) -> str:
+    return "#" + "".join(f"{round(x + (y - x) * f):02x}" for x, y in zip(rgba(a)[:3], rgba(b)[:3], strict=True))
+
+
+def sunrise_progress(wake: str, now: float, duration: float, hold: float) -> float:
+    """0 = night, 1 = sunrise done: rises over the `duration` minutes before the wake time "HH:MM",
+    stays 1 for `hold` minutes after it. A wake time that isn't HH:MM gives 0."""
+    m = re.match(r"^\s*(\d{1,2}):(\d{2})\s*$", wake)
+    if not m or int(m[1]) > 23 or int(m[2]) > 59:
+        return 0.0
+    t = time.localtime(now)
+    now_min = t.tm_hour * 60 + t.tm_min + t.tm_sec / 60
+    wake_min = int(m[1]) * 60 + int(m[2])
+    if (now_min - wake_min) % 1440 < hold:
+        return 1.0
+    until = (wake_min - now_min) % 1440
+    return 1 - until / duration if until <= duration else 0.0
+
+
+class Sunrise(Face):
+    """Sunrise alarm sky: night until `duration` minutes before the wake time, then the sky slowly
+    brightens and the sun rises; it stays light for `hold` minutes after. Only the picture changes:
+    the LED brightness ramps up only with brightness windows under System → Schedule (e.g. 06:00-06:10
+    at 20 %, 06:10-06:20 at 50 %, from 06:20 at 100 %)."""
+
+    wake: str = Field("06:30", description='wake time "HH:MM" or a placeholder like {var.wake}')
+    duration: float = Field(30, ge=1, le=180, description="minutes the sunrise takes")
+    hold: float = Field(30, ge=0, le=720, description="minutes it stays light after the wake time")
+    update_hz: float = Field(1, ge=0)
+
+    def state(self, now, ctx):
+        return round(sunrise_progress(bind(self.wake, ctx.data), now, self.duration, self.hold) * 100)
+
+    def render(self, size, ctx):
+        w, h = size
+        p = self._state / 100
+        k = next(i for i in range(1, len(SKY)) if p <= SKY[i][0])
+        (p0, c0), (p1, c1) = SKY[k - 1], SKY[k]
+        f = (p - p0) / (p1 - p0)
+        out = gradient(size, [_mix(a, b, f) for a, b in zip(c0, c1, strict=True)])
+        d = ImageDraw.Draw(out)
+        horizon = round(h * 0.8)
+        stars = max(0.0, 1 - p * 2.5)  # fade out at dawn
+        for i in range(w * h // 45 if stars else 0):  # fixed spots, spread evenly (R2 sequence)
+            x, y = int(i * 0.7548777 % 1 * w), int(i * 0.5698403 % 1 * horizon * 0.75)
+            d.point((x, y), fill=(255, 255, 240, round(stars * (90 + 120 * (i % 3 == 0)))))
+        r = max(3, w // 9)
+        rise = max(0.0, (p - 0.35) / 0.65)
+        sx, sy = w * 0.72, horizon + r - rise * 2.4 * r
+        if rise > 0:
+            glow = Image.new("L", size)
+            ImageDraw.Draw(glow).ellipse((sx - 3 * r, sy - 2 * r, sx + 3 * r, sy + 2 * r), fill=round(150 * rise))
+            halo = Image.new("RGBA", size, (255, 140, 60, 0))
+            halo.putalpha(glow.filter(ImageFilter.GaussianBlur(r)))
+            out.alpha_composite(halo)
+            d.ellipse((sx - r, sy - r, sx + r, sy + r), fill=_mix("#ff4a20", "#ffe070", rise))
+        hill = _mix("#03030a", "#2a1a24", p)
+        d.polygon([(0, horizon - 2), (w * 0.3, horizon - h * 0.08), (w * 0.55, horizon), (w * 0.8, horizon - h * 0.05),
+                   (w, horizon - 1), (w, h), (0, h)], fill=hill)
+        return out
+
+
+YEAR_WORDS = {"en": ("Day", "W", "Q"), "de": ("Tag", "KW", "Q")}
+
+
+class YearProgress(Face):
+    """How much of the year is over: the percentage big, a bar with quarter marks, the day of the
+    year ("Day 345/365"), the ISO week and the quarter."""
+
+    lang: Lang = "en"
+    color: str = "#ffe08a"
+    color2: str | None = Field("#ff7a18", description="second color: gradient from top to bottom")
+    label_color: str = "#8fb8ff"
+    bar_color: str = "#3a7bd5"
+    track: str = "#141a2a"
+    update_hz: float = Field(0.1, ge=0)
+
+    def state(self, now, ctx):
+        d = dt.date.fromtimestamp(now)
+        days = dt.date(d.year, 12, 31).timetuple().tm_yday  # 365 or 366
+        return (d.year, d.timetuple().tm_yday, days, d.isocalendar().week, (d.month - 1) // 3 + 1)
+
+    def render(self, size, ctx):
+        year, day, days, week, quarter = self._state
+        w, h = size
+        out = Image.new("RGBA", size)
+        word_day, word_week, word_q = YEAR_WORDS.get(self.lang, YEAR_WORDS["en"])
+        small = "4x6" if h < 48 else "5x7"
+        lc, c1, c2 = resolve(self.label_color, ctx), resolve(self.color, ctx), resolve(self.color2, ctx)
+        top_l, top_r = _text(ctx, small, str(year)), _text(ctx, small, f"{word_week}{week} {word_q}{quarter}")
+        bottom = _text(ctx, small, f"{word_day} {day}/{days}")
+        bar_h = 3 if h < 48 else 5
+        room = h - top_l.height - bottom.height - bar_h - 4
+        pct = 100 * day / days
+        texts = [f"{pct:.1f}%", f"{pct:.0f}%"]
+        big = None
+        for text in texts:  # one decimal when it fits big enough, else a whole number
+            big = _fit(ctx, [("5x7", 3), ("6x10", 2), ("5x7", 2), ("9x18", 1), ("6x10", 1), ("5x7", 1)],
+                       [text], w - 2, room, "0123456789%")
+            if big and big[1] > 1:
+                break
+        paint(out, top_l, 1, 0, _dim(lc, 0.8))
+        paint(out, top_r, w - top_r.width - 1, 0, lc)
+        if big:
+            m = big[2][0]
+            paint(out, m, (w - m.width) // 2, top_l.height + 1 + (room - m.height) // 2, c1, c2)
+        y = h - bottom.height - bar_h - 2
+        d = ImageDraw.Draw(out)
+        d.rectangle((0, y, w - 1, y + bar_h - 1), fill=resolve(self.track, ctx))
+        filled = round(w * day / days)
+        if filled > 0:
+            out.alpha_composite(gradient((filled, bar_h), [resolve(self.bar_color, ctx), c1], "horizontal"), (0, y))
+        for q in (1, 2, 3):  # quarter marks
+            d.line((w * q // 4, y, w * q // 4, y + bar_h - 1), fill=(0, 0, 0, 160))
+        paint(out, bottom, (w - bottom.width) // 2, h - bottom.height, _dim(lc, 0.9))
+        return out
+
+
 def _pomodoro_settings(scenes: Any) -> Pomodoro:
     """The pomodoro element of the scene on screen, else of any saved scene, else the defaults."""
     current = scenes.scenes.get(scenes.current_id() or "")
@@ -817,7 +940,8 @@ def _pomodoro_settings(scenes: Any) -> Pomodoro:
 def setup(api) -> None:
     for name, cls in (("word_clock", WordClock), ("analog_clock", AnalogClock),
                       ("binary_clock", BinaryClock), ("nixie_clock", NixieClock), ("countdown", Countdown),
-                      ("pomodoro", Pomodoro), ("pong_clock", PongClock)):
+                      ("pomodoro", Pomodoro), ("pong_clock", PongClock), ("sunrise", Sunrise),
+                      ("year_progress", YearProgress)):
         api.register_node(name)(cls)
 
     def publish() -> None:  # for playlist conditions, e.g. pomodoro.running "set" pins the timer scene

@@ -1,0 +1,18 @@
+{
+  "type": "scene",
+  "name": "Next launch",
+  "duration": 12,
+  "children": [
+    {"type": "gradient", "name": "Header", "colors": ["#1b3a6b", "#050b18"], "direction": "horizontal", "h": 8},
+    {"type": "scrolling_text", "name": "Rocket", "text": "{launches.rocket}", "font": "4x6", "x": 1, "y": 1, "w": 62, "h": 6, "color": "#ffffff", "speed": 10},
+    {"type": "scrolling_text", "name": "Mission", "text": "{launches.mission}", "font": "4x6", "x": 1, "y": 10, "w": 62, "h": 6, "color": "#8a96ad", "speed": 10},
+    {"type": "countdown", "name": "Countdown", "target": "{launches.net_ts}", "done_text": "Liftoff!", "color": "#ffffff", "color2": "#9cc8ff", "y": 17, "h": 15}
+  ],
+  "i18n": {"de": {
+    "Next launch": "Nächster Start",
+    "Header": "Kopfzeile",
+    "Rocket": "Rakete",
+    "Mission": "Mission",
+    "Liftoff!": "Abheben!"
+  }}
+}

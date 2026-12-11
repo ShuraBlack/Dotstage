@@ -1,0 +1,12 @@
+{
+  "type": "scene",
+  "name": "Hourglass",
+  "duration": 30,
+  "children": [
+    {"type": "hourglass", "name": "Hourglass", "duration": 25, "w": 24},
+    {"type": "clock", "format": "%H:%M", "font": "7x13", "color": "#ffd890", "shadow": "#000000", "x": 24, "w": 40, "y": 9, "h": 13, "update_hz": 1}
+  ],
+  "i18n": {"de": {
+    "Hourglass": "Sanduhr"
+  }}
+}

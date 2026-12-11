@@ -1,0 +1,6 @@
+{
+  "name": "gridmix",
+  "version": "1.0.0",
+  "description": "How green the German power is right now, from Energy-Charts (Fraunhofer ISE, no API key): renewable share, traffic light, greenest hour, CO2 + scene template",
+  "min_dotstage": "0.1.0"
+}

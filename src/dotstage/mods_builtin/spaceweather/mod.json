@@ -1,0 +1,6 @@
+{
+  "name": "spaceweather",
+  "version": "1.0.0",
+  "description": "Aurora alert from the NOAA SWPC Kp index (no API key): Kp now and next 24 h, storm level, aurora likely at your place + scene template",
+  "min_dotstage": "0.1.0"
+}

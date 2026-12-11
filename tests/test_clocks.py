@@ -123,7 +123,8 @@ def test_templates_validate_in_both_languages(app):
         for lang in ("en", "de"):
             tpls = {k: v for k, v in app.templates_for(size, lang).items() if k.startswith("clocks/")}
             assert set(tpls) == {f"clocks/{n}" for n in
-                                 ("word-clock", "analog", "binary", "nixie", "countdown", "timer", "pomodoro", "pong")}
+                                 ("word-clock", "analog", "binary", "nixie", "countdown", "timer", "pomodoro", "pong",
+                                  "sunrise-alarm", "year-progress")}
             for tpl in tpls.values():
                 app.scenes.parse_dict(tpl)
     de = app.templates_for((64, 64), "de")

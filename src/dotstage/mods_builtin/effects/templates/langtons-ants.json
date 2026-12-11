@@ -1,0 +1,11 @@
+{
+  "type": "scene",
+  "name": "Langton's ants",
+  "duration": 30,
+  "children": [
+    {"type": "automaton", "rule": "langton"}
+  ],
+  "i18n": {"de": {
+    "Langton's ants": "Langtons Ameisen"
+  }}
+}

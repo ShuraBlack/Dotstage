@@ -1,0 +1,17 @@
+{
+  "type": "scene",
+  "name": "Sunrise alarm",
+  "duration": 30,
+  "children": [
+    {"type": "sunrise", "name": "Sky", "wake": "06:30", "duration": 30},
+    {"type": "clock", "name": "Time", "format": "%H:%M", "font": "5x7", "scale": 2, "color": "#ffffff", "shadow": "#00000090", "y": 1, "h": 16},
+    {"type": "date", "name": "Date", "format": "%a %d %b", "font": "4x6", "color": "#d8e0f0", "shadow": "#00000090", "y": 17, "h": 7}
+  ],
+  "i18n": {"de": {
+    "Sunrise alarm": "Lichtwecker",
+    "Sky": "Himmel",
+    "Time": "Uhrzeit",
+    "Date": "Datum",
+    "%a %d %b": "%a %d. %b"
+  }}
+}

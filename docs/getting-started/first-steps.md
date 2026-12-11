@@ -20,7 +20,7 @@ unless you give them their own.
 
 ## 3. Create scenes from templates
 
-**Scenes → New scene** offers 88 templates, from clocks and weather to departures, calendars and
+**Scenes → New scene** offers 117 templates, from clocks and weather to departures, calendars and
 effects. The picker shows each template at your matrix size and lists the data sources it needs.
 
 ![The Scenes page with scenes made from templates](../img/ui/scenes.png)

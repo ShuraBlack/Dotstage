@@ -144,7 +144,8 @@ per row, optionally with a marker color such as `#ff7a59`. Recurring events (dai
 weekdays, monthly incl. "2nd Tuesday" or "last day", yearly), all-day events, time zones and excluded
 dates are supported. With the ID `calendar` the keys match the Google Calendar service
 (`next_title`, `next_when`, `count`, `_events`), so the templates **Upcoming**, **Next event** and
-**Events** all work.
+**Events** all work. `today` counts the events of today; a birthdays-only calendar with the ID
+`birthdays` drives the template **Birthday** (mod `seasonal`).
 
 ### Bin day (`ical`, built-in mod)
 Most cities publish their waste collection calendar as an iCal address. Add a second `ical` service
@@ -215,8 +216,20 @@ Aircraft near a place from [adsb.lol](https://adsb.lol), free and without an API
 ### ISS tracker (`iss`, built-in mod)
 Current ISS position from [wheretheiss.at](https://wheretheiss.at); free, no API key. Values: `latitude`, `longitude`, `altitude` (km), `speed` (km/h), `distance` (km from your place), `night`, `sunlit` and `visible` (within 1500 km, dark at your place, ISS in sunlight; a rough hint, not a pass prediction). Template: **ISS**; show it with the playlist condition `iss.visible` **set**.
 
+### Aurora alert (`spaceweather`, built-in mod)
+Planetary Kp index from the [NOAA Space Weather Prediction Center](https://www.swpc.noaa.gov/products/planetary-k-index); free, no API key. **Threshold** is the Kp from which aurora is likely at your place; empty = estimated from the latitude in the settings (about 6 in northern Germany, 7 in the south). Values: `kp` (now), `kp_max` (highest value of the next 24 hours, forecast included), `level` (quiet, active, storm G1-G5), `storm` (G1-G5 of `kp_max`, empty below), `threshold` and `aurora_likely` (`kp_max` reaches the threshold). Template: **Aurora alert**, on the aurora effect; show it with the playlist condition `spaceweather.aurora_likely` **set**.
+
+### Rocket launches (`launches`, built-in mod)
+The next launches worldwide from [The Space Devs Launch Library 2](https://thespacedevs.com/llapi); free, no API key, but only 15 requests an hour, so the interval is one hour by default (at least 10 minutes). Values of the next launch: `name`, `rocket`, `mission`, `provider`, `pad`, `location`, `status` (Go, TBD, TBC, Hold …), `net` (local start time), `net_ts` (Unix time for the countdown element), `countdown` (text as of the last fetch), `count` and the list `_launches` with the same fields. Template: **Next launch** with a live countdown.
+
+### Earthquakes (`quakes`, built-in mod)
+Recent earthquakes from the [USGS](https://earthquake.usgs.gov/earthquakes/map/) catalog; free, no API key. Set a minimum magnitude (default 4.5), a radius in km around your place (0 = worldwide) and how many days back to look. Values of the strongest quake: `mag`, `place` (English, from the USGS), `time`, `depth` (km), `distance` (km from your place); of the newest: `latest_mag`, `latest_place`, `latest_time`; `count` and the list `_quakes` (newest first). The values are empty while there is none. Template: **Earthquake**; show it with the playlist condition `quakes.count > 0`.
+
 ### Fuel prices (`fuel`, built-in mod)
 Prices of German petrol stations from [Tankerkönig](https://creativecommons.tankerkoenig.de) (data from the MTS-K, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). You need a free API key from creativecommons.tankerkoenig.de. Enter the coordinates of your place, a search radius in km (max. 25) and the fuel type (`e5`, `e10` or `diesel`); the minimum interval is 5 minutes, as Tankerkönig asks. Values: `price` (EUR/l at the cheapest open station), `brand`, `name`, `street`, `place`, `dist` (km), `open`, `count`, `level`/`color`, and the list `_stations` (cheapest first; each with `level` cheap, normal or expensive and a `color`, compared with the other stations). Template: **Fuel price**.
+
+### Motorway traffic (`autobahn`, built-in mod)
+Jams, warnings and closures on German motorways from the official [Autobahn API](https://autobahn.api.bund.dev) of Die Autobahn GmbH; free, no API key, messages in German. Enter the motorways (e.g. `A3`, `A5`) and optionally a filter: only messages whose section or direction contains it (e.g. `Frankfurt`). Values: `count` (warnings), `jams`, `closures` (current ones, also of exits and entries); of the warning with the longest delay: `road`, `location`, `direction`, `event` (e.g. "Im Stillstand"), `delay` (minutes) and `text`; `ticker` (all warnings in one line) and the list `_items`. Template: **Motorway traffic**; show it only on jams with the playlist condition `autobahn.jams` **set**.
 
 ### DHL parcels (`parcels`, built-in mod)
 Tracks DHL shipments with the "Shipment Tracking - Unified" API; the free API key comes from
@@ -239,6 +252,11 @@ as text), plus `….unit` and `….name`. For `https://` with a self-signed cert
 
 ### MQTT (`mqtt`, built-in mod)
 Subscribes to topics on an MQTT broker (host, port, optional user/password and TLS). Each **Topics** entry maps a name to a topic, optionally followed by a space and a JSON path: `temp` → `zigbee2mqtt/living temperature` gives `{mqtt.temp}`; wildcards work. A **notification topic** turns messages (plain text or JSON `{"title", "text", "color"}`) into notifications. **Home Assistant** publishes the matrix via MQTT discovery: a light (on/off, brightness), a scene select (`playlist` = none pinned) and a sensor with the current scene. The connection stays open while the display is off, so Home Assistant can switch it back on. Turning discovery off later leaves the retained configs on the broker; delete them there. Template: **MQTT value**.
+
+### FRITZ!Box (`fritzbox_calls`, `fritzbox`, built-in mod `fritzbox`)
+**Calls** (`fritzbox_calls`): the call monitor of an AVM FRITZ!Box (TCP port 1012; switch it on once by dialing `#96*5*` on a phone at the box, `#96*4*` switches it off). Dotstage keeps the connection open, reconnects with a growing pause (up to 5 minutes) and stays connected while the display is off, so no call is lost. Each incoming call can pop up as a notification. **Names** maps phone numbers to names (`+49…` and `0…` both match). Values: `ringing`, `who` (name, number or *withheld*), `caller`, `name`, `callee` (your number that was called), `time` (HH:MM of the last call) and `missed` (today; calls the answering machine took count as missed). With the playlist condition `fritzbox_calls.ringing` **set** the template shows while the phone rings.
+
+**Internet** (`fritzbox`): the box's UPnP status on port 49000, no password; tick **Home Network → Network → Network Settings → Transmit status information over UPnP**. Values: `online`, `color` (green/red), `down`/`up` (Mbit/s right now), `down_max`/`up_max` (link rate, with DSL the sync rate), `down_pct`/`up_pct` (use of the link in %) and, with **External IP** on, `ip`. Interval: 5 s by default. Templates: **Phone call** and **Internet**.
 
 ### Camera snapshot (`camera_snapshot`, built-in mod `widgets`)
 A still picture from a snapshot URL every `interval` seconds (at least 3), with basic auth or a bearer token. Home Assistant: `http://homeassistant.local:8123/api/camera_proxy/camera.front_door` with a long-lived token. Only a copy downscaled to the matrix size stays in RAM (image `<id>_image`); nothing is fetched while the display is off. Shown with the `camera` element.
@@ -277,6 +295,28 @@ key, in ct/kWh. With a surcharge (grid fees, taxes) and VAT you get close to the
 dynamic tariff. Values: `now`, `min`, `max`, `cheapest_at`, `level` (cheap/normal/expensive),
 `color` and the list `_hours` for a bar chart. Template: **Electricity price**.
 
+### Green power (`gridmix`, built-in mod)
+How green the German electricity is right now, from [Energy-Charts](https://www.energy-charts.info)
+by Fraunhofer ISE; free, no API key, Germany only. Values: `share` (renewable share of the load,
+%), `signal` (Energy-Charts traffic light: 2 green, 1 yellow, 0 red, -1 red for grid congestion),
+`level` (green/yellow/red), `color`, `best_hour` and `best_share` (the hour with the highest share in
+the forecast, e.g. for the washing machine), `solar`, `wind` (% of the load), `co2` (g CO2 per kWh)
+and the list `_hours` for a bar chart. Template: **Green power**; show it only on green power with
+the playlist condition `gridmix.level` **=** `green`.
+
+### Solar power (`solar`, built-in mod)
+What your PV system or balcony power plant delivers, read from the device on your network, no
+cloud. `source`: `opendtu` ([OpenDTU](https://www.opendtu.solar) for Hoymiles micro inverters),
+`fronius` (Solar API v1; turn it on under Communication → Solar API), `shelly` (a Plus/Pro/Gen3/Gen4
+plug, PM or EM measuring the inverter) or `shelly_gen1` (Plug S, 1PM, EM, 3EM). User and password
+only if the device asks (basic auth: OpenDTU user `admin`, Shelly Gen1); Shelly Gen2+ with a password
+is not supported. Values: `power` (W), `producing`, `percent` (of the `peak` setting, 800 W by
+default), `energy_today` and `energy_total` (kWh), the list `_history` (power every 10 minutes, kept
+in RAM) and, from Fronius only, `grid` (W, + = from the grid, - = feeding in), `load` (W) and
+`battery` (%). A Shelly or Fronius GEN24 has no daily counter, so today counts from midnight or from Dotstage's
+start. SMA (Modbus/Speedwire) and AhoyDTU are not supported; AhoyDTU can publish to the `mqtt`
+service. Templates: **Solar power** and **Sun power now**.
+
 ## Music, video and news
 
 ### Now playing from other players (`media`, built-in mod)
@@ -286,6 +326,12 @@ dynamic tariff. Values: `now`, `min`, `max`, `cheapest_at`, `level` (cheap/norma
 **`twitch`:** whether a channel is live. It needs the client ID and client secret of a free app from the [Twitch developer console](https://dev.twitch.tv/console/apps) (client type *Confidential*) and the channel's login name. The app access token is cached until it expires. Values: `live`, `viewers`, `title`, `game`, `name`. Template: **Live on Twitch**; show it with the playlist condition `twitch.live` is set.
 
 **`youtube`:** channel statistics from the YouTube Data API v3. It needs an API key from the Google Cloud console with the API enabled, and the channel ID (starts with `UC`). Values: `subscribers` (empty if the channel hides it; YouTube rounds it), `views`, `videos`, `name`. Template: **Subscribers**. Both services poll every 60 s at most; 5 minutes is the YouTube default.
+
+### Mastodon & Bluesky (`mastodon`, `bluesky`, built-in mod `social`)
+Follower counts of public profiles, without login or API key. **`mastodon`:** the full account address, e.g. `@Gargron@mastodon.social`; asked from the account's own instance. **`bluesky`:** the handle, e.g. `name.bsky.social`, from Bluesky's public API. Values of both: `followers`, `following`, `posts`, `name` (display name), `handle` and `change` (followers gained since the end of yesterday, negative when lost; kept in RAM, so after a restart it counts from then). Templates: **Mastodon followers** and **Bluesky followers**.
+
+### Picture of the day (`picture_of_day`, built-in mod)
+A new picture every day from NASA's [Astronomy Picture of the Day](https://apod.nasa.gov) (works with the shared `DEMO_KEY`; an own free key comes from [api.nasa.gov](https://api.nasa.gov)) or the [Wikimedia Commons picture of the day](https://commons.wikimedia.org/wiki/Commons:Picture_of_the_day) (no key). On APOD video days the video's preview picture is shown, or the latest picture before it. The picture is downloaded only when it changes, checked by decoding it (up to 8 MB) and kept in RAM, downscaled to the matrix size, as the image `<id>_image`. Values: `title`, `source`, `date`, `credit` (author or copyright; for Commons with the licence) and `image`. Template: **Picture of the day**.
 
 ### RSS (`rss`, built-in mod)
 Headlines from any RSS or Atom feeds (one address per line), no API key; several feeds are merged

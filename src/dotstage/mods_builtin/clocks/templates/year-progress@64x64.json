@@ -1,0 +1,13 @@
+{
+  "type": "scene",
+  "name": "Year progress",
+  "duration": 10,
+  "children": [
+    {"type": "gradient", "name": "Glow", "colors": ["#0a1024", "#000000"]},
+    {"type": "year_progress", "name": "Year progress", "x": 2, "y": 6, "w": 60, "h": 52}
+  ],
+  "i18n": {"de": {
+    "Year progress": "Jahresfortschritt",
+    "Glow": "Leuchten"
+  }}
+}

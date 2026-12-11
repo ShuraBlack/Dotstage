@@ -1,0 +1,11 @@
+{
+  "type": "scene",
+  "name": "Wireframe",
+  "duration": 20,
+  "children": [
+    {"type": "wireframe", "shape": "cube"}
+  ],
+  "i18n": {"de": {
+    "Wireframe": "Drahtgitter"
+  }}
+}

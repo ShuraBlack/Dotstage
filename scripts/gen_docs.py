@@ -110,7 +110,8 @@ def demo_data(app: App) -> Context:
     dd.ellipse((34, 14, 54, 34), fill=(255, 190, 80))
     dd.polygon([(0, 40), (20, 30), (40, 42), (64, 34), (64, 64), (0, 64)], fill=(30, 20, 40))
     dd.polygon([(0, 52), (30, 44), (64, 54), (64, 64), (0, 64)], fill=(12, 8, 20))
-    app.assets.put_memory("demo", demo)
+    for name in ("demo", "picture_of_day_image"):
+        app.assets.put_memory(name, demo)
     app.notifications.push(Notification(title="Doorbell", text="Someone rang the bell", color="#ff5555", duration=0))
     app.notifications.push(Notification(title="Laundry", color="#55ccff", duration=0))
     data = app.ctx.data

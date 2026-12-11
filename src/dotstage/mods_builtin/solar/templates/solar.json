@@ -1,0 +1,20 @@
+{
+  "type": "scene",
+  "name": "Solar power",
+  "duration": 12,
+  "children": [
+    {"type": "text", "name": "Power now", "text": "{solar.power}", "font": "5x7", "scale": 2, "x": 1, "y": 1, "color": "#ffd166", "update_hz": 0.5},
+    {"type": "text", "text": "W", "font": "4x6", "x": 63, "y": 1, "align": "right", "color": "#8a96ad"},
+    {"type": "icon", "icon": "sun", "x": 56, "y": 8, "color": "#ffb224"},
+    {"type": "graph", "name": "Today's curve", "key": "solar._history", "points": 72, "min": 0, "x": 1, "y": 17, "w": 62, "h": 8, "style": "area", "color": "#ffd166"},
+    {"type": "text", "name": "Today", "text": "{solar.energy_today:.2f} kWh", "font": "4x6", "x": 1, "y": 26, "color": "#8a96ad", "update_hz": 0.2},
+    {"type": "text", "name": "Battery", "text": "{solar.battery}%", "font": "4x6", "x": 63, "y": 26, "align": "right", "color": "#3ddc97", "update_hz": 0.2, "when": {"key": "solar.battery", "op": ">", "value": "-1"}}
+  ],
+  "i18n": {"de": {
+    "Solar power": "Solarstrom",
+    "Power now": "Leistung jetzt",
+    "Today's curve": "Verlauf heute",
+    "Today": "Heute",
+    "Battery": "Akku"
+  }}
+}

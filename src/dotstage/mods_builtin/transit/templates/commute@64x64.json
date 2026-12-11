@@ -1,0 +1,27 @@
+{
+  "type": "scene",
+  "name": "Commute",
+  "duration": 20,
+  "children": [
+    {"type": "gradient", "name": "Header", "colors": ["#1d2f5c", "#0b1226"], "h": 9},
+    {"type": "scrolling_text", "name": "Station", "text": "{transit.station}", "font": "4x6", "x": 1, "y": 1, "w": 39, "h": 6, "color": "#ffffff", "speed": 10},
+    {"type": "clock", "format": "%H:%M", "font": "4x6", "color": "#ffd27a", "align": "right", "x": 43, "y": 1, "w": 21, "h": 6},
+    {"type": "departure_board", "name": "Departure board", "rows": 4, "y": 10, "h": 30},
+    {"type": "gradient", "name": "Divider", "colors": ["#00000000", "#3a4a70", "#00000000"], "direction": "horizontal", "y": 41, "h": 1},
+    {"type": "weather_icon", "name": "Weather", "size": 11, "x": 0, "y": 43},
+    {"type": "text", "name": "Temperature", "text": "{weather.temp:.0f}°", "font": "5x7", "x": 13, "y": 45, "color": "#ffd27a", "update_hz": 0.1},
+    {"type": "scrolling_text", "name": "Rain forecast", "text": "{nowcast.summary}", "font": "4x6", "x": 30, "y": 46, "w": 34, "h": 6, "color": "#d8e8ff", "speed": 10},
+    {"type": "graph", "name": "Rain next 2 hours", "key": "nowcast._rain", "points": 8, "x": 1, "y": 55, "w": 62, "h": 8, "style": "bars", "min": 0, "max": 1, "color": "#7ec8ff", "color2": "#2a5cff"}
+  ],
+  "i18n": {"de": {
+    "Commute": "Pendeln",
+    "Header": "Kopfzeile",
+    "Station": "Haltestelle",
+    "Departure board": "Abfahrtstafel",
+    "Divider": "Trennlinie",
+    "Weather": "Wetter",
+    "Temperature": "Temperatur",
+    "Rain forecast": "Regenvorschau",
+    "Rain next 2 hours": "Regen nächste 2 Stunden"
+  }}
+}

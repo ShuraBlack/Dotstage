@@ -1,5 +1,5 @@
 // Clock faces from the built-in "clocks" mod (src/dotstage/mods_builtin/clocks). German: lib/i18n/de/clocks.js
-import { Binary, Clock3, Gamepad, Hourglass, Lightbulb, Timer, WholeWord } from '@lucide/svelte'
+import { Binary, CalendarRange, Clock3, Gamepad, Hourglass, Lightbulb, Sunrise, Timer, WholeWord } from '@lucide/svelte'
 
 export default {
   label: 'Clocks', icon: Clock3, app: 'Pomodoro', page: 'Pomodoro timer remote',
@@ -13,6 +13,8 @@ export default {
     countdown: { label: 'Countdown & timer', icon: Hourglass, cat: 'Clocks', desc: 'Days, hours, minutes until a date – or a timer set via webhook' },
     pomodoro: { label: 'Pomodoro', icon: Timer, cat: 'Clocks', desc: 'Focus/break timer with a progress ring, controlled from the phone (Mods → clocks → Open)' },
     pong_clock: { label: 'Pong clock', icon: Gamepad, cat: 'Clocks', desc: 'Two paddles play by themselves; the score is the time (hours : minutes)' },
+    sunrise: { label: 'Sunrise alarm', icon: Sunrise, cat: 'Clocks', desc: 'Night sky that turns into a sunrise before your wake time' },
+    year_progress: { label: 'Year progress', icon: CalendarRange, cat: 'Clocks', desc: 'How much of the year is over: percent, bar, day, week and quarter' },
   },
   fields: {
     dim_color: ['Off color', 'Appearance', 'Unlit letters, bits and marks'],
@@ -33,5 +35,9 @@ export default {
     long_color: ['Long break color', 'Appearance'],
     score_color: ['Score color', 'Appearance'],
     net_color: ['Net color', 'Appearance'],
+    wake: ['Wake time', 'Content', 'HH:MM, e.g. 06:30, or a placeholder like {var.wake}'],
+    duration: ['Sunrise minutes', 'Content', 'How long the sky takes from night to sunrise'],
+    hold: ['Stays light (minutes)', 'Content', 'After the wake time; brighter LEDs: System → Schedule'],
+    label_color: ['Label color', 'Appearance'],
   },
 }

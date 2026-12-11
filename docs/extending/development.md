@@ -97,7 +97,7 @@ src/dotstage/
 ├── updater.py         self-update (root)
 ├── web/               api.py (FastAPI), auth.py (password, sessions), dist/ (built UI)
 ├── templates/         built-in scene templates (name.json, name@64x64.json)
-├── mods_builtin/      the 39 built-in mods (clocks, effects, weather warnings, Spotify …)
+├── mods_builtin/      the 51 built-in mods (clocks, effects, weather warnings, Spotify …)
 └── assets_builtin/    bundled BDF fonts, icons, boot animation
 src/pyxel/             alias package: old "pyxel" imports map to dotstage
 web/                   Svelte 5 UI (Vite)

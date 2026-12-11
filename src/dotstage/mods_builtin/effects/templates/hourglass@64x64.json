@@ -1,0 +1,11 @@
+{
+  "type": "scene",
+  "name": "Hourglass",
+  "duration": 30,
+  "children": [
+    {"type": "hourglass", "name": "Hourglass", "duration": 25}
+  ],
+  "i18n": {"de": {
+    "Hourglass": "Sanduhr"
+  }}
+}

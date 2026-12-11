@@ -1,0 +1,22 @@
+{
+  "type": "scene",
+  "name": "Earthquake",
+  "duration": 12,
+  "children": [
+    {"type": "gradient", "name": "Header", "colors": ["#8a3b12", "#1f0b04"], "direction": "horizontal", "h": 8},
+    {"type": "text", "text": "Quake", "font": "4x6", "x": 1, "y": 1, "color": "#ffffff"},
+    {"type": "text", "name": "Time", "text": "{quakes.time}", "font": "4x6", "x": 63, "y": 1, "align": "right", "color": "#ffd0b0", "update_hz": 0.2},
+    {"type": "text", "name": "Magnitude", "text": "M{quakes.mag}", "font": "6x10", "x": 1, "y": 10, "color": "#ffb347", "update_hz": 0.2},
+    {"type": "text", "name": "Distance", "text": "{quakes.distance} km", "font": "4x6", "x": 63, "y": 12, "align": "right", "color": "#8a96ad", "update_hz": 0.2},
+    {"type": "scrolling_text", "name": "Place", "text": "{quakes.place}", "font": "4x6", "x": 1, "y": 24, "w": 62, "h": 6, "color": "#ffffff", "speed": 12}
+  ],
+  "i18n": {"de": {
+    "Earthquake": "Erdbeben",
+    "Header": "Kopfzeile",
+    "Quake": "Beben",
+    "Time": "Zeit",
+    "Magnitude": "Magnitude",
+    "Distance": "Entfernung",
+    "Place": "Ort"
+  }}
+}

@@ -18,5 +18,23 @@ Environment=PYTHONSAFEPATH=1
 # Files only for the service user (settings with password hash and tokens, backups, keys).
 UMask=0077
 
+# Hardening: limits what a hole in the web server or a bad mod can reach. Not used, because the matrix
+# needs them: PrivateDevices/DeviceAllow/ProtectClock (/dev/mem, /dev/gpiomem; sensors: /dev/i2c-*,
+# /dev/gpiochip*), RestrictRealtime (its refresh thread), ProtectKernelTunables (it writes
+# /proc/sys/kernel/sched_rt_runtime_us), MemoryDenyWriteExecute (ctypes/cffi callbacks).
+# No sudo, su or pkexec: Wi-Fi goes through polkit (D-Bus), updates and shutdown through dotstage-update.
+NoNewPrivileges=yes
+# Everything read-only but the data folder; /dev, /proc and /sys stay as they are.
+ProtectSystem=strict
+ReadWritePaths=/var/lib/dotstage
+PrivateTmp=yes
+ProtectHome=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
 [Install]
 WantedBy=multi-user.target

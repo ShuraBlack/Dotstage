@@ -164,6 +164,23 @@ def test_service_does_not_import_from_the_data_folder():
     assert "WorkingDirectory=/\n" in unit and "PYTHONSAFEPATH=1" in unit
 
 
+def test_service_is_hardened_without_breaking_the_matrix():
+    from pathlib import Path
+
+    unit = (Path(__file__).parent.parent / "packaging" / "dotstage.service").read_text()
+    keys = dict(line.split("=", 1) for line in unit.splitlines() if "=" in line and not line.startswith("#"))
+    for key in ("NoNewPrivileges", "PrivateTmp", "ProtectHome", "ProtectKernelModules", "RestrictNamespaces",
+                "RestrictSUIDSGID"):
+        assert keys.get(key) == "yes", key
+    assert keys["ProtectSystem"] == "strict"
+    data = keys["ExecStart"].split("--data ")[1].split()[0]
+    assert data in keys["ReadWritePaths"].split()  # the only place it writes to
+    # the matrix needs /dev/mem, /dev/gpiomem, real-time threads and /proc/sys writes
+    for key in ("PrivateDevices", "DeviceAllow", "DevicePolicy", "ProtectClock", "RestrictRealtime",
+                "ProtectKernelTunables", "MemoryDenyWriteExecute", "CapabilityBoundingSet", "User"):
+        assert key not in keys, key
+
+
 def test_a_changed_service_unit_reaches_existing_installs(tmp_path, monkeypatch):
     release = tmp_path / "releases" / "1.0"
     (release / "src" / "packaging").mkdir(parents=True)

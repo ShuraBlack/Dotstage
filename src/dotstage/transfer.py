@@ -37,7 +37,7 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 FORMAT = 1
-SETTINGS = ("transition", "transition_time", "fps", "auto_update", "show_ip", "schedule")
+SETTINGS = ("transition", "transition_time", "fps", "auto_update", "update_prereleases", "show_ip", "schedule")
 MAX_JSON = 5 * 1024 * 1024
 MAX_FILE = {"images": 10 * 1024 * 1024, "fonts": 10 * 1024 * 1024, "videos": 300 * 1024 * 1024}  # as uploads
 MAX_FILES = 5000

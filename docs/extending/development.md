@@ -123,6 +123,16 @@ examples/mods/hello    example mod
    Installed Pis see the update under **System → Updates**, or install it automatically
    depending on `auto_update`.
 
+A tag with a suffix such as `v1.0.0-rc.1` (`__version__ = "1.0.0-rc.1"`) becomes a GitHub
+pre-release without an SD card image. The installer, Raspberry Pi Imager and the updater skip it;
+only Pis with **System → Updates → Include pre-releases** get it. Versions sort as
+`1.0.0-rc.1 < 1.0.0-rc.2 < 1.0.0`, so the final release reaches those Pis as an update too.
+
+To try a change on your own Pi without a release: build the web UI, copy the checkout (without
+`node_modules`, `.venv` and `data`) to the Pi and run `sudo bash scripts/install.sh --local --skip-os`
+there. That version is called `local-…` and the updater treats every release as newer: set automatic
+updates to `off` or `check` meanwhile.
+
 The matrix library is pinned to a commit in the installer (`RGBMATRIX_COMMIT`).
 To update it, change the commit and test on real hardware. The wheel is rebuilt on the next
 installer run.

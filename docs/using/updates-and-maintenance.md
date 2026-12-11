@@ -8,6 +8,9 @@ install named Pyxel? See [Upgrading from Pyxel](upgrading-from-pyxel.md).
 
 - **System → Updates** in the UI: check, install, go back to the previous version.
 - `auto_update` (settings): `off`, `check` (only show, default), `install` (daily, automatic).
+- `update_prereleases` (**Include pre-releases**, off by default): also offers test versions such as
+  `1.0.0-rc.1` before a release. They can have bugs. Turning it off does not go back by itself: roll
+  back, or the next regular release replaces the test version.
 - Flow: download the release archive → verify SHA-256 → new venv → switch the symlink → restart.
   The previous version is kept for rollback. Details: [Architecture](../extending/architecture.md#updater).
 - Manually: `sudo /opt/dotstage/current/venv/bin/python -m dotstage --data /var/lib/dotstage update check|apply|rollback`.

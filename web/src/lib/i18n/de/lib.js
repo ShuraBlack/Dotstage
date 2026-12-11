@@ -268,6 +268,9 @@ export default {
   'Own key': 'Eigener Schlüssel',
   'Its private key (PEM path)': 'Der private Schlüssel dazu (PEM-Pfad)',
   'Automatic updates': 'Automatische Updates',
+  'Include pre-releases': 'Vorabversionen einbeziehen',
+  'Test versions before a release: they can have bugs. Without it you get them only once they are released.':
+    'Testversionen vor einem Release: sie können Fehler haben. Ohne bekommst du Neues erst mit dem Release.',
   'Webhook token': 'Webhook-Token',
 
   // SchemaForm

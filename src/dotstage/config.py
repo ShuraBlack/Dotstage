@@ -114,6 +114,7 @@ class Settings(BaseModel):
     transition_time: float = Field(0.6, ge=0, le=5, description="seconds")
     auto_update: Literal["off", "check", "install"] = Field(
         "check", description="daily: off, only check, or check and install new releases")
+    update_prereleases: bool = Field(False, description="also offer pre-releases (test versions before a release)")
     backup: Literal["off", "daily", "weekly"] = Field(
         "off", description="automatic backup of the setup (like Export) into <data>/backups")
     backup_keep: int = Field(7, ge=1, le=100, description="newest backups kept, older ones are deleted")

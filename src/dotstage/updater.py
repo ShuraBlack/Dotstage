@@ -75,10 +75,19 @@ def write_state(prefix: Path, **values: str) -> None:
     os.replace(tmp, prefix / "install.state")
 
 
-def parse_version(v: str) -> tuple[int, ...]:
-    """'1.2.3' -> (1, 2, 3); dev builds like 'main-2026...' -> (0,) so any release is newer."""
-    v = v.removeprefix("v")
-    return tuple(int(p) for p in v.split(".")) if re.fullmatch(r"\d+(\.\d+)*", v) else (0,)
+VERSION = re.compile(r"(\d+(?:\.\d+)*)(?:-([0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*))?")  # 1.2.3, 1.2.3-rc.1
+
+
+def parse_version(v: str) -> tuple:
+    """Sort key: 1.2.3-rc.1 < 1.2.3-rc.2 < 1.2.3 < 1.2.4; dev builds ('main-2026…', 'local-…') come
+    before every release, so any release is newer."""
+    m = VERSION.fullmatch(v.removeprefix("v"))
+    if not m:
+        return ((0,),)
+    nums = tuple(int(p) for p in m[1].split("."))
+    if not m[2]:
+        return (nums, 1)
+    return (nums, 0, tuple((int(p), "") if p.isdigit() else (-1, p) for p in m[2].split(".")))
 
 
 # --- GitHub -----------------------------------------------------------------------------
@@ -93,9 +102,18 @@ def _get(url: str, token: str, accept: str = "application/vnd.github+json") -> b
     return body
 
 
-def latest_release(repo: str, token: str = "") -> dict[str, Any]:
-    data = json.loads(_get(f"https://api.github.com/repos/{repo}/releases/latest", token))
+def latest_release(repo: str, token: str = "", prereleases: bool = False) -> dict[str, Any]:
+    if prereleases:  # GitHub's "latest" skips them: the highest version of the newest releases
+        found = [r for r in json.loads(_get(f"https://api.github.com/repos/{repo}/releases?per_page=30", token))
+                 if not r.get("draft")]
+        if not found:
+            raise ValueError(f"{repo} has no releases")
+        data = max(found, key=lambda r: parse_version(r["tag_name"]))
+    else:
+        data = json.loads(_get(f"https://api.github.com/repos/{repo}/releases/latest", token))
     version = data["tag_name"].removeprefix("v")
+    if not VERSION.fullmatch(version):  # it names a folder under /opt/dotstage/releases
+        raise ValueError(f"release tag {data['tag_name']!r} is not a version")
     assets = {a["name"]: a["url"] for a in data.get("assets", [])}  # API urls work for private repos
     name = f"dotstage-{version}.tar.gz"
     if name not in assets or name + ".sha256" not in assets:
@@ -153,8 +171,9 @@ class Updater:
     def check(self) -> dict[str, Any] | None:
         if not self.repo:
             raise ValueError("no repo in install.state (installed without install.sh?)")
-        self.say(f"checking {self.repo} for the latest release")
-        rel = latest_release(self.repo, self.token)
+        pre = config.load(self.data_dir).update_prereleases
+        self.say(f"checking {self.repo} for the latest release" + (" (pre-releases included)" if pre else ""))
+        rel = latest_release(self.repo, self.token, pre)
         self.say(f"installed {self.current_version()}, latest {rel['version']}")
         available = parse_version(rel["version"]) > parse_version(self.current_version())
         _status(self.data_dir, message="", current=self.current_version(),

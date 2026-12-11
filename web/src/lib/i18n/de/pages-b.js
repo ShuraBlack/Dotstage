@@ -146,6 +146,8 @@ export default {
   'Console': 'Konsole',
   'Checking…': 'Prüfe…',
   'Check for updates': 'Nach Updates suchen',
+  'Pre-releases are for testing and can break things. Turning this off again does not go back by itself: roll back, or wait for the next regular release.':
+    'Vorabversionen sind zum Testen und können Dinge kaputt machen. Ausschalten geht nicht von selbst zurück: Rollback, oder auf das nächste reguläre Release warten.',
   'Update to v{version}? Dotstage will restart afterwards.': 'Auf v{version} aktualisieren? Dotstage startet danach neu.',
   'Install': 'Installieren',
   'Roll back to {version}?': 'Zurück auf {version}?',

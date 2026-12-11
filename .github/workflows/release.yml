@@ -51,15 +51,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # v1.2.0-rc.1: a pre-release; GitHub's "latest" (installer, Imager, updater by default) skips it
+          pre=(); [[ $VERSION == *-* ]] && pre=(--prerelease)
           gh release create "$GITHUB_REF_NAME" "dotstage-$VERSION.tar.gz" "dotstage-$VERSION.tar.gz.sha256" \
             "pyxel-$VERSION.tar.gz" "pyxel-$VERSION.tar.gz.sha256" \
-            --title "Dotstage $VERSION" --generate-notes
+            --title "Dotstage $VERSION" --generate-notes "${pre[@]}"
 
   # A job of its own: the release (and the updater) never waits for or fails on the image. A failed one is
   # rebuilt with "Re-run failed jobs", or via "Run workflow" + tag (runs the current workflow, not the tag's).
   image:
     needs: release
-    if: ${{ !cancelled() && (needs.release.result == 'success' || github.event_name == 'workflow_dispatch') }}
+    # no image for pre-releases: only the updater installs them
+    if: ${{ !cancelled() && (needs.release.result == 'success' && !contains(github.ref_name, '-') || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -98,7 +101,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           KEEP: 3
         run: |
-          gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --limit 200 --json tagName \
+          gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 200 --json tagName \
             -q ".[$KEEP:][].tagName" |  # newest first
           while read -r old; do
             gh release view "$old" -R "$GITHUB_REPOSITORY" --json assets \

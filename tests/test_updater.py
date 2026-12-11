@@ -27,8 +27,42 @@ def tarball(entries: dict[str, bytes], symlink: str | None = None) -> bytes:
 
 def test_parse_version():
     assert parse_version("v1.10.0") > parse_version("1.9.9")
-    assert parse_version("main-202612041200") == (0,)
-    assert parse_version("0.1.0") > parse_version("local-abc")
+    assert parse_version("0.1.0") > parse_version("main-202612041200") == parse_version("local-abc")
+    order = ["0.0.1", "1.0.0-beta", "1.0.0-rc.1", "1.0.0-rc.2", "1.0.0-rc.10", "1.0.0", "1.0.1-rc.1", "1.0.1"]
+    assert sorted(["1.0.1", "1.0.0-rc.10", "1.0.0", "0.0.1", "1.0.0-rc.2", "1.0.1-rc.1", "1.0.0-beta", "1.0.0-rc.1"],
+                  key=parse_version) == order
+
+
+def test_pre_releases_only_when_asked_for(tmp_path, monkeypatch):
+    import json
+
+    releases = [{"tag_name": tag, "draft": tag == "v2.0.0", "body": "",
+                 "assets": [{"name": f"dotstage-{tag[1:]}.tar.gz{ext}", "url": tag + ext} for ext in ("", ".sha256")]}
+                for tag in ("v2.0.0", "v1.1.0-rc.2", "v1.1.0-rc.1", "v1.0.0")]
+    urls = []
+
+    def get(url, token, accept=""):
+        urls.append(url)
+        return json.dumps(releases[3] if url.endswith("/latest") else releases).encode()
+
+    monkeypatch.setattr(updater, "_get", get)
+    assert updater.latest_release("me/d")["version"] == "1.0.0"
+    assert updater.latest_release("me/d", "", True)["version"] == "1.1.0-rc.2"  # never the draft
+    assert urls[0].endswith("/releases/latest") and "/releases?" in urls[1]
+
+    releases[1]["tag_name"] = "v9.0.0-../../../etc"  # not a version: sorts last, never picked
+    assert updater.latest_release("me/d", "", True)["version"] == "1.1.0-rc.1"
+    releases[3]["tag_name"] = "v../../etc"
+    with pytest.raises(ValueError):  # the version names a folder under /opt/dotstage/releases
+        updater.latest_release("me/d")
+
+    asked = []
+    monkeypatch.setattr(updater, "latest_release", lambda repo, token, pre: asked.append(pre) or {"version": "0.1.0", "notes": ""})
+    updater.write_state(tmp_path, repo="me/d")
+    Updater(tmp_path, tmp_path).check()
+    (tmp_path / "settings.json").write_text('{"update_prereleases": true}')
+    Updater(tmp_path, tmp_path).check()
+    assert asked == [False, True]
 
 
 def test_safe_extract(tmp_path):
@@ -63,7 +97,7 @@ def test_apply_and_rollback(tmp_path, monkeypatch):
     updater.write_state(prefix, repo="me/pyxel")
     archive = tarball({"pyxel-0.2.0/pyproject.toml": b"x"})
     files = {"T": archive, "S": f"{hashlib.sha256(archive).hexdigest()}  f\n".encode()}
-    monkeypatch.setattr(updater, "latest_release", lambda repo, token: {
+    monkeypatch.setattr(updater, "latest_release", lambda repo, token, pre: {
         "version": "0.2.0", "notes": "n", "url": "T", "sha_url": "S"})
     monkeypatch.setattr(updater, "_get", lambda url, token, accept="": files[url])
     monkeypatch.setattr(Updater, "install_venv", lambda self, target: None)

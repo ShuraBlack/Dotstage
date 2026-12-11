@@ -372,7 +372,8 @@
                 {/if}
                 {#if update.available && update.notes}<pre class="notes">{update.notes}</pre>{/if}
               {/if}
-              <SchemaForm {schema} value={settings} fields={SETTINGS_FIELDS} skip={Object.keys(schema.properties).filter((k) => k !== 'auto_update')} collapsed={[]} />
+              <SchemaForm {schema} value={settings} fields={SETTINGS_FIELDS} skip={Object.keys(schema.properties).filter((k) => !['auto_update', 'update_prereleases'].includes(k))} collapsed={[]} />
+              {#if settings.update_prereleases}<p class="warn">{t('Pre-releases are for testing and can break things. Turning this off again does not go back by itself: roll back, or wait for the next regular release.')}</p>{/if}
             {/if}
           </div>
         </section>

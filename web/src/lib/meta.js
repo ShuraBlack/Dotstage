@@ -175,7 +175,8 @@ export const SETTINGS_FIELDS = {
   https_port: F('HTTPS port', 'Server'),
   https_cert: F('Own certificate', 'Server', "Optional: path to a PEM file on the Pi (e.g. from Tailscale or Let's Encrypt); empty = Dotstage's own"),
   https_key: F('Own key', 'Server', 'Its private key (PEM path)'),
-  auto_update: F('Automatic updates', 'Updates'), notify_token: F('Webhook token', 'Notifications'),
+  auto_update: F('Automatic updates', 'Updates'),
+  update_prereleases: F('Include pre-releases', 'Updates', 'Test versions before a release: they can have bugs. Without it you get them only once they are released.'), notify_token: F('Webhook token', 'Notifications'),
   latitude: F('Latitude', 'Location', 'Your place: weather, air quality, rain, fuel … use it unless a service has its own coordinates. In Google Maps: right-click your place, the first entry shows both numbers'),
   longitude: F('Longitude', 'Location', 'e.g. 13.41 for Berlin (east is positive)'),
 }

@@ -102,7 +102,8 @@ the web UI under **System → Log** and often ends up in bug reports.
 On the Pi, Dotstage may only write to its data folder (`/var/lib/dotstage`) and a private `/tmp`;
 everything else is read-only and `/home` is hidden. Keep your files in `api.storage_dir`. If a mod
 really needs another folder: `sudo systemctl edit dotstage`, add `[Service]` and
-`ReadWritePaths=/that/folder`, then restart.
+`ReadWritePaths=/that/folder`, then restart. Network access works over IPv4/IPv6 and Unix sockets
+(D-Bus); for Bluetooth add `RestrictAddressFamilies=AF_BLUETOOTH` in the same way.
 
 Keep the `api` parameter in a variable if you need it later (e.g. in `fetch()`); classes defined
 in `setup()` see it through the closure anyway.

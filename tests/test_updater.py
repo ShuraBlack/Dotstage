@@ -204,9 +204,12 @@ def test_service_is_hardened_without_breaking_the_matrix():
     unit = (Path(__file__).parent.parent / "packaging" / "dotstage.service").read_text()
     keys = dict(line.split("=", 1) for line in unit.splitlines() if "=" in line and not line.startswith("#"))
     for key in ("NoNewPrivileges", "PrivateTmp", "ProtectHome", "ProtectKernelModules", "RestrictNamespaces",
-                "RestrictSUIDSGID"):
+                "RestrictSUIDSGID", "ProtectHostname"):
         assert keys.get(key) == "yes", key
     assert keys["ProtectSystem"] == "strict"
+    assert keys["SystemCallArchitectures"] == "native"
+    # D-Bus (Wi-Fi), HTTP, interface addresses; no raw/packet sockets
+    assert set(keys["RestrictAddressFamilies"].split()) == {"AF_UNIX", "AF_INET", "AF_INET6", "AF_NETLINK"}
     data = keys["ExecStart"].split("--data ")[1].split()[0]
     assert data in keys["ReadWritePaths"].split()  # the only place it writes to
     # the matrix needs /dev/mem, /dev/gpiomem, real-time threads and /proc/sys writes

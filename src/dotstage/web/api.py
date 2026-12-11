@@ -816,8 +816,9 @@ def create_api(app: App) -> FastAPI:
 
     @api.get("/api/backups/{name}", dependencies=auth)
     async def get_backup(name: str) -> FileResponse:
-        path = backup.folder(app.data_dir) / name
-        if not backup.NAME.match(name) or not path.is_file():
+        # from the folder's listing, not built from the request: nothing the browser sends reaches the path
+        path = next((p for p in backup.files(app.data_dir) if p.name == name), None)
+        if path is None or not path.is_file():
             raise HTTPException(404, "no such backup")
         return FileResponse(path, media_type="application/zip", filename=name)
 

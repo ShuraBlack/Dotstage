@@ -96,6 +96,9 @@ def setup(api):
 | `log`, `mod_dir`, `name` | Logger, folder and name of the mod |
 | `self.place()` (in a service) | `(latitude, longitude)`: the service's own fields, or the place from the settings while they are `None` |
 
+Never log secrets (API keys, tokens, passwords, URLs that contain them): the log can be read in
+the web UI under **System → Log** and often ends up in bug reports.
+
 Keep the `api` parameter in a variable if you need it later (e.g. in `fetch()`); classes defined
 in `setup()` see it through the closure anyway.
 

@@ -2,7 +2,8 @@
 
 For anyone whose display or web interface doesn't do what it should. Find the symptom, apply the
 fix. If nothing here helps, [open an issue](https://github.com/ShuraBlack/Dotstage/issues) with the
-details listed in [CONTRIBUTING.md](../../CONTRIBUTING.md#reporting-bugs); the live log is
+details listed in [CONTRIBUTING.md](../../CONTRIBUTING.md#reporting-bugs). The recent log is under
+**System → Log** in the web interface; everything since boot, including crashes and the updater, is in
 `sudo journalctl -u dotstage -f`.
 
 ## Display

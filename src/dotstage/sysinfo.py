@@ -1,11 +1,41 @@
-"""SD card and RAM figures for the Assets and Mods pages."""
+"""SD card and RAM figures for the Assets and Mods pages, the recent log for the System page."""
 
 from __future__ import annotations
 
+import logging
 import os
 import shutil
+from collections import deque
 from pathlib import Path
 from typing import Any
+
+
+class LogBuffer(logging.Handler):
+    """The last log lines in RAM for the web UI; gone after a restart (the journal keeps them)."""
+
+    def __init__(self, size: int = 1000) -> None:
+        super().__init__()
+        self.lines: deque[dict[str, Any]] = deque(maxlen=size)
+        self.seq = 0
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            text = self.format(record)[:4000]  # an error text from outside can be huge; 1000 of them stay small
+        except Exception:  # noqa: BLE001 - logging must never raise
+            self.handleError(record)
+            return
+        self.seq += 1  # under self.lock: Handler.handle holds it
+        self.lines.append({"n": self.seq, "time": record.created, "level": record.levelname,
+                           "name": record.name, "text": text})
+
+    def since(self, n: int) -> list[dict[str, Any]]:
+        with self.lock:
+            if n > self.seq:  # restarted since the browser last asked: it gets all from the new start
+                n = 0
+            return [line for line in self.lines if line["n"] > n]
+
+
+LOGS = LogBuffer()
 
 
 def dir_bytes(path: Path) -> int:

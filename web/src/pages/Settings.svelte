@@ -58,6 +58,27 @@
     return () => clearInterval(t)
   })
 
+  // the server's recent log (RAM, last 1000 lines): only new lines every 3 s while this page is open
+  let logLines = $state([])
+  let logLevel = $state('INFO')
+  let logLast = 0 // plain, not $state: the effect below must not rerun on every poll
+  let logPinned = true // scrolled to the bottom: follow new lines
+  const RANK = { DEBUG: 0, INFO: 1, WARNING: 2, ERROR: 3, CRITICAL: 4 }
+  const shownLog = $derived(logLines.filter((l) => (RANK[l.level] ?? 1) >= RANK[logLevel]))
+  const logText = (l) => `${new Date(l.time * 1000).toLocaleString()} ${l.level} ${l.name}: ${l.text}`
+  async function pollLogs() {
+    if (document.hidden) return
+    const fresh = await api(`/system/logs?after=${logLast}`)
+    if (!fresh.length) return
+    logLines = fresh[0].n <= logLast ? fresh : [...logLines, ...fresh].slice(-1000) // restarted: start over
+    logLast = fresh.at(-1).n
+  }
+  $effect(() => {
+    pollLogs().catch(() => {})
+    const timer = setInterval(() => pollLogs().catch(() => {}), 3000) // fails while Dotstage restarts
+    return () => clearInterval(timer)
+  })
+
   const dirty = $derived(settings && JSON.stringify(settings) !== saved)
   const matrixSchema = $derived(schema?.$defs?.MatrixConfig)
 
@@ -94,14 +115,15 @@
 
   const sections = [
     ['matrix', t('Matrix hardware')], ['display', t('Display & server')], ['wifi', t('Wi-Fi')], ['schedule', t('Schedule')], ['screens', t('Screens')], ['notify', t('Notifications')],
-    ['transfer', t('Export & import')], ['updates', 'Updates'], ['security', t('Security')],
+    ['transfer', t('Export & import')], ['updates', 'Updates'], ['logs', t('Log')], ['security', t('Security')],
   ]
   // whole setup as one file (api /export, /import)
   let exportKeys = $state(false)
   let exportExtras = $state(false)
   // extra parts (transfer.EXTRAS): only in exports/backups with extras, only restored when chosen
   const EXTRAS = { location: t('Location'), logins: t('Account logins'), hardware: t('Hardware & server'), mods: t('Installed mods') }
-  let importExtras = $state({}) // key -> restore it
+  // key -> restore it; every key set: bind:checked on undefined throws (Toggle has a default)
+  let importExtras = $state(Object.fromEntries(Object.keys(EXTRAS).map((k) => [k, false])))
   const extraNames = (list) => list.map((e) => EXTRAS[e] ?? e).join(', ')
   let imported = $state(null)
   async function importFile(e) {
@@ -355,6 +377,26 @@
           </div>
         </section>
 
+        <section class="panel" id="logs">
+          <div class="panel-head">
+            <span class="label">{t('Log')}</span><span class="spacer"></span>
+            <Segmented size="sm" bind:value={logLevel}
+              options={[{ value: 'INFO', label: t('All') }, { value: 'WARNING', label: t('Warnings') }, { value: 'ERROR', label: t('Errors') }]} />
+            <button class="btn sm" disabled={!shownLog.length} onclick={() => copy(shownLog.map(logText).join('\n'), t('Log'))}><Copy size={14} /> {t('Copy')}</button>
+          </div>
+          <div class="panel-body grid">
+            <div class="log" {@attach (el) => { shownLog; if (logPinned) el.scrollTop = el.scrollHeight }}
+              onscroll={(e) => { const el = e.currentTarget; logPinned = el.scrollTop + el.clientHeight >= el.scrollHeight - 8 }}>
+              {#each shownLog as l (l.n)}
+                <div class={l.level.toLowerCase()} title={logText(l)}><span class="when">{new Date(l.time * 1000).toLocaleTimeString()}</span> <span class="who">{l.name}</span> {l.text}</div>
+              {:else}
+                <div class="when">{t('No entries since the last start.')}</div>
+              {/each}
+            </div>
+            <p class="note">{t('The last 1000 lines since Dotstage started. Older ones and crashes: journalctl -u dotstage on the Pi.')}</p>
+          </div>
+        </section>
+
         <section class="panel" id="security">
           <div class="panel-head"><span class="label">{t('Change password')}</span></div>
           <form class="panel-body pw" onsubmit={changePassword}>
@@ -410,6 +452,11 @@
   .dim { margin: 0; display: flex; align-items: center; gap: 0.5rem; overflow-wrap: anywhere; }
   .notes { max-height: 14rem; overflow: auto; }
   .console { font: 0.72rem/1.5 var(--font-mono); }
+  .log { height: 20rem; overflow: auto; padding: 0.6rem 0.8rem; background: var(--inset); border: 1px solid var(--line); border-radius: var(--radius-sm); font: 0.72rem/1.5 var(--font-mono); color: var(--text-2); }
+  .log div { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .log .when, .log .who { color: var(--muted); }
+  .log .warning { color: var(--amber); }
+  .log .error, .log .critical { color: var(--red); }
   .screen { display: flex; align-items: center; gap: 0.8rem; padding: 0.6rem 0; border-top: 1px solid var(--line); color: var(--text-2); }
   .screen .grow { flex: 1; min-width: 0; }
   .screen strong { color: var(--text); }

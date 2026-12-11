@@ -558,3 +558,18 @@ def test_the_dotstage_ca_may_only_sign_local_names(tmp_path):
     ok = subprocess.run(["openssl", "verify", "-CAfile", "ca.crt", "server.crt"], cwd=d, capture_output=True, text=True,
                         check=False)
     assert ok.returncode == 0, ok.stdout + ok.stderr
+
+
+def test_the_system_page_shows_the_recent_log(client):
+    import logging
+
+    from dotstage import sysinfo
+
+    logging.getLogger("dotstage.test").warning("disk almost full\n  details")
+    lines = client.get("/api/system/logs").json()
+    line = lines[-1]
+    assert (line["level"], line["name"], line["text"]) == ("WARNING", "dotstage.test", "disk almost full\n  details")
+    assert client.get(f"/api/system/logs?after={line['n']}").json() == []  # only what is new
+    assert client.get(f"/api/system/logs?after={line['n'] + 999}").json() == lines  # after a restart: all again
+    logging.getLogger("dotstage.test").error("x" * 10_000)
+    assert len(sysinfo.LOGS.since(line["n"])[0]["text"]) == 4000  # outside error texts can't fill the RAM

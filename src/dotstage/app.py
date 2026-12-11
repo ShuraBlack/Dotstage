@@ -35,6 +35,7 @@ log = logging.getLogger(__name__)
 class App:
     def __init__(self, data_dir: Path, backend: str | None = None, mod_paths: list[Path] | None = None):
         self.data_dir = data_dir
+        logging.getLogger().addHandler(sysinfo.LOGS)  # for the System page; added once however many Apps
         self.settings = config.load(data_dir)
         services_base.home_location = lambda: (self.settings.latitude, self.settings.longitude)
         # matrix first: it needs root and drops privileges right after init

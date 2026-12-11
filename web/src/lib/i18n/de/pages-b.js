@@ -156,6 +156,12 @@ export default {
   'Repeat': 'Wiederholen',
   'Change': 'Ändern',
   'Signs out all other browsers.': 'Meldet alle anderen Browser ab.',
+  'Log': 'Log',
+  'Warnings': 'Warnungen',
+  'Errors': 'Fehler',
+  'No entries since the last start.': 'Keine Einträge seit dem letzten Start.',
+  'The last 1000 lines since Dotstage started. Older ones and crashes: journalctl -u dotstage on the Pi.':
+    'Die letzten 1000 Zeilen seit dem Start von Dotstage. Ältere und Abstürze: journalctl -u dotstage auf dem Pi.',
   'How to set it up': 'So richtest du es ein',
   Screens: 'Bildschirme',
   Boot: 'Start',

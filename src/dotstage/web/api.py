@@ -650,6 +650,11 @@ def create_api(app: App) -> FastAPI:
         """Now, plus % used every 10 s over the last 15 minutes ([[unix time, %], …])."""
         return {**sysinfo.memory(), "history": list(app.ram_history)}
 
+    @api.get("/api/system/logs", dependencies=auth)
+    async def logs(after: int = 0) -> list[dict[str, Any]]:
+        """Log lines since number `after` (0 = all kept, the last 1000)."""
+        return sysinfo.LOGS.since(after)
+
     @api.get("/api/mods", dependencies=auth)
     async def list_mods() -> list[dict[str, Any]]:
         return [

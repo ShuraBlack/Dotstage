@@ -208,6 +208,10 @@ def test_service_is_hardened_without_breaking_the_matrix():
         assert keys.get(key) == "yes", key
     assert keys["ProtectSystem"] == "strict"
     assert keys["SystemCallArchitectures"] == "native"
+    assert keys["ProtectProc"] == "invisible"  # /proc/stat and /proc/uptime stay readable
+    # @system-service keeps real-time scheduling and setuid (the drop to the service user)
+    assert keys["SystemCallFilter"] == "@system-service"
+    assert keys["SystemCallErrorNumber"] == "EPERM"  # an unexpected call fails instead of killing the matrix
     # D-Bus (Wi-Fi), HTTP, interface addresses; no raw/packet sockets
     assert set(keys["RestrictAddressFamilies"].split()) == {"AF_UNIX", "AF_INET", "AF_INET6", "AF_NETLINK"}
     data = keys["ExecStart"].split("--data ")[1].split()[0]

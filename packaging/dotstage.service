@@ -39,6 +39,12 @@ ProtectHostname=yes
 SystemCallArchitectures=native
 # D-Bus (Wi-Fi), HTTP and interface addresses; no raw or packet sockets
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+# other users' processes hidden; /proc/stat, /proc/uptime and /proc/sys stay
+ProtectProc=invisible
+# no mount, modules, ptrace, reboot, clock...; real-time scheduling and setuid stay allowed.
+# EPERM: an unexpected call fails instead of killing the process.
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
 
 [Install]
 WantedBy=multi-user.target

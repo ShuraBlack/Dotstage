@@ -150,6 +150,7 @@ export default {
   'Active': 'Aktiv',
   All: 'Alle',
   'No mods match.': 'Keine passenden Mods.',
+  'Show mods tagged {tag}': 'Mods mit dem Tag {tag} zeigen',
 
   // Assets
   'Images': 'Bilder',

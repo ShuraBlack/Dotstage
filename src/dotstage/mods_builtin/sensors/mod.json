@@ -2,5 +2,10 @@
   "name": "sensors",
   "version": "1.0.0",
   "description": "Sensors on the Pi: BME280/BMP280 climate (I²C), BH1750 light with auto-brightness, PIR motion that turns the display off + indoor climate template",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/sensors",
+  "license": "MIT",
+  "tags": ["hardware", "sensors", "i2c"],
+  "sizes": ["64x32", "64x64"]
 }

@@ -2,5 +2,10 @@
   "name": "scores",
   "version": "1.0.0",
   "description": "Live and latest scores from ESPN (NBA, NFL, NHL, MLB, football leagues and more; no API key) + match template",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/scores",
+  "license": "MIT",
+  "tags": ["sports", "no-api-key"],
+  "sizes": ["64x32", "64x64"]
 }

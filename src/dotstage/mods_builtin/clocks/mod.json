@@ -2,5 +2,10 @@
   "name": "clocks",
   "version": "1.0.0",
   "description": "Clock faces: word clock, analog, binary, Nixie tubes, Pong, countdown/timer and a Pomodoro timer with a phone remote page + scene templates",
-  "min_dotstage": "0.3.1"
+  "min_dotstage": "0.3.1",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/clocks",
+  "license": "MIT",
+  "tags": ["clock", "timer", "pomodoro"],
+  "sizes": ["64x32", "64x64"]
 }

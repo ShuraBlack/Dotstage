@@ -45,14 +45,16 @@ my_mod/
 |---|---|
 | `name` | required: letters, digits, `-`, `_` |
 | `version` | the mod's own version, e.g. `1.2.0` |
-| `description` | one sentence, shown under **Mods** |
+| `description` | one or two sentences, shown on the mod's card under **Mods** |
 | `min_dotstage` | older Dotstage versions don't load the mod (`min_pyxel` from mods written for Pyxel works too) |
 | `author`, `homepage`, `license` | who made it, where it lives (`https://…`), its license as an SPDX id (`MIT`, `GPL-3.0-only`, …) |
 | `tags` | lowercase words with `-`, e.g. `3d-printing` |
 | `sizes` | panel sizes you made or tested it for, `<width>x<height>` |
 | `preview` | an image in the mod folder (PNG, GIF, JPG, WebP), e.g. a screenshot of the PC preview |
 
-Only `name` is required. Fill in the rest for mods you share: a mod catalog will read them later.
+Only `name` is required. Fill in the rest for mods you share: the mod's card under **Mods** shows
+them (the preview on top, tags to click for similar mods, a link to the homepage), and a mod catalog
+will read them later. The built-in mods' `mod.json` files are examples.
 
 ## Developing without hardware
 

@@ -2,5 +2,10 @@
   "name": "textfx",
   "version": "1.0.0",
   "description": "Animated text: typewriter, decode, drop, fade, wave, glitch with rainbow, pulse, neon flicker or shine + scene templates",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/textfx",
+  "license": "MIT",
+  "tags": ["text", "animation"],
+  "sizes": ["64x32", "64x64"]
 }

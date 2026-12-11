@@ -2,5 +2,10 @@
   "name": "bundesliga",
   "version": "1.0.0",
   "description": "Football scores, fixtures and table position from OpenLigaDB (Bundesliga, 2./3. Liga, DFB-Pokal; no API key) + match template",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/bundesliga",
+  "license": "MIT",
+  "tags": ["sports", "football", "germany", "no-api-key"],
+  "sizes": ["64x32", "64x64"]
 }

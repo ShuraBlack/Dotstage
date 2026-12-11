@@ -2,5 +2,10 @@
   "name": "transit",
   "version": "1.0.0",
   "description": "Public transport: live departures of a stop in Germany (transport.rest, no key) + departure board",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/transit",
+  "license": "MIT",
+  "tags": ["transport", "germany", "no-api-key"],
+  "sizes": ["64x32", "64x64"]
 }

@@ -2,5 +2,10 @@
   "name": "homelab",
   "version": "1.0.0",
   "description": "Homelab status: Proxmox VE nodes and guests, Docker containers, latest Speedtest Tracker result + dashboard template",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/homelab",
+  "license": "MIT",
+  "tags": ["homelab", "server", "docker"],
+  "sizes": ["64x32", "64x64"]
 }

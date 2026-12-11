@@ -2,5 +2,10 @@
   "name": "pegel",
   "version": "1.0.0",
   "description": "Water level of a German gauge from PEGELONLINE (no API key): level, trend, 24 h curve + scene template",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/pegel",
+  "license": "MIT",
+  "tags": ["environment", "water", "germany", "no-api-key"],
+  "sizes": ["64x32", "64x64"]
 }

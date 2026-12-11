@@ -669,6 +669,15 @@ def create_api(app: App) -> FastAPI:
             for m in app.mods.mods.values()
         ]
 
+    @api.get("/api/mods/{name}/preview", dependencies=auth)
+    async def mod_preview(name: str) -> FileResponse:
+        """The image named by "preview" in the mod's mod.json (the Mods page card)."""
+        mod = app.mods.mods.get(name)
+        path = (mod.path / mod.info.preview).resolve() if mod and mod.info.preview else None
+        if path is None or not path.is_file() or not path.is_relative_to(mod.path.resolve()):
+            raise HTTPException(404, "no preview")
+        return FileResponse(path)
+
     @api.post("/api/mods", dependencies=auth)
     async def upload_mod(file: UploadFile) -> dict[str, str]:
         content = await file.read(MAX_UPLOAD + 1)

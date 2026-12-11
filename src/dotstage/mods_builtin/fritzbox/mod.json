@@ -2,5 +2,10 @@
   "name": "fritzbox",
   "version": "1.0.0",
   "description": "AVM FRITZ!Box: incoming calls from the call monitor (pop-ups, missed calls) and the internet connection via UPnP (online, bandwidth) + scene templates",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/fritzbox",
+  "license": "MIT",
+  "tags": ["network", "phone", "smart-home"],
+  "sizes": ["64x32", "64x64"]
 }

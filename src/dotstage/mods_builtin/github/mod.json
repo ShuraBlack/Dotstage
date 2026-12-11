@@ -2,5 +2,10 @@
   "name": "github",
   "version": "1.0.0",
   "description": "GitHub repository status: latest CI run, open pull requests and issues, stars + scene template",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/github",
+  "license": "MIT",
+  "tags": ["developer", "ci"],
+  "sizes": ["64x32"]
 }

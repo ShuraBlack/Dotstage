@@ -2,5 +2,10 @@
   "name": "weather_warnings",
   "version": "1.0.0",
   "description": "Official DWD weather warnings for a place in Germany via Bright Sky (no API key) + warning template",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/weather_warnings",
+  "license": "MIT",
+  "tags": ["weather", "germany", "no-api-key"],
+  "sizes": ["64x32", "64x64"]
 }

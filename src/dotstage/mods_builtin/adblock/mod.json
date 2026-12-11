@@ -2,5 +2,10 @@
   "name": "adblock",
   "version": "1.0.0",
   "description": "Ad blocker: queries and blocked share from Pi-hole or AdGuard Home + scene templates",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/adblock",
+  "license": "MIT",
+  "tags": ["homelab", "network", "pi-hole"],
+  "sizes": ["64x32", "64x64"]
 }

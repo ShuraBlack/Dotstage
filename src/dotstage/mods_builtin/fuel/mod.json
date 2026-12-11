@@ -2,5 +2,10 @@
   "name": "fuel",
   "version": "1.0.0",
   "description": "Fuel prices of German petrol stations from Tankerkönig (MTS-K data, CC BY 4.0; free API key) + price template",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/fuel",
+  "license": "MIT",
+  "tags": ["car", "prices", "germany"],
+  "sizes": ["64x32", "64x64"]
 }

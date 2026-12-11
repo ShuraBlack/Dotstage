@@ -2,5 +2,10 @@
   "name": "spaceweather",
   "version": "1.0.0",
   "description": "Aurora alert from the NOAA SWPC Kp index (no API key): Kp now and next 24 h, storm level, aurora likely at your place + scene template",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/spaceweather",
+  "license": "MIT",
+  "tags": ["space", "aurora", "no-api-key"],
+  "sizes": ["64x32", "64x64"]
 }

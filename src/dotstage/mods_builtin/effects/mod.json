@@ -2,5 +2,10 @@
   "name": "effects",
   "version": "1.0.0",
   "description": "Animated effects: plasma, lava lamp, fire, matrix rain, Game of Life, starfield, falling sand, aquarium, hourglass, flocking birds, Langton's ants, reaction-diffusion, 3D wireframes, spirographs, sorting algorithms, a bouncing logo and more + scene templates",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/effects",
+  "license": "MIT",
+  "tags": ["animation", "ambient", "generative"],
+  "sizes": ["64x32", "64x64"]
 }

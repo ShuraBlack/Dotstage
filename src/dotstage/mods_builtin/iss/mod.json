@@ -2,5 +2,10 @@
   "name": "iss",
   "version": "1.0.0",
   "description": "Where the ISS is right now, from wheretheiss.at (no API key): position, distance to you, visible flag + scene template",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/iss",
+  "license": "MIT",
+  "tags": ["space", "live", "no-api-key"],
+  "sizes": ["64x32", "64x64"]
 }

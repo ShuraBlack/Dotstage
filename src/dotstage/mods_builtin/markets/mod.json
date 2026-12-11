@@ -2,5 +2,10 @@
   "name": "markets",
   "version": "1.0.0",
   "description": "Crypto (CoinGecko) and stock/ETF/index prices (Yahoo Finance), no API key + ticker template",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/markets",
+  "license": "MIT",
+  "tags": ["finance", "crypto", "stocks", "no-api-key"],
+  "sizes": ["64x32", "64x64"]
 }

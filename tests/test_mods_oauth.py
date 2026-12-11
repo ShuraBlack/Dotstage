@@ -32,7 +32,7 @@ if "oauth_test" not in SERVICE_TYPES:
         api_key: SecretStr = SecretStr("")
 
 
-def make_zip(files: dict[str, str]) -> bytes:
+def make_zip(files: dict[str, str | bytes]) -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
         for name, content in files.items():
@@ -167,6 +167,13 @@ def test_api_masks_and_keeps_secrets(tmp_path):
                                                                   "__init__.py": MOD_INIT}))}).status_code == 200
     mods = {m["name"]: m for m in c.get("/api/mods").json()}
     assert "m" in mods and mods["spotify"]["removable"] is False
+    assert mods["spotify"]["license"] == "MIT" and "music" in mods["spotify"]["tags"]
+    shot = io.BytesIO()
+    Image.new("RGB", (8, 4), (255, 0, 0)).save(shot, "PNG")
+    c.post("/api/mods", files={"file": ("p.zip", make_zip({"mod.json": '{"name": "p", "preview": "img/shot.png"}',
+                                                           "__init__.py": MOD_INIT, "img/shot.png": shot.getvalue()}))})
+    assert c.get("/api/mods/p/preview").content == shot.getvalue()
+    assert c.get("/api/mods/spotify/preview").status_code == 404 == c.get("/api/mods/nope/preview").status_code
     assert c.get("/api/settings").json()["restart_required"] is True
     assert "dotstage/clock-date" in c.get("/api/templates").json()
 

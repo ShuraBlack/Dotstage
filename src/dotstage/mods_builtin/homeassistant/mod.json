@@ -2,5 +2,10 @@
   "name": "homeassistant",
   "version": "1.0.0",
   "description": "Home Assistant: states of chosen entities via the REST API (long-lived access token) + scene template",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/homeassistant",
+  "license": "MIT",
+  "tags": ["smart-home"],
+  "sizes": ["64x32"]
 }

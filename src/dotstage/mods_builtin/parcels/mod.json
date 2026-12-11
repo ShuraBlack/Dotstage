@@ -2,5 +2,10 @@
   "name": "parcels",
   "version": "1.0.0",
   "description": "DHL parcel tracking (free API key from developer.dhl.com) + scene templates",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/parcels",
+  "license": "MIT",
+  "tags": ["shopping", "tracking"],
+  "sizes": ["64x32", "64x64"]
 }

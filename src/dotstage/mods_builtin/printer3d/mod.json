@@ -2,5 +2,10 @@
   "name": "printer3d",
   "version": "1.0.0",
   "description": "3D printer: progress, time left and temperatures from OctoPrint or Klipper (Moonraker) + scene templates",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/printer3d",
+  "license": "MIT",
+  "tags": ["3d-printing", "maker"],
+  "sizes": ["64x32", "64x64"]
 }

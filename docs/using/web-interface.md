@@ -50,7 +50,8 @@ they use. See [Images, GIFs, slideshow, video](scenes.md#images-gifs-slideshow-v
 
 ## Mods
 
-All built-in and installed mods with what they add. Each can be turned off; your own mods are
+All built-in and installed mods as cards with what they add, their tags and panel sizes. Click a tag
+to see similar mods. Each mod can be turned off; your own mods are
 installed here as a ZIP file. See [Writing mods](../extending/mods.md).
 
 At the top it shows what the mods take on the SD card, plus (on the Pi) the RAM and the load of each

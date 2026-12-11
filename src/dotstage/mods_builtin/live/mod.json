@@ -2,5 +2,9 @@
   "name": "live",
   "version": "1.0.0",
   "description": "Stream pictures from the browser onto the matrix: mirror a screen, tab or camera, draw pixel art live, or show a music visualizer from the microphone.",
-  "min_dotstage": "0.4.1"
+  "min_dotstage": "0.4.1",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/live",
+  "license": "MIT",
+  "tags": ["app", "streaming", "drawing"]
 }

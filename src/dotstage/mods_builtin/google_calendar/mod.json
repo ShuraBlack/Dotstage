@@ -2,5 +2,10 @@
   "name": "google_calendar",
   "version": "1.0.0",
   "description": "Google Calendar: upcoming events (OAuth) + scene template",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/google_calendar",
+  "license": "MIT",
+  "tags": ["calendar", "oauth"],
+  "sizes": ["64x32", "64x64"]
 }

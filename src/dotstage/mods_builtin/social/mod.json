@@ -2,5 +2,10 @@
   "name": "social",
   "version": "1.0.0",
   "description": "Mastodon and Bluesky follower counts of public profiles (no login) + scene templates",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/social",
+  "license": "MIT",
+  "tags": ["social-media", "no-api-key"],
+  "sizes": ["64x32", "64x64"]
 }

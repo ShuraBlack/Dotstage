@@ -2,5 +2,10 @@
   "name": "mail",
   "version": "1.0.0",
   "description": "Unread mails of an IMAP mailbox (count only, optional sender/subject preview) + scene template",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/mail",
+  "license": "MIT",
+  "tags": ["messages", "email"],
+  "sizes": ["64x32", "64x64"]
 }

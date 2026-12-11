@@ -2,5 +2,10 @@
   "name": "solar",
   "version": "1.0.0",
   "description": "Solar power from OpenDTU, Fronius or Shelly on your network (no cloud): power now, today's kWh, grid and battery + scene templates",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/solar",
+  "license": "MIT",
+  "tags": ["energy", "solar", "smart-home"],
+  "sizes": ["64x32", "64x64"]
 }

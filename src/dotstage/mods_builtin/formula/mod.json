@@ -2,5 +2,10 @@
   "name": "formula",
   "version": "1.0.0",
   "description": "Values computed from other services' data: sums, differences, thresholds with level and color + value template",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/formula",
+  "license": "MIT",
+  "tags": ["data", "utility"],
+  "sizes": ["64x32", "64x64"]
 }

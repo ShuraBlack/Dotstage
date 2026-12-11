@@ -2,5 +2,10 @@
   "name": "picture_of_day",
   "version": "1.0.0",
   "description": "Picture of the day from NASA APOD or Wikimedia Commons, downscaled for the matrix + scene template",
-  "min_dotstage": "0.1.0"
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/picture_of_day",
+  "license": "MIT",
+  "tags": ["images", "space"],
+  "sizes": ["64x32", "64x64"]
 }

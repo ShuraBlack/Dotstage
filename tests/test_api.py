@@ -1,6 +1,8 @@
 import asyncio
 import io
+import json
 import struct
+import time
 
 import pytest
 from fastapi.testclient import TestClient
@@ -401,7 +403,8 @@ def test_spa_serves_ui_files_but_not_outside(client):
 
 
 PUBLIC = {("GET", "/api/status"), ("POST", "/api/setup"), ("POST", "/api/login"), ("POST", "/api/logout"),
-          ("GET", "/api/tls/ca.crt"), ("POST", "/api/notify"), ("POST", "/api/vars")}
+          ("GET", "/api/tls/ca.crt"), ("POST", "/api/notify"), ("POST", "/api/vars"),
+          ("GET", "/api/docs")}  # a static page; the API it shows needs the login
 
 
 def test_every_api_route_needs_login_except_the_public_ones(app, client):
@@ -427,9 +430,9 @@ def test_sessions_expire_and_need_their_signature(tmp_path):
     token = s.issue(1000)
     assert s.valid(token, 1000 + SESSION_TTL - 1)
     assert not s.valid(token, 1000 + SESSION_TTL)  # expired
-    exp, sig = token.split(".")
-    assert not s.valid(f"{int(exp) + 9999}.{sig}", 1000)  # a longer life needs a new signature
-    assert not s.valid(f"{exp}.{'0' * len(sig)}", 1000)
+    exp, rnd, sig = token.split(".")
+    assert not s.valid(f"{int(exp) + 9999}.{rnd}.{sig}", 1000)  # a longer life needs a new signature
+    assert not s.valid(f"{exp}.{rnd}.{'0' * len(sig)}", 1000)
     assert not s.valid(exp, 1000) and not s.valid("", 1000) and not s.valid(None, 1000)
 
 
@@ -497,3 +500,61 @@ def test_preview_stops_when_the_browser_goes_away(app, client):
         await asyncio.wait_for(api(scope, receive, send), 3)  # ran forever before: live edit stayed on
 
     asyncio.run(run())
+
+
+def test_logout_ends_that_session_on_the_server(app, client):
+    from dotstage.web.auth import COOKIE, Sessions
+
+    other = TestClient(create_api(app))
+    assert other.post("/api/login", json={"password": "secret123"}).status_code == 200
+    token = client.cookies.get(COOKIE)
+    assert client.post("/api/logout").status_code == 200
+    copied = TestClient(create_api(app), cookies={COOKIE: token})  # e.g. a cookie taken off the device
+    assert copied.get("/api/scenes").status_code == 401
+    assert other.get("/api/scenes").status_code == 200  # other browsers stay logged in
+    sessions = Sessions(app.data_dir / "session.key")  # after a restart too
+    assert not sessions.valid(token, time.time())
+    old_style = f"{int(time.time()) + 60}.{sessions._sign(str(int(time.time()) + 60))}"
+    assert sessions.valid(old_style, time.time())  # tokens from before keep working until they expire
+
+
+def test_api_docs_load_only_the_checked_swagger_files(app):
+    html = TestClient(create_api(app)).get("/api/docs").text
+    assert "swagger-ui-dist@5.36.0/swagger-ui-bundle.js" in html and html.count('integrity="sha384-') == 2
+
+
+def test_new_time_windows_must_not_be_empty(app, client):
+    empty = {"start": "22:00", "end": "22:00", "days": []}
+    settings = client.get("/api/settings").json()["settings"]
+    r = client.put("/api/settings", json={**settings, "schedule": [{**empty, "brightness": 0}]})
+    assert r.status_code == 422 and "never be active" in r.text
+    r = client.put("/api/playlist", json={"name": "x", "items": [{"scene": "a", "window": empty}]})
+    assert r.status_code == 422 and "never be active" in r.text
+    r = client.put("/api/services/t", json={"type": "time", "windows": [{**empty, "name": "n"}]})
+    assert r.status_code == 422 and "never be active" in r.text
+    (app.data_dir / "settings.json").write_text(json.dumps({"schedule": [empty]}))
+    from dotstage import config
+    assert config.load(app.data_dir).schedule[0].start == "22:00"  # stored files load as they are
+
+
+def test_the_dotstage_ca_may_only_sign_local_names(tmp_path):
+    import shutil
+    import subprocess
+
+    from dotstage import tls
+
+    if not shutil.which("openssl"):
+        pytest.skip("openssl not installed")
+    tls.ensure(tmp_path, ["dotstage.local", "localhost", "192.168.1.5", "8.8.8.8", "example.com"])
+    d = tmp_path / "tls"
+
+    def text(name):
+        return subprocess.run(["openssl", "x509", "-noout", "-text", "-in", name], cwd=d,
+                              capture_output=True, text=True, check=True).stdout
+
+    assert "Name Constraints" in text("ca.crt")
+    sans = text("server.crt")
+    assert "dotstage.local" in sans and "192.168.1.5" in sans and "8.8.8.8" not in sans and "example.com" not in sans
+    ok = subprocess.run(["openssl", "verify", "-CAfile", "ca.crt", "server.crt"], cwd=d, capture_output=True, text=True,
+                        check=False)
+    assert ok.returncode == 0, ok.stdout + ok.stderr

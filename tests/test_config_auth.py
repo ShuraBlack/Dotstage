@@ -112,3 +112,44 @@ def test_set_password_logs_everyone_out(tmp_path, monkeypatch, capsys):
     assert verify_password("newsecret", config.load(tmp_path).password_hash)
     assert not Sessions(tmp_path / "session.key").valid(token, time.time())  # the app's next start
     assert "restart" in capsys.readouterr().out.lower()
+
+
+def test_still_root_after_the_matrix_starts_is_refused(tmp_path, monkeypatch):
+    import os
+
+    from dotstage.app import App
+
+    monkeypatch.setattr(os, "geteuid", lambda: 0, raising=False)
+    with pytest.raises(SystemExit, match="still running as root"):
+        App(tmp_path, backend=None)  # web server and mods would run as root
+    App(tmp_path, backend="preview")  # by hand: a warning only
+
+
+def test_saving_a_scene_while_it_draws_keeps_color_placeholders():
+    import sys
+    import threading
+
+    from dotstage.nodes import Context, Scene, from_dict
+
+    scene = Scene(children=[from_dict({"type": "text", "text": "A", "color": "{global.c}"})])
+    ctx = Context(data={"global.c": "#ff0000"})
+    stop, lost = threading.Event(), []
+
+    def draw():
+        while not stop.is_set():
+            scene.reset()
+            scene.tick(0, ctx, (8, 8))
+
+    old = sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)
+    t = threading.Thread(target=draw)
+    t.start()
+    try:
+        for _ in range(3000):
+            if scene.model_dump()["children"][0]["color"] != "{global.c}":
+                lost.append(1)
+    finally:
+        stop.set()
+        t.join()
+        sys.setswitchinterval(old)
+    assert not lost  # was: now and then saved as "#ff0000", the placeholder gone for good

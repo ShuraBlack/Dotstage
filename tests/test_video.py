@@ -34,3 +34,13 @@ def test_video_plays_and_stops(tmp_path):
     assert any(r > 200 and b < 60 for r, g, b in colors)  # red part
     assert any(b > 200 and r < 60 for r, g, b in colors)  # blue part
     assert node._ended and not node._thread.is_alive()
+
+
+def test_thumbnails_start_no_ffmpeg(monkeypatch):
+    from dotstage.editor import render_png
+    from dotstage.nodes import video
+
+    started = []
+    monkeypatch.setattr(video.Video, "_start", lambda self, ctx: started.append(self.asset))
+    render_png(Scene(children=[from_dict({"type": "video", "asset": "clip"})]), Context(), (16, 8))
+    assert not started  # its first frame would come too late for the thumbnail anyway

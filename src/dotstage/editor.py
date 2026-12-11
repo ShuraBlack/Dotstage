@@ -11,6 +11,7 @@ from __future__ import annotations
 import io
 import threading
 import time
+from dataclasses import replace
 from typing import Any
 
 from PIL import Image
@@ -65,6 +66,7 @@ class EditorPreview:
 def render_png(scene: Scene, ctx: Context, size: tuple[int, int]) -> bytes:
     """Still frame: a few ticks so widgets that fill in on their second frame (clock) show up."""
     now = time.monotonic()
+    ctx = replace(ctx, still=True)  # its first frame wouldn't arrive in time anyway
     for i in range(3):
         scene.tick(now + i * 0.1, ctx, size)
     buf = io.BytesIO()

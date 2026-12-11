@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -91,6 +92,7 @@ class Context:
 
     data: dict[str, Any] = field(default_factory=dict)
     assets: Any = None  # AssetManager; None in tests
+    still: bool = False  # one picture only (thumbnails): no background work such as a video's ffmpeg
 
     def font(self, name: str) -> Any:
         return self.assets.font(name) if self.assets else ImageFont.load_default()
@@ -162,6 +164,11 @@ def _color_fields(cls: type) -> tuple[str, ...]:
     return tuple(name for name in cls.model_fields if COLOR_FIELD.search(name))
 
 
+# held while colors are swapped and while a scene is dumped: the web thread saving a scene never sees
+# a resolved color without its placeholder. Reentrant: dumping a node dumps its children.
+_SWAP = threading.RLock()
+
+
 @contextmanager
 def colors_bound(node: Node, ctx: Context):
     """While drawing, color fields with placeholders hold the resolved colors, so every element
@@ -175,15 +182,18 @@ def colors_bound(node: Node, ctx: Context):
     if not saved:
         yield
         return
-    node._unbound = saved  # first: a scene dumped meanwhile (web thread) still shows the placeholders
-    for name, value in saved.items():  # __dict__: bypasses validation and dirty marking
-        node.__dict__[name] = (bind_color(value, ctx.data) if isinstance(value, str) else
-                               [bind_color(v, ctx.data) if isinstance(v, str) and "{" in v else v for v in value])
+    bound = {name: bind_color(value, ctx.data) if isinstance(value, str) else
+             [bind_color(v, ctx.data) if isinstance(v, str) and "{" in v else v for v in value]
+             for name, value in saved.items()}
+    with _SWAP:
+        node._unbound = saved  # a scene dumped meanwhile (web thread) shows the placeholders
+        node.__dict__.update(bound)  # __dict__: bypasses validation and dirty marking
     try:
         yield
     finally:
-        node.__dict__.update(saved)
-        node._unbound = None
+        with _SWAP:
+            node.__dict__.update(saved)
+            node._unbound = None
 
 
 class Node(BaseModel):
@@ -213,8 +223,9 @@ class Node(BaseModel):
 
     @model_serializer(mode="wrap")
     def _keep_placeholders(self, handler):
-        data = handler(self)
-        unbound = self._unbound
+        with _SWAP:
+            data = handler(self)
+            unbound = self._unbound
         if unbound and isinstance(data, dict):
             data.update(unbound)
         return data

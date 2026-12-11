@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, model_validator
 
 
 def service_user() -> str:
@@ -64,12 +64,21 @@ class MatrixConfig(BaseModel):
 HHMM = r"^([01]\d|2[0-3]):[0-5]\d$"
 
 
+STRICT = {"strict": True}  # validation context of new input (web API); stored files load as they are
+
+
 class TimeWindow(BaseModel):
     """Daily time window in local time; end before start = over midnight."""
 
     start: str = Field("23:00", pattern=HHMM)
     end: str = Field("08:00", pattern=HHMM)
     days: list[Annotated[int, Field(ge=0, le=6)]] = Field([], description="0 = Monday; empty = every day")
+
+    @model_validator(mode="after")
+    def _not_empty(self, info: ValidationInfo) -> TimeWindow:
+        if self.start == self.end and (info.context or {}).get("strict"):
+            raise ValueError("start and end are the same time: the window would never be active")
+        return self
 
     def active(self, t: time.struct_time) -> bool:
         hhmm = f"{t.tm_hour:02d}:{t.tm_min:02d}"

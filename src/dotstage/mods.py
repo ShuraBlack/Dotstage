@@ -33,6 +33,7 @@ from pydantic import AliasChoices, BaseModel, Field, StringConstraints
 
 from . import __version__, nodes, services, transitions
 from .scenes import SCENE_ID
+from .transfer import check_entries
 
 if TYPE_CHECKING:
     from .app import App
@@ -233,6 +234,7 @@ class ModManager:
 
     def install_zip(self, content: bytes) -> str:
         """Unpack a mod zip (mod.json at the root or in one top folder) into <data>/mods/<name>."""
+        check_entries(io.BytesIO(content), MAX_ZIP_FILES)
         with zipfile.ZipFile(io.BytesIO(content)) as zf:
             infos = [i for i in zf.infolist() if not i.is_dir()]
             if len(infos) > MAX_ZIP_FILES or sum(i.file_size for i in infos) > MAX_ZIP_BYTES:

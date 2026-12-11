@@ -77,12 +77,12 @@ class Service(BaseModel):
         return (lat, lon) if lat is not None and lon is not None else home_location()
 
 
-def service_from_dict(data: dict[str, Any]) -> Service:
+def service_from_dict(data: dict[str, Any], context: dict | None = None) -> Service:
     try:
         cls = SERVICE_TYPES[data["type"]]
     except KeyError:
         raise ValueError(f"unknown service type {data.get('type')!r}") from None
-    return cls.model_validate(data)
+    return cls.model_validate(data, context=context)
 
 
 # for verify=False: self-signed certificates of devices on the LAN (Proxmox, Pi-hole, OctoPi ...)

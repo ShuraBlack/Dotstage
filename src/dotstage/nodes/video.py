@@ -68,7 +68,7 @@ class Video(Node):
     def update(self, now: float, ctx: Context) -> None:
         self._alive = time.monotonic()
         running = self._thread is not None and self._thread.is_alive()
-        if not running and not self._error and not self._ended and now - self._started_at > 3:
+        if not running and not ctx.still and not self._error and not self._ended and now - self._started_at > 3:
             self._started_at = now  # backoff: a broken file must not respawn ffmpeg every frame
             self._start(ctx)
         if self._frame_no != self._shown_no:

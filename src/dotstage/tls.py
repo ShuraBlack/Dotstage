@@ -18,6 +18,10 @@ log = logging.getLogger(__name__)
 CA_DAYS = 3650
 SERVER_DAYS = 800  # Apple rejects longer-lived server certificates, even from a CA you installed
 RENEW_SECONDS = 30 * 86400
+# The CA may only vouch for local names and addresses: whoever gets ca.key off the Pi must not be able
+# to sign certificates for real websites that devices trusting it would accept.
+LOCAL_NETS = [ipaddress.ip_network(n) for n in (
+    "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "169.254.0.0/16", "100.64.0.0/10")]
 
 
 def hosts() -> list[str]:
@@ -71,6 +75,20 @@ def san(names: list[str]) -> str:
     return ",".join(entry(n) for n in names)
 
 
+def constraints(dns: list[str]) -> str:
+    """openssl extension: names the CA may sign; "local" covers every name.local."""
+    return "nameConstraints=critical," + ",".join(
+        [f"permitted;DNS:{n}" for n in dns] + [f"permitted;IP:{n.network_address}/{n.netmask}" for n in LOCAL_NETS])
+
+
+def allowed(name: str, dns: list[str]) -> bool:
+    try:
+        ip = ipaddress.ip_address(name)
+    except ValueError:
+        return any(name == d or name.endswith("." + d) for d in dns)
+    return any(ip in net for net in LOCAL_NETS)
+
+
 def ensure(data_dir: Path, names: list[str] | None = None) -> tuple[Path, Path]:
     """(certificate, key) for this Pi, created or renewed as needed."""
     d = data_dir / "tls"
@@ -78,14 +96,22 @@ def ensure(data_dir: Path, names: list[str] | None = None) -> tuple[Path, Path]:
     names = names or hosts()
     ca_crt, ca_key = d / "ca.crt", d / "ca.key"
     crt, key, names_file = d / "server.crt", d / "server.key", d / "names"
+    permitted = d / "ca.permitted"  # DNS names in the CA's constraints; missing for CAs made before them
     if not (ca_crt.exists() and ca_key.exists()):
         log.info("creating the Dotstage certificate authority")
+        dns = sorted({socket.gethostname().lower(), "local", "localhost"})
         _openssl("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", "ca.key", "-out", "ca.crt",
                  "-days", str(CA_DAYS), "-subj", f"/CN=Dotstage {socket.gethostname()} CA",
                  "-addext", "basicConstraints=critical,CA:TRUE",
-                 "-addext", "keyUsage=critical,keyCertSign,cRLSign", cwd=d)
+                 "-addext", "keyUsage=critical,keyCertSign,cRLSign", "-addext", constraints(dns), cwd=d)
         _private(ca_key)
+        permitted.write_text("\n".join(dns), "utf-8")
         crt.unlink(missing_ok=True)  # signed by the old CA
+    if permitted.exists():  # one name outside the constraints would make browsers reject the whole certificate
+        dns = permitted.read_text("utf-8").split()
+        if skipped := [n for n in names if not allowed(n.lower(), dns)]:
+            log.warning("HTTPS certificate without %s: outside what the Dotstage CA may sign", ", ".join(skipped))
+        names = [n for n in names if allowed(n.lower(), dns)]
     stale = (not crt.exists() or not key.exists()
              or (names_file.read_text("utf-8") if names_file.exists() else "") != "\n".join(names)
              or _expiring(crt, d))

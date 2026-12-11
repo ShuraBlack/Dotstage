@@ -272,3 +272,25 @@ def test_import_stops_before_the_sd_card_is_full(tmp_path, monkeypatch):
                                   "assets/images/small.png": png()})).json()
     assert report["skipped"] == {"assets/videos/a.mp4": "not enough free space"}
     assert report["assets"] == ["images/small.png"]
+
+
+def test_huge_zip_directories_are_refused_before_reading_them(tmp_path, monkeypatch):
+    from dotstage import mods, transfer
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        for i in range(30):
+            zf.writestr(f"f{i}", "")
+    (tmp_path / "x.zip").write_bytes(buf.getvalue())
+    monkeypatch.setattr(transfer, "MAX_FILES", 10)
+    monkeypatch.setattr(mods, "MAX_ZIP_FILES", 10)
+
+    def read_all(self):
+        raise AssertionError("read the whole directory into RAM first")
+
+    monkeypatch.setattr(zipfile.ZipFile, "_RealGetContents", read_all)
+    app = App(tmp_path / "data", backend="preview")
+    with pytest.raises(ValueError, match="too many files"):
+        transfer.import_zip(app, tmp_path / "x.zip")
+    with pytest.raises(ValueError, match="too many files"):
+        app.mods.install_zip(buf.getvalue())

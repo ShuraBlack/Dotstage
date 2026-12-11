@@ -176,6 +176,14 @@ def _asset_refs(data: Any, out: dict[str, set[str]]) -> None:
             _asset_refs(v, out)
 
 
+def check_entries(fp, max_files: int) -> None:
+    """Before zipfile reads the whole directory into RAM (~600 bytes per entry): its end record gives
+    the entry count and the directory's size; the size can't be faked lower, at least 46 bytes an entry."""
+    end = zipfile._EndRecData(fp)  # no public way to read it without loading every entry
+    if end and (end[zipfile._ECD_ENTRIES_TOTAL] > max_files or end[zipfile._ECD_SIZE] > max_files * 512):
+        raise ValueError("too many files")
+
+
 def _copy(zf: zipfile.ZipFile, info: zipfile.ZipInfo, dest: Path, limit: int) -> None:
     """Stream a member to dest, at most limit bytes."""
     size = 0
@@ -193,6 +201,8 @@ def import_zip(app: App, path: Path, extras: frozenset[str] | set[str] = frozens
     Runs in a worker thread: the checked services come back in "_services", for the caller to put
     on the event loop (starting a service starts its fetch task there)."""
     try:
+        with path.open("rb") as fp:
+            check_entries(fp, MAX_FILES)
         zf = zipfile.ZipFile(path)
     except zipfile.BadZipFile as exc:
         raise ValueError("not a ZIP file") from exc

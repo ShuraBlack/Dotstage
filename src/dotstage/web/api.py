@@ -138,19 +138,43 @@ class AnonBodyLimit:
         await self.app(scope, limited, send)
 
 
+def _strict(model: BaseModel) -> BaseModel:
+    """Check a body FastAPI parsed again, like new input (config.STRICT): e.g. no empty time windows."""
+    try:
+        return type(model).model_validate(model.model_dump(), context=config.STRICT)
+    except ValidationError as exc:
+        raise bad_request(exc) from exc
+
+
 def bad_request(exc: Exception) -> HTTPException:
     if isinstance(exc, ValidationError):
         return HTTPException(422, exc.errors(include_url=False, include_context=False))
     return HTTPException(400, str(exc))
 
 
+SWAGGER = "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0"  # hashes: from the npm package of this version
+SWAGGER_HTML = f"""<!doctype html><html><head><title>Dotstage API</title><meta charset="utf-8">
+<link rel="stylesheet" href="{SWAGGER}/swagger-ui.css" crossorigin="anonymous"
+ integrity="sha384-z/AtSaOHGn5MJ5auAHXUypohywlIWLBZo1jeGmhdpVIbCnFhxAH92cwdV41oyINc"></head>
+<body><div id="swagger-ui"></div>
+<script src="{SWAGGER}/swagger-ui-bundle.js" crossorigin="anonymous"
+ integrity="sha384-fUpRgC19yPykTqzdrUbdAg8NTiu16NEKf9U12J+IJWCg8/1mEI8f2+PEIz60Wyd+"></script>
+<script>SwaggerUIBundle({{url: "/api/openapi.json", dom_id: "#swagger-ui"}})</script></body></html>"""
+
+
 def create_api(app: App) -> FastAPI:
     api = FastAPI(
-        title="Dotstage", version=__version__, docs_url="/api/docs", openapi_url="/api/openapi.json",
+        title="Dotstage", version=__version__, docs_url=None, openapi_url="/api/openapi.json",
         # no OpenTelemetry on a Pi; also avoids fastapi 0.165 crashing with opentelemetry-api 1.46
         telemetry={"tracing": False, "metrics": False, "logs": False},
     )
     sessions = Sessions(app.data_dir / "session.key")
+
+    @api.get("/api/docs", include_in_schema=False)
+    async def api_docs() -> HTMLResponse:
+        # FastAPI's page loads "swagger-ui-dist@5" (any 5.x) on the admin UI's origin: a changed file on
+        # the CDN could act as the logged-in user. Pinned, and the browser checks the hashes.
+        return HTMLResponse(SWAGGER_HTML)
 
     def logged_in(cookies: dict[str, str]) -> bool:
         return any(sessions.valid(cookies.get(c), time.time()) for c in (COOKIE, OLD_COOKIE))
@@ -239,7 +263,9 @@ def create_api(app: App) -> FastAPI:
         return {"ok": True}
 
     @api.post("/api/logout")
-    async def logout(response: Response) -> dict[str, bool]:
+    async def logout(request: Request, response: Response) -> dict[str, bool]:
+        for c in (COOKIE, OLD_COOKIE):
+            sessions.revoke(request.cookies.get(c), time.time())
         response.delete_cookie(COOKIE)
         response.delete_cookie(OLD_COOKIE)
         return {"ok": True}
@@ -373,7 +399,7 @@ def create_api(app: App) -> FastAPI:
 
     @api.put("/api/playlist", dependencies=auth)
     async def put_playlist(body: Playlist) -> dict[str, bool]:
-        app.scenes.save_playlist(body)
+        app.scenes.save_playlist(_strict(body))
         return {"ok": True}
 
     # several playlists, one active
@@ -394,7 +420,7 @@ def create_api(app: App) -> FastAPI:
     @api.put("/api/playlists/{pid}", dependencies=auth)
     async def put_playlist_by_id(pid: str, body: Playlist) -> dict[str, bool]:
         try:
-            app.scenes.save_playlist(body, pid)
+            app.scenes.save_playlist(_strict(body), pid)
         except ValueError as exc:
             raise bad_request(exc) from exc
         return {"ok": True}
@@ -425,6 +451,7 @@ def create_api(app: App) -> FastAPI:
     @api.post("/api/playlists/import", dependencies=auth)
     async def import_playlist(body: PlaylistImport) -> dict[str, Any]:
         """A new playlist from an export; its scenes are added unless one with that id exists."""
+        _strict(body)
         new = {}
         for sid, data in body.scenes.items():
             if sid in app.scenes.scenes:
@@ -470,7 +497,7 @@ def create_api(app: App) -> FastAPI:
                 if value == MASK and isinstance(getattr(old, key, None), SecretStr):
                     body[key] = stored[key]
         try:
-            svc = service_from_dict({**body, "id": service_id})
+            svc = service_from_dict({**body, "id": service_id}, config.STRICT)
         except (ValueError, ValidationError) as exc:
             raise bad_request(exc) from exc
         app.services.put(svc)
@@ -726,7 +753,8 @@ def create_api(app: App) -> FastAPI:
         try:
             new = config.Settings.model_validate(
                 {**body, "password_hash": app.settings.password_hash,  # empty = keep the stored one
-                 "backup_password": body.get("backup_password") or app.settings.backup_password})
+                 "backup_password": body.get("backup_password") or app.settings.backup_password},
+                context=config.STRICT)
         except ValidationError as exc:
             raise bad_request(exc) from exc
         old = app.settings.model_dump()

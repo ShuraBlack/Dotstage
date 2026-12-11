@@ -128,7 +128,7 @@ the Pi as a ZIP from the **Mods** page. The 51 built-in mods use the same API. G
 
 ## Status
 
-Dotstage is early (0.9). It has been developed and tested on one setup: a Raspberry Pi 3 with the
+Dotstage is in an early stage. It has been developed and tested on one setup: a Raspberry Pi 3 with the
 Seengreat adapter board and a 64×64 panel. Other Pis and panels should work through the matrix library
 but are untested; reports are welcome. Settings and the mod API may still change between minor
 versions. The project was called Pyxel until 0.8; see [Upgrading from Pyxel](docs/using/upgrading-from-pyxel.md).

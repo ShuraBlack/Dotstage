@@ -77,3 +77,42 @@ def memory(proc: Path = Path("/proc")) -> dict[str, int | None]:
     except (OSError, KeyError, ValueError):
         pass
     return out
+
+
+def core_jiffies(proc: Path = Path("/proc")) -> list[tuple[int, int]]:
+    """(busy, total) jiffies per CPU core from /proc/stat; [] where unknown."""
+    from .services.builtin import _cpu_times  # the same sum as the system service's "cpu"
+
+    try:
+        lines = (proc / "stat").read_text().splitlines()
+    except OSError:
+        return []
+    return [_cpu_times(line) for line in lines if line.startswith("cpu") and line[3:4].isdigit()]
+
+
+def core_load(before: list[tuple[int, int]], now: list[tuple[int, int]]) -> list[float]:
+    """% busy per core between two core_jiffies() readings."""
+    return [round(100 * (b - b0) / (t - t0), 1) if t > t0 else 0.0
+            for (b, t), (b0, t0) in zip(now, before, strict=True)]
+
+
+def cpu_temp(sys: Path = Path("/sys")) -> float | None:
+    """°C of the SoC; the Pi has one sensor for all cores."""
+    try:
+        return int((sys / "class/thermal/thermal_zone0/temp").read_text()) / 1000
+    except (OSError, ValueError):
+        return None
+
+
+def isolated_cores(sys: Path = Path("/sys")) -> list[int]:
+    """Cores kept free of other processes with isolcpus (the installer reserves core 3 for the
+    matrix refresh), e.g. "3" or "2-3"."""
+    try:
+        text = (sys / "devices/system/cpu/isolated").read_text().strip()
+    except OSError:
+        return []
+    cores: list[int] = []
+    for part in filter(None, text.split(",")):
+        lo, _, hi = part.partition("-")
+        cores += range(int(lo), int(hi or lo) + 1)
+    return cores

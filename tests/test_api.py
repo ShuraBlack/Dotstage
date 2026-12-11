@@ -343,6 +343,26 @@ def test_storage_and_memory(client, tmp_path):
     assert sysinfo.memory(tmp_path / "nope") == {"total": None, "available": None, "process": None}
 
 
+def test_cpu_per_core(client, tmp_path):
+    from dotstage import sysinfo
+
+    assert set(client.get("/api/system/cpu").json()) == {"isolated", "history"}
+    stat = "cpu  9 0 9 9 0 0 0 0\ncpu0 {} 0 0 {} 0 0 0 0\ncpu1 0 0 0 {} 0 0 0 0\nintr 1 2\n"
+    (tmp_path / "stat").write_text(stat.format(10, 90, 100))
+    before = sysinfo.core_jiffies(tmp_path)
+    (tmp_path / "stat").write_text(stat.format(85, 115, 200))  # core 0: 75 of 100 busy, core 1 idle
+    assert sysinfo.core_load(before, sysinfo.core_jiffies(tmp_path)) == [75.0, 0.0]
+    assert sysinfo.core_jiffies(tmp_path / "nope") == []
+
+    (tmp_path / "class/thermal/thermal_zone0").mkdir(parents=True)
+    (tmp_path / "class/thermal/thermal_zone0/temp").write_text("52300\n")
+    (tmp_path / "devices/system/cpu").mkdir(parents=True)
+    (tmp_path / "devices/system/cpu/isolated").write_text("1,3-4\n")
+    assert sysinfo.cpu_temp(tmp_path) == 52.3 and sysinfo.isolated_cores(tmp_path) == [1, 3, 4]
+    (tmp_path / "devices/system/cpu/isolated").write_text("\n")  # isolcpus off
+    assert sysinfo.isolated_cores(tmp_path) == [] and sysinfo.cpu_temp(tmp_path / "nope") is None
+
+
 def test_lucide_icons(client):
     import io
 

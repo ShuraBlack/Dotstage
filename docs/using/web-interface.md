@@ -53,6 +53,10 @@ they use. See [Images, GIFs, slideshow, video](scenes.md#images-gifs-slideshow-v
 All built-in and installed mods with what they add. Each can be turned off; your own mods are
 installed here as a ZIP file. See [Writing mods](../extending/mods.md).
 
+At the top it shows what the mods take on the SD card, plus (on the Pi) the RAM and the load of each
+CPU core with the chip temperature over the last 15 minutes. A core reserved with `isolcpus` for the
+matrix refresh is marked *Matrix*: a high load there is normal.
+
 ![The Mods page listing built-in mods by category](../img/ui/mods.png)
 
 ## System

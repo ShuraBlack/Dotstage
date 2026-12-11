@@ -1,7 +1,8 @@
 <script>
   // Mods page: what the mods take on the SD card (bars, biggest first) and the Pi's RAM over the
-  // last 15 minutes (one line; Dotstage keeps a value every 10 s) with what Dotstage itself uses.
-  import { HardDrive, MemoryStick } from '@lucide/svelte'
+  // last 15 minutes (one line; Dotstage keeps a value every 10 s) with what Dotstage itself uses;
+  // below, the load of each CPU core and the SoC temperature over the same time.
+  import { Cpu, HardDrive, MemoryStick } from '@lucide/svelte'
   import { api } from './api.js'
   import { fmtBytes } from './bytes.js'
   import { t } from './i18n.js'
@@ -12,10 +13,13 @@
   let ram = $state([]) // [{ at, pct }]
   let mem = $state(null)
   let hover = $state(null) // index into ram
+  let cpu = $state(null) // { isolated: [core], history: [[unix time, [% per core], °C]] }
+  let cpuHover = $state(null) // index into cpuH
 
   $effect(() => {
     api('/system/storage').then((r) => (storage = r))
     const sample = async () => {
+      api('/system/cpu').then((r) => (cpu = r))
       mem = await api('/system/memory')
       ram = mem.history.map(([at, pct]) => ({ at: new Date(at * 1000), pct })).slice(-SAMPLES)
     }
@@ -50,6 +54,21 @@
     const vx = ((e.clientX - r.left) / r.width) * W
     const i = Math.round(((vx - PAD.l) / (W - PAD.l - PAD.r)) * (SAMPLES - 1)) - offset
     hover = ram.length ? Math.max(0, Math.min(ram.length - 1, i)) : null
+  }
+  // CPU: one sparkline per core (0-100 %) and one for the temperature, sharing the hover
+  const SW = 300, SH = 22
+  const cpuH = $derived(cpu ? cpu.history.slice(-SAMPLES) : [])
+  const cpuAt = $derived(cpuHover != null ? cpuH[cpuHover] : cpuH.at(-1))
+  const cores = $derived(cpuAt ? cpuAt[1].map((_, i) => i) : [])
+  const spark = (values, lo, hi) => {
+    const off = SAMPLES - values.length
+    return values.map((v, i) => `${i ? 'L' : 'M'}${((i + off) * SW / (SAMPLES - 1)).toFixed(1)},${(2 + (1 - (Math.min(hi, Math.max(lo, v ?? lo)) - lo) / (hi - lo)) * (SH - 4)).toFixed(1)}`).join('')
+  }
+  const hx = $derived(((cpuHover ?? 0) + SAMPLES - cpuH.length) * SW / (SAMPLES - 1))
+  function trackCpu(e) {
+    const r = e.currentTarget.querySelector('.spark').getBoundingClientRect() // all sparklines share its x range
+    const i = Math.round(((e.clientX - r.left) / r.width) * (SAMPLES - 1)) - (SAMPLES - cpuH.length)
+    cpuHover = cpuH.length ? Math.max(0, Math.min(cpuH.length - 1, i)) : null
   }
   const time = (d) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 </script>
@@ -103,12 +122,56 @@
       {/if}
     {/if}
   </div>
+
+  <div class="half cpu">
+    <div class="head">
+      <Cpu size={17} /><span class="label">{t('CPU')}</span><span class="spacer"></span>
+      {#if cpuAt}
+        <span class="big mono">{Math.round(cpuAt[1].reduce((a, v) => a + v, 0) / cpuAt[1].length)} %</span>
+        <span class="muted">{t('average')}{cpuAt[2] != null ? ` · ${cpuAt[2].toFixed(0)} °C` : ''}{cpuHover != null ? ` · ${time(new Date(cpuAt[0] * 1000))}` : ''}</span>
+      {/if}
+    </div>
+    {#if cpu && !cpu.history.length}
+      <p class="muted empty">{mem && !mem.total ? t('Only available on the Pi (Linux).') : t('The first values come after 10 seconds.')}</p>
+    {:else if cpuAt}
+      <ul class="rows" role="img" aria-label={t('CPU load per core over the last 15 minutes')}
+        onmousemove={trackCpu} onmouseleave={() => (cpuHover = null)}>
+        {#each cores as c (c)}
+          {@const reserved = cpu.isolated.includes(c)}
+          <li title={reserved ? t('Reserved for the matrix refresh (isolcpus); a high load here is normal') : ''}>
+            <span class="name">{t('Core {n}', { n: c })}{#if reserved}<span class="tag">{t('matrix')}</span>{/if}</span>
+            <svg viewBox={`0 0 ${SW} ${SH}`} preserveAspectRatio="none" class="spark">
+              <path d={spark(cpuH.map((s) => s[1][c]), 0, 100)} class="line" class:reserved />
+              {#if cpuHover != null}<line x1={hx} x2={hx} y1="0" y2={SH} class="cross" />{/if}
+            </svg>
+            <span class="mono val">{Math.round(cpuAt[1][c])} %</span>
+          </li>
+        {/each}
+        {#if cpuAt[2] != null}
+          <li>
+            <span class="name">{t('Temperature')}</span>
+            <svg viewBox={`0 0 ${SW} ${SH}`} preserveAspectRatio="none" class="spark">
+              <path d={spark(cpuH.map((s) => s[2]), 30, 90)} class="line temp" />
+              {#if cpuHover != null}<line x1={hx} x2={hx} y1="0" y2={SH} class="cross" />{/if}
+            </svg>
+            <span class="mono val">{cpuAt[2].toFixed(1)} °C</span>
+          </li>
+        {/if}
+      </ul>
+    {/if}
+  </div>
 </section>
 
 <style>
   .res { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 1.2rem; }
   .half { padding: 0.9rem 1.1rem 1rem; display: grid; gap: 0.6rem; align-content: start; min-width: 0; }
   .half + .half { border-left: 1px solid var(--line); }
+  .half.cpu { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
+  .cpu .rows { cursor: crosshair; }
+  .spark { width: 100%; height: 22px; display: block; }
+  .line.reserved { stroke: #5b616b; }
+  .line.temp { stroke: var(--amber); }
+  .tag { margin-left: 0.4rem; padding: 0 0.3rem; border: 1px solid var(--line); border-radius: 3px; font-size: 0.68rem; color: var(--muted); }
   .head { display: flex; align-items: baseline; gap: 0.55rem; color: var(--text-2); }
   .head :global(svg) { align-self: center; color: var(--amber); }
   .spacer { flex: 1; }
@@ -125,7 +188,7 @@
   .tick { fill: var(--muted); font: 8px var(--font-mono); text-anchor: end; }
   .line { fill: none; stroke: #3987e5; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
   .area { fill: #3987e5; opacity: 0.12; }
-  .cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 2; }
+  .cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
   .dot { fill: #3987e5; stroke: var(--panel); stroke-width: 2; }
   .foot { margin: 0; font-size: 0.8rem; }
   .empty { margin: 0.5rem 0 0; font-size: 0.85rem; }

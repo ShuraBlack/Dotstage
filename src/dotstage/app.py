@@ -86,6 +86,7 @@ class App:
         self.https_error = ""
         self.backup_error = ""  # why the last automatic backup or its upload failed
         self.ram_history: deque[tuple[float, float]] = deque(maxlen=90)  # (time, % used), 15 min
+        self.cpu_history: deque[tuple[float, list[float], float | None]] = deque(maxlen=90)  # (time, % per core, °C)
 
     def templates_for(self, size: tuple[int, int], lang: str = "en") -> dict[str, dict]:
         """One template per name, translated to lang: the "name@WxH" variant made for the display,
@@ -112,10 +113,14 @@ class App:
         """Applies settings.schedule when its target changes (window start/end, edits); manual
         brightness changes in between stay until the next change. At brightness 0 (scheduled or
         manual) rendering and service fetching pause."""
-        applied, ticks = None, 0
+        applied, ticks, last_cores = None, 0, []
         while True:
             if ticks % 5 == 0 and (mem := sysinfo.memory())["total"]:  # every 10 s, for the Mods page
                 self.ram_history.append((time.time(), 100 * (mem["total"] - mem["available"]) / mem["total"]))
+            if ticks % 5 == 0 and (cores := sysinfo.core_jiffies()):
+                if len(cores) == len(last_cores):  # the first reading only sets the start
+                    self.cpu_history.append((time.time(), sysinfo.core_load(last_cores, cores), sysinfo.cpu_temp()))
+                last_cores = cores
             ticks += 1
             target = self.settings.brightness_at(time.localtime())
             if target != applied:

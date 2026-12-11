@@ -195,7 +195,11 @@ class AssetManager:
     def _load_image(self, name: str) -> Image.Image | None:
         path = self._find("images", name)
         if path is None:
-            log.warning("image %r not found", name)
+            # "" = nothing picked yet (e.g. the GIF template); <service>_cover/_image only exist in RAM
+            # once the service has fetched one. shortcut: matched by the put_memory names the
+            # built-in mods use; a mod with another suffix still warns, give put_memory a flag then.
+            if name and not name.endswith(("_cover", "_image")):
+                log.warning("image %r not found", name)
             return None
         with Image.open(path) as img:
             return _fit(img.convert("RGBA"))

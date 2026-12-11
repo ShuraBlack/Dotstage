@@ -76,6 +76,13 @@ def test_unknown_font_falls_back(tmp_path):
     assert AssetManager(tmp_path).font("nope:12") is not None
 
 
+def test_missing_image_warns_only_for_files(tmp_path, caplog):
+    assets = AssetManager(tmp_path)
+    for name in ("", "spotify_cover", "picture_of_day_image", "logo"):
+        assert assets.image(name) is None
+    assert [r.getMessage() for r in caplog.records] == ["image 'logo' not found"]
+
+
 @pytest.mark.parametrize("name", ["../x.png", "a/b.png", ".hidden.png", "x.exe", "x.png/"])
 def test_asset_names_are_validated(tmp_path, name):
     with pytest.raises(ValueError):

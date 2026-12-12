@@ -1,5 +1,5 @@
 <script>
-  import { Clock, Download, Funnel, GripVertical, Pencil, Play, SquarePen, Plus, Save, Timer, Trash, Upload, X } from '@lucide/svelte'
+  import { Clock, Download, Funnel, GripVertical, Pencil, Play, SquarePen, Plus, Timer, Trash, Upload, X } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
   import { attempt, confirmDialog, notify, promptDialog, session } from '../lib/state.svelte.js'
@@ -43,9 +43,12 @@
     })()
   })
 
-  const keepChanges = async () => !dirty || confirmDialog({
-    title: t('Discard changes?'), text: t('This playlist has unsaved changes.'), confirm: t('Discard'), danger: true,
-  })
+  async function keepChanges() { // saves what is pending; asks only if that is not possible
+    if (dirty && !incomplete) await save()
+    return !dirty || confirmDialog({
+      title: t('Discard changes?'), text: t('Some changes to this playlist could not be saved.'), confirm: t('Discard'), danger: true,
+    })
+  }
   let pickKey = $state(0)
   async function choose(id) {
     if (id === editId) return
@@ -82,8 +85,7 @@
     }
   }
   async function activate() {
-    if (dirty && !(await confirmDialog({ title: t('Save and play?'), text: t('The changes are saved first.'), confirm: t('Save and play') }))) return
-    if (dirty && !(await save())) return
+    if (dirty && !(await save())) return notify(saveError, true)
     if (await attempt(() => api(`/playlists/${editId}/activate`, { method: 'POST' }), t('Now playing: {name}', { name }))) {
       await loadLists()
       session.status = await api('/status')
@@ -121,7 +123,9 @@
     { value: '==', label: '=' }, { value: '!=', label: '≠' }, { value: '>', label: '>' }, { value: '<', label: '<' },
   ]
 
-  const dirty = $derived(JSON.stringify(items) !== saved)
+  const snap = $derived(JSON.stringify(items))
+  const dirty = $derived(snap !== saved)
+  const incomplete = $derived(items.some((it) => it.when && !it.when.key?.trim())) // the server needs a key
   const sceneOptions = $derived(Object.entries(scenes).map(([id, s]) => ({ value: id, label: s.name || id, hint: id })))
   const durationOf = (it) => it.duration ?? scenes[it.scene]?.duration ?? 0
   const total = $derived(items.reduce((sum, it) => sum + durationOf(it), 0))
@@ -134,15 +138,35 @@
     dragIndex = overIndex = null
   }
 
+  // every change is saved by itself, a moment after the last one
+  let saveTimer
+  let saving = $state(false)
+  let saveError = $state('')
   async function save() {
+    clearTimeout(saveTimer)
+    const id = editId
     const body = { name, items: $state.snapshot(items) }
-    if (await attempt(() => api(`/playlists/${editId}`, { method: 'PUT', body }), t('Playlist saved'))) {
-      saved = JSON.stringify(items)
-      await loadLists()
+    const sent = JSON.stringify(body.items)
+    saving = true
+    try {
+      await api(`/playlists/${id}`, { method: 'PUT', body })
+      if (id === editId) saved = sent
+      saveError = ''
+      loadLists() // entry counts in the picker
       return true
+    } catch (e) {
+      saveError = e.message
+      return false
+    } finally {
+      saving = false
     }
-    return false
   }
+  $effect(() => {
+    if (!editId || snap === saved || incomplete) return
+    clearTimeout(saveTimer)
+    saveTimer = setTimeout(save, 600)
+  })
+  $effect(() => () => { if (dirty && !incomplete) save() }) // leaving the page: save what is still pending
   async function openScene(id) {
     if (scenes[id] && (await keepChanges())) location.hash = `#/scenes/${encodeURIComponent(id)}`
   }
@@ -160,7 +184,13 @@
     </div>
     <span class="chip"><Timer size={12} /> {t('Cycle {time}', { time: fmtTime(items.length ? total : effective.reduce((s, it) => s + durationOf(it), 0)) })}</span>
     <button class="btn" onclick={() => items.push({ scene: Object.keys(scenes)[0] ?? '', duration: null })}><Plus size={15} /> {t('Scene')}</button>
-    <button class="btn primary" disabled={!dirty} onclick={save}><Save size={15} /> {t('Save')}</button>
+    <span class="saveinfo" class:warn={incomplete} class:err={saveError && !incomplete} role="status"
+      title={incomplete ? t('A condition needs a data key') : saveError || null}>
+      {#if incomplete}{t('Not saved')}: {t('A condition needs a data key')}
+      {:else if saveError}{t('Not saved')}: {saveError}
+      {:else if dirty || saving}{t('Saving…')}
+      {:else}✓ {t('Saved')}{/if}
+    </span>
   </div>
 
   <div class="lists">
@@ -234,7 +264,7 @@
               <div class="mode" title={t('Only if: skipped otherwise. Jump in when: shown at once when it becomes true. Only this while: plays alone as long as it holds.')}>
                 <Select bind:value={item.trigger} options={MODES} />
               </div>
-              <input class="input mono key" list="data-keys" placeholder="spotify.is_playing" bind:value={item.when.key} />
+              <input class="input mono key" class:missing={!item.when.key?.trim()} list="data-keys" placeholder="spotify.is_playing" bind:value={item.when.key} />
               <div class="op"><Select bind:value={item.when.op} options={OPS} /></div>
               {#if !['set', 'unset'].includes(item.when.op)}
                 <input class="input mono val" placeholder={t('Value')} bind:value={item.when.value} />
@@ -261,6 +291,13 @@
 
 <style>
   .list { display: grid; gap: 0.6rem; }
+  .saveinfo {
+    min-width: 7rem; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: var(--muted); font-size: 0.82rem; text-align: right;
+  }
+  .key.missing { border-color: var(--amber); }
+  .saveinfo.warn { color: var(--amber); }
+  .saveinfo.err { color: var(--red); }
   .lists { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
   .lists .pick { width: 16rem; max-width: 100%; }
   .lists .chip { display: inline-flex; align-items: center; gap: 0.35rem; }

@@ -30,6 +30,19 @@ def test_rotation_and_the_idle_screen(tmp_path):
     assert SceneManager(tmp_path).scenes.keys() == {"a", "welcome"}  # persisted
 
 
+def test_saving_the_playlist_keeps_the_current_scene(tmp_path):
+    from dotstage.scenes import Playlist, PlaylistItem
+
+    mgr = SceneManager(tmp_path)
+    for sid in ("a", "b", "c"):
+        mgr.save(sid, Scene())
+    mgr.save_playlist(Playlist(items=[PlaylistItem(scene="a", duration=10), PlaylistItem(scene="b")]))
+    assert mgr.current(0) is mgr.scenes["a"]
+    mgr.save_playlist(Playlist(items=[PlaylistItem(scene="a", duration=10), PlaylistItem(scene="c")]))
+    assert mgr.current(1) is mgr.scenes["a"]  # no jump on every autosave
+    assert mgr.current(10) is mgr.scenes["c"]  # the edited list from the next switch
+
+
 def test_scene_id_is_validated(tmp_path):
     with pytest.raises(ValueError):
         SceneManager(tmp_path).save("../evil", Scene())

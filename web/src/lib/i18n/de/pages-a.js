@@ -45,7 +45,9 @@ export default {
   'Live data': 'Live-Daten',
 
   // Playlist
-  'Playlist saved': 'Playlist gespeichert',
+  'Not saved': 'Nicht gespeichert',
+  'A condition needs a data key': 'Eine Bedingung braucht einen Datenwert',
+  'Saving…': 'Speichert…',
   'Order and duration of the scenes. Drag the handle to reorder.': 'Reihenfolge und Dauer der Szenen. Ziehen am Griff ändert die Reihenfolge.',
   'Cycle {time}': 'Durchlauf {time}',
   'Scene': 'Szene',
@@ -88,15 +90,12 @@ export default {
 
   // playlists
   'Discard changes?': 'Änderungen verwerfen?',
-  'This playlist has unsaved changes.': 'Diese Playlist hat ungespeicherte Änderungen.',
+  'Some changes to this playlist could not be saved.': 'Einige Änderungen an dieser Playlist konnten nicht gespeichert werden.',
   Discard: 'Verwerfen',
   'New playlist': 'Neue Playlist',
   'Rename playlist': 'Playlist umbenennen',
   'Delete playlist?': 'Playlist löschen?',
   '"{name}" will be deleted. Its scenes stay.': '„{name}“ wird gelöscht. Ihre Szenen bleiben erhalten.',
-  'Save and play?': 'Speichern und abspielen?',
-  'The changes are saved first.': 'Die Änderungen werden vorher gespeichert.',
-  'Save and play': 'Speichern und abspielen',
   'Now playing: {name}': 'Läuft jetzt: {name}',
   'Not a playlist file': 'Keine Playlist-Datei',
   'Imported; {n} new scenes': 'Importiert; {n} neue Szenen',

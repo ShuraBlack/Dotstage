@@ -176,12 +176,11 @@ class SceneManager:
         return self.playlists.get(self.active) or Playlist()
 
     def save_playlist(self, playlist: Playlist, playlist_id: str | None = None) -> None:
-        """Create or replace a playlist; default: the active one."""
+        """Create or replace a playlist; default: the active one. The scene on the matrix keeps
+        playing: the edited list applies from the next switch (the UI saves every change)."""
         pid = check_id(playlist_id or self.active)
         _write_atomic(self.playlists_dir / f"{pid}.json", playlist.model_dump_json(indent=2))
         self.playlists = {**self.playlists, pid: playlist}
-        if pid == self.active:
-            self._restart()
 
     def delete_playlist(self, playlist_id: str) -> None:
         check_id(playlist_id)

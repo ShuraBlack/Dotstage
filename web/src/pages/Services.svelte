@@ -289,8 +289,10 @@
             {#if open.has(svc.id)}
               <div class="values">
                 {#each valuesOf(svc.id) as [k, v] (k)}
-                  <button class="value" onclick={() => copyKey(k)} title={t('Copy placeholder')}>
-                    <span class="k">{k.slice(svc.id.length + 1)}</span><span class="v mono">{fmt(v)}</span>
+                  <button class="value" onclick={() => copyKey(k)} title={`{${k}} = ${fmt(v)}
+${t('Copy placeholder')}`}>
+                    <!-- long names (Home Assistant entities) wrap after . and _ instead of running out -->
+                    <span class="k">{#each k.slice(svc.id.length + 1).split(/(?<=[._])/) as part, i (i)}{part}<wbr />{/each}</span><span class="v mono">{fmt(v)}</span>
                   </button>
                 {:else}
                   <span class="muted small">{t('no data yet')}</span>
@@ -416,11 +418,11 @@
   .want { margin-bottom: 1rem !important; }
   .values { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.35rem; }
   .value {
-    display: grid; gap: 0.1rem; padding: 0.4rem 0.55rem; text-align: left; cursor: copy;
+    display: grid; grid-template-rows: 1fr auto; gap: 0.1rem; min-width: 0; /* values line up at the bottom */ padding: 0.4rem 0.55rem; text-align: left; cursor: copy;
     background: var(--inset); border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--text);
   }
   .value:hover { border-color: var(--amber); }
-  .k { font-size: 0.72rem; color: var(--muted); }
+  .k { font-size: 0.72rem; color: var(--muted); overflow-wrap: anywhere; }
   .v { color: var(--amber); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @media (max-width: 800px) {
     .row { flex-wrap: wrap; row-gap: 0.4rem; }

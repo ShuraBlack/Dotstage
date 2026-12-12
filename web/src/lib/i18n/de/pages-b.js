@@ -43,6 +43,8 @@ export default {
   'Scene name': 'Name der Szene',
   'unsaved': 'ungespeichert',
   'Undo (Ctrl+Z)': 'Rückgängig (Strg+Z)',
+  'Into the group above': 'In die Gruppe darüber',
+  'Out of the group': 'Aus der Gruppe heraus',
   'Export scene': 'Szene exportieren',
   'Import scene (replaces this one until you save)': 'Szene importieren (ersetzt diese, gespeichert erst mit Speichern)',
   'Not a scene file': 'Keine Szenen-Datei',

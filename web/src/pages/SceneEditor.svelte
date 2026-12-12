@@ -1,7 +1,7 @@
 <script>
   import {
     ArrowLeft, ChevronDown, ChevronUp, Code, Copy, Download, Eye, EyeOff, Funnel, Grid3x3, MonitorPlay, Plus, Radio, Redo2, Save,
-    SquareDashed, Trash, Undo2, Upload,
+    ListIndentDecrease, ListIndentIncrease, SquareDashed, Trash, Undo2, Upload,
   } from '@lucide/svelte'
   import { neededServices, typeForId } from '../lib/needs.js'
   import SchemaForm from '../lib/SchemaForm.svelte'
@@ -150,6 +150,71 @@
     ;[list[i], list[j]] = [list[j], list[i]]
     selected = [...selected.slice(0, -1), j]
   }
+  // --- layer drag & drop: reorder, into a group, out of it -------------------------------------
+  let dragFrom = $state(null) // path of the dragged layer
+  let dropAt = $state(null) // { path, mode: 'before' | 'after' | 'into' }
+  function dropMode(e, node) {
+    const r = e.currentTarget.getBoundingClientRect()
+    const f = (e.clientY - r.top) / r.height
+    if (node.children) return f < 0.25 ? 'before' : f > 0.75 ? 'after' : 'into'
+    return f < 0.5 ? 'before' : 'after'
+  }
+  function over(e, path, mode) {
+    if (!dragFrom || (path.length >= dragFrom.length && same(path.slice(0, dragFrom.length), dragFrom))) return // not into itself
+    e.preventDefault()
+    dropAt = { path, mode }
+  }
+  // children are drawn relative to their group's x/y: the sum along a path of containers
+  const offsetOf = (path) => path.reduce((o, _, k) => {
+    const n = nodeAt(path.slice(0, k + 1))
+    return { x: o.x + (n.x ?? 0), y: o.y + (n.y ?? 0) }
+  }, { x: 0, y: 0 })
+  function dropLayer() {
+    const from = dragFrom
+    const at = dropAt
+    dragFrom = dropAt = null
+    if (!from || !at) return
+    if (at.mode === 'into') moveLayer(from, at.path, nodeAt(at.path).children.length)
+    else moveLayer(from, at.path.slice(0, -1), at.path.at(-1) + (at.mode === 'after' ? 1 : 0))
+  }
+  // the same without dragging (touch, keyboard): into the group just above, or out behind its group
+  const groupAbove = $derived(selected.length && selected.at(-1) > 0
+    ? nodeAt([...selected.slice(0, -1), selected.at(-1) - 1])?.children : null)
+  function indent() {
+    const above = [...selected.slice(0, -1), selected.at(-1) - 1]
+    moveLayer(selected, above, nodeAt(above).children.length)
+  }
+  function outdent() {
+    moveLayer(selected, selected.slice(0, -2), selected.at(-2) + 1)
+  }
+  /** Moves the layer at `from` to `index` in the children of `parentPath` (paths before the move). */
+  function moveLayer(from, parentPath, index) {
+    let parent = parentPath
+    const oldOff = offsetOf(from.slice(0, -1))
+    const newOff = offsetOf(parent)
+    const fp = from.slice(0, -1)
+    const fi = from.at(-1)
+    const [node] = nodeAt(fp).children.splice(fi, 1)
+    // the removal shifts later siblings (and the target path through them) up by one
+    if (parent.length > fp.length && same(parent.slice(0, fp.length), fp) && parent[fp.length] > fi) {
+      parent = [...parent]
+      parent[fp.length]--
+    }
+    if (same(parent, fp) && index > fi) index--
+    const dx = oldOff.x - newOff.x
+    const dy = oldOff.y - newOff.y
+    if (node.x !== undefined && (dx || dy)) { // stays where it is on the matrix
+      node.x += dx
+      node.y += dy
+      if (node.x2 !== undefined) {
+        node.x2 += dx
+        node.y2 += dy
+      }
+    }
+    nodeAt(parent).children.splice(index, 0, node)
+    selected = [...parent, index]
+  }
+
   function duplicate() {
     if (!selected.length) return
     const { list, i } = siblings()
@@ -302,7 +367,15 @@
   {#each nodes as node, i}
     {@const p = [...path, i]}
     {@const meta = nodeMeta(node.type, schemaOf(node.type))}
-    <div class="row" class:sel={same(p, selected)} class:off={node.visible === false} style:--depth={depth}>
+    <div class="row" class:sel={same(p, selected)} class:off={node.visible === false} style:--depth={depth}
+      class:dragging={dragFrom && same(p, dragFrom)}
+      class:drop-before={dropAt && same(p, dropAt.path) && dropAt.mode === 'before'}
+      class:drop-after={dropAt && same(p, dropAt.path) && dropAt.mode === 'after'}
+      class:drop-into={dropAt && same(p, dropAt.path) && dropAt.mode === 'into'}
+      draggable="true" role="treeitem" aria-selected={same(p, selected)} tabindex="-1"
+      ondragstart={(e) => { dragFrom = p; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', '') }}
+      ondragend={() => (dragFrom = dropAt = null)}
+      ondragover={(e) => over(e, p, dropMode(e, node))} ondrop={(e) => { e.preventDefault(); dropLayer() }}>
       <button class="rowmain" onclick={() => (selected = p)}>
         <meta.icon size={14} />
         <span class="rlabel">{labelOf(node)}</span>
@@ -370,7 +443,9 @@
           <button class="btn sm primary" onclick={() => (palette = true)}><Plus size={14} /> Element</button>
         </div>
         <div class="tree">
-          <div class="row root" class:sel={selected.length === 0}>
+          <div class="row root" class:sel={selected.length === 0} class:drop-into={dropAt && !dropAt.path.length}
+            role="treeitem" aria-selected={selected.length === 0} tabindex="-1"
+            ondragover={(e) => over(e, [], 'into')} ondrop={(e) => { e.preventDefault(); dropLayer() }}>
             <button class="rowmain" onclick={() => (selected = [])}><Grid3x3 size={14} /><span class="rlabel">{t('Scene')}</span></button>
           </div>
           {@render tree(scene.children, [], 1)}
@@ -382,6 +457,8 @@
           <div class="tools">
             <button class="btn icon sm ghost" title={t('Move back (drawn earlier)')} onclick={() => move(-1)}><ChevronUp size={15} /></button>
             <button class="btn icon sm ghost" title={t('Move forward (drawn later, i.e. on top)')} onclick={() => move(1)}><ChevronDown size={15} /></button>
+            <button class="btn icon sm ghost" title={t('Into the group above')} disabled={!groupAbove} onclick={indent}><ListIndentIncrease size={15} /></button>
+            <button class="btn icon sm ghost" title={t('Out of the group')} disabled={selected.length < 2} onclick={outdent}><ListIndentDecrease size={15} /></button>
             <button class="btn icon sm ghost" title={t('Duplicate (Ctrl+D)')} onclick={duplicate}><Copy size={15} /></button>
             <span class="spacer"></span>
             <button class="btn icon sm danger" title={t('Remove (Del)')} onclick={remove}><Trash size={15} /></button>
@@ -499,6 +576,10 @@
   .row:hover { background: var(--panel-3); }
   .row.sel { background: var(--amber-dim); box-shadow: inset 2px 0 0 var(--amber); }
   .row.off .rowmain { opacity: 0.45; }
+  .row.dragging { opacity: 0.4; }
+  .row.drop-before { box-shadow: inset 0 2px 0 var(--amber); }
+  .row.drop-after { box-shadow: inset 0 -2px 0 var(--amber); }
+  .row.drop-into { background: var(--amber-dim); outline: 1px dashed var(--amber); outline-offset: -1px; }
   .rowmain {
     flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.5rem; padding: 0.42rem 0.5rem;
     background: none; border: 0; color: var(--text-2); cursor: pointer; font: inherit; font-size: 0.86rem; text-align: left;

@@ -1,5 +1,5 @@
 <script>
-  import { Clock, Download, Funnel, GripVertical, Pencil, Play, Plus, Save, Timer, Trash, Upload, X } from '@lucide/svelte'
+  import { Clock, Download, Funnel, GripVertical, Pencil, Play, SquarePen, Plus, Save, Timer, Trash, Upload, X } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
   import { attempt, confirmDialog, notify, promptDialog, session } from '../lib/state.svelte.js'
@@ -143,6 +143,10 @@
     }
     return false
   }
+  async function openScene(id) {
+    if (scenes[id] && (await keepChanges())) location.hash = `#/scenes/${encodeURIComponent(id)}`
+  }
+  const isLive = (it) => editId === active && session.status?.current === it.scene
   const fmtTime = (s) => (s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`)
 </script>
 
@@ -184,18 +188,31 @@
     </div>
   {/if}
 
+  {#if items.length > 1 && total}
+    <div class="cycle" aria-hidden="true">
+      {#each items as item, i (i + item.scene)}
+        <button class="seg" class:live={isLive(item)} class:cond={item.window || item.when} style:flex-grow={durationOf(item)}
+          title={`${String(i + 1).padStart(2, '0')} · ${scenes[item.scene]?.name || item.scene} · ${durationOf(item)} s`}
+          tabindex="-1" onclick={() => document.getElementById(`entry-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+        >{String(i + 1).padStart(2, '0')}</button>
+      {/each}
+    </div>
+  {/if}
+
   <div class="list stagger">
     {#each items as item, i (i + item.scene)}
       <div
-        class="item panel" class:over={overIndex === i} class:dragging={dragIndex === i}
+        id={`entry-${i}`} class="item panel" class:live={isLive(item)} class:over={overIndex === i} class:dragging={dragIndex === i}
         draggable={armed === i} role="listitem"
         ondragstart={() => (dragIndex = i)} ondragend={() => (dragIndex = overIndex = armed = null)}
         ondragover={(e) => { e.preventDefault(); overIndex = i }} ondrop={() => drop(i)}
       >
         <!-- svelte-ignore a11y_no_static_element_interactions (only arms mouse/touch dragging; no keyboard reordering yet) -->
         <span class="grip" title={t('Drag to reorder')} onpointerdown={() => (armed = i)}><GripVertical size={18} /></span>
-        <span class="pos mono">{String(i + 1).padStart(2, '0')}</span>
-        <div class="thumb"><Thumb src={item.scene ? `/api/scenes/${encodeURIComponent(item.scene)}/thumb.png?v=${stamp}` : ''} /></div>
+        <span class="pos mono" title={isLive(item) ? t('On the matrix now') : null}>{String(i + 1).padStart(2, '0')}</span>
+        <button class="thumb" title={t('Open in the editor')} disabled={!scenes[item.scene]} onclick={() => openScene(item.scene)}>
+          <Thumb src={item.scene ? `/api/scenes/${encodeURIComponent(item.scene)}/thumb.png?v=${stamp}` : ''} />
+        </button>
 
         <div class="body">
           <div class="top">
@@ -228,6 +245,8 @@
         </div>
 
         <div class="actions">
+          <button class="btn icon ghost" title={t('Open in the editor')} disabled={!scenes[item.scene]}
+            onclick={() => openScene(item.scene)}><SquarePen size={15} /></button>
           <button class="btn icon ghost" class:on={item.window} title={t('Time window')} disabled={!!item.window}
             onclick={() => (item.window = { start: '06:00', end: '09:00', days: [] })}><Clock size={15} /></button>
           <button class="btn icon ghost" class:on={item.when} title={t('Condition')} disabled={!!item.when}
@@ -247,10 +266,23 @@
   .lists .chip { display: inline-flex; align-items: center; gap: 0.35rem; }
   .spacer { flex: 1; }
   .item {
-    display: grid; grid-template-columns: auto auto 6.5rem minmax(0, 1fr) auto;
-    grid-template-areas: 'grip pos thumb body actions'; align-items: center; gap: 0.9rem;
-    padding: 0.6rem 0.8rem; transition: border-color 0.15s, opacity 0.15s;
+    display: grid; grid-template-columns: auto auto 5rem minmax(0, 1fr) auto;
+    grid-template-areas: 'grip pos thumb body actions'; align-items: center; gap: 0.8rem;
+    padding: 0.45rem 0.7rem; transition: border-color 0.15s, opacity 0.15s;
   }
+  .item.live { border-color: rgba(62, 229, 142, 0.35); }
+  .item.live .pos { color: var(--green); }
+  .thumb { padding: 0; border: 1px solid transparent; border-radius: 4px; background: none; cursor: pointer; transition: border-color 0.15s, transform 0.15s; }
+  .thumb:hover:not(:disabled) { border-color: var(--amber); transform: translateY(-1px); }
+  .thumb:disabled { cursor: default; }
+  .cycle { display: flex; gap: 2px; height: 1.4rem; margin-bottom: 0.9rem; border-radius: var(--radius-sm); overflow: hidden; }
+  .seg {
+    flex: 1 1 0; min-width: 1.4rem; padding: 0 0.3rem; border: 0; cursor: pointer; overflow: hidden;
+    background: var(--inset); color: var(--muted); font: 500 0.66rem var(--font-mono); text-align: left;
+  }
+  .seg:hover { background: var(--line-2); color: var(--text); }
+  .seg.cond { background: repeating-linear-gradient(135deg, var(--inset) 0 6px, var(--panel) 6px 12px); }
+  .seg.live { background: rgba(62, 229, 142, 0.25); color: var(--green); }
   .item.over { border-color: var(--amber); box-shadow: var(--glow); }
   .item.dragging { opacity: 0.4; }
   .grip { grid-area: grip; color: var(--muted); cursor: grab; display: grid; touch-action: none; }
@@ -275,7 +307,7 @@
   .actions .btn:disabled { opacity: 1; cursor: default; }
   @media (max-width: 760px) {
     .item {
-      grid-template-columns: auto 5rem minmax(0, 1fr) auto;
+      grid-template-columns: auto 4.5rem minmax(0, 1fr) auto;
       grid-template-areas: 'grip thumb . actions' 'body body body body'; gap: 0.6rem;
     }
     .pos { display: none; }

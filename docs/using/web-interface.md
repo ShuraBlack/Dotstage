@@ -33,6 +33,8 @@ on the left, the canvas in the middle, the properties of the selected element on
 
 The order in which scenes play, each with a duration, a time window and a condition. Several
 playlists (for example "Day" and "Night") can be kept, exported and imported.
+The bar above the list shows one cycle, each scene as wide as its duration (striped: with a time
+window or condition); the scene on the matrix right now is green. A thumbnail opens its scene in the editor.
 See [Playlist, schedule and screens](playlist.md).
 
 ![The Playlist page](../img/ui/playlist.png)

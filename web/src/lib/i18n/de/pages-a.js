@@ -52,6 +52,8 @@ export default {
   'Save': 'Speichern',
   'The playlist is empty: all scenes play one after another with their own duration. Add scenes to set the order and selection.': 'Die Playlist ist leer: Es laufen alle Szenen nacheinander mit ihrer eigenen Dauer. Füge Szenen hinzu, um Reihenfolge und Auswahl festzulegen.',
   'Drag to reorder': 'Ziehen zum Sortieren',
+  'Open in the editor': 'Im Editor öffnen',
+  'On the matrix now': 'Gerade auf der Matrix',
   'Seconds': 'Sekunden',
   'Remove': 'Entfernen',
   'Condition': 'Bedingung',

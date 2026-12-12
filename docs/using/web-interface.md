@@ -20,7 +20,9 @@ apps, a form to send a notification, and every live data value.
 ## Scenes and the editor
 
 **Scenes** lists every scene with a live thumbnail. **New scene** starts from one of the templates;
-each card can be shown on the matrix, copied or deleted. Clicking a scene opens the **editor**: layers
+each card can be shown on the matrix, copied or deleted. Your own versions of the
+[screens](playlist.md#screens-boot-notification-update-wi-fi-idle) (boot, idle …) are listed apart under
+*System screens*. Clicking a scene opens the **editor**: layers
 on the left, the canvas in the middle, the properties of the selected element on the right.
 [Scenes and the editor](scenes.md) explains everything in it; the templates are shown in
 [Built-in scenes](built-in-scenes.md).

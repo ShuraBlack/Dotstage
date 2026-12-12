@@ -91,11 +91,38 @@
   const st = $derived(session.status)
   const tplLabel = (n) => n.split('/').pop().replace(/[-_]/g, ' ')
   const missingFor = (name) => neededServices(templates[name], catalog.types.nodes).filter((id) => !serviceIds.has(id))
+  const SYSTEM = ['boot', 'notification', 'update', 'wifi-setup', 'ip-address', 'idle'] // = scenes.SCREENS
   const shownScenes = $derived(Object.entries(scenes).filter(([id, sc]) =>
     `${sc.name ?? ''} ${id}`.toLowerCase().includes(sceneQuery.trim().toLowerCase())))
+  const ownScenes = $derived(shownScenes.filter(([id]) => !SYSTEM.includes(id)))
+  const systemScenes = $derived(shownScenes.filter(([id]) => SYSTEM.includes(id)))
   const shownTemplates = $derived(Object.keys(templates).filter((n) =>
     `${templates[n].name ?? ''} ${n}`.toLowerCase().includes(query.trim().toLowerCase())))
 </script>
+
+{#snippet sceneCard(id, scene)}
+  <article class="card panel" class:live={st?.current === id}>
+    <a class="shot" href={`#/scenes/${encodeURIComponent(id)}`}>
+      <Thumb src={`/api/scenes/${encodeURIComponent(id)}/thumb.png?v=${stamp}`} />
+    </a>
+    <div class="info">
+      <a class="name" href={`#/scenes/${encodeURIComponent(id)}`}>{scene.name || id}</a>
+      <div class="meta">
+        <span class="mono muted">{id}</span>
+        {#if st?.current === id}<span class="chip green">live</span>{/if}
+        {#if st?.pinned === id}<span class="chip amber"><Lock size={10} /> {t('locked')}</span>{/if}
+      </div>
+    </div>
+    <div class="foot">
+      <span class="chip"><Layers size={11} /> {scene.children.length}</span>
+      <span class="chip">{scene.duration}s</span>
+      <span class="spacer"></span>
+      <button class="btn icon sm ghost" title={t('Show on the matrix')} onclick={() => show(id)}><MonitorPlay size={15} /></button>
+      <button class="btn icon sm ghost" title={t('Copy')} onclick={() => duplicate(id)}><Copy size={15} /></button>
+      <button class="btn icon sm ghost" title={t('Delete')} onclick={() => remove(id)}><Trash size={15} /></button>
+    </div>
+  </article>
+{/snippet}
 
 <div class="page">
   <div class="page-head">
@@ -111,32 +138,16 @@
       <input class="input search" type="search" bind:value={sceneQuery} placeholder={t('Search…')} aria-label={t('Search…')} />
     </div>
     <div class="grid stagger">
-      {#each shownScenes as [id, scene] (id)}
-        <article class="card panel" class:live={st?.current === id}>
-          <a class="shot" href={`#/scenes/${encodeURIComponent(id)}`}>
-            <Thumb src={`/api/scenes/${encodeURIComponent(id)}/thumb.png?v=${stamp}`} />
-          </a>
-          <div class="info">
-            <a class="name" href={`#/scenes/${encodeURIComponent(id)}`}>{scene.name || id}</a>
-            <div class="meta">
-              <span class="mono muted">{id}</span>
-              {#if st?.current === id}<span class="chip green">live</span>{/if}
-              {#if st?.pinned === id}<span class="chip amber"><Lock size={10} /> {t('locked')}</span>{/if}
-            </div>
-          </div>
-          <div class="foot">
-            <span class="chip"><Layers size={11} /> {scene.children.length}</span>
-            <span class="chip">{scene.duration}s</span>
-            <span class="spacer"></span>
-            <button class="btn icon sm ghost" title={t('Show on the matrix')} onclick={() => show(id)}><MonitorPlay size={15} /></button>
-            <button class="btn icon sm ghost" title={t('Copy')} onclick={() => duplicate(id)}><Copy size={15} /></button>
-            <button class="btn icon sm ghost" title={t('Delete')} onclick={() => remove(id)}><Trash size={15} /></button>
-          </div>
-        </article>
-      {:else}
-        <p class="muted">{t('No matches')}</p>
-      {/each}
+      {#each ownScenes as [id, scene] (id)}{@render sceneCard(id, scene)}{/each}
     </div>
+    {#if systemScenes.length}
+      <h4 class="cat">{t('System screens')}</h4>
+      <p class="note">{t('Set up under System → Screens')}</p>
+      <div class="grid">
+        {#each systemScenes as [id, scene] (id)}{@render sceneCard(id, scene)}{/each}
+      </div>
+    {/if}
+    {#if !shownScenes.length}<p class="muted">{t('No matches')}</p>{/if}
   {:else}
     <div class="empty">
       <strong>{t('No scenes yet')}</strong>{t('Start with a template, e.g. clock or weather.')}
@@ -200,6 +211,8 @@
   .spacer { flex: 1; }
   .namefield { display: grid; gap: 0.35rem; margin-bottom: 1.1rem; }
   .templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 0.7rem; margin-top: 0.5rem; }
+  .page > .cat { margin: 2rem 0 0.2rem; }
+  .page > .note { margin: 0 0 0.8rem; color: var(--muted); font-size: 0.86rem; }
   .cat { margin: 1.2rem 0 0; color: var(--text-2); font: 600 0.8rem var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
   /* the template search stays at the top while the templates scroll (-1.1rem = the modal's padding) */
   .tplhead { display: flex; align-items: center; gap: 0.8rem; position: sticky; top: -1.1rem; z-index: 1; padding: 0.5rem 0; background: var(--panel); }

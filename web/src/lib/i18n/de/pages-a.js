@@ -3,6 +3,8 @@ export default {
   // App
   'Overview': 'Übersicht',
   'Scenes': 'Szenen',
+  'System screens': 'System-Bildschirme',
+  'Set up under System → Screens': 'Einzurichten unter System → Bildschirme',
   'Dotstage is starting…': 'Dotstage startet…',
   'Preview mode': 'Vorschau-Modus',
   'Log out': 'Abmelden',

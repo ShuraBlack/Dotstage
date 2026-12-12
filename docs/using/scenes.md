@@ -14,6 +14,9 @@ and the properties of the selected element on the right. The canvas renders the 
 even without saving and even while something else is running on the matrix. Click elements
 to select them and **drag them to move them**. Shortcuts: arrow keys (1 px, with Shift 5 px),
 Del, Ctrl+Z/Y (undo/redo), Ctrl+D (duplicate), Ctrl+S (save). JSON mode shows the scene as text.
+**Export** in the header downloads the scene as a file; **Import** loads one into the open
+scene (unsaved until you save, undo brings the old one back). Images and fonts it uses are not in
+the file: upload them on the other Dotstage too.
 
 ```json
 {

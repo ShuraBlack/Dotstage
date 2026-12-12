@@ -1,7 +1,7 @@
 <script>
   import {
-    ArrowLeft, ChevronDown, ChevronUp, Code, Copy, Eye, EyeOff, Funnel, Grid3x3, MonitorPlay, Plus, Radio, Redo2, Save,
-    SquareDashed, Trash, Undo2,
+    ArrowLeft, ChevronDown, ChevronUp, Code, Copy, Download, Eye, EyeOff, Funnel, Grid3x3, MonitorPlay, Plus, Radio, Redo2, Save,
+    SquareDashed, Trash, Undo2, Upload,
   } from '@lucide/svelte'
   import { neededServices, typeForId } from '../lib/needs.js'
   import SchemaForm from '../lib/SchemaForm.svelte'
@@ -9,7 +9,7 @@
   import { t } from '../lib/i18n.js'
   import { NODE_CATEGORIES, fieldsFor, nodeMeta } from '../lib/meta.js'
   import { defaultsFor } from '../lib/schema.js'
-  import { attempt, catalog, confirmDialog, session } from '../lib/state.svelte.js'
+  import { attempt, catalog, confirmDialog, notify, session } from '../lib/state.svelte.js'
   import Matrix from '../lib/ui/Matrix.svelte'
   import Modal from '../lib/ui/Modal.svelte'
 
@@ -183,6 +183,32 @@
       session.status = await api('/status')
     }
   }
+  // --- export / import: the scene as a file (images and fonts it uses are not included) ---------
+  let importer = $state()
+  function exportScene() {
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ dotstage_scene: 1, ...$state.snapshot(scene) }, null, 2)], { type: 'application/json' }))
+    a.download = `${id}.dotstage-scene.json`
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
+  async function importScene(file) {
+    if (!file) return
+    let data
+    try {
+      data = JSON.parse(await file.text())
+    } catch {
+      data = null
+    }
+    if (!data || typeof data !== 'object' || !Array.isArray(data.children)) {
+      return notify(t('Not a scene file'), true)
+    }
+    delete data.dotstage_scene
+    if (!(await attempt(() => api('/render', { method: 'POST', body: data })))) return // the server checks it
+    scene = data // unsaved until you save; undo brings the old one back
+    selected = []
+    jsonMode = false
+  }
   function toggleJson() {
     if (!jsonMode) {
       jsonText = JSON.stringify($state.snapshot(scene), null, 2)
@@ -302,6 +328,10 @@
     <span class="spacer"></span>
     <button class="btn icon ghost" title={t('Undo (Ctrl+Z)')} disabled={!undoStack.length} onclick={undo}><Undo2 size={17} /></button>
     <button class="btn icon ghost" title={t('Redo (Ctrl+Y)')} disabled={!redoStack.length} onclick={redo}><Redo2 size={17} /></button>
+    <button class="btn icon ghost" title={t('Export scene')} disabled={!scene} onclick={exportScene}><Download size={17} /></button>
+    <button class="btn icon ghost" title={t('Import scene (replaces this one until you save)')} disabled={!scene} onclick={() => importer.click()}><Upload size={17} /></button>
+    <input bind:this={importer} type="file" accept=".json,application/json" hidden
+      onchange={(e) => { importScene(e.target.files[0]); e.target.value = '' }} />
     <button class="btn ghost" class:on={jsonMode} onclick={toggleJson}><Code size={15} /> {jsonMode ? 'Editor' : 'JSON'}</button>
     <button class="btn" class:live-on={liveEdit} aria-pressed={liveEdit} onclick={toggleLive}
       title={t('Show every change on the matrix right away, until you switch it off or leave the editor')}>
@@ -453,7 +483,7 @@
   .need.missing small { color: var(--amber); }
   .need.missing:hover { box-shadow: var(--glow); }
   .title {
-    min-width: 8rem; max-width: 22rem; padding: 0.2rem 0.4rem; border: 1px solid transparent; border-radius: 6px;
+    flex: 1 1 8rem; max-width: 22rem; width: 0; /* grows into free room; a small basis keeps the buttons on one line */ padding: 0.2rem 0.4rem; border: 1px solid transparent; border-radius: 6px;
     background: none; color: var(--text); font: 600 1.35rem var(--font-display); letter-spacing: 0.02em;
   }
   .title:hover { border-color: var(--line); }

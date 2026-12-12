@@ -36,6 +36,10 @@ def test_schedule_brightness_windows():
 
     times = ("22:59", "23:00", "03:00", "07:59", "08:00", "12:00", "18:00")
     assert [s.brightness_at(at(t)) for t in times] == [30, 0, 0, 0, 80, 80, 30]
+    assert s.brightness_at(at("03:00"), web_open=True) == 0  # web_brightness 0 = unchanged
+    s.web_brightness = 40
+    assert [s.brightness_at(at(t), web_open=True) for t in ("03:00", "12:00")] == [40, 40]
+    assert s.brightness_at(at("03:00")) == 0
     with pytest.raises(ValidationError):
         config.Settings.model_validate({"schedule": [{"start": "24:00"}]})
     with pytest.raises(ValidationError):

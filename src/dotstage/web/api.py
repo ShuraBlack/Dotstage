@@ -219,6 +219,8 @@ def create_api(app: App) -> FastAPI:
     @api.get("/api/status")
     async def status(request: Request) -> dict[str, Any]:
         scenes = app.scenes
+        if logged_in(request.cookies):
+            app.web_seen = time.monotonic()  # the UI polls this every 3 s while its tab is visible
         return {
             "version": __version__,
             "setup_needed": not app.settings.password_hash,

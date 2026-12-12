@@ -46,6 +46,10 @@ applies it when a window starts or ends; manual changes in between stay until th
 the scene is redrawn and every service fetches whose interval has passed since its last fetch. A light sensor or motion sensor can control
 the brightness too (see [Sensors on the Pi](../integrations/data-sources.md#sensors-on-the-pi-bme280-light_sensor-motion-built-in-mod-sensors)).
 
+**Brightness while open** (System → Display & server) overrides all of this while the web interface is
+open in a browser, for example to see the matrix while you edit at night. About 10 seconds after the
+last tab is closed or moved to the background, the brightness returns to the schedule's value. 0 turns this off.
+
 ## Screens (boot, notification, update, Wi-Fi, idle)
 
 System → **Screens** lets you redesign six built-in screens as ordinary scenes: **Edit** creates

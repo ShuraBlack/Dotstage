@@ -30,6 +30,7 @@ from .services import base as services_base
 from .wifi import WifiWatch
 
 log = logging.getLogger(__name__)
+WEB_IDLE = 10  # seconds without a status poll after which the web UI counts as closed (it polls every 3 s)
 
 
 class App:
@@ -85,6 +86,7 @@ class App:
         self.https_port: int | None = None  # set while HTTPS is being served
         self.https_error = ""
         self.backup_error = ""  # why the last automatic backup or its upload failed
+        self.web_seen = -WEB_IDLE  # monotonic time of the last status poll of a logged-in, visible tab
         self.ram_history: deque[tuple[float, float]] = deque(maxlen=90)  # (time, % used), 15 min
         self.cpu_history: deque[tuple[float, list[float], float | None]] = deque(maxlen=90)  # (time, % per core, °C)
 
@@ -122,7 +124,7 @@ class App:
                     self.cpu_history.append((time.time(), sysinfo.core_load(last_cores, cores), sysinfo.cpu_temp()))
                 last_cores = cores
             ticks += 1
-            target = self.settings.brightness_at(time.localtime())
+            target = self.settings.brightness_at(time.localtime(), time.monotonic() - self.web_seen < WEB_IDLE)
             if target != applied:
                 self.display.set_brightness(target)
                 applied = target

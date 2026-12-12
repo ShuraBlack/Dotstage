@@ -126,13 +126,17 @@ class Settings(BaseModel):
     backup_user: str = ""
     backup_password: str = Field("", description="never sent to the web UI")
     schedule: list[ScheduleRule] = Field([], description="brightness by time of day; first match wins")
+    web_brightness: int = Field(0, ge=0, le=100, description="brightness while the web UI is open; 0 = unchanged")
     latitude: float = Field(52.52, ge=-90, le=90, description="your place: services without own coordinates use it")
     longitude: float = Field(13.41, ge=-180, le=180)
     show_ip: bool = Field(True, description="show the IP address on the matrix after a reboot or a network change")
     wifi_hotspot: bool = Field(True, description="open a setup Wi-Fi when no known network is in reach")
 
-    def brightness_at(self, t: time.struct_time) -> int:
-        """Brightness the schedule asks for at local time t, else the matrix setting."""
+    def brightness_at(self, t: time.struct_time, web_open: bool = False) -> int:
+        """Brightness the schedule asks for at local time t, else the matrix setting; web_brightness
+        instead while the web UI is open."""
+        if web_open and self.web_brightness:
+            return self.web_brightness
         return next((r.brightness for r in self.schedule if r.active(t)), self.matrix.brightness)
 
 

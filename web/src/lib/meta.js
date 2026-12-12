@@ -157,6 +157,7 @@ export const COLLAPSED_GROUPS = [t('Timing')]
 export const SETTINGS_FIELDS = {
   transition: F('Scene transition', 'Display', 'Default when scenes change; a scene can choose its own'),
   transition_time: F('Transition time', 'Display', 'Seconds'),
+  web_brightness: F('Brightness while open', 'Display', 'While the web interface is open in a browser; back to normal about 10 s after it is closed or in the background. 0 = unchanged'),
   rows: F('Rows per panel', 'Panel'), cols: F('Columns per panel', 'Panel'),
   chain_length: F('Panels in chain', 'Panel'), parallel: { ...F('Parallel chains', 'Panel'), slider: false }, // a count like chain_length, not an amount
   hardware_mapping: F('GPIO mapping', 'Panel', 'regular, adafruit-hat, adafruit-hat-pwm, compute-module'),

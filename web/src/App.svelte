@@ -62,7 +62,7 @@
     const onHash = () => (route = location.hash.slice(1) || '/')
     addEventListener('hashchange', onHash)
     refreshStatus(true)
-    const poll = setInterval(() => session.loggedIn && refreshStatus(), 3000)
+    const poll = setInterval(() => session.loggedIn && !document.hidden && refreshStatus(), 3000) // hidden tabs don't count as open (web_brightness)
     const tick = setInterval(() => countdown !== null && (countdown = Math.max(0, countdown - 1)), 1000)
     return () => {
       removeEventListener('hashchange', onHash)

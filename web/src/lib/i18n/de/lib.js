@@ -405,6 +405,8 @@ export default {
   "Transition": "Übergang",
   "How this scene appears; empty = default from the settings": "Wie diese Szene erscheint; leer = Standard aus den Einstellungen",
   "Transition time": "Übergangsdauer",
+  "Brightness while open": "Helligkeit bei geöffneter Oberfläche",
+  "While the web interface is open in a browser; back to normal about 10 s after it is closed or in the background. 0 = unchanged": "Solange die Weboberfläche in einem Browser offen ist; etwa 10 s nach dem Schließen oder im Hintergrund wieder normal. 0 = unverändert",
   "Seconds; empty = default from the settings": "Sekunden; leer = Standard aus den Einstellungen",
   "Scene transition": "Szenenübergang",
   "Default when scenes change; a scene can choose its own": "Standard beim Szenenwechsel; jede Szene kann einen eigenen wählen",

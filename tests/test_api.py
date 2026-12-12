@@ -343,6 +343,16 @@ def test_storage_and_memory(client, tmp_path):
     assert sysinfo.memory(tmp_path / "nope") == {"total": None, "available": None, "process": None}
 
 
+def test_status_poll_marks_web_open(app, client):
+    from dotstage.app import WEB_IDLE
+
+    assert time.monotonic() - app.web_seen >= WEB_IDLE
+    TestClient(create_api(app)).get("/api/status")  # logged out: does not count
+    assert time.monotonic() - app.web_seen >= WEB_IDLE
+    client.get("/api/status")
+    assert time.monotonic() - app.web_seen < WEB_IDLE
+
+
 def test_cpu_per_core(client, tmp_path):
     from dotstage import sysinfo
 

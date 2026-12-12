@@ -9,6 +9,7 @@
   import { api } from '../lib/api.js'
   import { fmtBytes } from '../lib/bytes.js'
   import { t } from '../lib/i18n.js'
+  import HelpButton from '../lib/ui/HelpButton.svelte'
   import { SETTINGS_FIELDS } from '../lib/meta.js'
   import { attempt, confirmDialog, copyText, notify, restartDotstage, session } from '../lib/state.svelte.js'
 
@@ -159,7 +160,7 @@
 <div class="page">
   <div class="page-head">
     <div class="grow">
-      <h1>System</h1>
+      <h1>System <HelpButton doc="using/web-interface.md#system" /></h1>
       <p>{t('Hardware, server, updates and access.')}</p>
     </div>
     <button class="btn" onclick={async () => (await confirmDialog({ title: t('Restart Dotstage?'), text: t('The display and the web interface are unavailable for a few seconds.'), confirm: t('Restart') })) && restartDotstage(api)}>

@@ -1,6 +1,6 @@
 <script>
   import {
-    Image, Layers, LayoutDashboard, ListOrdered, LogOut, Play, Puzzle, RotateCw, Settings, SkipForward, Sun, Zap,
+    BookOpen, Image, Layers, LayoutDashboard, ListOrdered, LogOut, Play, Puzzle, RotateCw, Settings, SkipForward, Sun, Zap,
   } from '@lucide/svelte'
   import { fly } from 'svelte/transition'
   import { api } from './lib/api.js'
@@ -21,6 +21,7 @@
   import Assets from './pages/Assets.svelte'
   import Mods from './pages/Mods.svelte'
   import Settings_ from './pages/Settings.svelte'
+  import Help from './pages/Help.svelte'
   import { lang, setLang, t } from './lib/i18n.js'
   import { appsOf, modMeta } from './lib/meta.js'
 
@@ -41,6 +42,7 @@
     ['/assets', 'Assets', Image],
     ['/mods', 'Mods', Puzzle],
     ['/settings', 'System', Settings],
+    ['/help', t('Help'), BookOpen],
   ]
 
   async function refreshStatus(full = false) {
@@ -200,6 +202,8 @@
           <Mods />
         {:else if route === '/settings'}
           <Settings_ />
+        {:else if route === '/help' || route.startsWith('/help/')}
+          <Help path={route.slice(6)} />
         {:else}
           <Dashboard />
         {/if}
@@ -302,7 +306,7 @@
     }
     .brand, .side-foot, .apps { display: none; }
     nav { display: flex; width: 100%; justify-content: space-around; }
-    nav a { flex-direction: column; gap: 0.15rem; padding: 0.4rem; font-size: 0.62rem; }
+    nav a { flex-direction: column; gap: 0.15rem; padding: 0.4rem 0.1rem; min-width: 0; font-size: 0.62rem; } /* 8 entries on a 360 px phone */
     nav a.active::before { display: none; }
     .bar { padding: 0.5rem 1rem; gap: 0.7rem; }
     .next { display: none; }

@@ -241,4 +241,10 @@ export default {
     'Android: Einstellungen → Sicherheit → Verschlüsselung & Anmeldedaten → Zertifikat installieren → CA-Zertifikat.',
   'Windows: open the file → Install certificate → Local machine → "Trusted Root Certification Authorities". macOS: open it in Keychain Access and set it to "Always trust".':
     'Windows: Datei öffnen → Zertifikat installieren → Lokaler Computer → „Vertrauenswürdige Stammzertifizierungsstellen“. macOS: in der Schlüsselbundverwaltung öffnen und auf „Immer vertrauen“ stellen.',
+  // help (lib/docs.js, pages/Help.svelte)
+  Help: 'Hilfe',
+  Contents: 'Inhalt',
+  'Open in the help': 'In der Hilfe öffnen',
+  'The help is only available in English.': 'Die Hilfe gibt es nur auf Englisch.',
+  'This help page does not exist.': 'Diese Hilfeseite gibt es nicht.',
 }

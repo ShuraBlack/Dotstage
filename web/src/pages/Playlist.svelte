@@ -2,6 +2,7 @@
   import { Clock, Download, Funnel, GripVertical, Pencil, Play, SquarePen, Plus, Timer, Trash, Upload, X } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
+  import HelpButton from '../lib/ui/HelpButton.svelte'
   import { attempt, confirmDialog, notify, promptDialog, session } from '../lib/state.svelte.js'
   import NumberInput from '../lib/ui/NumberInput.svelte'
   import Select from '../lib/ui/Select.svelte'
@@ -179,7 +180,7 @@
 <div class="page">
   <div class="page-head">
     <div class="grow">
-      <h1>Playlist</h1>
+      <h1>Playlist <HelpButton doc="using/web-interface.md#playlist" /></h1>
       <p>{t('Order and duration of the scenes. Drag the handle to reorder.')}</p>
     </div>
     <span class="chip"><Timer size={12} /> {t('Cycle {time}', { time: fmtTime(items.length ? total : effective.reduce((s, it) => s + durationOf(it), 0)) })}</span>

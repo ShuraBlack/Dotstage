@@ -2,6 +2,7 @@
   import { Bell, ChevronRight, ListOrdered, Lock, Pencil, Send, Trash } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
+  import HelpButton from '../lib/ui/HelpButton.svelte'
   import { appsOf, modMeta, serviceMeta } from '../lib/meta.js'
   import { attempt, catalog, session } from '../lib/state.svelte.js'
   import ColorInput from '../lib/ui/ColorInput.svelte'
@@ -75,7 +76,7 @@
 <div class="page">
   <div class="page-head">
     <div class="grow">
-      <h1>{t('Overview')}</h1>
+      <h1>{t('Overview')} <HelpButton doc="using/web-interface.md#overview" /></h1>
       <p>{t('What is running on the matrix right now. Switch scenes quickly and send messages.')}</p>
     </div>
   </div>

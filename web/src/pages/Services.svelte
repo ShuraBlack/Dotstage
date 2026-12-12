@@ -4,6 +4,7 @@
   import SchemaForm from '../lib/SchemaForm.svelte'
   import { api } from '../lib/api.js'
   import { lang, t } from '../lib/i18n.js'
+  import HelpButton from '../lib/ui/HelpButton.svelte'
   import { markdown } from '../lib/markdown.js'
   import { byCategory, fieldsFor, serviceCat, serviceMeta } from '../lib/meta.js'
   import { neededServices } from '../lib/needs.js'
@@ -204,7 +205,7 @@
 <div class="page">
   <div class="page-head">
     <div class="grow">
-      <h1>Services</h1>
+      <h1>Services <HelpButton doc="using/web-interface.md#services" /></h1>
       <p>{t('Data sources for scenes. Placeholders like')} <span class="mono amber">{'{weather.temp}'}</span> {t('show their values.')}</p>
     </div>
     <button class="btn primary" onclick={() => { wanted = null; adding = true }}><Plus size={16} /> Service</button>

@@ -7,5 +7,6 @@ const backend = process.env.DOTSTAGE_BACKEND || 'http://127.0.0.1:8765'
 export default defineConfig({
   plugins: [svelte()],
   build: { outDir: '../src/dotstage/web/dist', emptyOutDir: true },
-  server: { proxy: { '/api': { target: backend, ws: true } } },
+  // fs.allow: the help pages import ../docs/**/*.md (lib/docs.js)
+  server: { proxy: { '/api': { target: backend, ws: true } }, fs: { allow: ['.', '../docs'] } },
 })

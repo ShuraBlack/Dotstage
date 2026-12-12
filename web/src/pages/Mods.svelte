@@ -3,6 +3,7 @@
   import { ExternalLink, Globe, ShieldAlert, Trash } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
+  import HelpButton from '../lib/ui/HelpButton.svelte'
   import { byCategory, modMeta } from '../lib/meta.js'
   import { attempt, catalog, confirmDialog, session } from '../lib/state.svelte.js'
   import Dropzone from '../lib/ui/Dropzone.svelte'
@@ -61,7 +62,7 @@
 <div class="page">
   <div class="page-head">
     <div class="grow">
-      <h1>Mods</h1>
+      <h1>Mods <HelpButton doc="using/web-interface.md#mods" /></h1>
       <p>{t('Extensions add new elements, data sources and templates. Guide: docs/extending/mods.md')}</p>
     </div>
   </div>

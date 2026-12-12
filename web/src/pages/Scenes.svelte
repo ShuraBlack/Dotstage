@@ -2,6 +2,7 @@
   import { Copy, Layers, Lock, MonitorPlay, Plus, Trash } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { lang, t } from '../lib/i18n.js'
+  import HelpButton from '../lib/ui/HelpButton.svelte'
   import { byCategory, templateCat } from '../lib/meta.js'
   import { neededServices } from '../lib/needs.js'
   import { attempt, catalog, confirmDialog, promptDialog, session } from '../lib/state.svelte.js'
@@ -127,7 +128,7 @@
 <div class="page">
   <div class="page-head">
     <div class="grow">
-      <h1>{t('Scenes')}</h1>
+      <h1>{t('Scenes')} <HelpButton doc="using/web-interface.md#scenes-and-the-editor" /></h1>
       <p>{t('Each scene is a picture made of elements. Click one to open the editor.')}</p>
     </div>
     <button class="btn primary" onclick={openCreate}><Plus size={16} /> {t('New scene')}</button>

@@ -3,9 +3,6 @@
 For anyone putting the parts from [Hardware](hardware.md) together. At the end the panel, the adapter
 board, the Pi and the power supply are connected and ready for the first boot.
 
-> **TODO(maintainer):** this page needs the steps for the tested setup, ideally with photos P2 and P3
-> from the shot list. The notes below are what can be said without seeing the hardware.
-
 <!-- PHOTO P3: close-up of the adapter board on the Pi with both cables attached -->
 <p align="center"><img src="../img/photos/placeholder-p3.svg" alt="Placeholder: close-up photo of the adapter board on the Pi with the ribbon and power cables, coming soon" width="600"></p>
 

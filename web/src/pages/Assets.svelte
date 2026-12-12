@@ -2,6 +2,7 @@
   import { Film, Image, Lock, Trash, Type } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
+  import HelpButton from '../lib/ui/HelpButton.svelte'
   import { attempt, catalog, confirmDialog, loadCatalog } from '../lib/state.svelte.js'
   import SdCard from '../lib/SdCard.svelte'
   import Dropzone from '../lib/ui/Dropzone.svelte'
@@ -48,7 +49,7 @@
 <div class="page">
   <div class="page-head">
     <div class="grow">
-      <h1>Assets</h1>
+      <h1>Assets <HelpButton doc="using/web-interface.md#assets" /></h1>
       <p>{t('Files for scenes. In the editor you pick them by name without the extension.')}</p>
     </div>
     <Segmented bind:value={tab} options={tabs} />

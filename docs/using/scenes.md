@@ -50,7 +50,7 @@ back to the playlist. API: `PUT /api/editor/scene?live=true`, `DELETE /api/edito
 | Level | Examples | Behavior |
 |---|---|---|
 | **Primitives** | `text`, `pixel`, `line`, `rect`, `circle`, `polygon`, `gradient`, `icon`, `progress`, `image`, `gif`, `slideshow`, `video`, `sky`, `weather_icon` | draw directly onto their parent's surface |
-| **Widgets** | `label`, `scrolling_text`, `clock`, `date`, `data_list`, `notification_list`, `now_playing` | are built from primitives internally (`build()`); only their own fields are saved |
+| **Widgets** | `label`, `scrolling_text`, `rotating_text`, `clock`, `date`, `data_list`, `notification_list`, `now_playing` | are built from primitives internally (`build()`); only their own fields are saved |
 | **Groups** | `group`, `scene` | hold any children (including groups) and have their own cached layer |
 
 The order of the children is the drawing order: later ones are on top (▲/▼ in the editor).
@@ -130,7 +130,7 @@ Bitmap fonts support Latin-1 (ä, ö, ü, ß, ° …).
 
 | Tool | How |
 |---|---|
-| **Large text** | `scale` 2–4 on `text`, `label`, `clock`, `date`, `scrolling_text`. Enlarged with EPX/Scale2x, so diagonals stay round instead of jagged. `5x7` × 2 makes a bold clock for 64×32, `6x10` × 2 one for 64×64. |
+| **Large text** | `scale` 2–4 on `text`, `label`, `clock`, `date`, `scrolling_text`, `rotating_text`. Enlarged with EPX/Scale2x, so diagonals stay round instead of jagged. `5x7` × 2 makes a bold clock for 64×32, `6x10` × 2 one for 64×64. |
 | **Gradient text** | `color2`: gradient from `color` at the top to `color2` at the bottom. |
 | **Gradient** | `gradient` with 1–6 `colors`, `vertical`/`horizontal`/`diagonal`. Colors with alpha (`#000000b0` → `#00000000`) darken photos behind text. |
 | **Icons** | `icon`: small pixel icons (`bell`, `music`, `calendar`, `clock`, `home`, `mail`, `heart`, `thermo`, `drop`, `snow`, `wind`, `sun`, `moon`, `cloud`, `up`, `down`, `play`, `pause`, `dot`) or any of the 2000+ [Lucide](https://lucide.dev/icons) icons as `lucide:<name>` (e.g. `lucide:gamepad-2`) at `size` px (16 or 24 look sharpest), single color or with `color2`. The editor has a picker with search. |
@@ -138,6 +138,7 @@ Bitmap fonts support Latin-1 (ä, ö, ü, ß, ° …).
 | **Graphs** | `graph` draws a list from a service (`key` `weather._hourly`, `field` `temp`) or a single value over time (`value` `{system.cpu_temp}`, sampled every `every` seconds while the scene is shown) as `area`, `line` or `bars`; `min`/`max` empty = automatic. |
 | **Clock** | `blink` makes the colon blink (use `update_hz` 2). `%a %A %b %B` are written in the element's `lang`, regardless of the system locale. |
 | **Scrolling text** | stays centered when it fits its box (`always` forces scrolling). |
+| **Rotating text** | `rotating_text` shows its `texts` (one per line in the editor, each with placeholders such as `{weather.temp:.0f}°C`) one after another in a single line, each for `interval` seconds. `animation` sets how the next one comes in: `up`, `down`, `left`, `right`, `fade` or `off`. With `scroll` `auto`, a text wider than the box rests, scrolls to its end and rests again before the next one comes; `always` lets every text run through once; `off` cuts it. |
 | **Lists** | `data_list` and `notification_list` draw a colored marker and the prefix (time) in its own color and font; `stacked` puts it above the text. |
 
 ## Images, GIFs, slideshow, video

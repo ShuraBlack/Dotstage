@@ -5,11 +5,12 @@ from __future__ import annotations
 import time
 from typing import Any, Literal
 
+from PIL import Image, ImageDraw
 from pydantic import Field, PrivateAttr
 
 from ..i18n import Lang, strftime
 from ..i18n import text as i18n_text
-from .base import MAX_PX, Context, Group, Widget, bind, register
+from .base import MAX_PX, Context, Group, Widget, _paste, bind, register
 from .primitives import Rect, Text
 
 
@@ -83,6 +84,120 @@ class ScrollingText(Widget):
             other = x - span if x > 0 else x + span
         if first.x != x or second.x != other:
             first.x, second.x = x, other
+
+
+class _FadingText(Text):
+    """Text that can be drawn half transparent: the fade of rotating_text."""
+
+    _alpha: int = PrivateAttr(100)  # %
+
+    def draw(self, img, draw, ctx):
+        if self._alpha >= 100:
+            return super().draw(img, draw, ctx)
+        own = Image.new("RGBA", img.size)
+        own_draw = ImageDraw.Draw(own)
+        own_draw.fontmode = "1"
+        super().draw(own, own_draw, ctx)
+        _paste(img, own, 0, 0, self._alpha)
+
+
+SCROLL_PAUSE = 1.0  # seconds a long text rests at its start and at its end
+
+
+@register("rotating_text")
+class RotatingText(Widget):
+    """Several texts in one line, one after another, each with placeholders. The change is animated.
+    scroll auto: a text wider than the box scrolls to its end before the next one comes; always:
+    every text runs through once from right to left. Height 0 = one line of the font."""
+
+    texts: list[str] = Field(default_factory=lambda: ["Hello", "from Dotstage"], max_length=100)
+    font: str = ""
+    color: str = "#ffffff"
+    color2: str | None = Field(None, description="second color: gradient from top to bottom")
+    scale: int = Field(1, ge=1, le=4, description="enlarge the font; smoothed (EPX)")
+    align: Literal["left", "center", "right"] = "center"
+    shadow: str | None = Field(None, description="1px shadow color for text on images")
+    interval: float = Field(3, gt=0, le=3600, description="seconds per text")
+    animation: Literal["up", "down", "left", "right", "fade", "off"] = "up"
+    switch_time: float = Field(0.4, ge=0, le=5, description="seconds the change takes")
+    scroll: Literal["auto", "always", "off"] = Field("auto", description="auto = only texts wider than the box")
+    speed: float = Field(20, gt=0, description="pixels per second")
+    update_hz: float = Field(30, ge=0)
+
+    _line_h: int = PrivateAttr(0)
+    _box: tuple[int, int] = PrivateAttr((0, 0))
+    _y: int = PrivateAttr(0)
+    _index: int = PrivateAttr(0)
+    _since: float | None = PrivateAttr(None)
+
+    def layer_size(self, parent):
+        return (self.w or parent[0], self.h or self._line_h or parent[1])
+
+    def bounds(self, ctx, parent):  # the editor asks before the first tick
+        return (self.x, self.y, self.w or parent[0], self.h or _text_height(ctx, self.font, self.scale))
+
+    def tick(self, now, ctx, size):
+        if not self._built:  # layer_size needs it before build()
+            self._line_h = _text_height(ctx, self.font, self.scale)
+        return super().tick(now, ctx, size)
+
+    def build(self, ctx, size):
+        self._box, self._index, self._since = size, 0, None
+        self._y = max(0, (size[1] - self._line_h) // 2)
+        return [_FadingText(y=self._y, text="", font=self.font, color=self.color, color2=self.color2, scale=self.scale,
+                            shadow=self.shadow, update_hz=1, visible=False) for _ in range(2)]
+
+    def _place(self, text: str, t: float, ctx: Context) -> tuple[int, float, bool]:
+        """x of a text t seconds after it came in, how long it stays, and whether it moves."""
+        w = self._box[0]
+        tw = int(ctx.font(self.font).getlength(text)) * self.scale
+        if self.scroll == "always":
+            dist = w + tw
+            return w - int(min(t * self.speed, dist)), dist / self.speed, True
+        if self.scroll == "auto" and tw > w:
+            dist = tw - w
+            return (-int(min(max(t - SCROLL_PAUSE, 0) * self.speed, dist)),
+                    max(self.interval, dist / self.speed + 2 * SCROLL_PAUSE), True)
+        return max(0, {"left": 0, "right": w - tw}.get(self.align, (w - tw) // 2)), self.interval, False
+
+    def update(self, now, ctx):
+        cur, nxt = self._parts
+        if not self.texts:
+            cur.visible = nxt.visible = False
+            return
+        n = len(self.texts)
+        change = self.switch_time if self.animation != "off" and self.scroll != "always" else 0
+        if self._since is None:
+            self._since = now
+        t = now - self._since
+        x, stay, moves = self._place(bind(self.texts[self._index % n], ctx.data), t, ctx)
+        switches = n > 1 or moves  # a single text that fits just stays
+        if switches and t >= stay + change:
+            self._index, self._since, t = (self._index + 1) % n, now, 0.0
+            x, stay, moves = self._place(bind(self.texts[self._index], ctx.data), 0, ctx)
+        y = self._y
+        if not (switches and change and t > stay):
+            _show(cur, self.texts[self._index], x, y, 100)
+            _show(nxt, "", 0, y, 0)
+            return
+        p = min((t - stay) / change, 1.0)
+        p = p * p * (3 - 2 * p)  # ease in and out
+        w, h = self._box
+        dx, dy = {"up": (0, -h), "down": (0, h), "left": (-w, 0), "right": (w, 0)}.get(self.animation, (0, 0))
+        fade = self.animation == "fade"
+        following = self.texts[(self._index + 1) % n]
+        x2 = self._place(bind(following, ctx.data), 0, ctx)[0]
+        _show(cur, self.texts[self._index], x + int(dx * p), y + int(dy * p), int(100 * (1 - p)) if fade else 100)
+        _show(nxt, following, x2 - int(dx * (1 - p)), y - int(dy * (1 - p)), int(100 * p) if fade else 100)
+
+
+def _show(part: _FadingText, text: str, x: int, y: int, alpha: int) -> None:
+    """Moves a part of rotating_text; only a real change redraws. alpha 0 hides it."""
+    visible = bool(text) and alpha > 0
+    if (part.text, part.x, part.y, part._alpha, part.visible) != (text, x, y, alpha, visible):
+        part.text, part.x, part.y, part.visible = text, x, y, visible
+        part._alpha = alpha
+        part.mark_dirty()
 
 
 @register("clock")

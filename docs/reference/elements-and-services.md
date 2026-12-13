@@ -309,6 +309,29 @@ w/h of 0 = up to the parent's edge.
 | `width` | int | `1` |  |
 | `radius` | int | `0` |  |
 
+### `rotating_text`
+
+Several texts in one line, one after another, each with placeholders. The change is animated. scroll auto: a text wider than the box scrolls to its end before the next one comes; always: every text runs through once from right to left. Height 0 = one line of the font.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `texts` | list[str] |  |  |
+| `font` | str |  |  |
+| `color` | str | `#ffffff` |  |
+| `color2` | str \| None | `None` | second color: gradient from top to bottom |
+| `scale` | int | `1` | enlarge the font; smoothed (EPX) |
+| `align` | `left` \| `center` \| `right` | `center` |  |
+| `shadow` | str \| None | `None` | 1px shadow color for text on images |
+| `interval` | float | `3` | seconds per text |
+| `animation` | `up` \| `down` \| `left` \| `right` \| `fade` \| `off` | `up` |  |
+| `switch_time` | float | `0.4` | seconds the change takes |
+| `scroll` | `auto` \| `always` \| `off` | `auto` | auto = only texts wider than the box |
+| `speed` | float | `20` | pixels per second |
+
 ### `scene`
 
 Root of what is on screen. duration is the default time in the playlist.
@@ -1924,6 +1947,7 @@ Statistics of a YouTube channel: subscribers, views, videos, name.
 | `backup_user` | str |  |  |
 | `backup_password` | str |  | never sent to the web UI |
 | `schedule` | list[ScheduleRule] | `[]` | brightness by time of day; first match wins |
+| `web_brightness` | int | `0` | brightness while the web UI is open; 0 = unchanged |
 | `latitude` | float | `52.52` | your place: services without own coordinates use it |
 | `longitude` | float | `13.41` |  |
 | `show_ip` | bool | `True` | show the IP address on the matrix after a reboot or a network change |

@@ -234,3 +234,39 @@ def test_updates_keep_their_rate_when_frames_come_late():
     for f in range(25 * 600):  # 10 minutes at 25 fps, each frame up to 30 ms late
         node.tick(f / 25 + rnd.random() * 0.03, Context(), (8, 8))
     assert len(calls) >= 600  # was ~590: every late frame pushed all following updates back
+
+
+def _rotating(times, size=(32, 16), **fields):
+    from dotstage.nodes.groups import RotatingText
+    node = RotatingText(**fields)
+    ctx = Context(data={"v": 7})
+    out = []
+    for t in times:
+        node.tick(t, ctx, size)
+        node.tick(t, ctx, size)  # parts follow update() one tick later
+        cur, nxt = node._parts
+        out.append([(p.text, p.x, p.y, p._alpha) for p in (cur, nxt) if p.visible])
+    return node, out
+
+
+def test_rotating_text_switches_with_animation():
+    node, (start, mid, after) = _rotating([0, 3.2, 3.5], texts=["a", "{v}"], interval=3, switch_time=0.4)
+    assert node.layer_size((32, 16))[1] == Context().font("").getbbox("Ag")[3] < 16  # one line of the default font, not the parent's height
+    assert start == [("a", 13, 0, 100)]  # centered
+    (_, _, y1, _), (text2, _, y2, _) = mid
+    assert text2 == "{v}" and y1 < 0 < y2  # slides up: old one leaves at the top, new one comes from below
+    assert after == [("{v}", 13, 0, 100)]
+    _, (start, mid) = _rotating([0, 3.2], texts=["a", "b"], animation="fade")
+    assert start == [("a", 13, 0, 100)] and 0 < mid[0][3] < 100 and mid[1][1:3] == (13, 0)
+
+
+def test_rotating_text_scrolls_long_texts():
+    long = "a long text that does not fit"
+    _, frames = _rotating([0, 0.9, 2, 30], texts=[long, "b"], speed=10)
+    assert frames[0][0][1] == frames[1][0][1] == 0  # rests at its start first
+    assert frames[2][0][1] == -10  # then scrolls
+    assert frames[3] == [("b", 13, 0, 100)]  # and the next one comes only after its end
+    _, frames = _rotating([0, 1], texts=["a"], scroll="always", speed=10)
+    assert frames[0][0][1] == 32 and frames[1][0][1] == 22  # comes in on the right
+    _, frames = _rotating([0, 100], texts=["a"])
+    assert frames[1] == [("a", 13, 0, 100)]  # a single text that fits just stays

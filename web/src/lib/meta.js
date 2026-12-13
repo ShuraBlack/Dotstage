@@ -1,7 +1,7 @@
 // Human-friendly names, icons and grouping for node types, services and form fields.
 import {
   AudioLines, Bell, Calendar, CalendarDays, Circle, Clock, CloudSun, Cpu, Dice5, Film, Folder,
-  Image, Images, Link, List, Minus, Pentagon, Puzzle, ScrollText, Sparkles, Square, Sun, Tag,
+  Image, Images, Link, List, ListRestart, Minus, Pentagon, Puzzle, ScrollText, Sparkles, Square, Sun, Tag,
   Type, Zap, Blend, Shapes, Gauge, ChartArea, FlaskConical,
 } from '@lucide/svelte'
 import { t } from './i18n.js'
@@ -13,6 +13,7 @@ export const NODE_META = {
   text: { label: t('Text'), icon: Type, cat: TEXT, desc: t('Free text with placeholders') },
   label: { label: t('Label'), icon: Tag, cat: TEXT, desc: t('Text in a box with background and border') },
   scrolling_text: { label: t('Scrolling text'), icon: ScrollText, cat: TEXT, desc: t('Text that scrolls by') },
+  rotating_text: { label: t('Rotating text'), icon: ListRestart, cat: TEXT, desc: t('Several texts or values in one line, one after another') },
   clock: { label: t('Clock'), icon: Clock, cat: DATA, desc: t('Time of day, any format') },
   date: { label: t('Date'), icon: CalendarDays, cat: DATA, desc: t('Date, any format') },
   data_list: { label: t('Data list'), icon: List, cat: DATA, desc: t('List from a service, e.g. appointments') },
@@ -113,6 +114,10 @@ export const FIELDS = {
   direction: F('Direction', 'Appearance'), icon: F('Icon', 'Content'),
   blink: F('Blinking colon', 'Appearance'), lang: F('Language', 'Content', 'Language for %a %A %b %B'),
   always: F('Always scroll', 'Motion', 'Even if the text fits in the box'),
+  texts: F('Texts', 'Content', 'One per line, shown one after another; placeholders like {weather.temp:.0f} are replaced'),
+  animation: F('Change', 'Motion', 'How the next text comes in'),
+  switch_time: F('Change time', 'Motion', 'Seconds the change takes'),
+  scroll: F('Scroll', 'Motion', 'Auto: only texts wider than the box, until their end shows. Always: every text runs through once'),
   value: F('Value', 'Content', 'Placeholder like {system.load} or time format like %S'),
   min: F('Minimum', 'Content'), max: F('Maximum', 'Content'), track: F('Background', 'Appearance'),
   prefix: F('Prefix', 'Content', 'Shown before the text in its own color, e.g. {when}'),
@@ -131,7 +136,7 @@ export const FIELDS = {
   artist_speed: F('Artist speed', 'Motion', 'Pixels per second'),
   cover_accent: F('Accent from cover', 'Appearance', 'Artist and progress bar take a bright color from the cover'),
   speed: F('Speed', 'Motion', 'Text: pixels per second. Effects: 1 = normal'), gap: F('Gap', 'Motion'),
-  interval: F('Interval', 'Motion', 'Seconds per image or between fetches'),
+  interval: F('Interval', 'Motion', 'Seconds per image or text, or between fetches'),
   fade: F('Crossfade', 'Motion', 'Seconds'), fps: F('Frames/s', 'Motion'),
   loop: F('Loop', 'Motion'), duration: F('Duration', 'General', 'Seconds in the playlist'),
   transition: F('Transition', 'General', 'How this scene appears; empty = default from the settings'),

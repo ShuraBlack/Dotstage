@@ -33,6 +33,7 @@
   const ENUM_LABELS = {
     left: t('Left'), center: t('Center'), right: t('Right'), none: t('Original'), stretch: t('Stretch'), cover: t('Cover'),
     contain: t('Contain'), vertical: t('Vertical'), horizontal: t('Horizontal'), diagonal: t('Diagonal'), de: t('German'), en: t('English'), off: t('Off'), check: t('Check only'), install: t('Install'), auto: t('Auto'),
+    up: t('Up'), down: t('Down'), fade: t('Fade'), always: t('Always'),
     rgbmatrix: t('Matrix'), preview: t('Preview only'), area: t('Area'), line: t('Line'), bars: t('Bars'),
   }
 
@@ -234,8 +235,11 @@
     <MotionList value={value[f.key]} onchange={(v) => set(f.key, v)} />
   {:else if f.kind === 'lines'}
     <!-- one entry per line; applied on blur so new lines can be typed -->
-    <textarea class="input mono" rows={Math.max(2, (value[f.key]?.length ?? 0) + 1)} value={(value[f.key] ?? []).join('\n')}
-      onchange={(e) => set(f.key, e.target.value.split('\n').map((l) => l.trim()).filter(Boolean))}></textarea>
+    <div class="with-tool">
+      <textarea class="input mono" rows={Math.max(2, (value[f.key]?.length ?? 0) + 1)} value={(value[f.key] ?? []).join('\n')}
+        onchange={(e) => set(f.key, e.target.value.split('\n').map((l) => l.trim()).filter(Boolean))}></textarea>
+      {#if f.key === 'texts'}<PlaceholderPicker oninsert={(s) => set(f.key, [...(value[f.key] ?? []), s])} />{/if}
+    </div>
   {:else if f.kind === 'objects'}
     <div class="items">
       {#each value[f.key] ?? [] as item, i}
@@ -278,7 +282,7 @@
         {#if !group || isOpen(group)}
           <div class="fields" class:pos={group === t('Position')}>
             {#each list as f (f.key)}
-              <div class="field" class:wide={['text', 'format', 'kv', 'json', 'assets', 'colors', 'condition', 'objects'].includes(f.kind)}>
+              <div class="field" class:wide={['text', 'format', 'kv', 'json', 'assets', 'colors', 'condition', 'objects', 'lines'].includes(f.kind)}>
                 <span class="flabel">
                   {f.label}
                   {#if f.help}<span class="help" title={f.help}><CircleHelp size={12} /></span>{/if}

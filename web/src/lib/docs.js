@@ -141,7 +141,8 @@ function blocks(lines, base, seen) {
 const raw = (html) => html.replace(/&lt;p align=&quot;center&quot;&gt;/g, '<p class="center">').replace(/&lt;\/p&gt;/g, '</p>')
 
 export function render(md, base) {
-  return blocks(md.split('\n').filter((l) => !/^<!--.*-->$/.test(l.trim())), base, {}) // notes like <!-- PHOTO P3 … --> stay hidden
+  // notes like <!-- PHOTO P3 … --> stay hidden, also over several lines; not a safety filter: all text is escaped
+  return blocks(md.replace(/<!--[\s\S]*?--!?>\n?/g, '').split('\n'), base, {})
 }
 
 // the part below the heading with this anchor (without anchor: everything below the title), until the next heading of its level

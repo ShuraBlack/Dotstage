@@ -36,6 +36,12 @@ jobs:
       - name: Build web UI
         working-directory: web
         run: npm ci && npm run build
+      - name: Build Python package
+        run: pipx run build  # wheel + sdist in dist/, web UI included via package-data
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pypi
+          path: dist/
       - name: Package
         run: |
           mkdir -p "stage/dotstage-$VERSION"
@@ -56,6 +62,21 @@ jobs:
           gh release create "$GITHUB_REF_NAME" "dotstage-$VERSION.tar.gz" "dotstage-$VERSION.tar.gz.sha256" \
             "pyxel-$VERSION.tar.gz" "pyxel-$VERSION.tar.gz.sha256" \
             --title "Dotstage $VERSION" --generate-notes "${pre[@]}"
+
+  # A job of its own: a failed upload is re-run alone, without a second GitHub release.
+  # Pre-releases go up too: 1.2.0-rc.1 becomes 1.2.0rc1, which pip only installs with --pre.
+  pypi:
+    needs: release
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write  # Trusted Publishing: PyPI trusts this workflow, no token secret
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pypi
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
 
   # A job of its own: the release (and the updater) never waits for or fails on the image. A failed one is
   # rebuilt with "Re-run failed jobs", or via "Run workflow" + tag (runs the current workflow, not the tag's).

@@ -22,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0  # all commits and tags: the release notes list the commits since the last release
       - name: Check version matches tag
         run: |
           V="${GITHUB_REF_NAME#v}"
@@ -59,9 +61,16 @@ jobs:
         run: |
           # v1.2.0-rc.1: a pre-release; GitHub's "latest" (installer, Imager, updater by default) skips it
           pre=(); [[ $VERSION == *-* ]] && pre=(--prerelease)
+          # --generate-notes only lists merged pull requests; pushed straight to main, the commits are the changes.
+          # A release compares with the last release, an rc with the last tag (rc or release).
+          skip=(); [[ $VERSION == *-* ]] || skip=(--exclude '*-*')
+          prev=$(git describe --tags --abbrev=0 "${skip[@]}" HEAD^ 2>/dev/null || true)
+          { echo "## Changes"; echo
+            git log --no-merges --format='- %s' ${prev:+"$prev"..}HEAD | grep -v '^- Bump version' || true
+          } > notes.md
           gh release create "$GITHUB_REF_NAME" "dotstage-$VERSION.tar.gz" "dotstage-$VERSION.tar.gz.sha256" \
             "pyxel-$VERSION.tar.gz" "pyxel-$VERSION.tar.gz.sha256" \
-            --title "Dotstage $VERSION" --generate-notes "${pre[@]}"
+            --title "Dotstage $VERSION" --notes-file notes.md --generate-notes "${pre[@]}"
 
   # A job of its own: a failed upload is re-run alone, without a second GitHub release.
   # Pre-releases go up too: 1.2.0-rc.1 becomes 1.2.0rc1, which pip only installs with --pre.

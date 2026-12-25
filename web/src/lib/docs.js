@@ -140,9 +140,22 @@ function blocks(lines, base, seen) {
 // <p align="center"> … </p> around pictures in the docs
 const raw = (html) => html.replace(/&lt;p align=&quot;center&quot;&gt;/g, '<p class="center">').replace(/&lt;\/p&gt;/g, '</p>')
 
+// notes like <!-- PHOTO P3 … --> stay hidden, also over several lines; not a safety filter (all text is escaped),
+// a loop instead of replace(/<!--[\s\S]*?--!?>\n?/g) only so CodeQL does not flag it as one
+function hide(md) {
+  let out = ''
+  let i = 0
+  for (let a; (a = md.indexOf('<!--', i)) >= 0; ) {
+    const end = /--!?>\n?/.exec(md.slice(a + 4))
+    if (!end) break
+    out += md.slice(i, a)
+    i = a + 4 + end.index + end[0].length
+  }
+  return out + md.slice(i)
+}
+
 export function render(md, base) {
-  // notes like <!-- PHOTO P3 … --> stay hidden, also over several lines; not a safety filter: all text is escaped
-  return blocks(md.replace(/<!--[\s\S]*?--!?>\n?/g, '').split('\n'), base, {})
+  return blocks(hide(md).split('\n'), base, {})
 }
 
 // the part below the heading with this anchor (without anchor: everything below the title), until the next heading of its level

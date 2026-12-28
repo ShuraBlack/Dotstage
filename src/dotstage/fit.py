@@ -33,6 +33,12 @@ def _scale_node(node: dict, k: int) -> dict:
             out[key] = out[key] * k
     if isinstance(out.get("points"), list):  # polygon: [[x, y], ...]; graph: a count
         out["points"] = [[c * k for c in p] if isinstance(p, list) else p for p in out["points"]]
+    if node.get("type") == "icon":  # size counts for Lucide icons only: grow by it (crisper) or by scale, not both
+        size = node.get("size", fields["size"].default)
+        if "size" in node:
+            out["size"] = size
+        if str(node.get("icon")).startswith("lucide:") and size * k <= 48:
+            return {**out, "size": size * k}
     if "scale" in fields:
         top = min((m.le for m in fields["scale"].metadata if hasattr(m, "le")), default=None)
         value = (out.get("scale") or fields["scale"].default or 1) * k

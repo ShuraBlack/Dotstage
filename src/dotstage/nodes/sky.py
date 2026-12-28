@@ -154,7 +154,7 @@ class Sky(Node):
         self._look = (kind, k, night)
         moving = kind != "clear" or self._stars()
         # a clear day stands still: redraw only when its colors may have moved on with the hour
-        frame = (int(now * self.update_hz) if self.update_hz else 0) if moving else ("still", int(now // 30))
+        frame = now if moving else ("still", int(now // 30))
         if frame != self._frame:
             self._frame, self._t = frame, now
             self.mark_dirty()

@@ -39,5 +39,10 @@ def test_centered_when_no_multiple_fits_and_unchanged_on_its_own_size():
     tpl = {"type": "scene", "children": [{"type": "text", "text": "hi", "x": 32, "y": 2}]}
     assert fit(tpl, (64, 32), (128, 32))["children"][0]["x"] == 64  # 32 + (128 - 64) / 2
     assert fit(tpl, (64, 32), (64, 32)) is tpl
+    icons = [{"type": "icon", "icon": "lucide:sun"}, {"type": "icon", "icon": "lucide:sun", "size": 20},
+             {"type": "icon", "icon": "bell", "size": 20}]
+    sun, big, bell = fit({"type": "scene", "children": icons}, (64, 32), (192, 96))["children"]
+    assert (sun["size"], sun.get("scale", 1)) == (48, 1)  # grown once, not by size and scale
+    assert (big["size"], big["scale"]) == (20, 3) and bell["scale"] == 3  # over 48: enlarged instead
     assert fit({"type": "scene", "children": [{"type": "text", "scale": 3}]}, (64, 32),
                (256, 128))["children"][0]["scale"] == 4  # fonts go up to 4x

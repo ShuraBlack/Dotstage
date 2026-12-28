@@ -82,10 +82,8 @@ class Effect(Node):
             self._size = ()  # a changed field rebuilds the precomputed state
 
     def update(self, now, ctx):
-        frame = int(now * self.update_hz) if self.update_hz else 0
-        if frame != self._frame:
-            self._frame, self._t = frame, now
-            self.mark_dirty()
+        self._frame, self._t = self._frame + 1, now  # tick() already keeps to update_hz
+        self.mark_dirty()
 
     @property
     def dt(self) -> float:

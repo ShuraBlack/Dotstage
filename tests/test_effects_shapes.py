@@ -53,15 +53,38 @@ def test_hourglass_runs_through_turns_and_starts_over(app):
     glass.setup((32, 32))
     walls = bytes(glass._grid)
     assert glass._grains > 50
-    for _ in range(5 * 30 + 1):  # 5 s at 30 frames per second
-        glass.render((32, 32), 0)
+    for frame in range(5 * 30 + 1):  # 5 s at 30 frames per second
+        glass.render((32, 32), frame / 30)
     for _ in range(60):  # the last grains land
         if glass._turn >= 0:
             break
-        glass.render((32, 32), 0)
+        frame += 1
+        glass.render((32, 32), frame / 30)
     sand = sum(1 for a, b in zip(glass._grid, walls, strict=True) if b == 0 and a)
     assert glass._turn >= 0 and glass._poured == glass._grains and sand == glass._grains  # nothing lost
     assert all(a == 255 for a, b in zip(glass._grid, walls, strict=True) if b == 255)  # walls stay walls
-    for _ in range(2 * 30):  # turning over, then a full top again
-        img = glass.render((32, 32), 0)
+    for i in range(1, 2 * 30 + 1):  # turning over, then a full top again
+        img = glass.render((32, 32), (frame + i) / 30)
     assert glass._turns == 1 and glass._poured < 5 and img.size == (32, 32)
+
+
+def test_hourglass_keeps_real_time_when_frames_are_late(app):
+    glass = from_dict({"type": "hourglass", "duration": 60})
+    glass.setup((32, 32))
+    for i in range(1, 31):  # 1 frame a second instead of 30
+        glass.render((32, 32), 100 + i)
+    assert 28 < glass._elapsed < 31
+    glass.reset()  # the scene was away for a while: it goes on where it was
+    glass.render((32, 32), 900)
+    assert glass._elapsed < 31
+
+
+def test_effects_draw_as_often_as_asked_and_follow_a_color(app):
+    ctx = Context(data={"global.c": "#ff0000"}, assets=app.assets)
+    glass = from_dict({"type": "hourglass", "color": "{global.c}", "update_hz": 20})
+    scene = Scene(children=[glass])
+    assert sum(scene.tick(5 + f / 60 + 0.013 * (f % 2), ctx, (32, 32)) for f in range(60)) >= 19
+    before = list(glass._pal)
+    ctx.data["global.c"] = "#0000ff"
+    scene.tick(7, ctx, (32, 32))
+    assert glass._pal != before

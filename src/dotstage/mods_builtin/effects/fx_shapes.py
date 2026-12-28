@@ -35,11 +35,16 @@ class Hourglass(Effect):
     _grains: int = PrivateAttr(0)  # in the top chamber at the start
     _poured: int = PrivateAttr(0)
     _elapsed: float = PrivateAttr(0.0)
+    _last: float | None = PrivateAttr(None)  # time of the last frame, None = just came on
     _turn: float = PrivateAttr(-1.0)  # seconds into turning over, -1 = running
     _center: tuple = PrivateAttr((0, 0))
     _pal: list = PrivateAttr(default_factory=list)
     _turns: int = PrivateAttr(0)
     _rnd: random.Random = PrivateAttr(default_factory=random.Random)
+
+    def reset(self):
+        super().reset()
+        self._last = None  # goes on where it was
 
     def setup(self, size):
         w, h = size
@@ -110,13 +115,15 @@ class Hourglass(Effect):
         fall(grid, self._free, gw, gh, rnd)
 
     def render(self, size, t):
+        dt = self.dt if self._last is None else max(0.0, t - self._last)  # late frames must not slow the sand
+        self._last = t
         if self._turn < 0:
-            self._elapsed += self.dt
+            self._elapsed += dt
             self.step()
             if self._poured >= self._grains and not self._free:
                 self._turn = 0.0
         else:
-            self._turn += self.dt
+            self._turn += dt
         cut = min(255, int(255 * self._elapsed / self.duration))
         index = self._base.copy()
         index.paste(self._shade, mask=self._rank.point([255 if v > cut else 0 for v in range(256)]))

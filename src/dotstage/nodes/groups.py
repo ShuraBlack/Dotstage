@@ -11,6 +11,7 @@ from pydantic import Field, PrivateAttr
 from ..i18n import Lang, strftime
 from ..i18n import text as i18n_text
 from .base import MAX_PX, Context, Group, Widget, _paste, bind, register
+from .decor import rgba
 from .primitives import Rect, Text
 
 
@@ -79,7 +80,7 @@ class ScrollingText(Widget):
         if text_w <= self._width and not self.always:
             x, other = (self._width - text_w) // 2, -10_000  # fits: centered, no second copy
         else:
-            span = text_w + self.gap
+            span = max(text_w + self.gap, self._width)  # a short text leaves before it comes in again
             x = self._width - int((now - self._start) * self.speed) % max(span, 1)
             other = x - span if x > 0 else x + span
         if first.x != x or second.x != other:
@@ -331,7 +332,8 @@ class DataList(Widget):
             return [Text(text=self.empty_text, font=self.font, color=self.empty_color)]
         rows = []
         for item in items[: self.lines]:
-            fields = {k: _safe(v) for k, v in (item if isinstance(item, dict) else {"value": item}).items()}
+            fields = {k: _safe(v) for k, v in (item if isinstance(item, dict) else {"value": item}).items()
+                      if v is not None}
             marker = (fields.get("color") or self.marker) if self.marker else None
             rows.append((bind(self.prefix, fields), self.prefix_color, bind(self.format, fields),
                          fields.get("color") if not self.marker and fields.get("color") else self.color,
@@ -355,5 +357,5 @@ class Scene(Group):
     transition_time: float | None = Field(None, ge=0, le=5, description="seconds; empty = default from the settings")
 
     def draw_background(self, img, draw, ctx):
-        draw.rectangle((0, 0, img.width, img.height), fill=self.background)
+        draw.rectangle((0, 0, img.width, img.height), fill=rgba(self.background))
 

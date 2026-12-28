@@ -118,7 +118,7 @@ class AssetManager:
         if kind == "images":
             self._verify_image(content)
         path.write_bytes(content)
-        self._reset_caches()
+        self._forget(kind, filename)
 
     def save_stream(self, kind: str, filename: str, chunks, limit: int) -> None:
         """Write a large upload (videos) chunk by chunk instead of holding it in RAM."""
@@ -141,6 +141,11 @@ class AssetManager:
 
     def delete(self, kind: str, filename: str) -> None:
         (self.root / kind / check_name(kind, filename)).unlink(missing_ok=True)
+        self._forget(kind, filename)
+
+    def _forget(self, kind: str, filename: str) -> None:
+        if kind == "fonts":  # converted copy: a built-in font of the same name would show it
+            (self.cache_dir / (Path(filename).stem + ".pil")).unlink(missing_ok=True)
         self._reset_caches()
 
     @staticmethod
@@ -148,9 +153,9 @@ class AssetManager:
         import io
 
         with Image.open(io.BytesIO(content)) as img:
-            img.verify()  # rejects files that only pretend to be images
             if img.width * img.height > 4096 * 4096:
                 raise ValueError("image too large")
+            img.load()  # verify() would let a file through that was cut off
 
     # --- loading (engine thread) ---------------------------------------------------
     def _find(self, kind: str, stem: str) -> Path | None:
@@ -203,22 +208,29 @@ class AssetManager:
             if name and not name.endswith(("_cover", "_image")):
                 log.warning("image %r not found", name)
             return None
-        with Image.open(path) as img:
-            return _fit(img.convert("RGBA"))
+        try:
+            with Image.open(path) as img:
+                return _fit(img.convert("RGBA"))
+        except Exception as exc:  # noqa: BLE001 - None is cached, an error would come back on every frame
+            log.warning("image %r is damaged (%s)", name, exc)
+            return None
 
     def _load_frames(self, name: str) -> list[tuple[Image.Image, float]]:
         """(frame, seconds) pairs of an animated GIF/WebP; one frame for still images."""
         path = self._find("images", name)
         if path is None:
             return []
-        with Image.open(path) as img:
-            count = min(getattr(img, "n_frames", 1), MAX_FRAMES)
-            scale = min(1.0, (MAX_ANIMATION / (count * img.width * img.height * 4)) ** 0.5)
-            side = min(MAX_SIDE, max(1, int(max(img.size) * scale)))
-            return [
-                (_fit(f.convert("RGBA"), side), max(0.02, f.info.get("duration", 100) / 1000))
-                for f in islice(ImageSequence.Iterator(img), MAX_FRAMES)
-            ]
+        frames = []
+        try:
+            with Image.open(path) as img:
+                count = min(getattr(img, "n_frames", 1), MAX_FRAMES)
+                scale = min(1.0, (MAX_ANIMATION / (count * img.width * img.height * 4)) ** 0.5)
+                side = min(MAX_SIDE, max(1, int(max(img.size) * scale)))
+                for f in islice(ImageSequence.Iterator(img), MAX_FRAMES):
+                    frames.append((_fit(f.convert("RGBA"), side), max(0.02, f.info.get("duration", 100) / 1000)))
+        except Exception as exc:  # noqa: BLE001 - as above; the frames before the damage still play
+            log.warning("image %r is damaged after %d frames (%s)", name, len(frames), exc)
+        return frames
 
 
 def _fit(img: Image.Image, side: int = MAX_SIDE) -> Image.Image:

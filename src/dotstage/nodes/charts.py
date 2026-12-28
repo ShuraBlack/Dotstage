@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw
 from pydantic import Field, PrivateAttr
 
 from .base import MAX_PX, Context, Node, bind, register
-from .decor import paint
+from .decor import paint, rgba
 from .primitives import color
 
 
@@ -33,7 +33,7 @@ class Graph(Node):
     field: str = ""
     value: str = ""
     every: float = Field(10, gt=0, description="seconds between samples of value")
-    points: int = Field(32, ge=2, le=512, description="most recent points shown")
+    points: int = Field(32, ge=2, le=512, description="points shown: the latest of a history, the next ones of a forecast")
     w: int = Field(0, ge=0, le=MAX_PX)
     h: int = Field(12, ge=1, le=MAX_PX)
     style: Literal["area", "line", "bars"] = "area"
@@ -61,7 +61,10 @@ class Graph(Node):
                     pass  # "--" while the service has no data yet
             series = tuple(self._history)
         else:
-            series = tuple(numbers(ctx.data.get(self.key), self.field)[: self.points])
+            items = numbers(ctx.data.get(self.key), self.field)
+            # shortcut: lists run forward from now unless their key says "history"; add a field if a
+            # service needs it otherwise
+            series = tuple(items[-self.points:] if "history" in self.key else items[:self.points])
         if series != self._series:
             self._series = series
             self.mark_dirty()
@@ -99,8 +102,9 @@ class Graph(Node):
         if self.style == "area":
             md.polygon([*pts, (pts[-1][0], h - 1), (pts[0][0], h - 1)], fill=255)
             # area: color2 (or the line color, translucent) fading out towards the bottom
-            top = c2 or (f"{c1}66" if c1 and len(c1) == 7 else c1)
-            paint(img, mask, self.x, self.y, top, f"{top[:7]}08" if top.startswith("#") else None)
+            r, g, b, a = rgba(c2 or c1)
+            top = f"#{r:02x}{g:02x}{b:02x}"
+            paint(img, mask, self.x, self.y, f"{top}{0x66 if a == 255 and not c2 else a:02x}", f"{top}08")
             mask = Image.new("L", (w, h))
             md = ImageDraw.Draw(mask)
         md.line(pts, fill=255)

@@ -135,6 +135,7 @@ class SceneManager:
         self._switch_at = 0.0
         self._current_id: str | None = None
         self._met: set[tuple] = set()  # "once" triggers whose condition held at the last check
+        self._late: set[tuple] = set()  # "once" triggers that came true together with another: up next
         self._oneshot = False  # a "once" trigger is playing: "while" scenes wait for it
 
     @staticmethod
@@ -251,7 +252,7 @@ class SceneManager:
 
     def _restart(self) -> None:
         self._switch_at = 0.0  # restart rotation with the new list
-        self._met = set()
+        self._met, self._late = set(), set()
         self._oneshot = False
 
     def pin(self, scene_id: str | None) -> None:
@@ -273,6 +274,8 @@ class SceneManager:
 
     def clear_waiting(self) -> None:
         self._waiting = deque(maxlen=MAX_WAITING)  # a new one: the engine thread may be reading the old
+        if self._note:  # the one on screen would stay as an empty box
+            self.hide_overlay(self._note[0])
 
     def _turn_over(self, now: float, waiting: int) -> bool:
         """No notification on screen, or it had its NOTE_TURN while others wait."""
@@ -306,10 +309,11 @@ class SceneManager:
         self._current_id = rotation[i].scene
         self._switch_at = now + (rotation[i].duration or self.scenes[self._current_id].duration)
 
-    def _triggers(self, rotation: list[PlaylistItem]) -> tuple[int | None, list[int]]:
-        """(a "once" item whose condition just became true, "while" items whose condition holds)."""
+    def _triggers(self, rotation: list[PlaylistItem], busy: bool) -> tuple[int | None, list[int]]:
+        """(a "once" item whose condition just became true, "while" items whose condition holds).
+        Of several at once the others follow while their condition holds, when not busy with the first."""
         t = time.localtime()
-        fired, held, met = None, [], set()
+        fired, late, held, met = None, None, [], {}
         for i, item in enumerate(rotation):
             if not (item.trigger and item.when) or not item.plays(self.data, t):
                 continue
@@ -317,11 +321,22 @@ class SceneManager:
                 held.append(i)
                 continue
             key = (i, item.scene, item.when.key)
-            met.add(key)
-            if key not in self._met and fired is None:
-                fired = i
-        self._met = met
-        return fired, held
+            met[key] = i
+            if key not in self._met:
+                if fired is None:
+                    fired = key
+                else:
+                    self._late.add(key)
+            elif key in self._late and late is None:
+                late = key
+        self._met = set(met)
+        self._late &= self._met
+        if fired is None and not busy:
+            fired = late
+        if fired is not None:
+            self._late.discard(fired)
+            return met[fired], held
+        return None, held
 
     def idle(self) -> Scene:
         """What plays while no scene can: your own scene "idle" (System -> Screens), else the built-in
@@ -359,12 +374,13 @@ class SceneManager:
         if not rotation:
             return self.idle()
         if any(item.trigger for item in rotation):
-            fired, held = self._triggers(rotation)
+            busy = self._oneshot and now < self._switch_at and self._current_id in scenes
+            fired, held = self._triggers(rotation, busy)
             if fired is not None:  # just became true: show it right away
                 self._play(rotation, fired, now)
                 self._oneshot = True
                 return scenes[self._current_id]
-            if self._oneshot and now < self._switch_at and self._current_id in scenes:
+            if busy:
                 return scenes[self._current_id]
             self._oneshot = False
             if held:  # only these, in turn, while their conditions hold

@@ -1,3 +1,4 @@
+import itertools
 import json
 import time
 
@@ -73,6 +74,7 @@ def test_render_hz_throttles_redraws():
 def test_bind():
     data = {"weather.temp": 21.46, "name": "x"}
     assert bind("{weather.temp:.1f}°C {name} {missing}", data) == "21.5°C x --"
+    assert bind("{gone} {gone:.1f} {gone:m:ss}", {"gone": None}) == "-- -- --"  # not "None"
     assert bind("{name:.2f}", data) == "x"  # bad format spec falls back to str()
 
 
@@ -270,3 +272,65 @@ def test_rotating_text_scrolls_long_texts():
     assert frames[0][0][1] == 32 and frames[1][0][1] == 22  # comes in on the right
     _, frames = _rotating([0, 100], texts=["a"])
     assert frames[1] == [("a", 13, 0, 100)]  # a single text that fits just stays
+
+
+def test_a_color_that_changes_alone_is_redrawn():
+    ctx = Context(data={"global.accent": "#ff0000"})
+    scene = Scene(children=[
+        from_dict({"type": "rect", "w": 4, "h": 4, "fill": "{global.accent}"}),
+        from_dict({"type": "label", "x": 4, "w": 4, "h": 4, "text": "", "background": "{global.accent}"}),
+        from_dict({"type": "rect", "x": 8, "w": 4, "h": 4, "fill": "#ffffff",
+                   "filters": [{"type": "tint", "color": "{global.accent}"}]}),
+    ])
+
+    def colors(now):
+        img = render(scene, now, ctx)
+        return [img.getpixel((x, 1)) for x in (1, 5, 9)]
+
+    assert colors(0) == [(255, 0, 0)] * 3
+    assert not scene.tick(0.5, ctx, (16, 16))  # nothing changed: nothing drawn
+    ctx.data["global.accent"] = "#0000ff"
+    assert colors(1) == [(0, 0, 255)] * 3
+    assert scene.children[2].filters[0].color == "{global.accent}"
+
+
+def test_graph_shows_the_latest_of_a_history_and_takes_any_color():
+    from dotstage.nodes.charts import Graph
+
+    ctx = Context(data={"history._temp": list(range(10)), "x._hours": list(range(10))})
+    for key, want in (("history._temp", (7, 8, 9)), ("x._hours", (0, 1, 2))):
+        graph = Graph(key=key, points=3, h=8, color="#0f0")
+        img = render(Scene(children=[graph]), ctx=ctx)
+        assert graph._series == want
+        assert not [c for _, c in img.getcolors() if c[0]]  # green only, no magenta
+
+
+def test_a_broken_background_or_draw_is_logged_once(caplog):
+    @register("test_bad_draw")
+    class BadDraw(Node):
+        update_hz: float = 10
+
+        def update(self, now, ctx):
+            self.mark_dirty()
+
+        def draw(self, img, draw, ctx):
+            raise RuntimeError("boom")
+
+    scene = Scene(background="nonsense", children=[BadDraw()])
+    img = render(scene)
+    assert img.getpixel((0, 0)) == (255, 0, 255)  # visible mistake instead of a frozen matrix
+    for i in range(1, 9):
+        scene.tick(i / 4, Context(), (16, 16))
+    assert len([r for r in caplog.records if "draw failed" in r.message]) == 1
+
+
+def test_a_short_text_that_always_scrolls_never_jumps_away():
+    node = from_dict({"type": "scrolling_text", "text": "i", "always": True, "gap": 2, "speed": 10})
+    ctx = Context()
+    node.tick(0, ctx, (64, 8))
+    seen = []
+    for i in range(1, 200):
+        node.update(node._start + i / 10, ctx)
+        seen.append({p.x for p in node._parts})
+    for a, b in itertools.pairwise(seen):
+        assert all({x, x - 1, x - 2} & b or x < -60 for x in a)  # each copy moves on or is out

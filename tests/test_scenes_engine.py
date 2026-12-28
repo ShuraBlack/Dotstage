@@ -451,3 +451,34 @@ def test_the_schedule_survives_a_full_sd_card(tmp_path, monkeypatch):
 
     asyncio.run(run())
     assert app.display.brightness == 33 and app.scenes.active == "day"
+
+
+def test_once_triggers_that_come_true_together_take_turns(tmp_path):
+    from dotstage.scenes import Condition
+
+    data = {}
+    mgr = SceneManager(tmp_path, data)
+    for sid in ("a", "bell", "mail", "print"):
+        mgr.save(sid, Scene(duration=100))
+    mgr.save_playlist(Playlist(items=[PlaylistItem(scene="a"), *(
+        PlaylistItem(scene=s, duration=3, when=Condition(key=s), trigger="once") for s in ("bell", "mail", "print"))]))
+    assert mgr.current(0) is mgr.scenes["a"]
+    data.update(bell=1, mail=1, print=1)
+    assert [mgr.current(t) for t in (1, 1.1, 3.9)] == [mgr.scenes["bell"]] * 3
+    data["mail"] = 0  # over before its turn
+    assert [mgr.current(t) for t in (4.1, 7)] == [mgr.scenes["print"]] * 2
+    assert mgr.current(7.2) is mgr.scenes["a"] or mgr._oneshot is False  # each only once
+    assert not mgr._late
+
+
+def test_clearing_notifications_takes_the_one_on_screen_away(tmp_path):
+    from dotstage.app import App
+    from dotstage.notifications import Notification
+
+    app = App(tmp_path, backend="preview")
+    app.notifications.push(Notification(title="Hi", duration=60))
+    now = time.monotonic()
+    shown = app.scenes.current(now)
+    assert app.scenes._overlay
+    app.notifications.clear()
+    assert app.scenes.current(now + 0.1) is not shown

@@ -126,13 +126,13 @@ def live(value: Any) -> Any:
 
 
 def bind(text: str, data: dict[str, Any]) -> str:
-    """Replace {key} / {key:fmt} with values from the data store; unknown keys show '--'.
+    """Replace {key} / {key:fmt} with values from the data store; unknown and empty (None) ones show '--'.
     The extra format "m:ss" shows seconds as minutes:seconds (e.g. a song's position)."""
 
     def sub(m: re.Match) -> str:
-        if m.group(1) not in data:
+        value, spec = live(data.get(m.group(1))), m.group(2) or ""
+        if value is None:
             return "--"
-        value, spec = live(data[m.group(1)]), m.group(2) or ""
         try:
             if spec == "m:ss":
                 secs = max(0, int(value))
@@ -162,6 +162,15 @@ def bind_color(value: str, data: dict[str, Any]) -> str:
 @cache
 def _color_fields(cls: type) -> tuple[str, ...]:
     return tuple(name for name in cls.model_fields if COLOR_FIELD.search(name))
+
+
+def _color_refs(node: Node) -> tuple[str, ...]:
+    """Data keys the colors of an element (and of its filters) refer to."""
+    values = [f.color for f in node.filters]
+    for name in _color_fields(type(node)):
+        value = node.__dict__.get(name)
+        values += value if isinstance(value, list) else [value]
+    return tuple(m[1] for v in values if isinstance(v, str) and "{" in v for m in _PLACEHOLDER.finditer(v))
 
 
 # held while colors are swapped and while a scene is dumped: the web thread saving a scene never sees
@@ -219,7 +228,9 @@ class Node(BaseModel):
     _next_render: float = PrivateAttr(0.0)
     _t0: float = PrivateAttr(0.0)  # when the node started: time base of its motion
     _shift: tuple[int, int, int] = PrivateAttr(NO_SHIFT)
-    _broken: bool = PrivateAttr(False)  # its tick failed: logged once, not every frame
+    _broken: bool = PrivateAttr(False)  # it failed: logged once, not every frame
+    _color_keys: tuple[str, ...] | None = PrivateAttr(None)  # see _color_refs(), None = look again
+    _color_seen: list | None = PrivateAttr(None)  # their values at the last tick
 
     @model_serializer(mode="wrap")
     def _keep_placeholders(self, handler):
@@ -245,6 +256,7 @@ class Node(BaseModel):
         super().__setattr__(key, value)
         if not key.startswith("_"):
             self._dirty = True  # any config change (e.g. from the web editor) forces a redraw
+            self._color_keys = None
 
     def __getattr__(self, name: str) -> Any:
         # private attributes (_dirty, _layer ...) are read every frame; pydantic's own lookup takes
@@ -277,6 +289,14 @@ class Node(BaseModel):
 
     def tick(self, now: float, ctx: Context, size: tuple[int, int]) -> bool:
         """Run due updates. True if the node changed and may be re-rendered now."""
+        if self._color_keys is None:
+            self._color_keys = _color_refs(self)
+        if self._color_keys:
+            seen = [ctx.data.get(k) for k in self._color_keys]
+            if seen != self._color_seen:
+                if self._color_seen is not None:
+                    self._colors_changed()
+                self._color_seen = seen
         if self.when is not None and self.when.check(ctx.data) != self._when_met:
             self._when_met = not self._when_met
             self._dirty = True  # the parent has to draw it again, or leave it out
@@ -301,12 +321,21 @@ class Node(BaseModel):
             return True
         return False
 
+    def _colors_changed(self) -> None:
+        self.type = self.type  # like an edited field: also drops pictures and palettes made from the old color
+
+    def _failed(self, what: str) -> None:
+        """Log the current exception, once until the element is reset: some would fail on every frame."""
+        if not self._broken:
+            self._broken = True
+            log.exception("%s failed in %s %r", what, self.type, self.name)
+
     def _run_update(self, now: float, ctx: Context) -> None:
         try:
             self.update(now, ctx)
-        except Exception:
+        except Exception:  # noqa: BLE001 - logged by _failed()
             # a broken node (e.g. from a mod) must not stop the render loop
-            log.exception("update failed in %s %r", self.type, self.name)
+            self._failed("update")
 
 
 def _next(due: float, now: float, hz: float) -> float:
@@ -323,6 +352,11 @@ def _paste(dst: Image.Image, src: Image.Image, x: int, y: int, opacity: int) -> 
     if opacity < 100:
         src = _opacity(src.copy(), opacity, None)
     dst.alpha_composite(src, dest=(max(0, x), max(0, y)), source=(max(0, -x), max(0, -y)))
+
+
+def _bound_filters(node: Node, ctx: Context) -> list[Filter]:
+    return [f.model_copy(update={"color": bind_color(f.color, ctx.data)}) if "{" in f.color else f
+            for f in node.filters]
 
 
 class Container(Node):
@@ -350,16 +384,17 @@ class Container(Node):
         for p in self.parts():
             try:
                 changed |= p.tick(now, ctx, inner)  # no short-circuit: every child must tick
-            except Exception:  # one broken element must not freeze the scene (or kill the editor thread)
-                if not p._broken:
-                    p._broken = True
-                    log.exception("tick failed in %s %r", p.type, p.name)
+            except Exception:  # noqa: BLE001 - one broken element must not freeze the scene (or kill the editor thread)
+                p._failed("tick")
         if changed:
             self._dirty = True
         if super().tick(now, ctx, size) or self._layer is None:  # parent size: for its own motion
             self._render(ctx, inner)
             return True
         return False
+
+    def _colors_changed(self) -> None:
+        self._dirty = True  # its parts get the placeholders and look for themselves: no rebuild
 
     def _render(self, ctx: Context, size: tuple[int, int]) -> None:
         if self._layer is None or self._layer.size != size:
@@ -368,8 +403,11 @@ class Container(Node):
             self._layer.paste((0, 0, 0, 0), (0, 0, *size))
         draw = ImageDraw.Draw(self._layer)
         draw.fontmode = "1"  # no anti-aliasing: blurry edges look bad on LEDs
-        with colors_bound(self, ctx):
-            self.draw_background(self._layer, draw, ctx)
+        try:
+            with colors_bound(self, ctx):
+                self.draw_background(self._layer, draw, ctx)
+        except Exception:  # noqa: BLE001 - logged by _failed()
+            self._failed("background")
         for p in self.parts():
             if not p.visible or not p._when_met:
                 continue
@@ -384,16 +422,16 @@ class Container(Node):
                         own_draw = ImageDraw.Draw(own)
                         own_draw.fontmode = "1"
                         p.draw(own, own_draw, ctx)
-                        _paste(self._layer, apply_filters(own, p.filters), dx, dy, opacity)
+                        _paste(self._layer, apply_filters(own, _bound_filters(p, ctx)), dx, dy, opacity)
                     else:
                         p.draw(self._layer, draw, ctx)
-            except Exception:
-                log.exception("draw failed in %s %r", p.type, p.name)
+            except Exception:  # noqa: BLE001 - logged by _failed()
+                p._failed("draw")
         if self.filters:
             try:
-                self._layer = apply_filters(self._layer, self.filters)
-            except Exception:
-                log.exception("filters failed in %s %r", self.type, self.name)
+                self._layer = apply_filters(self._layer, _bound_filters(self, ctx))
+            except Exception:  # noqa: BLE001 - logged by _failed()
+                self._failed("filters")
 
     def draw_background(self, img: Image.Image, draw: ImageDraw.ImageDraw, ctx: Context) -> None:
         pass

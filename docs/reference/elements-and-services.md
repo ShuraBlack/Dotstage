@@ -140,7 +140,7 @@ Chart of a list from the data store (key, e.g. "weather._hourly", with field "te
 | `field` | str |  |  |
 | `value` | str |  |  |
 | `every` | float | `10` | seconds between samples of value |
-| `points` | int | `32` | most recent points shown |
+| `points` | int | `32` | points shown: the latest of a history, the next ones of a forecast |
 | `w` | int | `0` |  |
 | `h` | int | `12` |  |
 | `style` | `area` \| `line` \| `bars` | `area` |  |

@@ -490,3 +490,27 @@ def test_a_service_deleted_or_off_during_a_fetch_leaves_nothing(tmp_path):
             monkey.undo()
 
     asyncio.run(run())
+
+
+def test_damaged_images_are_refused_and_do_not_flood_the_log(tmp_path, caplog):
+    assets = AssetManager(tmp_path)
+    buf = io.BytesIO()
+    Image.effect_noise((64, 64), 90).save(buf, "JPEG")
+    cut = buf.getvalue()[:len(buf.getvalue()) // 2]
+    with pytest.raises(OSError):
+        assets.save("images", "cut.jpg", cut)
+    assert not assets.files("images")
+    (tmp_path / "images" / "cut.jpg").write_bytes(cut)  # e.g. from before this check
+    for _ in range(5):
+        assert assets.image("cut") is None and assets.frames("cut") == []
+    assert len(caplog.records) == 2
+
+
+def test_a_deleted_font_gives_the_built_in_one_back(tmp_path):
+    assets = AssetManager(tmp_path)
+    before = assets.font("6x10").getbbox("Ag")
+    builtin = assets.path("fonts", "4x6").read_bytes()
+    assets.save("fonts", "6x10.bdf", builtin)
+    assert assets.font("6x10").getbbox("Ag") != before
+    assets.delete("fonts", "6x10.bdf")
+    assert assets.font("6x10").getbbox("Ag") == before

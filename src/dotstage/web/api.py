@@ -5,12 +5,14 @@ from __future__ import annotations
 import asyncio
 import hmac
 import io
+import json
 import logging
 import os
 import re
 import struct
 import tempfile
 import time
+from functools import cache
 from importlib.resources import files
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -297,14 +299,18 @@ def create_api(app: App) -> FastAPI:
         config.save(app.data_dir, app.settings)
 
     # --- types (for schema-generated editors) ---------------------------------------
-    @api.get("/api/types", dependencies=auth)
-    async def types() -> dict[str, Any]:
-        return {
+    @cache  # types only change with a restart, and building all schemas is slow
+    def types_json() -> bytes:
+        return json.dumps({
             "nodes": {name: cls.model_json_schema() for name, cls in sorted(REGISTRY.items())},
             "services": {name: {**cls.model_json_schema(), "x-help": cls.help}
                          for name, cls in sorted(SERVICE_TYPES.items())},
             "transitions": ["none", *sorted(TRANSITIONS)],
-        }
+        }, ensure_ascii=False, separators=(",", ":")).encode()
+
+    @api.get("/api/types", dependencies=auth)
+    async def types() -> Response:
+        return Response(await asyncio.to_thread(types_json), media_type="application/json")
 
     # --- scenes ----------------------------------------------------------------------
     @api.get("/api/scenes", dependencies=auth)

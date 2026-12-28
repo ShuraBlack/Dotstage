@@ -417,3 +417,27 @@ def test_services_of_a_mod_that_is_off_survive_saving(tmp_path):
         await mgr.stop()
 
     asyncio.run(run())
+
+
+def test_animations_stay_small_and_unused_ones_are_freed(tmp_path, monkeypatch):
+    import gc
+    import weakref
+
+    from dotstage import assets as assets_module
+
+    monkeypatch.setattr(assets_module, "MAX_ANIMATION", 6 * 40 * 20 * 4)
+    assets = AssetManager(tmp_path)
+    assets.save("images", "big.gif", png(size=(80, 40), fmt="GIF", frames=6))
+    assets.save("images", "small.gif", png(size=(20, 10), fmt="GIF", frames=6))
+    frames = assets.frames("big")
+    assert len(frames) == 6 and frames[0][0].size == (40, 20)
+    assert assets.frames("small")[0][0].size == (20, 10)  # within the budget: untouched
+
+    scene = Scene(children=[from_dict({"type": "gif", "asset": "big"}), from_dict({"type": "slideshow", "assets": ["big"]})])
+    scene.tick(0, Context(assets=assets), (8, 8))
+    assert scene._layer.getbbox()
+    used = [weakref.ref(frames[0][0]), weakref.ref(assets.image("big"))]
+    del frames
+    assets._reset_caches()
+    gc.collect()
+    assert [ref() for ref in used] == [None, None]  # the elements must not keep the originals

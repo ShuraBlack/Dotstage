@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+import weakref
 
 from PIL import Image
 from pydantic import Field, PrivateAttr
@@ -63,10 +64,10 @@ class Slideshow(Node):
             return None
         key = (name, size, self.fit)
         hit = self._cache.get(key)
-        if hit is None or hit[0] is not src:  # re-uploaded file -> new source object
+        if hit is None or hit[0]() is not src:  # re-uploaded file -> new source object
             if len(self._cache) > 50:
                 self._cache.clear()
-            hit = self._cache[key] = (src, fit_image(src, size, self.fit).convert("RGBA"))
+            hit = self._cache[key] = (weakref.ref(src), fit_image(src, size, self.fit).convert("RGBA"))
         return hit[1]
 
     def bounds(self, ctx, parent):

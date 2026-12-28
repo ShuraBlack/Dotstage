@@ -8,7 +8,6 @@ them, others like "on" as text), plus <id>.<entity_id>.unit and <id>.<entity_id>
 
 from __future__ import annotations
 
-import asyncio
 import re
 from typing import Any, ClassVar
 from urllib.error import HTTPError
@@ -85,15 +84,13 @@ def setup(api) -> None:
             headers = {"Authorization": f"Bearer {self.token.get_secret_value()}"}
             base = self.base_url.rstrip("/")
 
-            async def state(entity_id: str) -> Any:
+            out: dict[str, Any] = {}
+            # one small request per entity: /api/states of a big installation can exceed the size limit.
+            # One after the other: all at once, a hanging Home Assistant took the threads of every other service
+            for entity_id in self.entities:
                 try:
-                    return await api.get_json(f"{base}/api/states/{entity_id}", headers, verify=self.verify_tls)
+                    state = await api.get_json(f"{base}/api/states/{entity_id}", headers, verify=self.verify_tls)
                 except HTTPError as e:  # 404 = unknown entity: name it in the error
                     raise ValueError(f"{entity_id}: {e}") from e
-
-            # one small request per entity: /api/states of a big installation can exceed the size limit
-            states = await asyncio.gather(*(state(e) for e in self.entities))
-            out: dict[str, Any] = {}
-            for entity_id, st in zip(self.entities, states, strict=True):
-                out.update(entity_values(entity_id, st))
+                out.update(entity_values(entity_id, state))
             return out

@@ -160,7 +160,8 @@ Bitmap fonts support Latin-1 (ä, ö, ü, ß, ° …).
 - Upload under **Assets**. In the editor an asset is chosen by its file name without extension.
 - `fit`: `none` (original size), `stretch`, `cover` (fills, crops), `contain` (fits inside, transparent borders).
   Shrunk photos are smoothed, enlarged pixel art stays crisp.
-- `gif` plays animated GIF/WebP with the timing from the file.
+- `gif` plays animated GIF/WebP with the timing from the file. Long or large ones are shrunk on load to
+  save memory: 100 frames to about 200x200 pixels, 300 frames to about 118x118.
 - `slideshow` cross-fades images (`interval`, `fade`); empty list = all images.
 - `video` needs ffmpeg and decodes directly at matrix size. On a Pi 3 use small videos (≤ 480p).
   When the scene is not visible, ffmpeg is stopped.

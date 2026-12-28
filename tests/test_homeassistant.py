@@ -70,6 +70,21 @@ def test_fetch_publishes_states(app, monkeypatch):
         asyncio.run(svc.fetch())
 
 
+def test_a_hanging_home_assistant_gets_one_request_at_a_time(app, monkeypatch):
+    calls = []
+
+    async def hangs(url, headers=None, timeout=10, verify=True):
+        calls.append(url)
+        await asyncio.sleep(0)
+        raise TimeoutError
+
+    monkeypatch.setattr(ModAPI, "get_json", staticmethod(hangs))
+    svc = SERVICE_TYPES["homeassistant"](id="ha", entities=[f"sensor.s{i}" for i in range(24)])
+    with pytest.raises(TimeoutError):
+        asyncio.run(svc.fetch())
+    assert len(calls) == 1  # the other services share the same few threads
+
+
 @pytest.mark.parametrize("bad", ["sensor", "Sensor.Temp", "sensor.temp/../../api/config", "sensor.temp?x=1",
                                  "sensor..temp", ".temp", "sensor.temp.x"])
 def test_entity_ids_are_validated(app, bad):

@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import re
 import unicodedata
-from functools import cache
+from functools import cache, lru_cache
 from importlib.resources import files
 from itertools import islice
 from pathlib import Path
@@ -28,6 +28,7 @@ KINDS = {
 }
 MAX_SIDE = 512  # shortcut: images are downscaled on load to bound RAM, raise for huge walls
 MAX_FRAMES = 300
+MAX_ANIMATION = 16 * 1024 * 1024  # bytes of all frames as RGBA: 100 frames of 200x200, long ones get smaller
 DEFAULT_FONT = "6x10"  # bundled public-domain BDF font, crisp on LEDs
 SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")
 # common typography outside Latin-1 (song titles, headlines, German quotes) with a plain look-alike
@@ -85,8 +86,9 @@ class AssetManager:
     def _reset_caches(self) -> None:
         # per-instance caches; cleared whenever files change
         self.font = cache(self._load_font)
-        self._image = cache(self._load_image)
-        self._frames = cache(self._load_frames)
+        # shortcut: a scene with more different files than this decodes them again on every draw, raise it then
+        self._image = lru_cache(maxsize=32)(self._load_image)
+        self._frames = lru_cache(maxsize=8)(self._load_frames)
 
     def image(self, name: str) -> Image.Image | None:
         return self.memory.get(name) or self._image(name)
@@ -210,13 +212,16 @@ class AssetManager:
         if path is None:
             return []
         with Image.open(path) as img:
+            count = min(getattr(img, "n_frames", 1), MAX_FRAMES)
+            scale = min(1.0, (MAX_ANIMATION / (count * img.width * img.height * 4)) ** 0.5)
+            side = min(MAX_SIDE, max(1, int(max(img.size) * scale)))
             return [
-                (_fit(f.convert("RGBA")), max(0.02, f.info.get("duration", 100) / 1000))
+                (_fit(f.convert("RGBA"), side), max(0.02, f.info.get("duration", 100) / 1000))
                 for f in islice(ImageSequence.Iterator(img), MAX_FRAMES)
             ]
 
 
-def _fit(img: Image.Image) -> Image.Image:
-    if max(img.size) > MAX_SIDE:
-        img.thumbnail((MAX_SIDE, MAX_SIDE), Image.Resampling.LANCZOS)
+def _fit(img: Image.Image, side: int = MAX_SIDE) -> Image.Image:
+    if max(img.size) > side:
+        img.thumbnail((side, side), Image.Resampling.LANCZOS)
     return img

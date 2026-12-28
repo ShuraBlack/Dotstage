@@ -96,6 +96,15 @@ def test_types_have_schemas(client):
     assert "update_hz" in types["nodes"]["clock"]["properties"]
 
 
+def test_types_are_built_once(client, monkeypatch):
+    from dotstage.nodes import REGISTRY
+
+    first = client.get("/api/types")
+    assert first.headers["content-type"] == "application/json"
+    monkeypatch.setattr(REGISTRY["text"], "model_json_schema", lambda: pytest.fail("built again"))
+    assert client.get("/api/types").content == first.content
+
+
 def test_assets(client):
     buf = io.BytesIO()
     Image.new("RGB", (2, 2)).save(buf, "PNG")

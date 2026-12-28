@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import weakref
 from typing import Literal
 
 from PIL import Image, ImageColor, ImageDraw, ImageOps
@@ -217,13 +218,15 @@ class ImageNode(Node):
         return ctx.image(self.asset)
 
     def scaled(self, src: Image.Image, parent: tuple[int, int]) -> Image.Image:
-        size = src.size if self.fit == "none" else (self.w or parent[0], self.h or parent[1])
+        size = (self.w or parent[0], self.h or parent[1])
+        if self.fit == "none" or src.size == size:
+            return src
         key = (id(src), size, self.fit)
         hit = self._fitted.get(key)
-        if hit is None or hit[0] is not src:  # holding src keeps its id from being reused
+        if hit is None or hit[0]() is not src:  # weak, so the asset cache can free src; its id may be reused
             if len(self._fitted) > 400:  # GIFs have one entry per frame; don't grow forever
                 self._fitted.clear()
-            hit = self._fitted[key] = (src, fit_image(src, size, self.fit))
+            hit = self._fitted[key] = (weakref.ref(src), fit_image(src, size, self.fit))
         return hit[1]
 
     def bounds(self, ctx, parent):

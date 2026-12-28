@@ -71,9 +71,13 @@ def test_spotify_example_loads_and_renders(tmp_path):
         scene.tick(t, ctx, (64, 32))
     r, g, b = scene._layer.convert("RGB").getpixel((35 + 5, 30))
     assert b > 200 and b > r and b > g  # blue, brightened for the LEDs
+    scene.reset()  # the scene comes on again with the same song: the cover's color stays
+    for t in (3, 3.5):
+        scene.tick(t, ctx, (64, 32))
+    assert scene._layer.convert("RGB").getpixel((35 + 5, 30)) == (r, g, b)
     app.assets.put_memory("spotify_cover", Image.new("RGB", (64, 64), (128, 128, 128)))
     ctx.data["spotify.track_id"] = "3"
-    for t in (2, 2.5):
+    for t in (4, 4.5):
         scene.tick(t, ctx, (64, 32))
     assert scene._layer.convert("RGB").getpixel((35 + 5, 30)) == (0x1E, 0xD7, 0x60)  # grey cover: own color
 

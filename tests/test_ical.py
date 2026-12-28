@@ -214,3 +214,48 @@ def test_a_broken_rule_keeps_the_other_events():
     ics = ICS.replace("RRULE:FREQ=YEARLY\r\n", "RRULE:FREQ=YEARLY;INTERVAL=x\r\n")
     titles = [e["title"] for e in ical.upcoming(ics, NOW, 40, "#ff0000")]
     assert "Call" in titles and "Grandma's birthday" not in titles  # broken: only its first date (1990)
+
+
+def _starts(rule: str, start: dt.datetime, days: int) -> list[str]:
+    return [t.strftime("%a %d.%m.") for t in ical.occurrences(start, rule, (start + dt.timedelta(days=days)).astimezone())]
+
+
+def test_rules_that_combine_filters():
+    monday = dt.datetime(2026, 11, 30, 9)
+    assert _starts("FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR", monday, 7) == [
+        "Mon 30.11.", "Tue 01.12.", "Wed 02.12.", "Thu 03.12.", "Fri 04.12.", "Mon 07.12."]
+    assert len(_starts("FREQ=DAILY;BYDAY=SA;COUNT=3", monday, 60)) == 3
+    assert _starts("FREQ=MONTHLY;BYDAY=FR;BYMONTHDAY=13", dt.datetime(2026, 2, 13, 9), 300) == [
+        "Fri 13.02.", "Fri 13.03.", "Fri 13.11."]
+    assert _starts("FREQ=DAILY;BYMONTH=12;COUNT=2", dt.datetime(2026, 1, 1, 9), 400) == ["Tue 01.12.", "Wed 02.12."]
+    assert _starts("FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30", monday, 4000) == []  # never, and it ends
+
+
+def test_a_broken_recurrence_id_keeps_the_calendar():
+    ics = ("BEGIN:VEVENT\nUID:1\nRECURRENCE-ID:garbage\nDTSTART:20261205T100000\nSUMMARY:A\nEND:VEVENT\n"
+           "BEGIN:VEVENT\nUID:2\nDTSTART:20261205T110000\nSUMMARY:B\nEND:VEVENT\n")
+    now = dt.datetime(2026, 12, 5, 9).astimezone()
+    assert [e["title"] for e in ical.upcoming(ics, now, 3)] == ["A", "B"]
+
+
+def test_one_dead_calendar_keeps_the_others(tmp_path, monkeypatch):
+    app = App(tmp_path, backend="preview")
+    assert app.mods.mods["ical"].loaded
+    day = dt.date.today() + dt.timedelta(days=2)
+    dead = set()
+
+    async def fake_get_bytes(url, headers=None, timeout=10, limit=0):
+        if url in dead:
+            raise OSError("HTTP Error 404")
+        return f"BEGIN:VEVENT\nDTSTART;VALUE=DATE:{day:%Y%m%d}\nSUMMARY:{url[8]}\nEND:VEVENT\n".encode()
+
+    monkeypatch.setattr("dotstage.mods.ModAPI.get_bytes", staticmethod(fake_get_bytes))
+    svc = SERVICE_TYPES["ical"](id="calendar", calendars={"https://a.example/s3cret.ics": "", "https://b.example/x.ics": ""})
+    first = asyncio.run(svc.fetch())
+    assert first["count"] == 2 and "failed" not in first
+    dead.add("https://a.example/s3cret.ics")
+    out = asyncio.run(svc.fetch())
+    assert out["_events"] == first["_events"] and out["failed"] == "a.example"  # the last known ones stay
+    dead.add("https://b.example/x.ics")
+    with pytest.raises(OSError):
+        asyncio.run(svc.fetch())

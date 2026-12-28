@@ -147,7 +147,8 @@ def setup(api) -> None:
 
         _history: list[int] = PrivateAttr(default_factory=list)
         _slot: int = PrivateAttr(0)
-        _day: tuple[date, float] | None = PrivateAttr(None)  # day and energy_total at its first reading
+        _day: tuple[date, float] | None = PrivateAttr(None)  # day and the energy_total it counts from
+        _total: float = PrivateAttr(0.0)  # energy_total at the last reading
 
         async def fetch(self) -> dict[str, Any]:
             headers = {}
@@ -158,8 +159,12 @@ def setup(api) -> None:
             total = out["energy_total"]
             if out.get("energy_today") is None and total is not None:
                 # shortcut: kept in memory, after a restart today counts from then; store it if users mind
-                if self._day is None or self._day[0] != date.today():
-                    self._day = (date.today(), total)
+                today = date.today()
+                if self._day is None or self._day[0] != today:
+                    # the last reading of yesterday, so a display that is off over night costs nothing
+                    seen = self._day is not None and (today - self._day[0]).days == 1
+                    self._day = (today, self._total if seen else total)
+                self._total = total
                 out["energy_today"] = max(0.0, total - self._day[1])  # 0 after a counter reset
             power = round(out["power"])
             # shortcut: the latest reading of each 10 minutes, lost on restart; gaps while off are skipped

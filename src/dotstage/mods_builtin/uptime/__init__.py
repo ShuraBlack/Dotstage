@@ -20,6 +20,7 @@ from urllib.parse import urlsplit
 from pydantic import Field, field_validator
 
 from dotstage import __version__
+from dotstage.services.base import _UNVERIFIED
 
 URL = re.compile(r"https?://\S+", re.IGNORECASE)  # urllib would also open file:// paths
 HOST_PORT = re.compile(r"(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9.-]+):([0-9]{1,5})")
@@ -30,18 +31,19 @@ GREEN, RED = "#3ddc97", "#ff4d4d"
 _POOL = ThreadPoolExecutor(32, thread_name_prefix="uptime")
 
 
-def _http_up(url: str) -> bool:
+def _http_up(url: str, verify: bool = True) -> bool:
     req = urllib.request.Request(url, headers={"User-Agent": f"Dotstage/{__version__}"})
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:  # raises HTTPError for >= 400
+    with urllib.request.urlopen(req, timeout=TIMEOUT, context=None if verify else _UNVERIFIED) as resp:  # HTTPError for >= 400
         return resp.status < 400  # the body is never read
 
 
-async def check(target: str, timeout: float = TIMEOUT) -> tuple[bool, int]:
+async def check(target: str, timeout: float = TIMEOUT, verify: bool = True) -> tuple[bool, int]:
     """One target -> (up, milliseconds)."""
     start = time.perf_counter()
     try:
         if URL.fullmatch(target):
-            up = await asyncio.wait_for(asyncio.get_running_loop().run_in_executor(_POOL, _http_up, target), timeout + 1)
+            up = await asyncio.wait_for(
+                asyncio.get_running_loop().run_in_executor(_POOL, _http_up, target, verify), timeout + 1)
         else:
             host, port = HOST_PORT.fullmatch(target).groups()
             _, writer = await asyncio.wait_for(asyncio.open_connection(host.strip("[]"), int(port)), timeout)
@@ -77,7 +79,7 @@ def setup(api) -> None:
         help: ClassVar = {
             "en": 'Checks whether your servers are reachable. Under **Checks**, enter one target '
               'per row, optionally with a name:\n\n- a web address such as `https://nas.local:5001`: '
-              'up when it answers with a status below 400 (redirects are followed),\n- or '
+              'up when it answers with a status below 400 (redirects are followed; for a self-signed certificate switch **Verify TLS** off),\n- or '
               '`host:port` such as `192.168.1.1:53` or `router.local:22`: up when a TCP '
               'connection opens.\n\nPing (ICMP) is not supported. Each check waits at most 5 '
               'seconds.\n\nValues: `{uptime.up}`, `{uptime.down}`, `{uptime.all_up}`, '
@@ -87,7 +89,7 @@ def setup(api) -> None:
             "de": 'Prüft, ob deine Server erreichbar sind. Unter **Prüfungen** ein Ziel pro Zeile '
               'eintragen, optional mit Namen:\n\n- eine Webadresse wie `https://nas.local:5001`: '
               'erreichbar, wenn sie mit einem Status unter 400 antwortet (Weiterleitungen werden '
-              'verfolgt),\n- oder `host:port` wie `192.168.1.1:53` oder `router.local:22`: '
+              'verfolgt; bei einem selbst signierten Zertifikat **TLS prüfen** ausschalten),\n- oder `host:port` wie `192.168.1.1:53` oder `router.local:22`: '
               'erreichbar, wenn sich eine TCP-Verbindung öffnet.\n\nPing (ICMP) geht nicht. Jede '
               'Prüfung wartet höchstens 5 Sekunden.\n\nWerte: `{uptime.up}`, `{uptime.down}`, '
               '`{uptime.all_up}`, `{uptime.down_names}`, `{uptime.status}` (OK oder 2 DOWN), `{uptime.color}` und die Liste '
@@ -98,6 +100,7 @@ def setup(api) -> None:
 
         checks: dict[str, str] = Field(default_factory=dict,
                                        description="URL or host:port -> name (optional)")
+        verify_tls: bool = Field(True, description="off for a self-signed certificate (https only)")
         interval: float = Field(60, ge=10)
 
         @field_validator("checks")
@@ -115,6 +118,6 @@ def setup(api) -> None:
             return out
 
         async def fetch(self) -> dict[str, Any]:
-            results = await asyncio.gather(*(check(t) for t in self.checks))
+            results = await asyncio.gather(*(check(t, verify=self.verify_tls) for t in self.checks))
             return summarize([{"name": label or name_of(t), "up": up, "ms": ms, "color": GREEN if up else RED}
                               for (t, label), (up, ms) in zip(self.checks.items(), results, strict=True)])

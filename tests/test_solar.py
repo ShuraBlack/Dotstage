@@ -161,3 +161,30 @@ def test_templates_render(app):
                 scene = app.scenes.parse_dict(tpl)
                 scene.tick(0, Context(data=demo), size)
                 assert scene._layer.getbbox()
+
+
+def test_today_counts_from_the_last_reading_of_yesterday(app, monkeypatch):
+    from datetime import date
+
+    day, total = [date(2026, 6, 1)], [100.0]
+
+    class FakeDate(date):
+        @classmethod
+        def today(cls):
+            return day[0]
+
+    monkeypatch.setattr(sys.modules["dotstage_mods.solar"], "date", FakeDate)
+
+    async def fake_get_json(url, headers=None, timeout=10, verify=True):
+        return {"switch:0": {"apower": 5, "aenergy": {"total": total[0] * 1000}}}
+
+    monkeypatch.setattr(ModAPI, "get_json", staticmethod(fake_get_json))
+    svc = SERVICE_TYPES["solar"](id="solar", source="shelly")
+
+    def today(d: int, kwh: float) -> float:
+        day[0], total[0] = date(2026, 6, d), kwh
+        return asyncio.run(svc.fetch())["energy_today"]
+
+    assert today(1, 100) == 0 and today(1, 103) == 3
+    assert today(2, 103.9) == 0.9  # the display was off until 10:00
+    assert today(5, 115) == 0  # off for days: only what is certain

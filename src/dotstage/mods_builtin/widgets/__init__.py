@@ -194,7 +194,7 @@ class Odometer(Node):
 
     _from: str = PrivateAttr("")
     _to: str | None = PrivateAttr(None)
-    _t0: float = PrivateAttr(0.0)
+    _rolled: float = PrivateAttr(0.0)  # when the last change came (_t0 is the time base of the motion)
     _p: float = PrivateAttr(1.0)
     _glyphs: dict = PrivateAttr(default_factory=dict)
 
@@ -208,9 +208,9 @@ class Odometer(Node):
             self._from = self._to = shown
             self.mark_dirty()
         elif shown != self._to:
-            self._from, self._to, self._t0 = self._to, shown, now
+            self._from, self._to, self._rolled = self._to, shown, now
             self.mark_dirty()
-        p = min(1.0, (now - self._t0) / self.roll_time) if self.roll_time else 1.0
+        p = min(1.0, (now - self._rolled) / self.roll_time) if self.roll_time else 1.0
         if p != self._p:
             self._p = p
             self.mark_dirty()

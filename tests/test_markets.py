@@ -99,3 +99,26 @@ def test_templates_render(app):
                 scene = app.scenes.parse_dict(tpl)
                 scene.tick(0, Context(data=demo), size)
                 assert scene._layer.getbbox()
+
+
+def test_one_failing_stock_keeps_the_others_in_place(app, monkeypatch):
+    down = {"AAPL"}
+
+    async def fake_get_json(url, headers=None, timeout=10):
+        if any(s in url for s in down):
+            raise OSError("HTTP Error 404")
+        return _yahoo("AAPL", 345.87, 346.85, []) if "AAPL" in url else _yahoo("SAP.DE", 230.0, 225.0, [])
+
+    monkeypatch.setattr(ModAPI, "get_json", staticmethod(fake_get_json))
+    svc = SERVICE_TYPES["markets"](id="stocks", source="stock", symbols="AAPL,SAP.DE")
+    out = asyncio.run(svc.fetch())
+    assert out["count"] == 1 and out["sap_de_price"] == 230.0 and out["failed"] == "AAPL"
+    down.clear()
+    assert "failed" not in asyncio.run(svc.fetch())
+    down.add("AAPL")
+    out = asyncio.run(svc.fetch())
+    assert (out["s1_price"], out["s2_price"]) == (345.87, 230.0)  # the last known price, nobody moves up
+    down.add("SAP")
+    with pytest.raises(OSError):
+        asyncio.run(svc.fetch())
+    assert parse_yahoo({"chart": {"result": [{"meta": {"regularMarketPrice": None}}]}}, "X") is None

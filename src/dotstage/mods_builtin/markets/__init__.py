@@ -5,7 +5,7 @@ symbols ("AAPL", "SAP.DE", "^GDAXI"). Data per symbol (key = symbol lowercased, 
 as "_", e.g. "^GDAXI" -> "gdaxi"): <key>_name, <key>_price, <key>_change_pct (24 h for crypto,
 since the previous close for stocks), <key>_color (green/red) and _<key> (list of {price} for a
 sparkline). The same values by position: s1_name, s1_price, ..., _s1, s2_..., so templates work
-with any symbols.
+with any symbols. failed = symbols without an answer (only then; their last known values stay).
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import re
 from typing import Any, ClassVar, Literal
 from urllib.parse import quote
 
-from pydantic import Field
+from pydantic import Field, PrivateAttr
 
 COINGECKO = "https://api.coingecko.com/api/v3/coins/markets"
 YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart/"
@@ -53,6 +53,8 @@ def parse_yahoo(payload: Any, symbol: str) -> dict[str, Any] | None:
         meta = res["meta"]
         price = meta["regularMarketPrice"]
     except (KeyError, IndexError, TypeError):
+        return None
+    if not isinstance(price, int | float):
         return None
     prev = meta.get("chartPreviousClose") or meta.get("previousClose")
     change = (price - prev) / prev * 100 if isinstance(prev, int | float) and prev else None
@@ -113,7 +115,10 @@ def setup(api) -> None:
         currency: str = Field("eur", pattern=r"^[a-zA-Z]{3,5}$", description="crypto only, e.g. eur, usd")
         interval: float = Field(300, ge=60)  # CoinGecko's free API allows only a few calls a minute
 
+        _last: dict[str, dict] = PrivateAttr(default_factory=dict)  # symbol -> its row at the last success
+
         async def fetch(self) -> dict[str, Any]:
+            failed = {}
             symbols = [s.strip() for s in self.symbols.split(",")]
             if self.source == "crypto":
                 ids = quote(",".join(s.lower() for s in symbols), safe=",")
@@ -124,9 +129,19 @@ def setup(api) -> None:
             else:
                 # Yahoo answers the plain "Dotstage/x" User-Agent of get_json; no cookie/crumb needed
                 payloads = await asyncio.gather(*(
-                    api.get_json(f"{YAHOO}{quote(s, safe='')}?range=1d&interval=15m") for s in symbols))
-                rows = [(s, row) for s, p in zip(symbols, payloads, strict=True)
-                        if (row := parse_yahoo(p, s))]
+                    api.get_json(f"{YAHOO}{quote(s, safe='')}?range=1d&interval=15m") for s in symbols),
+                    return_exceptions=True)
+                for s, p in zip(symbols, payloads, strict=True):
+                    if isinstance(p, Exception):
+                        failed[s] = p
+                    elif row := parse_yahoo(p, s):
+                        self._last[s] = row
+                if len(failed) == len(symbols):
+                    raise next(iter(failed.values()))
+                for s, exc in failed.items():
+                    api.log.warning("%s: no prices for %s: %s", self.id, s, exc)
+                # the last known row of a failed symbol keeps the others at their position
+                rows = [(s, self._last[s]) for s in symbols if s in self._last]
             if not rows:
                 raise ValueError(f"no prices for {self.symbols}")
-            return publish(rows)
+            return publish(rows) | ({"failed": ", ".join(failed)} if failed else {})

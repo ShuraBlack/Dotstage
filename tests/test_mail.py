@@ -114,3 +114,14 @@ def test_templates_render(app):
             scene = app.scenes.parse_dict(tpls["mail/mail"])
             scene.tick(0, ctx, size)
             assert scene._layer.convert("RGB").getpixel((5, 6)) == (0xff, 0xb2, 0x24)  # envelope in the accent
+
+
+def test_a_missing_folder_is_an_error_not_zero(app, imap, monkeypatch):
+    monkeypatch.setattr(imap, "status", lambda *_: ("NO", [b"Mailbox doesn't exist: Posteingang"]))
+    with pytest.raises(ValueError, match="Posteingang"):
+        asyncio.run(SERVICE_TYPES["mail"](id="mail", host="imap.example.org", folder="Posteingang").fetch())
+
+
+def test_an_encoded_name_with_a_comma():
+    raw = b"From: =?utf-8?Q?M=C3=BCller=2C_Anna?= <anna@example.org>\r\nSubject: x\r\n\r\n"
+    assert preview(raw) == ("Müller, Anna", "x")

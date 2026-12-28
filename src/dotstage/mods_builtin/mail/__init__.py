@@ -30,8 +30,8 @@ def decode(value: str | None) -> str:
 def preview(raw: bytes) -> tuple[str, str]:
     """From/Subject header block -> (sender name or address, subject)."""
     msg = email.message_from_bytes(raw)
-    name, addr = parseaddr(decode(msg["From"]))
-    return name or addr, decode(msg["Subject"])
+    name, addr = parseaddr(str(msg["From"] or ""))  # split first: a decoded "Miller, Anna" has a comma
+    return decode(name) or addr, decode(msg["Subject"])
 
 
 def check(host: str, port: int, user: str, password: str, folder: str, with_preview: bool) -> dict[str, Any]:
@@ -42,7 +42,9 @@ def check(host: str, port: int, user: str, password: str, folder: str, with_prev
         conn.login(user, password)
         _, data = conn.status(box, "(UNSEEN)")
         m = re.search(rb"UNSEEN (\d+)", b" ".join(d for d in data if isinstance(d, bytes)))
-        unread = int(m.group(1)) if m else 0
+        if not m:  # "NO": there is no such folder
+            raise ValueError(f"cannot read the folder {folder!r}, does it exist?")
+        unread = int(m.group(1))
         sender = subject = ""
         if with_preview and unread:
             conn.select(box, readonly=True)

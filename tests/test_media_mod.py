@@ -225,3 +225,28 @@ def test_templates_render(app):
             for f in range(3):
                 scene.tick(f / 10, Context(data=data), size)
             assert scene._layer.getbbox()
+
+
+def test_a_failed_cover_is_tried_again_a_few_times(app, monkeypatch):
+    covers = []
+
+    async def fake_get_json(url, headers=None, timeout=10):
+        return PLEX
+
+    async def fake_get_bytes(url, headers=None, timeout=10):
+        covers.append(url)
+        if len(covers) <= failures:
+            raise OSError("timeout")
+        buf = io.BytesIO()
+        Image.new("RGB", (8, 8), "red").save(buf, "PNG")
+        return buf.getvalue()
+
+    monkeypatch.setattr(ModAPI, "get_json", staticmethod(fake_get_json))
+    monkeypatch.setattr(ModAPI, "get_bytes", staticmethod(fake_get_bytes))
+    for failures, want in ((1, 2), (9, 3)):  # noqa: B007 - read by fake_get_bytes
+        covers.clear()
+        svc = SERVICE_TYPES["plex"](id="media", server_url="http://plex.local:32400", plex_token="t0k")
+        for _ in range(5):
+            assert asyncio.run(svc.fetch())["title"]
+        assert len(covers) == want  # then it is there, or given up
+        assert (app.assets.image("media_cover") is not None) is (want == 2)

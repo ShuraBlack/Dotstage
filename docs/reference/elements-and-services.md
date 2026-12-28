@@ -1894,6 +1894,7 @@ Reachability of servers: up, down, all_up, down_names, status, color, _checks.
 |---|---|---|---|
 | `interval` | float | `60` |  |
 | `checks` | dict |  | URL or host:port -> name (optional) |
+| `verify_tls` | bool | `True` | off for a self-signed certificate (https only) |
 
 ### `weather`
 

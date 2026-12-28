@@ -99,3 +99,9 @@ def test_templates_render(app):
                 scene.tick(0, Context(data=demo), size)
                 assert scene._layer.getbbox()
     assert app.templates_for((64, 32), "de")["formula/formula"]["name"] == "Formel"
+
+
+def test_values_that_keep_moving_count():
+    from dotstage.nodes.base import running
+
+    assert evaluate("{media.position} * 2", {"media.position": running(30, 0)}) == 60

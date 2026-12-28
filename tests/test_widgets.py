@@ -133,3 +133,14 @@ def test_templates_valid_in_both_languages(app):
             for tpl in tpls.values():
                 app.scenes.parse_dict(tpl)
     assert app.templates_for((64, 64), "de")["widgets/wifi-guest"]["name"] == "Gäste-WLAN"
+
+
+def test_odometer_does_not_restart_its_motion_on_a_new_value(app):
+    node = from_dict({"type": "odometer", "text": "{n}", "motion": [{"type": "slide_in"}]})
+    scene, ctx = Scene(children=[node]), Context(data={"n": 1})
+    scene.tick(0, ctx, (64, 32))
+    scene.tick(5, ctx, (64, 32))
+    ctx.data["n"] = 2
+    scene.tick(6, ctx, (64, 32))
+    scene.tick(6.1, ctx, (64, 32))
+    assert node._shift[:2] == (0, 0) and node._to == "2"

@@ -93,3 +93,26 @@ def test_templates_render(app):
             scene.tick(0, Context(data=data), size)
             assert scene._layer.getbbox()
     assert app.templates_for((64, 32), "de")["rss/ticker"]["name"] == "Nachrichtenticker"
+
+
+def test_one_dead_feed_keeps_the_others(app, monkeypatch):
+    dead = set()
+
+    async def fake_get_bytes(url, headers=None, timeout=10, limit=0):
+        if url in dead:
+            raise OSError("HTTP Error 404")
+        return ATOM if "atom" in url else RSS
+
+    monkeypatch.setattr(ModAPI, "get_bytes", staticmethod(fake_get_bytes))
+    feeds = ["https://a.example/atom?key=s3cret", "https://b.example/rss"]
+    svc = SERVICE_TYPES["rss"](id="rss", feeds=feeds)
+    dead.add(feeds[0])
+    out = asyncio.run(svc.fetch())
+    assert out["count"] == 3 and out["failed"] == "a.example"
+    dead.clear()
+    assert asyncio.run(svc.fetch())["count"] == 5
+    dead.add(feeds[0])
+    assert asyncio.run(svc.fetch())["count"] == 5  # its last known items stay
+    dead.update(feeds)
+    with pytest.raises(OSError):
+        asyncio.run(svc.fetch())

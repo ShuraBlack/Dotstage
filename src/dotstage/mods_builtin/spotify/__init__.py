@@ -111,7 +111,7 @@ def setup(api) -> None:
         cover_accent: bool = Field(False, description="artist and progress bar in a color from the cover")
         update_hz: float = Field(4, ge=0)
 
-        _track: str = PrivateAttr("")
+        _track: str | None = PrivateAttr(None)  # whose colors are applied
         _bar: tuple = PrivateAttr((0, 1))  # x, full width
 
         def build(self, ctx, size):
@@ -127,6 +127,7 @@ def setup(api) -> None:
                 cx, cy, tx, tw = 0, 0, h + 3, w - h - 4
                 ty = 2
             self._bar = (tx, tw)
+            self._track = None  # new parts have the default colors
             return [
                 Gradient(colors=["#000000", "#000000"], direction="diagonal"),
                 ImageNode(asset=f"{s}_cover", x=cx, y=cy, w=c, h=c, fit="cover"),

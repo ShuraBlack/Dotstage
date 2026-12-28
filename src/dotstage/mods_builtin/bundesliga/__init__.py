@@ -22,6 +22,7 @@ from pydantic import Field
 URL = "https://api.openligadb.de"
 COLORS = {"upcoming": "#8a96ad", "live": "#ff4d4d", "finished": "#ffd166"}
 LIVE_FOR = 130 * 60  # kickoff to final whistle with halftime and stoppage time
+LIVE_FOR_CUP = 180 * 60  # plus extra time and penalties
 RECENT = 24 * 3600  # a finished match stays on the card this long before the next one
 
 
@@ -70,11 +71,12 @@ def team_id(matches: Any) -> int | None:
     return ids.most_common(1)[0][0] if ids else None
 
 
-def summarize(matches: Any, now: float, table: Any = None, team: int | None = None) -> dict[str, Any]:
+def summarize(matches: Any, now: float, table: Any = None, team: int | None = None,
+              live_for: int = LIVE_FOR) -> dict[str, Any]:
     """OpenLigaDB getmatchdata (+ getbltable) -> data keys, see the module docstring."""
     timed = sorted(((t, m) for m in _dicts(matches) if (t := _kickoff(m)) is not None),
                    key=lambda x: x[0])
-    live = [x for x in timed if x[0] <= now < x[0] + LIVE_FOR and not x[1].get("matchIsFinished")]
+    live = [x for x in timed if x[0] <= now < x[0] + live_for and not x[1].get("matchIsFinished")]
     past = [x for x in timed if x[0] <= now]
     future = [x for x in timed if x[0] > now]
     if live:
@@ -150,12 +152,14 @@ def setup(api) -> None:
 
         async def fetch(self) -> dict[str, Any]:
             now, team = time.time(), self.team.strip()
+            league = self.league.startswith("bl")
+            live_for = LIVE_FOR if league else LIVE_FOR_CUP
             if not team:
-                return summarize(await api.get_json(f"{URL}/getmatchdata/{self.league}"), now)
+                return summarize(await api.get_json(f"{URL}/getmatchdata/{self.league}"), now, live_for=live_for)
             season = season_of(now)
             matches = await api.get_json(f"{URL}/getmatchdata/{self.league}/{season}/{quote(team, safe='')}")
             if not matches:
                 raise ValueError(f"no matches of {team!r} in {self.league} {season}")
             # the table only exists for leagues; the cup has none
-            table = await api.get_json(f"{URL}/getbltable/{self.league}/{season}") if self.league.startswith("bl") else None
-            return summarize(matches, now, table, team_id(matches))
+            table = await api.get_json(f"{URL}/getbltable/{self.league}/{season}") if league else None
+            return summarize(matches, now, table, team_id(matches), live_for)

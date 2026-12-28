@@ -49,7 +49,8 @@ class Calls:
     """State of the call monitor; feed() takes one line and returns True for a new incoming call."""
 
     def __init__(self) -> None:
-        self.ringing: dict[str, bool] = {}  # connection id -> answered by a person
+        self.ringing: set[str] = set()  # connection ids
+        self.calls: dict[str, bool] = {}  # connection id of an incoming call -> answered by a person
         self.caller = self.callee = ""
         self.at = 0.0
         self.missed, self.day = 0, ""
@@ -60,13 +61,16 @@ class Calls:
             return False
         kind, conn = p[1], p[2]
         if kind == "RING" and len(p) >= 5:
-            self.ringing[conn] = False
+            self.ringing.add(conn)
+            self.calls[conn] = False
             self.caller, self.callee, self.at = p[3], p[4], now
             return True
-        if kind == "CONNECT" and conn in self.ringing:
+        if kind in ("CONNECT", "DISCONNECT"):
+            self.ringing.discard(conn)
+        if kind == "CONNECT" and conn in self.calls:
             # extensions 40-49 are the box's answering machines: a message is still a missed call
-            self.ringing[conn] = not re.fullmatch(r"4\d", p[3])
-        elif kind == "DISCONNECT" and conn in self.ringing and not self.ringing.pop(conn):
+            self.calls[conn] = not re.fullmatch(r"4\d", p[3])
+        elif kind == "DISCONNECT" and conn in self.calls and not self.calls.pop(conn):
             day = time.strftime("%Y-%m-%d", time.localtime(now))
             self.missed, self.day = (self.missed + 1 if day == self.day else 1), day
         return False
@@ -75,7 +79,7 @@ class Calls:
         name = names.get(number_key(self.caller), "") if self.caller else ""
         today = time.strftime("%Y-%m-%d", time.localtime(now)) == self.day
         return {
-            "ringing": any(not answered for answered in self.ringing.values()),
+            "ringing": bool(self.ringing),
             "caller": self.caller, "name": name, "callee": self.callee,
             "who": (name or self.caller or TEXTS[lang]["withheld"]) if self.at else "",
             "time": time.strftime("%H:%M", time.localtime(self.at)) if self.at else "",
@@ -218,6 +222,9 @@ def setup(api) -> None:
                 finally:
                     writer.close()
                     self._calls.ringing.clear()  # what rang before the break never ends here
+                    self._calls.calls.clear()
+                    if f"{self.id}.ringing" in api.data:  # fetch() only reports the error from now on
+                        api.data[f"{self.id}.ringing"] = False
                 self._error = f"connection to {self.host}:{CALL_PORT} lost"
                 await asyncio.sleep(delay)
 

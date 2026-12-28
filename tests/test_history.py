@@ -27,7 +27,8 @@ def start(tmp_path, **config):
 
 def test_curve():
     assert curve([[100, 1.0], [101, 2.0], [103, 4.0]], 104, 8) == [1, 2, 2, 4, 4]  # gaps keep the last value
-    assert curve([[90, 9.0], [103, 4.0]], 104, 1) == [4, 4]  # older than an hour: left out
+    assert curve([[90, 9.0], [103, 4.0]], 104, 1) == [9, 9, 4, 4]  # starts in a gap: the value before it
+    assert curve([[90, 9.0]], 104, 1) == [9] * 4 and curve([[103, 4.0]], 104, 1) == [4, 4]
     day = [[s, float(s)] for s in range(960, 1056)]
     out = curve(day, 1055, 24)
     assert len(out) == POINTS and out[0] == 961 and out[-1] == 1054  # averages of 45 minutes

@@ -15,6 +15,7 @@ from typing import Any, ClassVar
 
 from pydantic import BaseModel, Field, field_validator
 
+from dotstage.nodes.base import live
 from dotstage.scenes import rename_refs
 
 REF = re.compile(r"\{([\w.\-]+)\}")
@@ -94,7 +95,7 @@ def number(v: Any) -> float | None:
 def evaluate(expr: str, data: Any) -> int | float | None:
     """Result of the expression with the current data, None if a key is missing or the math fails."""
     tree, refs = parse(expr)
-    env = {name: number(data.get(key)) for name, key in refs.items()}
+    env = {name: number(live(data.get(key))) for name, key in refs.items()}
     if None in env.values():
         return None
     try:

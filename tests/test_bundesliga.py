@@ -83,6 +83,14 @@ def test_live_match():
     assert out["state"] == "finished" and out["status"] == local_day(kickoff)  # the date, also on the same day
 
 
+def test_extra_time_in_the_cup():
+    kickoff = "2026-12-13T16:30:00Z"
+    cup = [match(kickoff, HOFFENHEIM, BAYERN, goals=[(1, 1, 70)])]
+    late = ts(kickoff) + 150 * 60
+    assert summarize(cup, late)["state"] == "finished"
+    assert summarize(cup, late, live_for=bundesliga.LIVE_FOR_CUP)["state"] == "live"
+
+
 def test_no_matches():
     assert team_id([]) is None and team_id(MATCHES) == 40
     with pytest.raises(ValueError):

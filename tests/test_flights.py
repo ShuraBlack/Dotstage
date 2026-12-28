@@ -69,3 +69,9 @@ def test_templates_render(app):
             for f in range(3):
                 scene.tick(f / 10, Context(data=data), size)
             assert scene._layer.getbbox()  # something was drawn
+
+
+def test_heading_north_is_a_heading():
+    plane = {"alt_baro": 1000, "dst": 1.0, "true_heading": 12.0}
+    assert summarize({"ac": [{**plane, "track": 0}]})["heading"] == 0
+    assert summarize({"ac": [plane]})["heading"] == 12

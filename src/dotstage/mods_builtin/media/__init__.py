@@ -57,6 +57,9 @@ def parse_jellyfin(sessions: Any, user: str = "") -> tuple[dict[str, Any], str]:
     return idle()
 
 
+COVER_TRIES = 3  # per cover, then it stays dark until the next track
+
+
 def parse_plex(payload: Any) -> tuple[dict[str, Any], str]:
     """/status/sessions answer (JSON) -> (values, cover path) of the first session."""
     container = payload.get("MediaContainer") if isinstance(payload, dict) else None
@@ -189,7 +192,8 @@ def setup(api) -> None:
     class MediaService(api.Service):
         interval: float = Field(5, ge=2)
 
-        _cover_url: str = PrivateAttr("")
+        _cover_url: str | None = PrivateAttr("")  # of the cover in RAM; None = the download failed
+        _failed: tuple[str, int] = PrivateAttr(("", 0))  # cover URL and how often in a row
         _colors: dict = PrivateAttr(default_factory=lambda: cover_colors(None, ACCENT))
 
         def _playback(self, values: dict[str, Any]) -> dict[str, Any]:
@@ -208,16 +212,19 @@ def setup(api) -> None:
                 except Exception as exc:  # noqa: BLE001 - a missing cover must not hide the title
                     api.log.warning("%s: no cover: %s", self.id, exc)
                     img = None
+                    self._failed = (url, self._failed[1] + 1 if self._failed[0] == url else 1)
+                    if self._failed[1] < COVER_TRIES:
+                        self._cover_url = None
                 api.assets.put_memory(f"{self.id}_cover", img)
                 self._colors = cover_colors(img, ACCENT)
             return self._playback(values)
 
     template_help_en = ('\n\nThe template **Now playing** expects the service id `media` (or change '
-                        'the service of its element). Values like Spotify: `{media.title}`, '
+                        '`{media.…}` in its elements). Values like Spotify: `{media.title}`, '
                         '`{media.artist}`, `{media.album}`, `{media.is_playing}`; the cover is the '
                         'image `media_cover`.')
     template_help_de = ('\n\nDie Vorlage **Läuft gerade** erwartet die Service-ID `media` (oder ändere '
-                        'den Service ihres Elements). Werte wie bei Spotify: `{media.title}`, '
+                        '`{media.…}` in ihren Elementen). Werte wie bei Spotify: `{media.title}`, '
                         '`{media.artist}`, `{media.album}`, `{media.is_playing}`; das Cover ist das '
                         'Bild `media_cover`.')
 

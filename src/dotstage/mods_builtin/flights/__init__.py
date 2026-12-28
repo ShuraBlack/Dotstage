@@ -30,7 +30,9 @@ def summarize(payload: Any) -> dict[str, Any]:
     if not air:
         return {"count": 0, **EMPTY}
     a = min(air, key=lambda a: a["dst"])
-    speed, heading = _num(a.get("gs")), _num(a.get("track")) or _num(a.get("true_heading"))
+    speed, heading = _num(a.get("gs")), _num(a.get("track"))
+    if heading is None:  # 0 is north
+        heading = _num(a.get("true_heading"))
     return {
         "count": len(air),
         "callsign": str(a.get("flight") or a.get("r") or a.get("hex") or "").strip().upper(),

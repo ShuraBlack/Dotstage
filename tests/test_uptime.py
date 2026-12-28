@@ -109,3 +109,12 @@ def test_slow_services_do_not_make_checks_look_down(web):
             await busy
 
     assert asyncio.run(run())[0] is True
+
+
+def test_self_signed_certificates_only_on_request(monkeypatch):
+    seen = []
+    monkeypatch.setattr(uptime.urllib.request, "urlopen", lambda *_, context=None, **__: seen.append(context) or 1 / 0)
+    for verify in (True, False):
+        with pytest.raises(ZeroDivisionError):
+            uptime._http_up("https://nas.local:5001", verify)
+    assert seen[0] is None and seen[1].verify_mode == 0  # ssl.CERT_NONE

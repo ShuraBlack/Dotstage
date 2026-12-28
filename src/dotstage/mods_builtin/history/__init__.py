@@ -28,15 +28,19 @@ def curve(points: list[list], slot: int, hours: int) -> list[float]:
     the display was off) repeats the value before it, so the time axis stays right."""
     step = math.ceil(hours * 3600 / SLOT / POINTS)
     last = slot // step
+    first = last - math.ceil(hours * 3600 / SLOT / step) + 1
     groups: dict[int, list[float]] = {}
     for s, v in points:
         groups.setdefault(s // step, []).append(v)
+    before = max((g for g in groups if g < first), default=None)  # for a time span that starts in a gap
     out: list[float] = []
-    for g in range(last - math.ceil(hours * 3600 / SLOT / step) + 1, last + 1):
+    for g in range(first, last + 1):
         if g in groups:
             out.append(round(sum(groups[g]) / len(groups[g]), 3))
         elif out:
             out.append(out[-1])
+        elif before is not None:
+            out.append(round(groups[before][-1], 3))
     return out
 
 

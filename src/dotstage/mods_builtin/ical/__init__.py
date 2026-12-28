@@ -2,7 +2,8 @@
 
 Data (the same keys as google_calendar, so its "Events" template works with the ID "calendar"):
 next_title, next_when, next_color, count, _events (list of {title, when, short, start, color,
-ts, end_ts, all_day}) and _later (the events after the next one); today = how many of them run today.
+ts, end_ts, all_day}) and _later (the events after the next one); today = how many of them run today; failed = hosts of
+calendars that could not be read (only then; their last known events stay).
 Element waste_pickup: the next waste collections of a city's pickup calendar, read from _events.
 """
 
@@ -18,6 +19,7 @@ import time
 import zoneinfo
 from collections.abc import Iterator
 from typing import Any, ClassVar, Literal
+from urllib.parse import urlsplit
 
 from PIL import Image, ImageColor
 from pydantic import Field, PrivateAttr, field_validator
@@ -117,6 +119,7 @@ def local(t: dt.datetime) -> dt.datetime:
 def _month_days(year: int, month: int, start_day: int, byday: list[tuple[int, int]],
                 bymonthday: list[int]) -> list[int]:
     n = calendar.monthrange(year, month)[1]
+    dates = sorted({d if d > 0 else n + 1 + d for d in bymonthday} & set(range(1, n + 1)))
     if byday:  # "2TU" = second Tuesday, "-1FR" = last Friday, "MO" = every Monday
         out = []
         for nth, wd in byday:
@@ -125,9 +128,9 @@ def _month_days(year: int, month: int, start_day: int, byday: list[tuple[int, in
                 out += days
             elif abs(nth) <= len(days):
                 out.append(days[nth - 1 if nth > 0 else nth])
-        return sorted(set(out))
+        return sorted(set(out) & set(dates) if bymonthday else set(out))  # both: Friday the 13th
     if bymonthday:
-        return sorted({d if d > 0 else n + 1 + d for d in bymonthday} & set(range(1, n + 1)))
+        return dates
     return [start_day] if start_day <= n else []  # e.g. the 31st is skipped in shorter months
 
 
@@ -149,7 +152,10 @@ def occurrences(start: dt.datetime, rule: str, limit: dt.datetime) -> Iterator[d
 
     def period(i: int) -> list[dt.date]:
         if freq == "DAILY":
-            return [d0 + dt.timedelta(days=i * step)]
+            d = d0 + dt.timedelta(days=i * step)
+            fits = (not byday or d.weekday() in {wd for _, wd in byday}) and (
+                not bymonthday or d.day in _month_days(d.year, d.month, d.day, [], bymonthday))
+            return [d] if fits else []
         if freq == "WEEKLY":
             monday = d0 - dt.timedelta(days=d0.weekday()) + dt.timedelta(weeks=i * step)
             return [monday + dt.timedelta(days=wd) for wd in sorted({wd for _, wd in byday} or {d0.weekday()})]
@@ -160,12 +166,18 @@ def occurrences(start: dt.datetime, rule: str, limit: dt.datetime) -> Iterator[d
             months = [(d0.year + i * step, m) for m in sorted(bymonth or [d0.month])]
         return [dt.date(y, m, d) for y, m in months for d in _month_days(y, m, d0.day, byday, bymonthday)]
 
-    if freq not in ("DAILY", "WEEKLY", "MONTHLY", "YEARLY"):
+    days = {"DAILY": 1, "WEEKLY": 7, "MONTHLY": 28, "YEARLY": 365}.get(freq)  # shortest length of a period
+    if days is None:
         yield start
         return
     n = 0
+    last = (limit.date() - d0).days + 31  # with room for the rest of a month
     for i in range(100_000):  # hard stop for broken rules
+        if i * step * days > last:
+            return  # e.g. BYMONTHDAY=30 with BYMONTH=2 never happens
         for d in period(i):
+            if bymonth and d.month not in bymonth:
+                continue
             t = start.replace(year=d.year, month=d.month, day=d.day)
             if t < start:
                 continue  # days of the first period before DTSTART
@@ -175,8 +187,6 @@ def occurrences(start: dt.datetime, rule: str, limit: dt.datetime) -> Iterator[d
             if (count and n > count) or local(t) > limit:
                 return
             yield t
-        if i > 60 and not n:
-            return  # e.g. BYMONTHDAY=30 with BYMONTH=2 never happens
 
 
 # ---- waste collection ------------------------------------------------------------------------
@@ -234,15 +244,25 @@ def short_label(s: dt.datetime, all_day: bool, now: dt.datetime, lang: str) -> s
     return s.strftime("%d.%m." if lang == "de" else "%m/%d")
 
 
+def labels(s: dt.datetime, all_day: bool, now: dt.datetime, lang: str) -> dict[str, str]:
+    midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    shown = max(s, midnight)  # running since yesterday: label it as today
+    return {"when": when({"date": shown.date().isoformat()} if all_day or s < midnight
+                         else {"dateTime": s.isoformat()}, now, lang),
+            "short": short_label(s, all_day, now, lang)}
+
+
 def upcoming(ics: str, now: dt.datetime, days: int, color: str = COLORS[0], lang: str = "en") -> list[dict]:
     """Events (and recurrences) that are running now or start within `days`, sorted by start."""
     horizon = now + dt.timedelta(days=days)
-    midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
     raw = parse_events(ics)
     moved: dict[str, set[dt.datetime]] = {}  # UID -> RECURRENCE-IDs: single dates moved/changed
     for ev in raw:
         if "RECURRENCE-ID" in ev and "UID" in ev:
-            moved.setdefault(ev["UID"][0][1], set()).add(local(parse_time(*ev["RECURRENCE-ID"][0])[0]))
+            try:
+                moved.setdefault(ev["UID"][0][1], set()).add(local(parse_time(*ev["RECURRENCE-ID"][0])[0]))
+            except ValueError:
+                pass  # one broken date must not cost the whole calendar
     out = []
     for ev in raw:
         if "DTSTART" not in ev or (ev.get("STATUS") or [({}, "")])[0][1].upper() == "CANCELLED":
@@ -273,11 +293,7 @@ def upcoming(ics: str, now: dt.datetime, days: int, color: str = COLORS[0], lang
             s, e = local(t), local(t + dur)
             if s in skip or not (e > now or s >= now) or s >= horizon:
                 continue
-            shown = max(s, midnight)  # running since yesterday: label it as today
-            label = when({"date": shown.date().isoformat()} if all_day or s < midnight
-                         else {"dateTime": s.isoformat()}, now, lang)
-            out.append({"title": title or text("untitled", lang), "when": label,
-                        "short": short_label(s, all_day, now, lang), "start": s.isoformat(),
+            out.append({"title": title or text("untitled", lang), **labels(s, all_day, now, lang), "start": s.isoformat(),
                         "color": color, "ts": s.timestamp(), "end_ts": e.timestamp(), "all_day": all_day})
     return sorted(out, key=lambda x: (x["ts"], not x["all_day"]))
 
@@ -368,6 +384,8 @@ def setup(api) -> None:
         lang: Lang = Field("en", description="language of the date labels")
         interval: float = Field(600, ge=60)
 
+        _last: dict[str, list[dict]] = PrivateAttr(default_factory=dict)  # address -> its events at the last success
+
         @field_validator("calendars")
         @classmethod
         def _check(cls, value: dict[str, str]) -> dict[str, str]:
@@ -384,18 +402,28 @@ def setup(api) -> None:
         async def fetch(self) -> dict[str, Any]:
             now = dt.datetime.now().astimezone()
             events: list[dict] = []
+            failed = []
             for i, (url, color) in enumerate(self.calendars.items()):
-                body = await api.get_bytes(url, timeout=20, limit=10 * 1024 * 1024)  # Google: years of history
-                events += await asyncio.to_thread(  # big calendars take a moment on a Pi
-                    upcoming, body.decode("utf-8", "replace"), now, self.days,
-                    color or COLORS[i % len(COLORS)], self.lang)
+                try:
+                    body = await api.get_bytes(url, timeout=20, limit=10 * 1024 * 1024)  # Google: years of history
+                    self._last[url] = await asyncio.to_thread(  # big calendars take a moment on a Pi
+                        upcoming, body.decode("utf-8", "replace"), now, self.days,
+                        color or COLORS[i % len(COLORS)], self.lang)
+                except Exception as exc:
+                    failed.append(urlsplit(url).hostname or "?")
+                    if len(failed) == len(self.calendars):
+                        raise
+                    api.log.warning("%s: calendar from %s failed: %s", self.id, failed[-1], exc)
+                    self._last[url] = [{**e, **labels(dt.datetime.fromisoformat(e["start"]), e["all_day"], now, self.lang)}
+                                       for e in self._last.get(url, []) if e["end_ts"] > now.timestamp()]
+                events += self._last[url]
             events = sorted(events, key=lambda x: (x["ts"], not x["all_day"]))[: self.max_events]
             first = events[0] if events else {"title": text("no_events", self.lang), "when": "",
                                               "color": COLORS[0]}
             tomorrow = (now + dt.timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
             return {"next_title": first["title"], "next_when": first["when"], "next_color": first["color"],
                     "count": len(events), "today": sum(e["ts"] < tomorrow for e in events),
-                    "_events": events, "_later": events[1:]}
+                    "_events": events, "_later": events[1:], **({"failed": ", ".join(failed)} if failed else {})}
 
     @api.register_node("event_countdown")
     class Countdown(api.Widget):

@@ -1,7 +1,8 @@
 """News headlines from RSS 2.0, RSS 1.0 and Atom feeds (stdlib XML parser, no key).
 
 Data: rss.headlines (all titles joined for a ticker), rss.title (newest), rss.source (its feed),
-rss.count and rss._items (list of {title, source, time, ts}, newest first).
+rss.count and rss._items (list of {title, source, time, ts}, newest first);
+rss.failed = hosts of feeds that could not be read (only then; their last known items stay).
 """
 
 from __future__ import annotations
@@ -13,8 +14,9 @@ import re
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 from typing import Any, ClassVar
+from urllib.parse import urlsplit
 
-from pydantic import Field, field_validator
+from pydantic import Field, PrivateAttr, field_validator
 
 SEPARATOR = "  +++  "
 MAX_FEED = 2 * 1024 * 1024
@@ -94,6 +96,8 @@ def setup(api) -> None:
         max_items: int = Field(10, ge=1, le=50)
         interval: float = Field(900, ge=60)
 
+        _last: dict[str, list[dict]] = PrivateAttr(default_factory=dict)  # address -> its items at the last success
+
         @field_validator("feeds")
         @classmethod
         def _check(cls, value: list[str]) -> list[str]:
@@ -105,11 +109,20 @@ def setup(api) -> None:
 
         async def fetch(self) -> dict[str, Any]:
             items: list[dict] = []
+            failed = []
             for url in self.feeds:
-                body = await api.get_bytes(url, timeout=20, limit=MAX_FEED)
-                items += await asyncio.to_thread(parse_feed, body)  # seconds on a Pi for a big feed
+                try:
+                    body = await api.get_bytes(url, timeout=20, limit=MAX_FEED)
+                    self._last[url] = await asyncio.to_thread(parse_feed, body)  # seconds on a Pi for a big feed
+                except Exception as exc:
+                    failed.append(urlsplit(url).hostname or "?")
+                    if len(failed) == len(self.feeds):
+                        raise
+                    api.log.warning("%s: feed from %s failed: %s", self.id, failed[-1], exc)
+                items += self._last.get(url, [])
             # stable sort: undated items keep their feed order after the dated ones
             items = sorted(items, key=lambda i: -(i["ts"] or 0))[: self.max_items]
             first = items[0] if items else {"title": "", "source": ""}
             return {"headlines": SEPARATOR.join(i["title"] for i in items), "title": first["title"],
-                    "source": first["source"], "count": len(items), "_items": items}
+                    "source": first["source"], "count": len(items), "_items": items,
+                    **({"failed": ", ".join(failed)} if failed else {})}

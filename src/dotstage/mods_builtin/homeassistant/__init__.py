@@ -3,7 +3,7 @@ long-lived access token.
 
 Data per entity: <id>.<entity_id> (numeric states as int/float so playlist conditions can compare
 them, others like "on" as text), plus <id>.<entity_id>.unit and <id>.<entity_id>.name
-(friendly_name) when Home Assistant has them.
+(friendly_name) when Home Assistant has them. <id>.failed = entities it does not know (only then).
 """
 
 from __future__ import annotations
@@ -85,12 +85,19 @@ def setup(api) -> None:
             base = self.base_url.rstrip("/")
 
             out: dict[str, Any] = {}
+            unknown = []
             # one small request per entity: /api/states of a big installation can exceed the size limit.
             # One after the other: all at once, a hanging Home Assistant took the threads of every other service
             for entity_id in self.entities:
                 try:
                     state = await api.get_json(f"{base}/api/states/{entity_id}", headers, verify=self.verify_tls)
-                except HTTPError as e:  # 404 = unknown entity: name it in the error
-                    raise ValueError(f"{entity_id}: {e}") from e
+                except HTTPError as e:
+                    if e.code != 404:
+                        raise ValueError(f"{entity_id}: {e}") from e
+                    unknown.append(entity_id)
+                    if len(unknown) == len(self.entities):
+                        raise ValueError(f"{unknown[0]}: {e}") from e
+                    api.log.warning("%s: Home Assistant has no %s", self.id, entity_id)  # renamed or removed there
+                    continue
                 out.update(entity_values(entity_id, state))
-            return out
+            return out | ({"failed": ", ".join(unknown)} if unknown else {})

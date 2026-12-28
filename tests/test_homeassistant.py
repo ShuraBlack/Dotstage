@@ -70,6 +70,18 @@ def test_fetch_publishes_states(app, monkeypatch):
         asyncio.run(svc.fetch())
 
 
+def test_an_unknown_entity_does_not_cost_the_others(app, monkeypatch):
+    async def fake_get_json(url, headers=None, timeout=10, verify=True):
+        if "gone" in url:
+            raise HTTPError(url, 404, "Not Found", None, None)
+        return STATES["light.living_room"]
+
+    monkeypatch.setattr(ModAPI, "get_json", staticmethod(fake_get_json))
+    svc = SERVICE_TYPES["homeassistant"](id="ha", entities=["sensor.gone", "light.living_room"])
+    out = asyncio.run(svc.fetch())
+    assert out["light.living_room"] == "on" and out["failed"] == "sensor.gone"
+
+
 def test_a_hanging_home_assistant_gets_one_request_at_a_time(app, monkeypatch):
     calls = []
 

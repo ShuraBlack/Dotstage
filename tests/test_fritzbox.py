@@ -74,6 +74,11 @@ def test_calls():
     for line in (RING.replace(";0;", ";3;", 1), "x;CONNECT;3;40;01701234567;", "x;DISCONNECT;3;20;", OUTGOING, "junk"):
         c.feed(line, now)
     assert c.values({}, "en", now)["missed"] == 2
+    c.feed(RING, now)
+    c.feed("x;CONNECT;0;40;01701234567;", now)
+    assert not c.values({}, "en", now)["ringing"]  # the machine is recording, nothing rings
+    c.feed("x;DISCONNECT;0;20;", now)
+    assert c.values({}, "en", now)["missed"] == 3
     assert c.values({}, "en", now + 86400)["missed"] == 0  # a new day
 
 
@@ -133,9 +138,17 @@ def test_call_monitor_connection(app, monkeypatch):
             if (await svc.fetch())["ringing"]:
                 break
             await asyncio.sleep(0.02)
+        out = await svc.fetch()
+        app.ctx.data["calls.ringing"] = True  # published by the ServiceManager
+        clients[0].close()  # the box goes away while it rings
+        for _ in range(100):
+            if not app.ctx.data["calls.ringing"]:
+                break
+            await asyncio.sleep(0.02)
+        assert app.ctx.data["calls.ringing"] is False
         svc._listener.cancel()
         server.close()
-        return await svc.fetch()
+        return out
 
     out = asyncio.run(run())
     assert out["ringing"] and out["who"] == "Anna"

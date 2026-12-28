@@ -13,7 +13,21 @@ The **editor** in the web UI has three areas: layers on the left, the canvas in 
 and the properties of the selected element on the right. The canvas renders the scene live,
 even without saving and even while something else is running on the matrix. Click elements
 to select them and **drag them to move them**. Shortcuts: arrow keys (1 px, with Shift 5 px),
-Del, Ctrl+Z/Y (undo/redo), Ctrl+D (duplicate), Ctrl+S (save). JSON mode shows the scene as text.
+Del, Ctrl+Z/Y (undo/redo), Ctrl+D (duplicate), Ctrl+C/V (copy, paste), Ctrl+S (save). JSON mode
+shows the scene as text.
+
+- **Snapping**: a dragged element snaps to the edges and the middle of the matrix and of other
+  elements; green lines show what it is aligned with. Hold Alt to move it freely. The buttons below
+  the canvas align the selected element on the matrix.
+- **Resizing**: drag the handles of the selected element (right edge, bottom edge, corner; a line has
+  one at each end). Elements without a size of their own, such as text, have none: use the font or
+  *scale* there.
+- **Several elements**: Ctrl or Shift + click, on the canvas or in the layer list. Move, align (with
+  each other), copy, duplicate or delete them together.
+- **Copying to another scene**: Ctrl+C or the button below the layers, open the other scene, Ctrl+V.
+  Elements keep their place on the matrix and land right on top of the selected one, or of all if none is
+  selected. This works in the same browser; for another Dotstage use the export below.
+
 In the layer list, drag a layer to reorder it, onto the middle of a group to put it inside, or
 onto *Scene* to take it out again. Without a mouse (phone, keyboard), the buttons below the list
 do the same: up/down, *into the group above* and *out of the group*. The layer keeps its place on

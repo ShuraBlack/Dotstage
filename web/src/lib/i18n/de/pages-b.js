@@ -63,8 +63,21 @@ export default {
   'LED view': 'LED-Darstellung',
   'Outlines of all elements': 'Umrisse aller Elemente',
   'Outlines': 'Umrisse',
-  'Click selects, drag moves. Arrow keys: 1 px (Shift: 5 px) · Del deletes · Ctrl+Z/Y · Ctrl+S saves':
-    'Klicken wählt aus, Ziehen verschiebt. Pfeiltasten: 1 px (Shift: 5 px) · Entf löscht · Strg+Z/Y · Strg+S speichert',
+  'Click selects (Ctrl: several), drag moves and snaps (Alt: freely), the handles resize. Arrow keys: 1 px (Shift: 5 px) · Del deletes · Ctrl+C/V · Ctrl+Z/Y · Ctrl+S saves':
+    'Klicken wählt aus (Strg: mehrere), Ziehen verschiebt und rastet ein (Alt: frei), die Griffe ändern die Größe. Pfeiltasten: 1 px (Shift: 5 px) · Entf löscht · Strg+C/V · Strg+Z/Y · Strg+S speichert',
+  'Copied. Paste it here or in another scene (Ctrl+V).': 'Kopiert. Hier oder in einer anderen Szene einfügen (Strg+V).',
+  'Copy, also for other scenes (Ctrl+C)': 'Kopieren, auch für andere Szenen (Strg+C)',
+  'Paste (Ctrl+V)': 'Einfügen (Strg+V)',
+  'Align': 'Ausrichten',
+  'Align left': 'Links ausrichten',
+  'Center horizontally': 'Waagerecht zentrieren',
+  'Align right': 'Rechts ausrichten',
+  'Align top': 'Oben ausrichten',
+  'Center vertically': 'Senkrecht zentrieren',
+  'Align bottom': 'Unten ausrichten',
+  '{n} elements selected': '{n} Elemente ausgewählt',
+  'Move, align, copy, duplicate or delete them together. Click one to edit its properties.':
+    'Gemeinsam verschieben, ausrichten, kopieren, duplizieren oder löschen. Klick eines an, um seine Eigenschaften zu ändern.',
   'Background and display time in the playlist': 'Hintergrund und Anzeigedauer in der Playlist',
   'Unknown type "{type}". Is the mod enabled? You can still edit it as JSON.':
     'Unbekannter Typ „{type}“. Ist der Mod aktiv? Bearbeiten über JSON möglich.',

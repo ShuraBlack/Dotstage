@@ -1,6 +1,7 @@
 <script>
   import {
-    ArrowLeft, ChevronDown, ChevronUp, Code, Copy, Download, Eye, EyeOff, Funnel, Grid3x3, MonitorPlay, Plus, Radio, Redo2, Save,
+    AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical,
+    ArrowLeft, ChevronDown, ChevronUp, ClipboardCopy, ClipboardPaste, Code, Copy, Download, Eye, EyeOff, Funnel, Grid3x3, MonitorPlay, Plus, Radio, Redo2, Save,
     ListIndentDecrease, ListIndentIncrease, SquareDashed, Trash, Undo2, Upload,
   } from '@lucide/svelte'
   import { neededServices, typeForId } from '../lib/needs.js'
@@ -10,6 +11,7 @@
   import HelpButton from '../lib/ui/HelpButton.svelte'
   import { NODE_CATEGORIES, fieldsFor, nodeMeta } from '../lib/meta.js'
   import { defaultsFor } from '../lib/schema.js'
+  import { around, snap as snapTo, touching } from '../lib/snap.js'
   import { attempt, catalog, confirmDialog, notify, session } from '../lib/state.svelte.js'
   import Matrix from '../lib/ui/Matrix.svelte'
   import Modal from '../lib/ui/Modal.svelte'
@@ -17,7 +19,8 @@
   let { id } = $props()
   let scene = $state(null)
   let saved = $state('')
-  let selected = $state([]) // index path into children; [] = the scene itself
+  let picks = $state([]) // index paths into children, the last picked one at the end
+  const selected = $derived(picks.at(-1) ?? []) // [] = the scene itself
   let bounds = $state([])
   let size = $state({ w: 64, h: 32 })
   let led = $state(true)
@@ -121,10 +124,21 @@
     return node
   }
   function fixSelection() {
-    if (!nodeAt(selected)) selected = []
+    picks = picks.filter(nodeAt)
   }
   const current = $derived(scene ? nodeAt(selected) : null)
   const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i])
+  const pick = (path) => (picks = path.length ? [path] : [])
+  const isPicked = (path) => picks.some((p) => same(p, path))
+  const togglePick = (path) => (picks = isPicked(path) ? picks.filter((p) => !same(p, path)) : [...picks, path])
+  const pickRow = (e, path) => (e.ctrlKey || e.metaKey || e.shiftKey ? togglePick(path) : pick(path))
+  // the picked elements in drawing order, without those inside a picked group: they go along with it
+  const chosen = $derived(picks
+    .filter((p) => !picks.some((q) => q.length < p.length && same(q, p.slice(0, q.length))))
+    .sort((a, b) => {
+      const k = a.findIndex((v, i) => v !== b[i])
+      return a[k] - b[k]
+    }))
   const schemaOf = (type) => catalog.types.nodes[type]
   const labelOf = (n) => n.name || (typeof n.text === 'string' && n.text) || nodeMeta(n.type, schemaOf(n.type)).label
 
@@ -138,7 +152,7 @@
     const node = { ...defaultsFor(schemaOf(type)), type }
     const t = target()
     t.list.splice(t.index, 0, node)
-    selected = [...t.path, t.index]
+    pick([...t.path, t.index])
     palette = false
   }
   function siblings() {
@@ -149,7 +163,7 @@
     const j = i + delta
     if (j < 0 || j >= list.length) return
     ;[list[i], list[j]] = [list[j], list[i]]
-    selected = [...selected.slice(0, -1), j]
+    pick([...selected.slice(0, -1), j])
   }
   // --- layer drag & drop: reorder, into a group, out of it -------------------------------------
   let dragFrom = $state(null) // path of the dragged layer
@@ -204,38 +218,76 @@
     if (same(parent, fp) && index > fi) index--
     const dx = oldOff.x - newOff.x
     const dy = oldOff.y - newOff.y
-    if (node.x !== undefined && (dx || dy)) { // stays where it is on the matrix
-      node.x += dx
-      node.y += dy
-      if (node.x2 !== undefined) {
-        node.x2 += dx
-        node.y2 += dy
-      }
-    }
+    shift(node, dx, dy) // stays where it is on the matrix
     nodeAt(parent).children.splice(index, 0, node)
-    selected = [...parent, index]
+    pick([...parent, index])
   }
 
+  // --- the picked elements: duplicate, copy, delete, move ----------------------------------------
   function duplicate() {
-    if (!selected.length) return
-    const { list, i } = siblings()
-    list.splice(i + 1, 0, structuredClone($state.snapshot(list[i])))
-    selected = [...selected.slice(0, -1), i + 1]
+    const from = chosen
+    for (const p of [...from].reverse()) { // from the back: earlier paths stay valid
+      const list = nodeAt(p.slice(0, -1)).children
+      list.splice(p.at(-1) + 1, 0, structuredClone($state.snapshot(list[p.at(-1)])))
+    }
+    // each copy sits behind its original; copies made before it in the same lists push it further
+    picks = from.map((p) => p.map((v, k) => v + (k === p.length - 1 ? 1 : 0)
+      + from.filter((q) => q.length === k + 1 && q[k] < v && same(q.slice(0, k), p.slice(0, k))).length))
+  }
+  // localStorage, not the system clipboard: that one needs https. Works across scenes and tabs.
+  const CLIP = 'dotstage.editor.clipboard'
+  let hasClip = $state(!!localStorage.getItem(CLIP))
+  function copy() {
+    if (!chosen.length) return
+    const nodes = chosen.map((p) => {
+      const n = $state.snapshot(nodeAt(p))
+      const o = offsetOf(p.slice(0, -1))
+      shift(n, o.x, o.y) // places on the matrix, not in the group
+      return n
+    })
+    localStorage.setItem(CLIP, JSON.stringify(nodes))
+    hasClip = true
+    notify(t('Copied. Paste it here or in another scene (Ctrl+V).'))
+  }
+  function paste() { // beside the selected element, else on top of everything
+    const nodes = JSON.parse(localStorage.getItem(CLIP) ?? '[]')
+    if (!nodes.length) return
+    const parent = selected.slice(0, -1)
+    const list = nodeAt(parent).children
+    const index = selected.length ? selected.at(-1) + 1 : list.length
+    const o = offsetOf(parent)
+    for (const n of nodes) shift(n, -o.x, -o.y)
+    list.splice(index, 0, ...nodes)
+    picks = nodes.map((_, k) => [...parent, index + k])
   }
   function remove() {
-    if (!selected.length) return
-    const { list, i } = siblings()
-    list.splice(i, 1)
-    selected = selected.slice(0, -1)
+    if (!chosen.length) return
+    const next = picks.length === 1 ? selected.slice(0, -1) : []
+    for (const p of [...chosen].reverse()) nodeAt(p.slice(0, -1)).children.splice(p.at(-1), 1)
+    pick(next)
   }
-  function nudge(dx, dy) {
-    const n = nodeAt(selected)
-    if (!selected.length || n.x === undefined) return
+  function shift(n, dx, dy) {
+    if (n.x === undefined) return
     n.x += dx
     n.y += dy
-    if (n.type === 'line') {
+    if (n.x2 !== undefined) { // a line's other end
       n.x2 += dx
       n.y2 += dy
+    }
+  }
+  function nudge(dx, dy) {
+    for (const p of chosen) shift(nodeAt(p), dx, dy)
+  }
+  /** at: 0 = left/top, 0.5 = middle, 1 = right/bottom; one element on the canvas, several within the box around them. */
+  function align(axis, at) {
+    const len = axis === 'x' ? 'w' : 'h'
+    const own = chosen.map(boxOf).filter(Boolean)
+    if (!own.length) return
+    const ref = own.length > 1 ? around(own) : { x: 0, y: 0, ...size }
+    for (const b of own) {
+      const d = Math.floor(ref[axis] + (ref[len] - b[len]) * at) - b[axis]
+      shift(nodeAt(b.path), axis === 'x' ? d : 0, axis === 'y' ? d : 0)
+      b[axis] += d
     }
   }
 
@@ -272,7 +324,7 @@
     delete data.dotstage_scene
     if (!(await attempt(() => api('/render', { method: 'POST', body: data })))) return // the server checks it
     scene = data // unsaved until you save; undo brings the old one back
-    selected = []
+    picks = []
     jsonMode = false
   }
   function toggleJson() {
@@ -283,46 +335,103 @@
     }
     try {
       scene = JSON.parse(jsonText)
-      selected = []
+      picks = []
       jsonMode = false
     } catch (e) {
       attempt(async () => { throw new Error(t('Invalid JSON: {error}', { error: e.message })) })
     }
   }
 
-  // --- stage: click to select, drag to move -------------------------------------------------
+  // --- stage: click to select, drag to move, handles to resize --------------------------------
   let stage = $state()
   let drag = null
+  let guides = $state({ x: [], y: [] }) // lines the dragged elements are aligned with
   const pct = (v, total) => `${(v / total) * 100}%`
+  const boxOf = (path) => bounds.find((b) => same(b.path, path))
+  const inside = (path, group) => path.length >= group.length && same(path.slice(0, group.length), group)
 
   function pointerToPixel(e) {
     const r = stage.getBoundingClientRect()
     return { x: Math.floor(((e.clientX - r.left) / r.width) * size.w), y: Math.floor(((e.clientY - r.top) / r.height) * size.h), scale: r.width / size.w }
   }
-  function startDrag(e, b) {
+  // where the selected element can be resized: right/bottom edge and corner, or a line's two ends
+  const handles = $derived.by(() => {
+    const b = picks.length === 1 && boxOf(selected)
+    const p = b && schemaOf(current?.type)?.properties
+    if (!p) return []
+    if (p.x2) {
+      const o = offsetOf(selected.slice(0, -1))
+      return [{ mode: 'from', x: o.x + current.x + 0.5, y: o.y + current.y + 0.5 }, { mode: 'to', x: o.x + current.x2 + 0.5, y: o.y + current.y2 + 0.5 }]
+    }
+    if (current.fit === 'none') return [] // drawn in its own size
+    const both = (p.w && p.h) || p.size || p.r
+    return [
+      p.w && { mode: 'e', x: b.x + b.w, y: b.y + b.h / 2 },
+      p.h && { mode: 's', x: b.x + b.w / 2, y: b.y + b.h },
+      both && { mode: 'se', x: b.x + b.w, y: b.y + b.h },
+    ].filter(Boolean)
+  })
+  function startDrag(e, path, mode = 'move') {
     e.stopPropagation()
-    selected = b.path
-    const n = nodeAt(b.path)
-    if (n.x === undefined) return
+    if (mode === 'move' && (e.ctrlKey || e.metaKey || e.shiftKey)) return togglePick(path)
+    const grouped = picks.length > 1 && chosen.some((p) => inside(path, p)) // drags all of them; a mere click picks this one
+    if (!grouped) pick(path)
+    const boxes = chosen.map(boxOf).filter(Boolean)
+    if (!boxes.length) return
     e.currentTarget.setPointerCapture(e.pointerId)
-    drag = { sx: e.clientX, sy: e.clientY, node: n, x: n.x, y: n.y, x2: n.x2, y2: n.y2, box: b, bx: b.x, by: b.y }
+    const others = bounds.filter((b) => !chosen.some((p) => inside(b.path, p)) && nodeAt(b.path) && nodeAt(b.path).visible !== false)
+    drag = {
+      mode, sx: e.clientX, sy: e.clientY, dx: 0, dy: 0, box: around(boxes), click: grouped ? path : null,
+      nodes: chosen.map((p) => ({ node: nodeAt(p), was: $state.snapshot(nodeAt(p)) })),
+      starts: bounds.filter((b) => chosen.some((p) => inside(b.path, p))).map((b) => ({ path: b.path, x: b.x, y: b.y })),
+      lines: {
+        x: { edges: [0, size.w, ...others.flatMap((b) => [b.x, b.x + b.w])], mids: [size.w / 2, ...others.map((b) => b.x + b.w / 2)] },
+        y: { edges: [0, size.h, ...others.flatMap((b) => [b.y, b.y + b.h])], mids: [size.h / 2, ...others.map((b) => b.y + b.h / 2)] },
+      },
+    }
   }
   function onMove(e) {
     hover = pointerToPixel(e)
     if (!drag) return
     const { scale } = hover
-    const dx = Math.round((e.clientX - drag.sx) / scale)
-    const dy = Math.round((e.clientY - drag.sy) / scale)
-    if (drag.node.x !== drag.x + dx || drag.node.y !== drag.y + dy) {
-      drag.node.x = drag.x + dx
-      drag.node.y = drag.y + dy
-      if (drag.node.type === 'line') {
-        drag.node.x2 = drag.x2 + dx
-        drag.node.y2 = drag.y2 + dy
+    const { mode, box, lines } = drag
+    const reach = e.altKey ? 0 : Math.max(0.8, 4 / scale) // below 1 pixel, the place right beside a line stays reachable
+    const own = mode === 'move'
+      ? { x: { edges: [box.x, box.x + box.w], mids: [box.x + box.w / 2] }, y: { edges: [box.y, box.y + box.h], mids: [box.y + box.h / 2] } }
+      : { x: { edges: mode === 'e' || mode === 'se' ? [box.x + box.w] : [], mids: [] }, y: { edges: mode === 's' || mode === 'se' ? [box.y + box.h] : [], mids: [] } }
+    const dx = snapTo(own.x, lines.x, (e.clientX - drag.sx) / scale, reach)
+    const dy = snapTo(own.y, lines.y, (e.clientY - drag.sy) / scale, reach)
+    if (dx === drag.dx && dy === drag.dy) return
+    Object.assign(drag, { dx, dy, click: null })
+    if (mode !== 'move') resize(dx, dy)
+    else {
+      for (const { node, was } of drag.nodes) shift(node, was.x + dx - node.x, was.y + dy - node.y)
+      for (const s of drag.starts) { // move the outlines right away; the server confirms shortly after
+        const b = boxOf(s.path)
+        if (b) Object.assign(b, { x: s.x + dx, y: s.y + dy })
       }
-      drag.box.x = drag.bx + dx // move the outline right away; the server confirms shortly after
-      drag.box.y = drag.by + dy
     }
+    guides = e.altKey ? { x: [], y: [] } : { x: touching(own.x, lines.x, dx), y: touching(own.y, lines.y, dy) }
+  }
+  function resize(dx, dy) {
+    const { mode, box } = drag
+    const { node, was } = drag.nodes[0]
+    const p = schemaOf(node.type).properties
+    const set = (key, v) => (node[key] = Math.min(p[key].maximum ?? 4096, Math.max(p[key].minimum || 1, v))) // 0 would mean "as large as the parent"
+    if (mode === 'from') Object.assign(node, { x: was.x + dx, y: was.y + dy })
+    else if (mode === 'to') Object.assign(node, { x2: was.x2 + dx, y2: was.y2 + dy })
+    else if (p.r) set('r', was.r + Math.max(dx, dy))
+    else if (p.size && !p.w) set('size', (was.size || box.w) + Math.max(dx, dy))
+    else {
+      const b = boxOf(selected)
+      if (mode !== 's') { set('w', box.w + dx); if (b) b.w = node.w }
+      if (mode !== 'e') { set('h', box.h + dy); if (b) b.h = node.h }
+    }
+  }
+  function endDrag() {
+    if (drag?.click) pick(drag.click)
+    drag = null
+    guides = { x: [], y: [] }
   }
 
   function onKey(e) {
@@ -332,12 +441,14 @@
     const keys = {
       ArrowLeft: () => nudge(-step, 0), ArrowRight: () => nudge(step, 0),
       ArrowUp: () => nudge(0, -step), ArrowDown: () => nudge(0, step),
-      Delete: remove, Backspace: remove, Escape: () => (selected = []),
+      Delete: remove, Backspace: remove, Escape: () => (picks = []),
     }
     if (mod && e.key.toLowerCase() === 'z') { e.shiftKey ? redo() : undo(); e.preventDefault() }
     else if (mod && e.key.toLowerCase() === 'y') { redo(); e.preventDefault() }
     else if (mod && e.key.toLowerCase() === 's') { save(); e.preventDefault() }
     else if (mod && e.key.toLowerCase() === 'd') { duplicate(); e.preventDefault() }
+    else if (mod && e.key.toLowerCase() === 'c' && chosen.length && !getSelection().toString()) { copy(); e.preventDefault() }
+    else if (mod && e.key.toLowerCase() === 'v') { paste(); e.preventDefault() }
     else if (!mod && keys[e.key]) { keys[e.key](); e.preventDefault() }
   }
   $effect(() => {
@@ -361,6 +472,10 @@
       }),
     ]).filter(([, list]) => list.length),
   )
+  const ALIGN = [
+    ['x', 0, AlignStartVertical, t('Align left')], ['x', 0.5, AlignCenterVertical, t('Center horizontally')], ['x', 1, AlignEndVertical, t('Align right')],
+    ['y', 0, AlignStartHorizontal, t('Align top')], ['y', 0.5, AlignCenterHorizontal, t('Center vertically')], ['y', 1, AlignEndHorizontal, t('Align bottom')],
+  ]
   const ROOT_SKIP = ['type', 'children', 'x', 'y', 'w', 'h', 'visible', 'when', 'update_hz', 'render_hz', 'name', 'motion']
 </script>
 
@@ -368,16 +483,16 @@
   {#each nodes as node, i}
     {@const p = [...path, i]}
     {@const meta = nodeMeta(node.type, schemaOf(node.type))}
-    <div class="row" class:sel={same(p, selected)} class:off={node.visible === false} style:--depth={depth}
+    <div class="row" class:sel={isPicked(p)} class:off={node.visible === false} style:--depth={depth}
       class:dragging={dragFrom && same(p, dragFrom)}
       class:drop-before={dropAt && same(p, dropAt.path) && dropAt.mode === 'before'}
       class:drop-after={dropAt && same(p, dropAt.path) && dropAt.mode === 'after'}
       class:drop-into={dropAt && same(p, dropAt.path) && dropAt.mode === 'into'}
-      draggable="true" role="treeitem" aria-selected={same(p, selected)} tabindex="-1"
+      draggable="true" role="treeitem" aria-selected={isPicked(p)} tabindex="-1"
       ondragstart={(e) => { dragFrom = p; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', '') }}
       ondragend={() => (dragFrom = dropAt = null)}
       ondragover={(e) => over(e, p, dropMode(e, node))} ondrop={(e) => { e.preventDefault(); dropLayer() }}>
-      <button class="rowmain" onclick={() => (selected = p)}>
+      <button class="rowmain" onclick={(e) => pickRow(e, p)}>
         <meta.icon size={14} />
         <span class="rlabel">{labelOf(node)}</span>
         {#if node.when}<span class="cond" title={t('Has a condition')}><Funnel size={11} /></span>{/if}
@@ -448,22 +563,25 @@
           <div class="row root" class:sel={selected.length === 0} class:drop-into={dropAt && !dropAt.path.length}
             role="treeitem" aria-selected={selected.length === 0} tabindex="-1"
             ondragover={(e) => over(e, [], 'into')} ondrop={(e) => { e.preventDefault(); dropLayer() }}>
-            <button class="rowmain" onclick={() => (selected = [])}><Grid3x3 size={14} /><span class="rlabel">{t('Scene')}</span></button>
+            <button class="rowmain" onclick={() => (picks = [])}><Grid3x3 size={14} /><span class="rlabel">{t('Scene')}</span></button>
           </div>
           {@render tree(scene.children, [], 1)}
           {#if !scene.children.length}
             <p class="hint">{t('Still empty. Use')} <b>+ Element</b> {t('to add text, clocks, images or shapes.')}</p>
           {/if}
         </div>
-        {#if selected.length}
+        {#if selected.length || hasClip}
+          {@const single = picks.length === 1}
           <div class="tools">
-            <button class="btn icon sm ghost" title={t('Move back (drawn earlier)')} onclick={() => move(-1)}><ChevronUp size={15} /></button>
-            <button class="btn icon sm ghost" title={t('Move forward (drawn later, i.e. on top)')} onclick={() => move(1)}><ChevronDown size={15} /></button>
-            <button class="btn icon sm ghost" title={t('Into the group above')} disabled={!groupAbove} onclick={indent}><ListIndentIncrease size={15} /></button>
-            <button class="btn icon sm ghost" title={t('Out of the group')} disabled={selected.length < 2} onclick={outdent}><ListIndentDecrease size={15} /></button>
-            <button class="btn icon sm ghost" title={t('Duplicate (Ctrl+D)')} onclick={duplicate}><Copy size={15} /></button>
+            <button class="btn icon sm ghost" title={t('Move back (drawn earlier)')} disabled={!single} onclick={() => move(-1)}><ChevronUp size={15} /></button>
+            <button class="btn icon sm ghost" title={t('Move forward (drawn later, i.e. on top)')} disabled={!single} onclick={() => move(1)}><ChevronDown size={15} /></button>
+            <button class="btn icon sm ghost" title={t('Into the group above')} disabled={!single || !groupAbove} onclick={indent}><ListIndentIncrease size={15} /></button>
+            <button class="btn icon sm ghost" title={t('Out of the group')} disabled={!single || selected.length < 2} onclick={outdent}><ListIndentDecrease size={15} /></button>
+            <button class="btn icon sm ghost" title={t('Duplicate (Ctrl+D)')} disabled={!selected.length} onclick={duplicate}><Copy size={15} /></button>
+            <button class="btn icon sm ghost" title={t('Copy, also for other scenes (Ctrl+C)')} disabled={!selected.length} onclick={copy}><ClipboardCopy size={15} /></button>
+            <button class="btn icon sm ghost" title={t('Paste (Ctrl+V)')} disabled={!hasClip} onclick={paste}><ClipboardPaste size={15} /></button>
             <span class="spacer"></span>
-            <button class="btn icon sm danger" title={t('Remove (Del)')} onclick={remove}><Trash size={15} /></button>
+            <button class="btn icon sm danger" title={t('Remove (Del)')} disabled={!selected.length} onclick={remove}><Trash size={15} /></button>
           </div>
         {/if}
       </aside>
@@ -479,25 +597,41 @@
         <Matrix source="editor" {led} bind:size maxHeight="62vh">
           <div class="overlay" bind:this={stage} role="presentation"
             onpointermove={onMove} onpointerleave={() => (hover = null)}
-            onpointerup={() => (drag = null)} onpointerdown={() => (selected = [])}>
+            onpointerup={endDrag} onpointercancel={endDrag} onpointerdown={() => (picks = [])}>
             {#each bounds as b (b.path.join('.'))}
-              {@const isSel = same(b.path, selected)}
+              {@const isSel = isPicked(b.path)}
               {#if boxes || isSel}
                 <div class="box" class:sel={isSel} class:hidden={nodeAt(b.path)?.visible === false}
                   style:left={pct(b.x, size.w)} style:top={pct(b.y, size.h)}
                   style:width={pct(b.w, size.w)} style:height={pct(b.h, size.h)}
-                  onpointerdown={(e) => startDrag(e, b)} role="presentation"></div>
+                  onpointerdown={(e) => startDrag(e, b.path)} role="presentation"></div>
               {/if}
+            {/each}
+            {#each guides.x as x (x)}<div class="guide v" style:left={pct(x, size.w)}></div>{/each}
+            {#each guides.y as y (y)}<div class="guide h" style:top={pct(y, size.h)}></div>{/each}
+            {#each handles as h (h.mode)}
+              <div class="handle {h.mode}" style:--x={pct(h.x, size.w)} style:--y={pct(h.y, size.h)}
+                onpointerdown={(e) => startDrag(e, selected, h.mode)} role="presentation"></div>
             {/each}
           </div>
         </Matrix>
+        <div class="aligns" role="group" aria-label={t('Align')}>
+          {#each ALIGN as [axis, at, Icon, title] (title)}
+            <button class="btn icon sm ghost" {title} disabled={!selected.length} onclick={() => align(axis, at)}><Icon size={15} /></button>
+          {/each}
+        </div>
         <p class="tips muted">
-          {t('Click selects, drag moves. Arrow keys: 1 px (Shift: 5 px) · Del deletes · Ctrl+Z/Y · Ctrl+S saves')}
+          {t('Click selects (Ctrl: several), drag moves and snaps (Alt: freely), the handles resize. Arrow keys: 1 px (Shift: 5 px) · Del deletes · Ctrl+C/V · Ctrl+Z/Y · Ctrl+S saves')}
         </p>
       </section>
 
       <aside class="panel inspector">
-        {#if current}
+        {#if picks.length > 1}
+          <div class="panel-body">
+            <h3>{t('{n} elements selected', { n: picks.length })}</h3>
+            <p class="muted">{t('Move, align, copy, duplicate or delete them together. Click one to edit its properties.')}</p>
+          </div>
+        {:else if current}
           {@const meta = selected.length ? nodeMeta(current.type, schemaOf(current.type)) : null}
           <div class="panel-head ihead">
             {#if meta}<meta.icon size={18} />{:else}<Grid3x3 size={18} />{/if}
@@ -595,6 +729,7 @@
   .hint { color: var(--muted); font-size: 0.85rem; padding: 0.5rem; }
   .tools { display: flex; gap: 0.2rem; padding: 0.4rem; border-top: 1px solid var(--line); }
 
+  .layers, .stagewrap { user-select: none; } /* Shift+click picks elements, not text */
   .stagewrap { min-width: 0; display: flex; flex-direction: column; gap: 0.6rem; }
   .stagebar { display: flex; align-items: center; gap: 0.7rem; }
   .overlay { position: absolute; inset: 0; cursor: crosshair; touch-action: none; }
@@ -602,6 +737,18 @@
   .box:hover { border-color: rgba(255, 178, 36, 0.8); background: rgba(255, 178, 36, 0.06); }
   .box.sel { border: 1.5px solid var(--amber); background: rgba(255, 178, 36, 0.08); box-shadow: 0 0 14px rgba(255, 178, 36, 0.5); }
   .box.hidden { border-style: dotted; opacity: 0.5; }
+  .guide { position: absolute; background: var(--green); pointer-events: none; }
+  .guide.v { top: 0; bottom: 0; width: 1px; }
+  .guide.h { left: 0; right: 0; height: 1px; }
+  .handle { /* kept inside the canvas, which cuts off what sticks out */
+    position: absolute; width: 12px; height: 12px; border: 2px solid var(--amber); border-radius: 3px; background: #000; touch-action: none;
+    left: clamp(0px, calc(var(--x) - 6px), calc(100% - 12px)); top: clamp(0px, calc(var(--y) - 6px), calc(100% - 12px));
+  }
+  .handle.e { cursor: ew-resize; }
+  .handle.s { cursor: ns-resize; }
+  .handle.se { cursor: nwse-resize; }
+  .handle.from, .handle.to { cursor: crosshair; border-radius: 50%; }
+  .aligns { display: flex; justify-content: center; gap: 0.2rem; }
   .tips { font-size: 0.78rem; margin: 0; text-align: center; }
 
   .ihead { align-items: flex-start; color: var(--amber); }

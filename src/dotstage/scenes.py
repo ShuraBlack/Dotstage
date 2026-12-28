@@ -11,6 +11,8 @@ import logging
 import os
 import re
 import time
+from collections import deque
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Literal
 
@@ -26,6 +28,11 @@ SCENE_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 # scene ids that replace built-in screens (dotstage.screens)
 SCREENS = ("boot", "notification", "update", "wifi-setup", "ip-address", "idle")
+
+# notifications that come in together take turns
+NOTE_TURN = 10  # seconds one stays at most while others wait
+MAX_WAIT = 60  # seconds after which a waiting one is no longer worth showing
+MAX_WAITING = 20
 
 
 def rename_refs(value: Any, old: str, new: str, key: str = "") -> Any:
@@ -108,6 +115,9 @@ class SceneManager:
             self.active = next(iter(self.playlists))
         self.pinned: str | None = None
         self._overlay: tuple[Scene, float] | None = None
+        # notifications waiting for their turn: (scene, seconds, queued at, on_show)
+        self._waiting: deque[tuple[Scene, float, float, Callable[[], None]]] = deque(maxlen=MAX_WAITING)
+        self._note: tuple[Scene, float] | None = None  # the notification shown last and its start
         self._index = -1
         self._switch_at = 0.0
         self._current_id: str | None = None
@@ -214,6 +224,23 @@ class SceneManager:
         """Show a scene with priority (doorbell, timer...) and return to normal afterwards."""
         self._overlay = (scene, now + seconds)
 
+    def queue_overlay(self, scene: Scene, seconds: float, now: float, on_show: Callable[[], None]) -> bool:
+        """Like show_overlay, but waits for notifications that came in before. on_show runs in the engine
+        thread right before it appears. True if nothing is ahead of it."""
+        first = not self._waiting and self._turn_over(now, 0)
+        self._waiting.append((scene, seconds, now, on_show))
+        return first
+
+    def clear_waiting(self) -> None:
+        self._waiting = deque(maxlen=MAX_WAITING)  # a new one: the engine thread may be reading the old
+
+    def _turn_over(self, now: float, waiting: int) -> bool:
+        """No notification on screen, or it had its NOTE_TURN while others wait."""
+        overlay, note = self._overlay, self._note
+        if not (overlay and note and overlay[0] is note[0]):
+            return True  # other overlays are replaced right away
+        return now >= overlay[1] or (waiting > 0 and now >= note[1] + NOTE_TURN)
+
     def hide_overlay(self, scene: Scene) -> None:
         """End this overlay now (an overlay that replaced it in the meantime stays)."""
         overlay = self._overlay
@@ -267,7 +294,19 @@ class SceneManager:
             self._idle = self.parse_dict(screens.template("idle", self.size))
         return self._idle
 
+    def _show_waiting(self, now: float) -> None:
+        waiting = self._waiting
+        while waiting:
+            scene, seconds, queued, on_show = waiting.popleft()
+            on_show()
+            if now - queued <= MAX_WAIT:  # else the display was off or busy: it is in the list only
+                self._note = (scene, now)
+                self._overlay = (scene, now + seconds)
+                return
+
     def current(self, now: float) -> Scene | None:
+        if self._waiting and self._turn_over(now, len(self._waiting)):
+            self._show_waiting(now)
         if self._overlay:
             scene, until = self._overlay
             if now < until:

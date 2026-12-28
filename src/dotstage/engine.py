@@ -14,6 +14,7 @@ from .scenes import SceneManager
 from .transitions import TRANSITIONS, ease
 
 log = logging.getLogger(__name__)
+HANG = 30  # seconds one round of the loop may take before the thread counts as stuck
 
 
 class Engine:
@@ -35,6 +36,7 @@ class Engine:
         self.live_ok: Callable[[], bool] = lambda: True
         self._was_live = False
         self.paused = False  # display off: no ticks at all
+        self._beat = 0.0  # monotonic time of the last round of the loop
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, name="dotstage-engine", daemon=True)
 
@@ -42,7 +44,12 @@ class Engine:
         """Draw the current scene from scratch on the next tick (e.g. a global color changed)."""
         self._scene = None
 
+    def alive(self) -> bool:
+        """False if the render thread died or is stuck (the matrix would keep its last frame forever)."""
+        return self._thread.is_alive() and time.monotonic() - self._beat < HANG
+
     def start(self) -> None:
+        self._beat = time.monotonic()
         self._thread.start()
 
     def stop(self) -> None:
@@ -97,6 +104,7 @@ class Engine:
     def _run(self) -> None:
         dark = False
         while not self._stop.is_set():
+            self._beat = time.monotonic()
             if self.paused:
                 if not dark:  # the panel keeps its last frame: brightness only applies to new pixels
                     self._show(Image.new("RGB", self.size))

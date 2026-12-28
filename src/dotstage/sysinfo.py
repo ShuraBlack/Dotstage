@@ -5,9 +5,22 @@ from __future__ import annotations
 import logging
 import os
 import shutil
+import socket
 from collections import deque
 from pathlib import Path
 from typing import Any
+
+
+def sd_notify(message: str) -> None:
+    """Send a status message to systemd (see man sd_notify); nothing happens when it didn't start us."""
+    path = os.environ.get("NOTIFY_SOCKET")
+    if not path:
+        return
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sock:
+            sock.sendto(message.encode(), "\0" + path[1:] if path.startswith("@") else path)
+    except OSError as exc:
+        logging.getLogger(__name__).warning("cannot reach systemd: %s", exc)
 
 
 class LogBuffer(logging.Handler):

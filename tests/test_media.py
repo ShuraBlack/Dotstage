@@ -64,3 +64,56 @@ def test_slideshow_does_not_read_the_folder_every_frame(tmp_path, monkeypatch):
     for f in range(100):
         scene.tick(f / 25, Context(assets=assets), (4, 4))
     assert len(listed) <= 2  # was every update and every draw
+
+
+def test_notifications_take_turns(tmp_path):
+    import time as _t
+
+    from dotstage.app import App
+    from dotstage.notifications import Notification
+
+    app = App(tmp_path, backend="preview")
+    app.scenes.save("home", Scene())
+    now, data = _t.monotonic(), app.ctx.data
+
+    def push(title, duration):
+        app.notifications.push(Notification(title=title, duration=duration))
+
+    push("A", 600)
+    first = app.scenes.current(now)
+    push("B", 5)
+    push("C", 5)
+    assert app.scenes.current(now + 1) is first and data["notify.last_title"] == "A"
+    assert data["notify.count"] == 3  # the list has them all at once
+    second = app.scenes.current(now + 11)  # A had its turn, although it asked for 600 s
+    assert second is not first and data["notify.last_title"] == "B"
+    assert app.scenes.current(now + 15) is second
+    app.scenes.current(now + 17)
+    assert data["notify.last_title"] == "C"
+    assert app.scenes.current(now + 23) is app.scenes.scenes["home"]
+
+    push("alone", 600)
+    alone = app.scenes.current(now + 24)
+    assert app.scenes.current(now + 500) is alone  # nobody waits: stays for its full time
+    push("late", 5)  # queued at about `now`: the display was off or busy until now + 700
+    assert app.scenes.current(now + 700) is app.scenes.scenes["home"]
+    assert data["notify.last_title"] == "late"
+
+    push("D", 5)
+    app.scenes.current(now + 1)
+    push("E", 5)
+    app.notifications.clear()
+    assert app.scenes.current(now + 7) is app.scenes.scenes["home"]  # E is gone
+
+
+def test_a_notification_replaces_other_overlays_at_once(tmp_path):
+    import time as _t
+
+    from dotstage.app import App
+    from dotstage.notifications import Notification
+
+    app = App(tmp_path, backend="preview")
+    now, live = _t.monotonic(), Scene(name="live")
+    app.scenes.show_overlay(live, 60, now)
+    app.notifications.push(Notification(title="A"))
+    assert app.scenes.current(now + 1) is not live

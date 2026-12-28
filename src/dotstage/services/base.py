@@ -27,6 +27,7 @@ log = logging.getLogger(__name__)
 
 SERVICE_TYPES: dict[str, type[Service]] = {}
 MAX_RESPONSE = 2 * 1024 * 1024  # keep a 1 GB Pi safe from huge responses
+RETRY = 30  # seconds until the first retry after a failed fetch, doubled each time up to the interval
 TOTAL = 3  # a whole request may take this many times its timeout
 
 
@@ -75,6 +76,13 @@ class Service(BaseModel):
         """The service's own latitude/longitude, or the location from the settings if they are empty."""
         lat, lon = getattr(self, "latitude", None), getattr(self, "longitude", None)
         return (lat, lon) if lat is not None and lon is not None else home_location()
+
+
+def retry_delay(svc: Service, failures: int) -> float:
+    """Seconds until the next fetch after this many failures in a row: soon, but never sooner than the
+    shortest interval the service type allows (the limits of free APIs)."""
+    shortest = next((m.ge for m in type(svc).model_fields["interval"].metadata if hasattr(m, "ge")), 0)
+    return min(svc.interval, max(shortest, RETRY * 2 ** min(failures - 1, 20)))
 
 
 def service_from_dict(data: dict[str, Any], context: dict | None = None) -> Service:
@@ -291,14 +299,15 @@ class ServiceManager:
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
 
-    async def _fetch_once(self, svc: Service) -> None:
+    async def _fetch_once(self, svc: Service) -> bool:
+        """False if the fetch failed."""
         stand_in = getattr(svc, "replaces", "")  # test data written over another service's values
         if not stand_in and self._replaced(svc.id):
-            return
+            return True
         prefix = (stand_in or svc.id) + "."
         try:
             values = {prefix + k: v for k, v in (await svc.fetch()).items()}
-            keep = (prefix + "_error", prefix + "_updated")
+            keep = (prefix + "_error", prefix + "_updated", prefix + "_stale")
             stale = [] if stand_in else [  # a stand-in overrides single values and keeps the rest
                 k for k in self.data if k.startswith(prefix) and k not in values and k not in keep]
             for key in stale:
@@ -306,15 +315,22 @@ class ServiceManager:
             self.data.update(values)
             self.data[prefix + "_error"] = ""
             self.data[prefix + "_updated"] = time.time()
+            self.data[prefix + "_stale"] = False
+            return True
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # noqa: BLE001 - shown in the UI via <id>._error
             log.warning("service %s failed: %s", svc.id, exc)
             self.data[prefix + "_error"] = str(exc) or type(exc).__name__
+            # for conditions in scenes; a single failed fetch doesn't count yet
+            age = time.time() - self.data.get(prefix + "_updated", 0)
+            self.data[prefix + "_stale"] = age > 2 * max(svc.interval, RETRY)
+            return False
 
     async def _loop(self, svc: Service, delay: float = 0) -> None:
         if delay > 0:
             await asyncio.sleep(delay)
+        failures = 0
         while True:
-            await self._fetch_once(svc)
-            await asyncio.sleep(svc.interval)
+            failures = 0 if await self._fetch_once(svc) else failures + 1
+            await asyncio.sleep(retry_delay(svc, failures) if failures else svc.interval)

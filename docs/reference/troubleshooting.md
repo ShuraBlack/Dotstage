@@ -16,6 +16,7 @@ details listed in [CONTRIBUTING.md](../../CONTRIBUTING.md#reporting-bugs). The r
 | Chained panels in the wrong order | `matrix.pixel_mapper_config`, e.g. `U-mapper`, `Rotate:180` |
 | `snd_bcm2835` loaded / start aborts | The reboot after installing is missing |
 | The matrix stays dark, the web interface works | Check the brightness in the top bar and **System → Schedule**: at 0 % Dotstage stops drawing. Hardware settings (size, mapping) only apply after **Restart** |
+| The picture froze, then Dotstage restarted by itself | The watchdog restarts it about 2 minutes after the picture or the web server hangs. `journalctl -u dotstage` shows what every thread was doing (`Fatal Python error: Aborted`); often a mod. Please report it with these lines |
 | Picture is shifted or doubled on a 64×64 panel | Check rows/columns (64/64) and the GPIO mapping, then try `matrix.row_address_type` and `matrix.multiplexing` |
 
 ## Web interface and network

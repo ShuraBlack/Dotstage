@@ -11,6 +11,9 @@ ExecStart=/opt/dotstage/current/venv/bin/python -m dotstage --data /var/lib/dots
 WorkingDirectory=/
 Restart=always
 RestartSec=3
+# Lets the app switch on systemd's watchdog (app.py): restart when the picture or web server hangs.
+# No WatchdogSec= here: an older version (after a rollback) sends no signs of life.
+NotifyAccess=main
 # The updater and "apply settings" exit the process on purpose; systemd brings it back.
 Environment=PYTHONUNBUFFERED=1
 # Never put the working directory or the script's folder on sys.path (a second guard for the above).

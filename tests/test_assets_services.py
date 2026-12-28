@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 from PIL import Image
+from pydantic import Field
 
 from dotstage.assets import AssetManager
 from dotstage.nodes import Context, Scene, from_dict
@@ -342,3 +343,58 @@ def test_a_font_cache_cut_off_halfway_is_rebuilt(tmp_path, monkeypatch):
         assert not isinstance(assets.font("tiny"), Latin1Font)  # falls back for now
     assets._reset_caches()
     assert isinstance(assets.font("tiny"), Latin1Font)  # the broken cache did not stay
+
+
+def test_failed_fetches_are_retried_soon_but_within_the_limits():
+    from dotstage.services.base import retry_delay
+
+    s = svc({"type": "fake", "id": "f", "interval": 3600})
+    assert [retry_delay(s, n) for n in (1, 2, 3, 8, 5000)] == [30, 60, 120, 3600, 3600]
+    assert retry_delay(svc({"type": "fake", "id": "f", "interval": 5}), 1) == 5  # never slower than usual
+
+    class Limited(Service):
+        interval: float = Field(3600, ge=600)
+
+    assert [retry_delay(Limited(id="l"), n) for n in (1, 6, 9)] == [600, 960, 3600]
+
+
+def test_the_loop_retries_after_a_failure(tmp_path, monkeypatch):
+    from dotstage.services import base
+
+    async def run():
+        monkeypatch.setattr(base, "RETRY", 0.05)
+        data = {}
+        mgr = ServiceManager(tmp_path, data)
+        s = svc({"type": "fake", "id": "f", "interval": 3600, "fail": True})
+        mgr.put(s)
+        await asyncio.sleep(0.02)
+        assert data["f._error"] == "boom" and "f.value" not in data
+        s.fail = False
+        for _ in range(100):
+            if "f.value" in data:
+                break
+            await asyncio.sleep(0.02)
+        assert data["f.value"] == 42 and data["f._error"] == ""
+        await mgr.stop()
+
+    asyncio.run(run())
+
+
+def test_values_become_stale_when_fetching_keeps_failing(tmp_path):
+    async def run():
+        data = {}
+        mgr = ServiceManager(tmp_path, data)
+        s = svc({"type": "fake", "id": "f", "interval": 60})
+        await mgr._fetch_once(s)
+        assert data["f._stale"] is False
+        s.fail = True
+        await mgr._fetch_once(s)
+        assert data["f._stale"] is False  # one hiccup: the values are still fresh enough
+        data["f._updated"] -= 121
+        await mgr._fetch_once(s)
+        assert data["f._stale"] is True and data["f.value"] == 42  # kept, but marked
+        s.fail = False
+        await mgr._fetch_once(s)
+        assert data["f._stale"] is False
+
+    asyncio.run(run())

@@ -206,6 +206,8 @@ def test_service_is_hardened_without_breaking_the_matrix():
     for key in ("NoNewPrivileges", "PrivateTmp", "ProtectHome", "ProtectKernelModules", "RestrictNamespaces",
                 "RestrictSUIDSGID", "ProtectHostname"):
         assert keys.get(key) == "yes", key
+    assert keys["NotifyAccess"] == "main"  # the app switches the watchdog on itself, so a rollback is safe
+    assert "WatchdogSec" not in keys
     assert keys["ProtectSystem"] == "strict"
     assert keys["SystemCallArchitectures"] == "native"
     assert keys["ProtectProc"] == "invisible"  # /proc/stat and /proc/uptime stay readable

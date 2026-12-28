@@ -30,6 +30,7 @@ from .services import base as services_base
 from .wifi import WifiWatch
 
 log = logging.getLogger(__name__)
+WATCHDOG = 120  # seconds without a sign of life after which systemd restarts Dotstage
 WEB_IDLE = 10  # seconds without a status poll after which the web UI counts as closed (it polls every 3 s)
 
 
@@ -137,6 +138,20 @@ class App:
                 else:
                     self.services.resume()
             await asyncio.sleep(2)
+
+    async def _watchdog(self) -> None:
+        """Tells systemd that the render thread and this event loop still run. Switched on from here, not
+        with WatchdogSec= in the unit: after a rollback, a version without this would be killed over and over."""
+        sysinfo.sd_notify(f"WATCHDOG_USEC={WATCHDOG * 1_000_000}")
+        stuck = False
+        while True:
+            if self.engine.alive():
+                stuck = False
+                sysinfo.sd_notify("WATCHDOG=1")
+            elif not stuck:
+                stuck = True
+                log.error("the render thread is stuck, systemd restarts Dotstage unless it recovers")
+            await asyncio.sleep(10)
 
     async def _backups(self) -> None:
         """settings.backup: checked every 10 min, the first time 10 min after the start."""
@@ -246,7 +261,8 @@ class App:
         self._servers = [uvicorn.Server(server_config)]
         log.info("web UI on http://%s:%d", self.settings.web_host, self.settings.web_port)
         tasks = [asyncio.create_task(self._update_screen()), asyncio.create_task(self._schedule()),
-                 asyncio.create_task(self.wifi.run()), asyncio.create_task(self._backups())]
+                 asyncio.create_task(self.wifi.run()), asyncio.create_task(self._backups()),
+                 asyncio.create_task(self._watchdog())]
         if self.settings.https:
             tasks.append(asyncio.create_task(self._serve_https(web)))
         try:

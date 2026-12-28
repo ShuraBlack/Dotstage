@@ -21,6 +21,9 @@ curl -X POST http://dotstage.local/api/notify \
   -d '{"title": "Front door", "text": "Someone rang the bell", "color": "#ff4444", "duration": 10}'
 ```
 
+Several at once take turns: while others wait, each stays for 10 s at most. One that would have to
+wait longer than a minute (or came in while the display was off) only goes into the list.
+
 `duration` 0 = list only, no overlay. The token can also be passed as `?token=…`.
 
 - From **Home Assistant**: a `rest_command`, see
@@ -30,7 +33,8 @@ curl -X POST http://dotstage.local/api/notify \
   [Phone notifications](data-sources.md#phone-notifications-ntfy-built-in-mod).
 
 Data: `notify.count`, `notify.last_title`, `notify.last_text`, `notify.last_color`,
-`notify.last_time`, `notify._list`. **Custom overlay:** System → Screens → Notification → **Edit**
+`notify.last_time`, `notify._list`. While notifications take turns,
+`last_…` is the one on screen. **Custom overlay:** System → Screens → Notification → **Edit**
 (a scene with the id `notification`, starting from the built-in look); it is then shown instead of
 the built-in overlay. See [Screens](../using/playlist.md#screens-boot-notification-update-wi-fi-idle).
 

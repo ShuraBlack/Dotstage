@@ -3,7 +3,8 @@
 Each one updates the data keys notify.count / notify.last_title / notify.last_text /
 notify.last_color / notify.last_time and notify._list (newest first) and can pop up as an overlay.
 The overlay is the saved scene with id "notification" if it exists, else a built-in one,
-so its look is editable in the scene editor.
+so its look is editable in the scene editor. Several at once take turns (SceneManager.queue_overlay);
+notify.last_* then belong to the one on screen.
 """
 
 from __future__ import annotations
@@ -71,27 +72,31 @@ class NotificationCenter:
         self.count += 1
         item = {**note.model_dump(), "time": time.strftime("%H:%M"), "id": self.count}
         self.items = [item, *self.items][:MAX_KEPT]
-        self._publish()
+        show_now = True
         if note.duration:
             scenes = self.app.scenes
             custom = scenes.scenes.get("notification")
             # always a fresh object: the engine then restarts it even if an overlay is showing
             size = (self.app.display.width, self.app.display.height)
             overlay = from_dict(custom.model_dump() if custom else overlay_template(size))
-            scenes.show_overlay(overlay, note.duration, time.monotonic())
+            show_now = scenes.queue_overlay(overlay, note.duration, time.monotonic(), lambda: self._publish_last(item))
+        self._publish(last=show_now)
 
     def clear(self) -> None:
         self.items = []
+        self.app.scenes.clear_waiting()
         self._publish()
 
-    def _publish(self) -> None:
-        last = self.items[0] if self.items else {}
+    def _publish(self, last: bool = True) -> None:
+        self.app.ctx.data.update({"notify.count": len(self.items), "notify._list": self.items})
+        if last:
+            self._publish_last(self.items[0] if self.items else {})
+
+    def _publish_last(self, last: dict) -> None:
         self.app.ctx.data.update({
-            "notify.count": len(self.items),
             "notify.last_title": last.get("title", ""),
             "notify.last_text": last.get("text", ""),
             "notify.last_color": last.get("color", "#ffaa00"),
             "notify.last_time": last.get("time", ""),
-            "notify._list": self.items,
         })
 

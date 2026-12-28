@@ -50,6 +50,10 @@ serves as the emulator during development.
 
 Errors in elements (e.g. from mods) are logged; the display keeps running.
 
+**Watchdog:** every 10 seconds the app tells systemd that the render thread and the asyncio thread
+still run. After 2 minutes without that, systemd restarts Dotstage; the stacks of all threads are in
+`journalctl -u dotstage`.
+
 ## Output backends
 
 `display.py`: `RGBMatrixDisplay` (hardware) or `PreviewDisplay` (no hardware).

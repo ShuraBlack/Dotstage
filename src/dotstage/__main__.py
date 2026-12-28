@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import faulthandler
 import getpass
 import json
 import logging
@@ -73,6 +74,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(read_status(data_dir), indent=2))
         return 0
 
+    faulthandler.enable()  # crash or systemd's watchdog (SIGABRT): every thread's stack goes to the log
     from .app import App
 
     try:

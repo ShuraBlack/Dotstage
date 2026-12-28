@@ -1,3 +1,9 @@
+import contextlib
+import socket
+import sys
+import threading
+import time
+
 import pytest
 
 from dotstage.config import MatrixConfig
@@ -279,3 +285,63 @@ def test_own_screens_render_and_stay_out_of_the_rotation(tmp_path):
     time.sleep(0.1)
     screen.finish()
     assert shown and shown[0].getpixel((0, 0)) == (255, 0, 0) and not screen._thread.is_alive()
+
+
+def test_engine_notices_a_stuck_render_thread(tmp_path, monkeypatch):
+    from dotstage import engine as engine_mod
+
+    engine = Engine(PreviewDisplay(MatrixConfig(rows=8, cols=8)), SceneManager(tmp_path), Context())
+    assert not engine.alive()  # not started
+    release = threading.Event()
+    monkeypatch.setattr(engine_mod, "HANG", 0.3)
+    engine.start()
+    try:
+        time.sleep(0.5)
+        assert engine.alive()
+        monkeypatch.setattr(engine, "step", lambda now: release.wait(10))
+        time.sleep(0.6)
+        assert not engine.alive()
+        release.set()
+        time.sleep(0.2)
+        assert engine.alive()
+    finally:
+        release.set()
+        engine.stop()
+    assert not engine.alive()
+
+
+def test_watchdog_only_reports_while_the_render_thread_lives(tmp_path, monkeypatch):
+    import asyncio
+
+    from dotstage import app as app_mod
+
+    app = app_mod.App(tmp_path, backend="preview")
+    sent = []
+    monkeypatch.setattr(app_mod.sysinfo, "sd_notify", sent.append)
+
+    async def once():
+        with contextlib.suppress(TimeoutError):
+            await asyncio.wait_for(app._watchdog(), 0.05)
+
+    monkeypatch.setattr(app.engine, "alive", lambda: True)
+    asyncio.run(once())
+    assert sent == ["WATCHDOG_USEC=120000000", "WATCHDOG=1"]
+    sent.clear()
+    monkeypatch.setattr(app.engine, "alive", lambda: False)
+    asyncio.run(once())
+    assert sent == ["WATCHDOG_USEC=120000000"]
+
+
+@pytest.mark.skipif(not hasattr(socket, "AF_UNIX") or sys.platform == "win32", reason="needs unix sockets")
+def test_sd_notify(tmp_path, monkeypatch):
+    from dotstage.sysinfo import sd_notify
+
+    path = str(tmp_path / "s")
+    with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as srv:
+        srv.bind(path)
+        monkeypatch.setenv("NOTIFY_SOCKET", path)
+        sd_notify("WATCHDOG=1")
+        assert srv.recv(100) == b"WATCHDOG=1"
+    sd_notify("WATCHDOG=1")  # nobody listens: only a log line
+    monkeypatch.delenv("NOTIFY_SOCKET")
+    sd_notify("WATCHDOG=1")

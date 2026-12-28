@@ -23,6 +23,11 @@ Services fetch data in the background and put it into the **data store** as flat
   picker shows what a template still needs.
 - `interval`: seconds between two fetches. "Fetch now" fetches immediately.
 - Errors are shown on the service (`<id>._error`). The display keeps running with the last values.
+  A failed fetch is repeated after 30 seconds, then after 1, 2, 4 … minutes, at most after the
+  `interval` and never faster than the source allows.
+- `<id>._stale` becomes true when fetching keeps failing and the values are older than two intervals
+  (at least a minute). Use it in a [condition](../using/scenes.md#conditions-on-elements), e.g. show
+  the temperature only while `weather._stale` *is not set*, or a small warning icon while it *is set*.
 - Configuration: `<data>/services.json`. Secret fields (passwords, client secrets) are only shown
   masked in the UI.
 

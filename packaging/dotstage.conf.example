@@ -2,6 +2,7 @@
 # Optional: all of this can also be set in the web UI after the first start. To preset it, edit
 # this file on the SD card's boot partition before the first start.
 # Values here answer the installer's questions; delete a line to use the default.
+# A value that contains " #" needs quotes around it; everything else can stay as it is.
 
 DOTSTAGE_ROWS=32         # rows of one panel
 DOTSTAGE_COLS=64         # columns of one panel

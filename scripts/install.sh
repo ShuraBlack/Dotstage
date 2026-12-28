@@ -140,6 +140,24 @@ compat_vars() {
   done
 }
 
+# Presets as plain KEY=VALUE lines. Not sourced: a password may contain spaces, $ or quotes. Around the whole
+# value quotes are optional; without them " #" starts a comment
+read_conf() {
+  local line key value
+  while IFS= read -r line || [[ -n $line ]]; do
+    line="${line%$'\r'}"  # saved on Windows
+    [[ $line =~ ^[[:space:]]*(export[[:space:]]+)?((DOTSTAGE|PYXEL)_[A-Z_]+|GITHUB_TOKEN)=(.*)$ ]] || continue
+    key="${BASH_REMATCH[2]}"; value="${BASH_REMATCH[4]}"
+    if [[ $value =~ ^\"(.*)\"[[:space:]]*([[:space:]]#.*)?$ || $value =~ ^\'(.*)\'[[:space:]]*([[:space:]]#.*)?$ ]]; then
+      value="${BASH_REMATCH[1]}"
+    else
+      value="${value%%[[:space:]]#*}"
+      value="${value%"${value##*[![:space:]]}"}"  # trailing spaces
+    fi
+    printf -v "$key" '%s' "$value"
+  done <"$1"
+}
+
 state_set() { mkdir -p "$PREFIX"; touch "$STATE"; sed -i "/^$1=/d" "$STATE"; echo "$1=$2" >>"$STATE"; }
 state_get() { [[ -f $STATE ]] && sed -n "s/^$1=//p" "$STATE" | tail -1 || true; }
 
@@ -161,8 +179,7 @@ detect_system() {
   [[ -f $CONF_FILE ]] || CONF_FILE="$BOOT/pyxel.conf"  # its name before the rename
   if [[ -f $CONF_FILE ]]; then
     log "Reading presets from $CONF_FILE"
-    # shellcheck disable=SC1090
-    . "$CONF_FILE"
+    read_conf "$CONF_FILE"
   fi
   compat_vars
   case "$MODEL" in
@@ -236,7 +253,12 @@ fetch_release() {
   if [[ $SOURCE == local ]]; then
     SRC_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
     [[ -f $SRC_DIR/pyproject.toml ]] || die "--local: $SRC_DIR is not a Dotstage checkout"
-    VERSION="local-$(git -C "$SRC_DIR" rev-parse --short HEAD 2>/dev/null || date +%Y%m%d%H%M)"
+    if [[ -e $SRC_DIR/.git ]]; then
+      VERSION="local-$(git -C "$SRC_DIR" rev-parse --short HEAD 2>/dev/null || date +%Y%m%d%H%M)"
+    else  # the SD card image: a release, so the updater can compare it with newer ones
+      VERSION="$(sed -n 's/^__version__ = "\([^"]*\)".*/\1/p' "$SRC_DIR/src/dotstage/__init__.py")"
+      [[ -n $VERSION ]] || die "--local: no version in $SRC_DIR/src/dotstage/__init__.py"
+    fi
     return
   fi
   GITHUB_TOKEN="${GITHUB_TOKEN:-$(cat "$TOKEN_FILE" 2>/dev/null || true)}"
@@ -327,7 +349,7 @@ configure() {
     if [[ -n $pw ]]; then printf '%s\n' "$pw" | dotstage_cli set-password >/dev/null  # restarted below anyway
     else log "No web UI password yet: the first visit of the web UI sets it"; fi
     # do not leave the password readable on the FAT boot partition
-    if [[ -f $CONF_FILE ]]; then sed -i -E "s/^(DOTSTAGE|PYXEL)_PASSWORD=.*/\1_PASSWORD=/" "$CONF_FILE"; fi
+    if [[ -f $CONF_FILE ]]; then sed -i -E "s/^([[:space:]]*(export[[:space:]]+)?(DOTSTAGE|PYXEL)_PASSWORD=).*/\1/" "$CONF_FILE"; fi
   fi
   chown -R "$SVC_USER:$SVC_USER" "$DATA"
 }
@@ -335,26 +357,44 @@ configure() {
 # --- OS tuning ----------------------------------------------------------------------
 comment_out() { sed -i -E "s|^([[:space:]]*$1)|$DISABLED\1|" "$2"; }
 
+# preselection of an OS option: as chosen the last time, else the default given here
+preset() {
+  local last; last="$(state_get os_options)"
+  if ! grep -q '^os_options=' "$STATE" 2>/dev/null; then echo "$2"
+  elif [[ " $last " == *" $1 "* ]]; then echo on; else echo off; fi
+}
+
+enable_services() {  # the ones an earlier run disabled
+  local s
+  for s in $(state_get disabled_services); do systemctl enable "$s" &>/dev/null || true; done
+}
+
+web_ports() { dotstage_cli config | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["web_port"], d["https_port"])'; }
+
 tune_os() {
-  local opts=""
+  local opts="" had_firewall=off had_ntp=off
+  if [[ -n $(state_get firewall) ]]; then had_firewall=on; fi
+  if [[ $(state_get ntp_disabled) == 1 ]]; then had_ntp=on; fi
   local isol_default=off; [[ $(nproc) -ge 4 ]] && isol_default=on
   opts="$(ask_checklist "OS optimizations (on-board sound is always disabled, the matrix library requires it):" \
-    onewire "Disable 1-Wire (uses a matrix GPIO pin)" on \
-    isolcpus "Reserve CPU core 3 for the matrix refresh (4-core Pis)" "$isol_default" \
-    governor "CPU governor 'performance' (steadier refresh)" on \
-    bluetooth "Disable Bluetooth" on \
-    services "Disable unneeded services ($OPTIONAL_SERVICES)" on \
-    port80 "Allow the web UI on port 80 without root" on \
-    wifi "Wi-Fi from the web UI + setup hotspot when no known network" on \
-    firewall "Firewall (ufw): only SSH, the web UI and mDNS reachable" off \
-    ntp "Disable NTP time sync (less flicker, but clocks drift!)" off)"
+    onewire "Disable 1-Wire (uses a matrix GPIO pin)" "$(preset onewire on)" \
+    isolcpus "Reserve CPU core 3 for the matrix refresh (4-core Pis)" "$(preset isolcpus "$isol_default")" \
+    governor "CPU governor 'performance' (steadier refresh)" "$(preset governor on)" \
+    bluetooth "Disable Bluetooth" "$(preset bluetooth on)" \
+    services "Disable unneeded services ($OPTIONAL_SERVICES)" "$(preset services on)" \
+    port80 "Allow the web UI on port 80 without root" "$(preset port80 on)" \
+    wifi "Wi-Fi from the web UI + setup hotspot when no known network" "$(preset wifi on)" \
+    firewall "Firewall (ufw): only SSH, the web UI and mDNS reachable" "$(preset firewall $had_firewall)" \
+    ntp "Disable NTP time sync (less flicker, but clocks drift!)" "$(preset ntp $had_ntp)")"
   if ! interactive && [[ -n ${DOTSTAGE_OS_OPTIONS+x} ]]; then opts="$DOTSTAGE_OS_OPTIONS"; fi
+  state_set os_options "$opts"
   log "Applying OS settings: sound ${opts}"
   [[ -f $CONFIG_TXT.dotstage-orig ]] || cp "$CONFIG_TXT" "$CONFIG_TXT.dotstage-orig"
   [[ -f $CMDLINE_TXT.dotstage-orig ]] || cp "$CMDLINE_TXT" "$CMDLINE_TXT.dotstage-orig"
   local before; before="$(cat "$CONFIG_TXT" "$CMDLINE_TXT")"
 
   sed -i "/^$MARK_BEGIN\$/,/^$MARK_END\$/d" "$CONFIG_TXT"
+  sed -i "s|^$DISABLED||" "$CONFIG_TXT"  # from an earlier run: only what is chosen now stays off
   comment_out "dtparam=audio=on" "$CONFIG_TXT"
   local block="[all]"$'\n'"dtparam=audio=off"
   if [[ " $opts " == *" onewire "* ]]; then comment_out "dtoverlay=w1-gpio" "$CONFIG_TXT"; fi
@@ -376,31 +416,45 @@ ExecStart=/bin/sh -c 'for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_gove
 WantedBy=multi-user.target
 EOF
     systemctl daemon-reload; systemctl enable --now dotstage-cpu-performance.service
+  elif [[ -f /etc/systemd/system/dotstage-cpu-performance.service ]]; then
+    systemctl disable dotstage-cpu-performance.service &>/dev/null || true
+    rm -f /etc/systemd/system/dotstage-cpu-performance.service
+    REBOOT=1
   fi
 
+  enable_services
+  state_set disabled_services ""
   if [[ " $opts " == *" services "* || " $opts " == *" bluetooth "* ]]; then
     local disabled=""
     for s in $OPTIONAL_SERVICES; do
       [[ " $opts " == *" services "* ]] || [[ $s == bluetooth || $s == hciuart ]] || continue
       if systemctl is-enabled "$s" &>/dev/null; then systemctl disable --now "$s" &>/dev/null || true; disabled+="$s "; fi
     done
-    state_set disabled_services "$(state_get disabled_services) $disabled"
+    state_set disabled_services "$disabled"
   fi
 
+  # ports set by hand stay, unless they need the right to use ports below 1024 that was just taken away
+  local web https; read -r web https < <(web_ports)
   if [[ " $opts " == *" port80 "* ]]; then
+    if [[ ! -f /etc/sysctl.d/99-dotstage.conf ]]; then  # just switched on
+      if [[ $web == 8080 ]]; then dotstage_cli config web_port=80 >/dev/null; fi
+      if [[ $https == 8443 ]]; then dotstage_cli config https_port=443 >/dev/null; fi
+    fi
     echo "net.ipv4.ip_unprivileged_port_start=80" >/etc/sysctl.d/99-dotstage.conf
     sysctl -q -p /etc/sysctl.d/99-dotstage.conf
-    dotstage_cli config web_port=80 https_port=443 >/dev/null
   else
     rm -f /etc/sysctl.d/99-dotstage.conf
-    dotstage_cli config web_port=8080 https_port=8443 >/dev/null
+    if [[ $web -lt 1024 ]]; then dotstage_cli config web_port=8080 >/dev/null; fi
+    if [[ $https -lt 1024 ]]; then dotstage_cli config https_port=8443 >/dev/null; fi
   fi
 
   if [[ " $opts " == *" wifi "* ]]; then setup_wifi_access; else remove_wifi_access; fi
 
-  if [[ " $opts " == *" firewall "* ]]; then setup_firewall; fi
+  if [[ " $opts " == *" firewall "* ]]; then setup_firewall
+  elif [[ $had_firewall == on ]]; then warn "The firewall stays on. To turn it off: sudo ufw disable"; fi
 
-  if [[ " $opts " == *" ntp "* ]]; then timedatectl set-ntp false; state_set ntp_disabled 1; fi
+  if [[ " $opts " == *" ntp "* ]]; then timedatectl set-ntp false; state_set ntp_disabled 1
+  elif [[ $had_ntp == on ]]; then timedatectl set-ntp true; state_set ntp_disabled 0; fi
 
   [[ "$(cat "$CONFIG_TXT" "$CMDLINE_TXT")" == "$before" ]] || REBOOT=1
   if lsmod | grep -q '^snd_bcm2835'; then REBOOT=1; fi
@@ -417,6 +471,8 @@ setup_wifi_access() {
   # polkitd: evaluates the rule below (Lite images may lack it; without it NetworkManager refuses every
   # change by non-root users); dnsmasq-base: DHCP/DNS for the hotspot; iw: counts the devices on it
   DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends polkitd dnsmasq-base iw
+  # just switched on (again): remove_wifi_access turned it off. Otherwise your choice in the web UI stays
+  if [[ ! -f $POLKIT_RULE ]]; then dotstage_cli config wifi_hotspot=true >/dev/null; fi
   mkdir -p "$(dirname "$POLKIT_RULE")"
   cat >"$POLKIT_RULE" <<'EOF'
 // Dotstage: its service user may manage networks (saved Wi-Fi, setup hotspot) via NetworkManager
@@ -440,8 +496,8 @@ setup_firewall() {
   log "Setting up the firewall (ufw)"
   DEBIAN_FRONTEND=noninteractive apt-get install -y -q ufw
   local ssh_port web https
-  ssh_port="$(sshd -T 2>/dev/null | awk '/^port /{print $2; exit}')"
-  read -r web https < <(dotstage_cli config | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["web_port"], d["https_port"])')
+  ssh_port="$(sshd -T 2>/dev/null | awk '/^port /{print $2; exit}')" || true  # fails while SSH is off
+  read -r web https < <(web_ports)
   ufw default deny incoming >/dev/null
   ufw default allow outgoing >/dev/null
   ufw limit "${ssh_port:-22}/tcp" comment 'SSH' >/dev/null  # first, so an SSH session survives "enable"
@@ -582,7 +638,7 @@ uninstall() {
   sed -i "s|^$DISABLED||" "$CONFIG_TXT"
   sed -i "s| $ISOL||" "$CMDLINE_TXT"
   rm -f /etc/modprobe.d/dotstage-blacklist.conf /etc/sysctl.d/99-dotstage.conf
-  for s in $(state_get disabled_services); do systemctl enable "$s" &>/dev/null || true; done
+  enable_services
   if [[ -n $(state_get firewall) ]] && command -v ufw >/dev/null; then  # Dotstage's rules; ufw and SSH stay
     local web https; read -r web https <<<"$(state_get firewall)"
     for r in "$web/tcp" "$https/tcp" 5353/udp; do ufw delete allow "$r" >/dev/null || true; done

@@ -295,3 +295,31 @@ def test_replacing_a_network_never_deletes_it_first():
     ops = [c[:3] for c in nm.calls if c[0] == "connection"]
     assert ops == [("connection", "add", "type"), ("connection", "delete", "Blacky"),
                    ("connection", "modify", "Blacky (new)")]
+
+
+def test_a_restart_keeps_the_open_hotspot(app):
+    nm = FakeNM()
+    nm.hotspot_on("x", "y")
+    w = WifiWatch(app, nm)  # Dotstage restarted, the Pi has been up for hours
+    nm.log.clear()
+
+    async def run():
+        await w.step(50_000)
+        await w.step(50_010)
+        assert nm.log == []
+        await w.step(50_000 + RETRY + 1)
+        assert nm.log == [("off",)]  # nobody on it: closed after the usual time
+
+    asyncio.run(run())
+
+
+def test_a_hotspot_error_goes_away_once_connected(app):
+    nm = FakeNM()
+    nm.status_value = {"mode": "wifi", "ssid": "Home", "ip": "192.168.1.23", "device": "wlan0"}
+    w = WifiWatch(app, nm)
+    w.error = "Hotspot: no Wi-Fi device"
+    asyncio.run(w.step(0))
+    assert w.error == ""
+    w.error = "Cafe: wrong password"
+    asyncio.run(w.step(10))
+    assert w.error == "Cafe: wrong password"

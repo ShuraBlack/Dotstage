@@ -61,6 +61,9 @@ environment variables. Template: [`packaging/dotstage.conf.example`](../../packa
 | `DOTSTAGE_REPO` | `ShuraBlack/Dotstage` | GitHub repository to install and update from |
 | `GITHUB_TOKEN` | | Only for installing from a private fork |
 
+Values are read as they are, also with spaces, `$` or quotes in them (e.g. in the password). Only a
+value that contains ` #` needs quotes around it, because that starts a comment.
+
 Variables from before the rename (`PYXEL_ROWS` …) and a `pyxel.conf` are still read.
 
 ## Installer options

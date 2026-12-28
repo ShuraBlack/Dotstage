@@ -633,3 +633,23 @@ def test_schedule_switch_and_playlist_windows(app, client):
     exported = client.get("/api/playlists/eve/export").json()
     copy = client.post("/api/playlists/import", json=exported).json()["id"]
     assert client.get(f"/api/playlists/{copy}").json()["windows"] == []  # an import never takes over by itself
+
+
+def test_a_new_address_gets_a_new_certificate(app, monkeypatch):
+    from dotstage import app as app_module
+    from dotstage import tls
+
+    hosts = [["pi", "10.0.0.5"], ["pi"], ["pi", "10.0.0.9"], ["pi", "10.0.0.9"]]  # same, offline, new, same
+    made, loaded = [], []
+    monkeypatch.setattr(tls, "hosts", lambda: hosts.pop(0))
+    monkeypatch.setattr(tls, "ensure", lambda d, names: made.append(names) or ("crt", "key"))
+
+    async def sleep(seconds):
+        if not hosts:
+            raise asyncio.CancelledError
+
+    monkeypatch.setattr(app_module.asyncio, "sleep", sleep)
+    context = type("Context", (), {"load_cert_chain": lambda self, *files: loaded.append(files)})()
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(app._renew_cert(context, ["pi", "10.0.0.5"]))
+    assert made == [["pi", "10.0.0.9"]] and loaded == [("crt", "key")]

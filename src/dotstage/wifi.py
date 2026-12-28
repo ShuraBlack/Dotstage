@@ -210,7 +210,7 @@ class WifiWatch:
         self.error = ""
         self._ip_shown: str | None = None
         self._offline_since: float | None = None
-        self._hotspot_since = 0.0
+        self._hotspot_since: float | None = None
         self._overlay = None
         self._overlay_src: dict | None = None
         self._overlay_kind = ""
@@ -242,11 +242,15 @@ class WifiWatch:
                                   "wifi.network": (st["ssid"] or "LAN") if online else "",
                                   "wifi.hotspot_ssid": self.credentials()[0]})
         settings = self.app.settings
+        if st["mode"] != "offline" and self.error.startswith("Hotspot:"):
+            self.error = ""  # solved; errors of a network you chose stay
         if st.get("hotspot") and st["mode"] != "hotspot":  # e.g. a cable got plugged in: not needed anymore
             log.info("wifi: connected (%s), closing the setup hotspot", st["mode"])
             await asyncio.to_thread(self.nm.hotspot_off)
         if st["mode"] == "hotspot":
             idle = await asyncio.to_thread(self.nm.clients, st["device"]) == 0
+            if self._hotspot_since is None:  # open since before Dotstage restarted
+                self._hotspot_since = now
             age = now - self._hotspot_since
             if not settings.wifi_hotspot or age >= MAX_HOTSPOT or (idle and age >= RETRY):
                 log.info("wifi: closing the setup hotspot, trying the known networks")

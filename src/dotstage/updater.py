@@ -93,9 +93,10 @@ def parse_version(v: str) -> tuple:
 # --- GitHub -----------------------------------------------------------------------------
 def _get(url: str, token: str, accept: str = "application/vnd.github+json") -> bytes:
     headers = {"Accept": accept, "User-Agent": f"Dotstage-Updater/{__version__}"}
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as resp:
+    req = urllib.request.Request(url, headers=headers)
+    if token:  # not sent on to the storage host that GitHub redirects downloads to
+        req.add_unredirected_header("Authorization", f"Bearer {token}")
+    with urllib.request.urlopen(req, timeout=60) as resp:
         body = resp.read(MAX_DOWNLOAD + 1)
     if len(body) > MAX_DOWNLOAD:
         raise ValueError("download too large")
@@ -304,8 +305,8 @@ class Updater:
         fd = os.open(self.data_dir / LOG, flags, 0o644)
         with os.fdopen(fd, "w", buffering=1) as self.out:
             try:
-                if action != "migrate":
-                    _status(self.data_dir, state="checking" if action == "check" else "installing", message="")
+                if action != "migrate":  # "installing" shows the update screen: apply() sets it once there is one
+                    _status(self.data_dir, state="installing" if action == "rollback" else "checking", message="")
                 getattr(self, action)()
                 if action == "check":
                     _status(self.data_dir, state="idle")

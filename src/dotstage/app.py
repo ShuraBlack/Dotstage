@@ -194,6 +194,7 @@ class App:
                 cert, key = await asyncio.to_thread(tls.ensure, self.data_dir)
             server = Quiet(uvicorn.Config(web, ssl_certfile=str(cert), ssl_keyfile=str(key), lifespan="off",
                                           log_level="warning", access_log=False))
+            names = await asyncio.to_thread(tls.hosts)
             server.config.load()  # raises on unreadable or mismatched files
             sock = socket.create_server((s.web_host, s.https_port))  # raises if the port is taken
         except Exception as exc:  # noqa: BLE001 - any failure: stay on HTTP and show why
@@ -203,10 +204,29 @@ class App:
         self._servers.append(server)
         self.https_port = s.https_port
         log.info("web UI on https://%s:%d", s.web_host, s.https_port)
+        renew = None if s.https_cert or s.https_key else asyncio.create_task(
+            self._renew_cert(server.config.ssl, names))
         try:
             await server.serve(sockets=[sock])
         finally:
             self.https_port = None
+            if renew:
+                renew.cancel()
+
+    async def _renew_cert(self, context, names: list[str]) -> None:
+        """A new address (DHCP, another network): new connections get a certificate that covers it."""
+        from . import tls
+
+        while True:
+            await asyncio.sleep(60)
+            try:
+                now = await asyncio.to_thread(tls.hosts)
+                if set(now) <= set(names):  # nothing new (or just offline)
+                    continue
+                context.load_cert_chain(*await asyncio.to_thread(tls.ensure, self.data_dir, now))
+                names = now
+            except Exception:  # keep the old one, try again
+                log.exception("renewing the HTTPS certificate failed")
 
     def set_globals(self, values: dict, save: bool = True) -> None:
         """Your own values (colors, texts, numbers) -> placeholders {global.<name>} everywhere."""

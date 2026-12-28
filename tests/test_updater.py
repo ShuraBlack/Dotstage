@@ -293,3 +293,43 @@ def test_the_daily_run_does_not_undo_a_rollback(tmp_path, monkeypatch):
     updater.request(tmp_path, "apply")  # by hand it still works
     Updater(tmp_path, tmp_path).run()
     assert installed == ["0.1.0", "0.2.0"]
+
+
+def test_the_token_is_not_sent_on_to_the_download_host(monkeypatch):
+    import http.server
+    import threading
+
+    seen = {}
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            seen[self.path] = self.headers.get("Authorization")
+            self.send_response(302 if self.path == "/asset" else 200)
+            if self.path == "/asset":
+                self.send_header("Location", f"http://localhost:{self.server.server_port}/storage")
+            self.end_headers()
+            self.wfile.write(b"x")
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        assert updater._get(f"http://127.0.0.1:{server.server_port}/asset", "s3cret") == b"x"
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert seen == {"/asset": "Bearer s3cret", "/storage": None}
+
+
+def test_no_update_screen_while_only_checking(tmp_path, monkeypatch):
+    fake_release(monkeypatch, "0.1.0")
+    monkeypatch.setattr(Updater, "current_version", lambda self: "0.1.0")
+    updater.write_state(tmp_path, repo="me/d")
+    states = []
+    real = updater._status
+    monkeypatch.setattr(updater, "_status", lambda d, **v: (states.append(v.get("state")), real(d, **v)))
+    updater.request(tmp_path, "apply")
+    Updater(tmp_path, tmp_path).run()
+    assert "installing" not in states and states[-1] == "idle"

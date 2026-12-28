@@ -61,7 +61,8 @@ release, or run `cd web && npm ci && npm run build` on your PC first and copy
 ## OS tuning
 
 `config.txt` and `cmdline.txt` are backed up before any change (`*.dotstage-orig`). All changes
-are marked and reverted by `--uninstall`.
+are marked and reverted by `--uninstall`. Running the installer again preselects your last choice and
+takes back what you untick (only the firewall stays on: `sudo ufw disable`); ports you set yourself stay.
 
 | Option | What | Why |
 |---|---|---|

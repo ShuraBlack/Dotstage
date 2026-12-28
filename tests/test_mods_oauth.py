@@ -319,3 +319,50 @@ def test_a_revoked_login_asks_to_connect_again(tmp_path, monkeypatch):
     with pytest.raises(auth_oauth.NotConnected):
         asyncio.run(auth_oauth.access_token(svc))
     assert not auth_oauth.connected(svc, store)  # no more requests, the UI offers "Connect"
+
+
+def test_one_refresh_for_all_that_survives_a_stop_and_a_rename(tmp_path, monkeypatch):
+    store = SecretStore(tmp_path / "secrets.json")
+    svc = service_from_dict({"type": "oauth_test", "id": "o"})
+    svc._secrets = store
+    calls = []
+
+    async def run(code=None):
+        calls.clear()
+        gate = asyncio.Event()
+
+        async def fake_post(url, data, headers=None, timeout=10):
+            calls.append(data)
+            await gate.wait()
+            if code:
+                raise HTTPError(url, code, "no", {}, None)
+            return {"access_token": "new", "refresh_token": "r2"}
+
+        monkeypatch.setattr(auth_oauth, "post_form", fake_post)
+        store.set("oauth:o", {"access_token": "a", "refresh_token": "r1", "expires_at": 0})
+        first, second = (asyncio.create_task(auth_oauth.access_token(svc)) for _ in range(2))
+        await asyncio.sleep(0.01)
+        first.cancel()  # its service was stopped
+        if code:  # logged in again meanwhile
+            store.set("oauth:o", {"access_token": "b", "refresh_token": "other", "expires_at": 0})
+        else:  # renamed meanwhile
+            store.set("oauth:p", store.get("oauth:o"))
+            store.delete("oauth:o")
+        gate.set()
+        return await second
+
+    assert asyncio.run(run()) == "new"
+    assert len(calls) == 1 and store.get("oauth:p")["refresh_token"] == "r2" and store.get("oauth:o") is None
+    with pytest.raises(auth_oauth.NotConnected):
+        asyncio.run(run(400))
+    assert store.get("oauth:o")["refresh_token"] == "other"  # the new login stays
+
+
+def test_min_dotstage_with_prereleases(tmp_path, monkeypatch):
+    mod = tmp_path / "mods" / "m"
+    mod.mkdir(parents=True)
+    (mod / "__init__.py").write_text(MOD_INIT)
+    for version, needs, ok in (("0.15.5-rc.1", "0.15.5", True), ("0.15.4", "0.15.5", False), ("0.16.0", "0.15", True)):
+        monkeypatch.setattr("dotstage.mods.__version__", version)
+        (mod / "mod.json").write_text(f'{{"name": "m", "min_dotstage": "{needs}"}}')
+        assert App(tmp_path, backend="preview").mods.mods["m"].loaded is ok

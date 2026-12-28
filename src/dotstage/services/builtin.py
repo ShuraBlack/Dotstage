@@ -164,6 +164,9 @@ class TestDataService(Service):
                           description="ID of a real service to stand in for while this one is on")
     interval: float = Field(3600, ge=1, description="seconds between fetches")
 
+    def renamed_refs(self, old: str, new: str) -> dict[str, Any]:
+        return {"replaces": new} if self.replaces == old else {}
+
     async def fetch(self) -> dict[str, Any]:
         return {key: _test_value(value) for key, value in self.values.items()}
 

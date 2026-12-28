@@ -17,6 +17,8 @@ from .sun import sun_times
 
 log = logging.getLogger(__name__)
 
+VAR_NAME = re.compile(r"[A-Za-z0-9_-]{1,40}")  # names of variables and global values
+
 
 def service_user() -> str:
     """"dotstage", or "pyxel" on installs the updater hasn't renamed yet (from before 0.9)."""

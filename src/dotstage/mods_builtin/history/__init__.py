@@ -69,9 +69,19 @@ class Recorder:
         if slot == self._saved:
             return
         self.series = {k: p for k, p in self.series.items() if p[-1][0] > slot - WEEK}  # no longer recorded
-        text = json.dumps({k: [[s, round(v, 3)] for s, v in p] for k, p in self.series.items()})
-        await asyncio.to_thread(write_atomic, self.path, text.encode(), 0o600)
+        await asyncio.to_thread(write_atomic, self.path, self._text(), 0o600)
         self._saved = slot
+
+    def rename(self, old: str, new: str) -> None:
+        """Averages of the service `old` go on under `new`; saved along with the renamed service."""
+        moved = {k: "{" + new + k[len(old) + 1:] for k in self.series if k.startswith("{" + old + ".")}
+        if moved:
+            self.series = {moved.get(k, k): p for k, p in self.series.items() if k in moved or k not in moved.values()}
+            self._counts = {moved.get(k, k): n for k, n in self._counts.items()}
+            write_atomic(self.path, self._text(), 0o600)
+
+    def _text(self) -> bytes:
+        return json.dumps({k: [[s, round(v, 3)] for s, v in p] for k, p in self.series.items()}).encode()
 
 
 def setup(api) -> None:
@@ -122,6 +132,13 @@ def setup(api) -> None:
                 if not re.fullmatch(r"[\w.\-]+|\{[\w.\-]+\}", source.strip()):
                     raise ValueError(f"{name}: needs a data key such as weather.temp")
             return v
+
+        def renamed_refs(self, old: str, new: str) -> dict[str, Any]:
+            values = {name: re.sub(rf"^(\s*\{{?){re.escape(old)}\.", rf"\g<1>{new}.", v) for name, v in self.values.items()}
+            if values == self.values:
+                return {}
+            recorder.rename(old, new)
+            return {"values": values}
 
         async def fetch(self) -> dict[str, Any]:
             slot = int(time.time() // SLOT)

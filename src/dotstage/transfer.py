@@ -282,8 +282,10 @@ def import_zip(app: App, path: Path, extras: frozenset[str] | set[str] = frozens
                 if "latitude" in data and isinstance(c, list) and len(c) == 2:
                     data["latitude"], data["longitude"] = c
                 old = app.services.services.get(sid)
-                if old is not None:  # an empty key in the export keeps the one set up here
+                if old is not None:  # an empty key or place in the export keeps the one set up here
                     stored = dump_with_secrets(old)
+                    if sid not in coords and data.get("latitude", 0) is None and stored.get("latitude") is not None:
+                        data["latitude"], data["longitude"] = stored["latitude"], stored["longitude"]
                     for name in type(old).model_fields:
                         if isinstance(getattr(old, name), SecretStr) and not data.get(name) and name in stored:
                             data[name] = stored[name]
@@ -314,7 +316,7 @@ def import_zip(app: App, path: Path, extras: frozenset[str] | set[str] = frozens
             if isinstance(values, dict):
                 app.set_globals({**app.globals, **{k: v for k, v in values.items()
                                                    if isinstance(v, str | int | float | bool)
-                                                   and re.fullmatch(r"[A-Za-z0-9_]{1,40}", k)}})
+                                                   and config.VAR_NAME.fullmatch(k)}})
         except Exception as exc:  # noqa: BLE001
             failed("global values", exc)
 

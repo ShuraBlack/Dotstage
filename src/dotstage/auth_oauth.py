@@ -14,6 +14,7 @@ The Pi can't receive those, so the user pastes the URL the browser ended up on i
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import secrets
@@ -49,6 +50,7 @@ class OAuth2PKCE:
 
 # state -> (service id, code verifier, created); in memory: a restart just means "connect again"
 _pending: dict[str, tuple[str, str, float]] = {}
+_refreshing: dict[str, asyncio.Task[str]] = {}  # refresh token -> its request on the way
 
 
 def _key(svc: Service) -> str:
@@ -104,12 +106,12 @@ async def finish(svc: Service, store: SecretStore, redirected_url: str) -> None:
         "code_verifier": pending[1],
         **_client(svc),
     })
-    _store(svc, store, tokens)
+    _store(_key(svc), store, tokens)
 
 
-def _store(svc: Service, store: SecretStore, tokens: dict) -> None:
-    old = store.get(_key(svc)) or {}
-    store.set(_key(svc), {
+def _store(key: str, store: SecretStore, tokens: dict) -> None:
+    old = store.get(key) or {}
+    store.set(key, {
         "access_token": tokens["access_token"],
         "refresh_token": tokens.get("refresh_token") or old.get("refresh_token"),
         "expires_at": time.time() + int(tokens.get("expires_in", 3600)) - 60,
@@ -130,18 +132,34 @@ async def access_token(svc: Service) -> str:
     tokens = store.get(_key(svc)) if store else None
     if not tokens:
         raise NotConnected("not connected, use 'Verbinden' in the web UI")
-    if tokens["expires_at"] < time.time():
-        if not tokens.get("refresh_token"):
-            raise NotConnected("login expired, use 'Verbinden' again")
-        try:
-            new = await post_form(svc.oauth.token_url, {
-                "grant_type": "refresh_token", "refresh_token": tokens["refresh_token"], **_client(svc),
-            })
-        except HTTPError as exc:
-            if exc.code not in (400, 401):  # server trouble: try again next time
-                raise
-            store.delete(_key(svc))  # revoked or expired for good: retrying every fetch only gets us blocked
-            raise NotConnected("login expired, use 'Verbinden' again") from exc
-        _store(svc, store, new)
-        tokens = store.get(_key(svc))
-    return tokens["access_token"]
+    if tokens["expires_at"] >= time.time():
+        return tokens["access_token"]
+    if not (sent := tokens.get("refresh_token")):
+        raise NotConnected("login expired, use 'Verbinden' again")
+    # One request for everyone who asks meanwhile, and it finishes even if the asking service is stopped:
+    # many providers accept a refresh token only once, so a lost or second answer would end the login.
+    task = _refreshing.get(sent)
+    if task is None:
+        task = _refreshing[sent] = asyncio.create_task(_refresh(svc, store, sent))
+        task.add_done_callback(lambda _: _refreshing.pop(sent, None))
+    return await asyncio.shield(task)
+
+
+async def _refresh(svc: Service, store: SecretStore, sent: str) -> str:
+    def holders() -> list[str]:  # moved if the service was renamed meanwhile, none after a new login
+        return [k for k, v in store.all().items()
+                if k.startswith("oauth:") and isinstance(v, dict) and v.get("refresh_token") == sent]
+
+    try:
+        new = await post_form(svc.oauth.token_url, {
+            "grant_type": "refresh_token", "refresh_token": sent, **_client(svc),
+        })
+    except HTTPError as exc:
+        if exc.code not in (400, 401):  # server trouble: try again next time
+            raise
+        for key in holders():
+            store.delete(key)  # revoked or expired for good: retrying every fetch only gets us blocked
+        raise NotConnected("login expired, use 'Verbinden' again") from exc
+    for key in holders():
+        _store(key, store, new)
+    return new["access_token"]

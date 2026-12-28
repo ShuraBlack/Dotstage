@@ -7,6 +7,7 @@ use `await get_json(...)` or `asyncio.to_thread` for slow work.
 from __future__ import annotations
 
 import asyncio
+import http.client
 import json
 import logging
 import ssl
@@ -28,6 +29,7 @@ log = logging.getLogger(__name__)
 SERVICE_TYPES: dict[str, type[Service]] = {}
 MAX_RESPONSE = 2 * 1024 * 1024  # keep a 1 GB Pi safe from huge responses
 RETRY = 30  # seconds until the first retry after a failed fetch, doubled each time up to the interval
+RESERVED = ("var", "global", "notify", "wifi")  # key prefixes of Dotstage's own values, no service ids
 TOTAL = 3  # a whole request may take this many times its timeout
 
 
@@ -70,6 +72,10 @@ class Service(BaseModel):
 
     async def fetch(self) -> dict[str, Any]:
         """Return the current values; keys become "<id>.<key>"."""
+        return {}
+
+    def renamed_refs(self, old: str, new: str) -> dict[str, Any]:
+        """Fields to change when the service `old` gets the id `new`; for services that name others."""
         return {}
 
     def place(self) -> tuple[float, float]:
@@ -118,19 +124,26 @@ _OPENERS = {verify: urllib.request.build_opener(
 
 def _get(url: str, headers: dict[str, str], timeout: float, data: bytes | None = None,
          limit: int = MAX_RESPONSE, verify: bool = True) -> bytes:
-    if urllib.parse.urlsplit(url).scheme not in ("http", "https"):  # no file:// from an API's answer
-        raise ValueError(f"not an http(s) URL: {url}")
+    # errors name only the host: the rest of a URL may hold keys, and they end up in the log and the UI
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme not in ("http", "https"):  # no file:// from an API's answer
+        raise ValueError(f"not an http(s) URL: {parts.scheme or '?'}://…")
+    host = parts.hostname
     req = urllib.request.Request(
         url, data=data, headers={"User-Agent": f"Dotstage/{__version__}", **headers})
     deadline = time.monotonic() + TOTAL * timeout  # timeout alone is per read: a trickling server never ends
     body = bytearray()
-    with _OPENERS[verify].open(req, timeout=timeout) as resp:
+    try:
+        resp = _OPENERS[verify].open(req, timeout=timeout)
+    except http.client.InvalidURL:  # quotes the whole path
+        raise ValueError(f"invalid URL for {host}: spaces or control characters") from None
+    with resp:
         while len(body) <= limit and (chunk := resp.read1(65536)):
             body += chunk
             if time.monotonic() > deadline:
-                raise TimeoutError(f"{url} took longer than {TOTAL * timeout:g} s")
+                raise TimeoutError(f"{host} took longer than {TOTAL * timeout:g} s")
     if len(body) > limit:
-        raise ValueError(f"response from {url} is larger than {limit} bytes")
+        raise ValueError(f"response from {host} is larger than {limit} bytes")
     return bytes(body)
 
 
@@ -232,6 +245,8 @@ class ServiceManager:
     def put(self, svc: Service) -> None:
         """Add or replace a service (web thread runs in the same event loop)."""
         old = self.services.get(svc.id)
+        if old is None:
+            self._check_new_id(svc.id)
         self._stop_nowait(svc.id)
         svc._secrets = self.secrets
         self._forget_unloaded(svc.id)
@@ -240,22 +255,32 @@ class ServiceManager:
         self._start(svc)
         self._wake(getattr(old, "replaces", ""))
 
+    def _check_new_id(self, sid: str) -> None:
+        if sid in RESERVED:
+            raise ValueError(f"the id {sid!r} is reserved for Dotstage's own values")
+
     def rename(self, old: str, new: str) -> None:
-        """Same service under a new id; its data and OAuth login move along."""
+        """Same service under a new id; its data, its OAuth login and other services' references move along."""
         svc = self.services[old]
+        self._check_new_id(new)
         if new in self.services or any(i.get("id") == new for i in self._unloaded):
             raise ValueError(f"a service with the id {new!r} exists already")
-        renamed = service_from_dict({**dump_with_secrets(svc), "id": new})  # validates the id
-        self._stop_nowait(old)
-        renamed._secrets = self.secrets
-        self.services = {(new if k == old else k): (renamed if k == old else v) for k, v in self.services.items()}
+        service_from_dict({**dump_with_secrets(svc), "id": new})  # validates the id
+        changed = {}  # by their id until now
+        for sid, s in self.services.items():
+            if (fields := s.renamed_refs(old, new)) or sid == old:
+                changed[sid] = service_from_dict({**dump_with_secrets(s), **fields, "id": new if sid == old else sid})
+                changed[sid]._secrets = self.secrets
+                self._stop_nowait(sid)
+        self.services = {s.id: s for s in (changed.get(k, v) for k, v in self.services.items())}
         self._save()
         for key in [k for k in self.data if k.startswith(old + ".")]:
             self.data[new + key[len(old):]] = self.data.pop(key)
         if self.secrets and (login := self.secrets.get(f"oauth:{old}")) is not None:
             self.secrets.set(f"oauth:{new}", login)
             self.secrets.delete(f"oauth:{old}")
-        self._start(renamed)
+        for s in changed.values():
+            self._start(s)
 
     def delete(self, sid: str) -> None:
         old = self.services.get(sid)
@@ -270,7 +295,8 @@ class ServiceManager:
         self._wake(getattr(old, "replaces", ""))
 
     async def refresh(self, sid: str) -> None:
-        await self._fetch_once(self.services[sid])
+        if self.services[sid].enabled:  # off: MQTT would connect, test data overwrite real values
+            await self._fetch_once(self.services[sid])
 
     def _forget_unloaded(self, sid: str) -> None:
         self._unloaded = [i for i in self._unloaded if i.get("id") != sid]
@@ -310,7 +336,10 @@ class ServiceManager:
             return True
         prefix = (stand_in or svc.id) + "."
         try:
-            values = {prefix + k: v for k, v in (await svc.fetch()).items()}
+            fetched = await svc.fetch()
+            if self.services.get(svc.id) is not svc:  # deleted, renamed or edited meanwhile
+                return True
+            values = {prefix + k: v for k, v in fetched.items()}
             keep = (prefix + "_error", prefix + "_updated", prefix + "_stale")
             stale = [] if stand_in else [  # a stand-in overrides single values and keeps the rest
                 k for k in self.data if k.startswith(prefix) and k not in values and k not in keep]
@@ -324,6 +353,8 @@ class ServiceManager:
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # noqa: BLE001 - shown in the UI via <id>._error
+            if self.services.get(svc.id) is not svc:
+                return True
             log.warning("service %s failed: %s", svc.id, exc)
             self.data[prefix + "_error"] = str(exc) or type(exc).__name__
             # for conditions in scenes; a single failed fetch doesn't count yet

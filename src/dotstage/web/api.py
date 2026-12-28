@@ -49,7 +49,6 @@ from ..transitions import TRANSITIONS
 from ..wifi import WifiError
 from .auth import COOKIE, OLD_COOKIE, Sessions, hash_password, verify_password
 
-VAR_NAME = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 MAX_VARS = 100
 _RELATIVE = re.compile(r"^\+(\d+(?:\.\d+)?)([smhd])$")
 
@@ -515,9 +514,9 @@ def create_api(app: App) -> FastAPI:
                     body[key] = stored[key]
         try:
             svc = service_from_dict({**body, "id": service_id}, config.STRICT)
+            app.services.put(svc)
         except (ValueError, ValidationError) as exc:
             raise bad_request(exc) from exc
-        app.services.put(svc)
         return {"ok": True}
 
     # --- built-in screens you can redesign (boot, notification, update) ---------------------------
@@ -555,7 +554,8 @@ def create_api(app: App) -> FastAPI:
 
     @api.post("/api/services/{service_id}/refresh", dependencies=auth)
     async def refresh_service(service_id: str) -> dict[str, bool]:
-        _service(service_id)
+        if not _service(service_id).enabled:
+            raise HTTPException(400, "the service is off")
         await app.services.refresh(service_id)
         return {"ok": True}
 
@@ -605,13 +605,13 @@ def create_api(app: App) -> FastAPI:
         return {"ok": True}
 
     @api.post("/api/vars")
-    async def set_vars(body: dict[str, str | float | bool | None], request: Request) -> dict[str, Any]:
+    async def set_vars(body: dict[str, str | int | float | bool | None], request: Request) -> dict[str, Any]:
         """Set variables {name: value} -> placeholders {var.name}. "+25m" becomes the Unix time
         25 minutes from now (for timers/countdowns); null deletes a variable."""
         webhook_auth(request)
         current = {k for k in app.ctx.data if k.startswith("var.")}
         for name, value in body.items():
-            if not VAR_NAME.match(name) or (isinstance(value, str) and len(value) > 500):
+            if not config.VAR_NAME.fullmatch(name) or (isinstance(value, str) and len(value) > 500):
                 raise HTTPException(400, f"invalid variable {name!r}")
             if value is None:
                 app.ctx.data.pop(f"var.{name}", None)
@@ -627,12 +627,12 @@ def create_api(app: App) -> FastAPI:
         return app.globals
 
     @api.put("/api/globals", dependencies=auth)
-    async def put_globals(body: dict[str, str | float | bool]) -> dict[str, Any]:
+    async def put_globals(body: dict[str, str | int | float | bool]) -> dict[str, Any]:
         """Replace all global values {name: value} -> placeholders {global.name}."""
         if len(body) > MAX_VARS:
             raise HTTPException(400, "too many values")
         for name, value in body.items():
-            if not VAR_NAME.match(name) or (isinstance(value, str) and len(value) > 500):
+            if not config.VAR_NAME.fullmatch(name) or (isinstance(value, str) and len(value) > 500):
                 raise HTTPException(400, f"invalid value {name!r}")
         await asyncio.to_thread(app.set_globals, body)
         app.engine.redraw()  # colors may have changed in scenes that did not
@@ -1023,6 +1023,8 @@ def create_api(app: App) -> FastAPI:
 
         @api.get("/{path:path}", include_in_schema=False)
         async def spa(path: str) -> FileResponse:
+            if path.split("/")[0] == "api":  # a script with a typo must not take the page for an answer
+                raise HTTPException(404, "not found")
             # realpath + startswith before any file access: the containment check CodeQL recognises
             target = os.path.realpath(os.path.join(root, path))
             if target.startswith(root + os.sep) and os.path.isfile(target):

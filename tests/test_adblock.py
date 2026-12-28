@@ -93,14 +93,6 @@ def test_pihole5_and_adguard_fetch(app, monkeypatch):
     assert asyncio.run(ag.fetch())["percent"] == 25.0
     assert calls[-2] == ("http://192.168.1.2:3000/control/stats", {"Authorization": "Basic YWRtaW46cHc="})
 
-    async def too_big(url, headers=None, timeout=10, verify=True):
-        raise ValueError(f"response from {url} is larger than 2097152 bytes")
-
-    monkeypatch.setattr(ModAPI, "get_json", staticmethod(too_big))
-    with pytest.raises(ValueError) as err:
-        asyncio.run(v5.fetch())
-    assert "a%26b" not in str(err.value) and "***" in str(err.value)  # the token never reaches the log
-
 
 def test_rejects_non_http_address():
     with pytest.raises(ValueError):

@@ -311,3 +311,14 @@ def test_headers_with_keys_stay_home(sender, tmp_path):
     b.put("/api/services/api", json={"type": "http_json", "headers": {"Authorization": "mine"}})
     do_import(b, export)
     assert app.services.services["api"].headers == {"Authorization": "mine"}
+
+
+def test_import_keeps_places_and_global_names(sender, tmp_path):
+    _, a = sender
+    a.put("/api/globals", json={"my-color": "#00ff00"})
+    app, b = client_for(tmp_path / "b")
+    b.put("/api/services/home", json={"type": "weather", "latitude": 1.5, "longitude": 2.5})
+    do_import(b, a.get("/api/export").content)
+    home = app.services.services["home"]
+    assert (home.latitude, home.longitude) == (1.5, 2.5)
+    assert app.globals == {"my-color": "#00ff00"}

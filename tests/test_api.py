@@ -326,6 +326,44 @@ def test_rename_service_rewrites_scenes_and_playlists(tmp_path):
     assert "wetter" in {s["id"] for s in client.get("/api/services").json()}
 
 
+def test_rename_service_adapts_other_services(client, app):
+    from dotstage.mods_builtin.history import SLOT
+
+    slot = int(time.time() // SLOT)
+    (app.data_dir / "mod-data/history/values.json").parent.mkdir(parents=True, exist_ok=True)
+    for sid, body in {
+        "weather": {"type": "system"},
+        "fake": {"type": "testdata", "replaces": "weather", "values": {"temp": "1"}},
+        "history": {"type": "history", "values": {"a": "weather.temp", "b": "{weather.wind}", "c": "weatherly.x"}},
+        "calc": {"type": "formula", "formulas": [{"name": "x", "expr": "{weather.temp} + {calc.x}"}]},
+    }.items():
+        assert client.put(f"/api/services/{sid}", json={**body, "enabled": sid == "history"}).status_code == 200
+    app.ctx.data["weather.temp"] = 7
+    client.post("/api/services/history/refresh")
+    assert client.post("/api/services/weather/rename", json={"id": "wetter"}).status_code == 200
+    services = app.services.services
+    assert services["fake"].replaces == "wetter"
+    assert services["history"].values == {"a": "wetter.temp", "b": "{wetter.wind}", "c": "weatherly.x"}
+    assert services["calc"].formulas[0].expr == "{wetter.temp} + {calc.x}"
+    stored = json.loads((app.data_dir / "mod-data/history/values.json").read_text())
+    assert stored["{wetter.temp}"][0][0] >= slot and "{weather.temp}" not in stored  # the curve goes on
+    client.post("/api/services/calc/rename", json={"id": "sum"})
+    assert app.services.services["sum"].formulas[0].expr == "{wetter.temp} + {sum.x}"  # also in itself
+
+
+@pytest.mark.parametrize("sid", ["var", "global", "notify", "wifi"])
+def test_reserved_service_ids(client, sid):
+    assert client.put(f"/api/services/{sid}", json={"type": "system"}).status_code == 400
+    client.put("/api/services/sys", json={"type": "system", "enabled": False})
+    assert client.post("/api/services/sys/rename", json={"id": sid}).status_code == 400
+    assert client.post("/api/services/sys/refresh").status_code == 400  # it is off
+
+
+def test_whole_numbers_stay_whole(client):
+    assert client.post("/api/vars", json={"n": 5, "f": 1.5, "b": True}).text == '{"n":5,"f":1.5,"b":true}'
+    assert client.put("/api/globals", json={"n": 5, "b": False}).text == '{"n":5,"b":false}'
+
+
 def test_screens_start_from_the_built_in_look(client):
     assert client.get("/api/screens").json() == [
         {"id": s, "custom": False} for s in ("boot", "notification", "update", "wifi-setup", "ip-address", "idle")]
@@ -437,6 +475,7 @@ def test_spa_serves_ui_files_but_not_outside(client):
         pytest.skip("web UI not built")
     assert client.get("/favicon.svg").headers["content-type"].startswith("image/svg")
     assert client.get("/some/client/route").text == index.text
+    assert client.get("/api/no/such/thing").status_code == 404
     # traversal out of dist falls back to index.html instead of leaking files
     assert client.get("/..%2f..%2f__init__.py").text == index.text
 

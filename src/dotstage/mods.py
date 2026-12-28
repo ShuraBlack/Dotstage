@@ -35,6 +35,7 @@ from . import __version__, nodes, services, transitions
 from .config import load_json, write_atomic
 from .scenes import SCENE_ID
 from .transfer import check_entries
+from .updater import parse_version
 
 if TYPE_CHECKING:
     from .app import App
@@ -73,10 +74,6 @@ class Mod:
     def page(self) -> str:
         """URL of the mod's own web page, "" if it has none."""
         return f"/ext/{self.info.name}/" if self.loaded and (self.path / "web" / "index.html").is_file() else ""
-
-
-def _version(v: str) -> tuple[int, ...]:
-    return tuple(int(p) for p in v.split(".") if p.isdigit())
 
 
 class ModAPI:
@@ -196,7 +193,7 @@ class ModManager:
                 self._load(mod)
 
     def _load(self, mod: Mod) -> None:
-        if _version(mod.info.min_dotstage) > _version(__version__):
+        if parse_version(mod.info.min_dotstage)[0] > parse_version(__version__)[0]:  # rc.1 of a version counts as it
             mod.error = f"needs Dotstage {mod.info.min_dotstage}"
             return
         try:

@@ -386,6 +386,7 @@ def test_values_become_stale_when_fetching_keeps_failing(tmp_path):
         data = {}
         mgr = ServiceManager(tmp_path, data)
         s = svc({"type": "fake", "id": "f", "interval": 60})
+        mgr.services["f"] = s
         await mgr._fetch_once(s)
         assert data["f._stale"] is False
         s.fail = True
@@ -441,3 +442,51 @@ def test_animations_stay_small_and_unused_ones_are_freed(tmp_path, monkeypatch):
     assets._reset_caches()
     gc.collect()
     assert [ref() for ref in used] == [None, None]  # the elements must not keep the originals
+
+
+def test_errors_do_not_show_the_url(monkeypatch):
+    from dotstage.services import base
+
+    class Opener:
+        def open(self, req, timeout):
+            return io.BytesIO(b"x" * 100)
+
+    monkeypatch.setitem(base._OPENERS, True, Opener())
+    with pytest.raises(ValueError, match=r"^response from api\.example is larger"):
+        base._get("https://u:pw@api.example/private/s3cret?key=s3cret", {}, 1, limit=10)
+    monkeypatch.undo()
+    for url in ("http://api.example/a b?key=s3cret", "file:///s3cret"):
+        with pytest.raises(ValueError) as err:
+            base._get(url, {}, 1)
+        assert "s3cret" not in str(err.value)
+
+
+def test_a_service_deleted_or_off_during_a_fetch_leaves_nothing(tmp_path):
+    async def run():
+        data = {}
+        mgr = ServiceManager(tmp_path, data)
+        s = svc({"type": "fake", "id": "f", "enabled": False})
+        mgr.put(s)
+        await mgr.refresh("f")
+        assert not data  # off
+        gate = asyncio.Event()
+
+        async def slow(self):
+            await gate.wait()
+            return {"value": 1}
+
+        monkey = pytest.MonkeyPatch()
+        monkey.setattr(type(s), "fetch", slow)
+        try:
+            on = svc({"type": "fake", "id": "f"})
+            mgr.put(on)
+            task = asyncio.create_task(mgr.refresh("f"))  # "Fetch now", not the service's own loop
+            await asyncio.sleep(0)
+            mgr.delete("f")
+            gate.set()
+            await task
+            assert not data
+        finally:
+            monkey.undo()
+
+    asyncio.run(run())

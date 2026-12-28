@@ -15,6 +15,8 @@ from typing import Any, ClassVar
 
 from pydantic import BaseModel, Field, field_validator
 
+from dotstage.scenes import rename_refs
+
 REF = re.compile(r"\{([\w.\-]+)\}")
 MAX_EXPONENT = 100
 BINARY = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
@@ -179,6 +181,11 @@ def setup(api) -> None:
 
         formulas: list[Formula] = Field(default_factory=list)
         interval: float = Field(10, ge=1)
+
+        def renamed_refs(self, old: str, new: str) -> dict[str, Any]:
+            before = [f.model_dump() for f in self.formulas]
+            after = rename_refs(before, old, new)
+            return {"formulas": after} if after != before else {}
 
         async def fetch(self) -> dict[str, Any]:
             out: dict[str, Any] = {}

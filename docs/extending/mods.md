@@ -231,6 +231,9 @@ def setup(api):
 - `fetch()` runs in the web server's asyncio loop: **never block**. Use the `api` helpers for HTTP;
   run computation or blocking libraries via `await asyncio.to_thread(...)`.
 - An exception is shown as an error on the service; the next attempt follows after `interval`.
+- If a field names other services (e.g. `weather.temp`), override `renamed_refs(self, old, new)` and
+  return the changed fields as a dict: it is called when a service gets a new ID.
+- The IDs `var`, `global`, `notify` and `wifi` are taken by Dotstage's own values.
 - Services have full access through `api`, e.g. as **input mods**:
 
 ```python

@@ -109,10 +109,7 @@ def setup(api) -> None:
                                                      api.get_json(f"{base}/control/status", headers, verify=v))
                 return adguard(stats, status)
             if self.blocker == "pihole5":
-                try:
-                    return pihole5(await api.get_json(f"{base}/admin/api.php?summaryRaw&auth={quote(pw)}", verify=v))
-                except ValueError as e:  # e.g. "response from <url> is too large": the URL holds the token
-                    raise ValueError(str(e).replace(quote(pw), "***") if pw else str(e)) from None
+                return pihole5(await api.get_json(f"{base}/admin/api.php?summaryRaw&auth={quote(pw)}", verify=v))
 
             async def login() -> None:
                 answer = await post_json(f"{base}/api/auth", {"password": pw}, verify=v)

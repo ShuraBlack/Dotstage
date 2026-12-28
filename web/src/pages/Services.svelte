@@ -154,12 +154,14 @@
         title: t('Change ID?'), confirm: t('Change ID'),
         text: t('"{old}" becomes "{new}". Scenes ({n}) and playlists that use it are adapted, e.g. {placeholder}.', { old: origId, new: svc.id, n, placeholder: `{${svc.id}.…}` }),
       }))) return
-      const r = await attempt(() => api(`/services/${encodeURIComponent(origId)}/rename`, { method: 'POST', body: { id: svc.id } }))
-      if (!r) return
-      origId = svc.id
-      if (r.scenes.length || r.playlists.length) notify(t('Adapted: {n} scenes, {m} playlists', { n: r.scenes.length, m: r.playlists.length }))
     }
-    if (await attempt(() => api(`/services/${encodeURIComponent(svc.id)}`, { method: 'PUT', body: svc }), t('Saved'))) {
+    // saved under the old ID first: the rename then also adapts what this service says about itself
+    if (await attempt(() => api(`/services/${encodeURIComponent(renaming ? origId : svc.id)}`, { method: 'PUT', body: svc }), t('Saved'))) {
+      if (renaming) {
+        const r = await attempt(() => api(`/services/${encodeURIComponent(origId)}/rename`, { method: 'POST', body: { id: svc.id } }))
+        if (!r) return
+        if (r.scenes.length || r.playlists.length) notify(t('Adapted: {n} scenes, {m} playlists', { n: r.scenes.length, m: r.playlists.length }))
+      }
       editing = null
       if (wanted?.back && svc.id === wanted.id) location.hash = wanted.back // back to the scene
       else setTimeout(load, 1200)
@@ -280,7 +282,7 @@
                 {#if svc._oauth?.connected}
                   <button class="btn icon sm ghost" title={t('Disconnect account')} onclick={() => disconnect(svc.id)}><LinkOff size={15} /></button>
                 {/if}
-                <button class="btn icon sm ghost" title={t('Fetch now')} onclick={() => refresh(svc.id)}><RefreshCw size={15} /></button>
+                <button class="btn icon sm ghost" title={t('Fetch now')} disabled={!svc.enabled} onclick={() => refresh(svc.id)}><RefreshCw size={15} /></button>
                 <button class="btn icon sm ghost" title={t('Edit')} onclick={() => { editing = structuredClone($state.snapshot(svc)); isNew = false; origId = svc.id }}><Pencil size={15} /></button>
                 <button class="btn icon sm ghost" title={t('Delete')} onclick={() => remove(svc)}><Trash size={15} /></button>
                 <Toggle checked={svc.enabled} onchange={(on) => setEnabled(svc, on)} label={t('Active')} />

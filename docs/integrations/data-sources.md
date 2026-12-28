@@ -77,6 +77,17 @@ gives `{btc.price}`. List indices work too: `items.0.name`.
 ### Formula (`formula`, built-in mod)
 Computes values from other services' data, no code needed. Each formula has a `name` and an `expr` such as `{weather.feels_like} - {weather.temp}`: numbers, `{service.key}` references, `+ - * / % **`, comparisons, `a if cond else b`, `min`, `max`, `abs`, `round`. Optional `format` (e.g. `.1f`) and `levels` (`[{"below": 0, "label": "cold", "color": "#4da6ff"}, …]`) add `{formula.<name>_level}` and `{formula.<name>_color}`. A missing or non-numeric key leaves only that result empty. Formulas read the latest stored values, so right after a start they can lag one interval behind. Template: **Formula** (shows the formula named `value`).
 
+### History (`history`, built-in mod)
+Records values of your other services, so a `graph` can show hours or days, e.g. the temperature since
+yesterday; the history survives restarts. `values`: name → data key, e.g. `temp` → `weather.temp`
+(numbers only). `hours`: time span of the curves, up to 168 (a week); it can be changed at any time, a
+week is always kept. Then set the graph's data source to `history._temp`. A curve has at most 32
+points, each an average, so short peaks look flatter. While Dotstage or the display is off nothing is
+recorded and the curve stays at its last value. Saved every 15 minutes to
+`<data>/mod-data/history/values.json` to spare the SD card. A value that is no longer recorded is
+forgotten after a week. The history is part of an export or backup only with the additional data
+(installed mods).
+
 ### `testdata`
 Fixed values for trying out a scene. `values`: name → value; numbers, `true`/`false` and JSON lists
 (`[{"hour": "14", "temp": 3}]`) are read as such, everything else is text. Saving shows them right away.

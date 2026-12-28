@@ -1448,6 +1448,16 @@ Renewable share, traffic light and greenest hour of the German power grid, see t
 |---|---|---|---|
 | `interval` | float | `900` |  |
 
+### `history` (Mod)
+
+Records chosen values, see the module docstring for the keys.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `interval` | float | `60` | seconds between samples |
+| `values` | dict |  | name -> data key, e.g. {"temp": "weather.temp"} |
+| `hours` | int | `24` | time span of the curves |
+
 ### `holidays` (Mod)
 
 Next public holidays: name, date, when, days, is_today, countdown, _items.

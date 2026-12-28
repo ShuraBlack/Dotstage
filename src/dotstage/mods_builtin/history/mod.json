@@ -1,0 +1,10 @@
+{
+  "name": "history",
+  "version": "1.0.0",
+  "description": "Records chosen values over hours or days, e.g. the temperature, as a curve for a graph; survives restarts",
+  "min_dotstage": "0.1.0",
+  "author": "Dotstage",
+  "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/history",
+  "license": "MIT",
+  "tags": ["data", "utility"]
+}

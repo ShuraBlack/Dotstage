@@ -44,6 +44,7 @@ Home Assistant then finds the matrix as a device with:
 
 - a **light**: on/off and brightness,
 - a **select** of the scene to pin (`playlist` = none pinned, the playlist runs),
+- a **select** of the playlist (by id); like choosing it by hand, it lasts until the next [planned change](../using/playlist.md#playlist-pinning-overlays),
 - a **sensor** with the scene on screen.
 
 The connection stays open while the display is off, so Home Assistant can switch it back on. The same

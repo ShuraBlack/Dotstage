@@ -28,6 +28,7 @@ MAX_PAYLOAD = 64 * 1024  # bigger messages are ignored (1 GB Pi)
 PLAYLIST = "playlist"  # select option: no pinned scene
 HOST = re.sub(r"[^a-z0-9_]", "_", socket.gethostname().lower()) or "dotstage"
 NODE, BASE = f"dotstage_{HOST}", f"dotstage/{HOST}"  # discovery node id and topic prefix of this device
+COMMANDS = {f"{BASE}/light/set", f"{BASE}/scene/set", f"{BASE}/playlist/set"}
 # retained messages from before the rename: cleared, so Home Assistant drops the old device
 OLD_TOPICS = [*(f"homeassistant/{k}/pyxel_{HOST}/{k}/config" for k in ("light", "select", "sensor")),
               *(f"pyxel/{HOST}/{t}" for t in ("status", "light/state", "scene/state", "scene/current"))]
@@ -90,6 +91,11 @@ def ha_messages(api) -> dict[str, str]:
     }
     out = {f"homeassistant/{kind}/{NODE}/{kind}/config": json.dumps({**cfg, **common, "unique_id": f"{NODE}_{kind}"})
            for kind, cfg in configs.items()}
+    out[f"homeassistant/select/{NODE}/playlist/config"] = json.dumps({
+        "name": "Playlist", "options": list(scenes.playlists), "icon": "mdi:playlist-play",
+        "command_topic": f"{BASE}/playlist/set", "state_topic": f"{BASE}/playlist/state", **common,
+        "unique_id": f"{NODE}_playlist"})
+    out[f"{BASE}/playlist/state"] = scenes.active
     light = {"state": "ON", "brightness": b, "color_mode": "brightness"} if b else {"state": "OFF"}
     out[f"{BASE}/light/state"] = json.dumps(light)
     out[f"{BASE}/scene/state"] = scenes.pinned if scenes.pinned in scenes.scenes else PLAYLIST
@@ -104,6 +110,8 @@ def command(api, topic: str, payload: bytes, last: int) -> int:
     text = payload.decode("utf-8", "replace").strip()
     if topic == f"{BASE}/scene/set":
         api.scenes.pin(None if text == PLAYLIST else text)  # KeyError for an unknown scene
+    elif topic == f"{BASE}/playlist/set":
+        api.scenes.select_playlist(text)  # KeyError for an unknown one
     elif topic == f"{BASE}/light/set":
         data = json.loads(text)
         if data.get("state") == "OFF":
@@ -138,8 +146,8 @@ def setup(api) -> None:
               '(with the ID `mqtt`).\n- **Notification topic:** every message becomes a '
               'notification: plain text or JSON `{"title": "Door", "text": "opened", "color": '
               '"#ff0000"}`.\n- **Home Assistant:** publishes the matrix via MQTT discovery: a light '
-              '(on/off and brightness), a selection of the scene to pin (*playlist* = none) and the '
-              'current scene. The MQTT integration of Home Assistant must use the same broker.\n\n'
+              '(on/off and brightness), a selection of the scene to pin (*playlist* = none), a selection of the '
+              'playlist and the current scene. The MQTT integration of Home Assistant must use the same broker.\n\n'
               'For TLS the port is usually 8883.',
             "de": 'Verbindet sich mit einem MQTT-Broker (z. B. Mosquitto) und zeigt die letzten '
               'Nachrichten deiner Topics.\n\n- **Topics:** ein Name → das Topic, optional gefolgt '
@@ -149,7 +157,7 @@ def setup(api) -> None:
               'Nachricht wird zur Benachrichtigung: reiner Text oder JSON `{"title": "Tür", '
               '"text": "offen", "color": "#ff0000"}`.\n- **Home Assistant:** meldet die Matrix per '
               'MQTT Discovery an: ein Licht (an/aus und Helligkeit), eine Auswahl der '
-              'festzuhaltenden Szene (*playlist* = keine) und die aktuelle Szene. Die '
+              'festzuhaltenden Szene (*playlist* = keine), eine der Playlist und die aktuelle Szene. Die '
               'MQTT-Integration von Home Assistant muss denselben Broker nutzen.\n\nMit TLS ist der '
               'Port meist 8883.',
         }
@@ -235,7 +243,7 @@ def setup(api) -> None:
             self._error = ""
             subs = {spec.partition(" ")[0] for spec in self.topics.values()}
             subs |= {self.notify_topic} if self.notify_topic else set()
-            subs |= {f"{BASE}/light/set", f"{BASE}/scene/set"} if self.discovery else set()
+            subs |= COMMANDS if self.discovery else set()
             for topic in subs:
                 client.subscribe(topic)
             if self.discovery:
@@ -255,7 +263,7 @@ def setup(api) -> None:
             self._values.update(values_for(self.topics, msg.topic, msg.payload))
             if msg.retain:  # retained commands and notifications are old: don't replay them
                 return
-            if self.discovery and msg.topic in (f"{BASE}/light/set", f"{BASE}/scene/set"):
+            if self.discovery and msg.topic in COMMANDS:
                 self._loop.call_soon_threadsafe(self._run, self._command, msg.topic, msg.payload)
             elif self.notify_topic and mqtt.topic_matches_sub(self.notify_topic, msg.topic):
                 self._loop.call_soon_threadsafe(self._run, self._notify, msg.payload)

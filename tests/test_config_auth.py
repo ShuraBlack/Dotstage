@@ -157,3 +157,57 @@ def test_saving_a_scene_while_it_draws_keeps_color_placeholders():
         t.join()
         sys.setswitchinterval(old)
     assert not lost  # was: now and then saved as "#ff0000", the placeholder gone for good
+
+
+def test_windows_follow_the_sun(monkeypatch):
+    from dotstage.services import base
+    from dotstage.sun import sun_times
+
+    def close(times, sunrise, sunset):
+        for name, hhmm in (("sunrise", sunrise), ("sunset", sunset)):
+            h, m = map(int, hhmm.split(":"))
+            assert abs(times[name] - h * 60 - m) <= 4, (name, times)
+
+    close(sun_times(172, 52.52, 13.41, 7200), "04:43", "21:33")  # Berlin, June 21
+    close(sun_times(355, 52.52, 13.41, 3600), "08:15", "15:54")  # December 21
+    close(sun_times(172, -33.87, 151.21, 36000), "07:00", "16:54")  # Sydney: winter in June
+
+    def at(hhmm, day):  # Berlin's offset, whatever the zone of this machine
+        t = time.strptime(f"{day} {hhmm}", "%Y-%m-%d %H:%M")
+        return time.struct_time(tuple(t)[:9], {"tm_zone": "x", "tm_gmtoff": 7200 if day == SUMMER else 3600})
+
+    SUMMER, WINTER = "2026-06-21", "2026-12-21"
+    monkeypatch.setattr(base, "home_location", lambda: (52.52, 13.41))
+
+    def on(start, end, day, *times):
+        window = config.TimeWindow(start=start, end=end)
+        return [window.active(at(t, day)) for t in times]
+
+    assert on("sunset", "23:00", WINTER, "15:30", "16:30", "22:59", "23:00") == [False, True, True, False]
+    assert on("sunset-60", "23:00", WINTER, "15:30") == [True]
+    assert on("sunset", "sunrise", WINTER, "12:00", "17:00", "03:00", "08:00", "08:30") == [False, True, True, True, False]
+    assert on("sunrise", "sunset", SUMMER, "04:00", "05:00", "21:00", "22:00") == [False, True, True, False]
+    assert on("sunrise", "01:00", SUMMER, "03:00", "05:00", "00:30") == [False, True, True]
+    # the sun is up before the window starts: empty, not nearly 24 hours
+    assert on("06:00", "sunrise", WINTER, "07:00", "09:00") == [True, False]
+    assert on("06:00", "sunrise", SUMMER, "03:00", "07:00", "20:00") == [False] * 3
+    assert on("21:00", "sunset", WINTER, "03:00", "12:00", "22:00") == [False] * 3
+    assert on("sunset", "21:00", SUMMER, "12:00", "21:15", "22:00") == [False] * 3
+
+    monkeypatch.setattr(base, "home_location", lambda: (69.65, 18.96))  # Tromsø: midnight sun, polar night
+    assert on("sunrise", "sunset", SUMMER, "03:00", "12:00", "22:00") == [True] * 3
+    assert on("sunset", "sunrise", SUMMER, "03:00", "12:00", "22:00") == [False] * 3
+    assert on("sunset", "sunrise", WINTER, "03:00", "10:00", "22:00") == [True] * 3
+
+    for bad in ("sunset+", "sunset-1234", "moonrise", "sunset 10", "9:00"):
+        with pytest.raises(ValidationError):
+            config.TimeWindow(start=bad)
+
+
+def test_schedule_can_be_switched_off():
+    s = config.Settings.model_validate({"matrix": {"brightness": 80}, "schedule": [
+        {"start": "00:00", "end": "23:59", "brightness": 0}]})
+    noon = time.strptime("2026-12-07 12:00", "%Y-%m-%d %H:%M")
+    assert s.brightness_at(noon) == 0
+    s.schedule_on = False
+    assert s.brightness_at(noon) == 80

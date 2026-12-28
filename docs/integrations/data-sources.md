@@ -55,7 +55,7 @@ the available values are reported. Template: **System**.
 Local date and time as values, mainly for showing or hiding elements by time (element **condition**
 `time.night` *is set*). `windows`: named time windows `{name, start, end, days}` (`days`: 0 = Monday,
 empty = every day); each gives `<name>` = `true` inside, `false` outside. End before start runs over
-midnight, the night then counts to the evening's weekday (same rules as the brightness schedule).
+midnight, the night then counts to the evening's weekday (same rules as the brightness schedule, [sunrise and sunset](../using/playlist.md#sunrise-and-sunset) included).
 Always there: `hour`, `minute`, `hhmm` (`1430`; `time.hhmm > 2200` works in a condition), `time`
 (`14:30`), `date` (`2026-12-24`), `day`, `month`, `year`, `weekday` (1 = Monday … 7 = Sunday),
 `weekday_name` (in `lang`), `week` (ISO), `day_of_year`, `weekend`. Default interval 5 s.

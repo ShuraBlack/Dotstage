@@ -345,3 +345,63 @@ def test_sd_notify(tmp_path, monkeypatch):
     sd_notify("WATCHDOG=1")  # nobody listens: only a log line
     monkeypatch.delenv("NOTIFY_SOCKET")
     sd_notify("WATCHDOG=1")
+
+
+def test_playlists_switch_by_time_window(tmp_path, monkeypatch):
+    from dotstage.config import TimeWindow
+
+    def at(hhmm, on=True):
+        clock = time.strptime(f"2026-12-07 {hhmm}", "%Y-%m-%d %H:%M")
+        monkeypatch.setattr(time, "localtime", lambda *a: clock)
+        mgr.follow_plan(on)
+        return mgr.active
+
+    mgr = SceneManager(tmp_path)
+    mgr.save("welcome", Scene())
+    for pid in ("day", "guests"):
+        mgr.save_playlist(Playlist(name=pid), pid)
+    mgr.save_playlist(Playlist(name="night", windows=[TimeWindow(start="20:00", end="06:00")]), "night")
+    mgr.select_playlist("day")
+    assert [at(t) for t in ("12:00", "20:00", "23:00", "05:59", "06:00")] == ["day", "night", "night", "night", "day"]
+
+    at("21:00")
+    mgr.select_playlist("guests")  # by hand while the window is open: until it closes
+    assert at("22:00") == "guests" and at("07:00") == "day"
+    mgr.select_playlist("night")  # by hand before its window: stays, and "day" remains the normal one
+    assert at("12:00") == "night" and at("20:00") == "night" and at("06:00") == "day"
+    mgr.select_playlist("guests")  # no window open: the new normal one
+    assert at("20:00") == "night" and at("06:00") == "guests"
+
+    at("20:00")
+    with pytest.raises(ValueError):
+        mgr.delete_playlist("guests")  # plays again in the morning
+    assert SceneManager(tmp_path).active == "guests"  # restarted: not stuck on the planned one
+    assert at("21:00", on=False) == "guests"  # schedule switched off
+    mgr.select_playlist("day")
+    assert at("22:00", on=False) == "day" and at("22:00") == "night"
+    assert SceneManager(tmp_path).normal == "day"
+
+
+def test_playlist_item_with_several_conditions(tmp_path):
+    from dotstage.scenes import Condition
+
+    now = time.localtime()
+    item = PlaylistItem(scene="a", when=Condition(key="x"), also=[Condition(key="y"), Condition(key="z", op="unset")])
+    assert not item.plays({"x": 1}, now) and item.plays({"x": 1, "y": 1}, now)
+    assert not item.plays({"x": 1, "y": 1, "z": 1}, now)
+    item.match = "any"
+    assert item.plays({"y": 1, "z": 1}, now) and not item.plays({"z": 1}, now)
+
+    data = {}
+    mgr = SceneManager(tmp_path, data)
+    mgr.save("welcome", Scene(duration=10))
+    mgr.save("bell", Scene(duration=3))
+    mgr.save_playlist(Playlist(items=[PlaylistItem(scene="welcome"), PlaylistItem(
+        scene="bell", trigger="once", when=Condition(key="door.ring"), also=[Condition(key="home.awake")])]))
+    mgr.current(0)
+    data["door.ring"] = True
+    assert mgr.current(1) is mgr.scenes["welcome"]
+    data["home.awake"] = True
+    assert mgr.current(2) is mgr.scenes["bell"]
+    assert mgr.rename_service("home", "house")[1] == ["default"]
+    assert mgr.playlist.items[1].also[0].key == "house.awake"

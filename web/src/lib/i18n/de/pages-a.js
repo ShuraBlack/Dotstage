@@ -172,4 +172,24 @@ export default {
   'bundled': 'mitgeliefert',
   'No files yet.': 'Noch keine Dateien.',
   'Language': 'Sprache',
+
+  // time windows, schedule, several conditions
+  'Clock time': 'Uhrzeit',
+  'Sunrise': 'Sonnenaufgang',
+  'Sunset': 'Sonnenuntergang',
+  'Minutes before (−) or after (+)': 'Minuten davor (−) oder danach (+)',
+  'Today, at the location from System → Display & server': 'Heute, am Standort aus System → Anzeige & Server',
+  'Schedule on': 'Zeitplan an',
+  'Schedule off': 'Zeitplan aus',
+  'Brightness and playlists by time of day. Off: the normal brightness and playlist, around the clock.':
+    'Helligkeit und Playlists nach Uhrzeit. Aus: rund um die Uhr die normale Helligkeit und Playlist.',
+  'The switch also covers playlists with time windows (Playlist page) and applies at once, e.g. off while you are on holiday. It is also in the brightness menu at the top.':
+    'Der Schalter gilt auch für Playlists mit Zeitfenstern (Seite Playlist) und wirkt sofort, z. B. aus im Urlaub. Du findest ihn auch oben im Helligkeitsmenü.',
+  'Plays by itself': 'Läuft automatisch',
+  'Never. Without a time window it plays when you choose it, and whenever no other playlist has its time.':
+    'Nie. Ohne Zeitfenster läuft sie, wenn du sie auswählst und solange keine andere Playlist an der Reihe ist.',
+  'The schedule is switched off (brightness menu at the top).': 'Der Zeitplan ist ausgeschaltet (Helligkeitsmenü oben).',
+  'Another condition': 'Weitere Bedingung',
+  'and': 'und',
+  'or': 'oder',
 }

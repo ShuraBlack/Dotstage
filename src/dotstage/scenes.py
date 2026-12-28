@@ -57,18 +57,25 @@ class PlaylistItem(BaseModel):
     scene: str
     duration: float | None = Field(None, gt=0)  # None = the scene's own duration
     when: Condition | None = None  # skipped while not met
+    also: list[Condition] = Field([], max_length=20)  # more conditions besides `when`
+    match: Literal["all", "any"] = "all"  # whether all of them must hold or one is enough
     # with `when`: "once" jumps to the scene when the condition becomes true; "while" plays only
     # such scenes as long as it holds; None = just skipped while not met
     trigger: Literal["once", "while"] | None = None
     window: TimeWindow | None = None  # only plays inside this time window
 
     def plays(self, data: dict[str, Any], t: time.struct_time) -> bool:
-        return (self.window is None or self.window.active(t)) and (self.when is None or self.when.check(data))
+        if self.window is not None and not self.window.active(t):
+            return False
+        if self.when is None:
+            return True
+        return (all if self.match == "all" else any)(c.check(data) for c in (self.when, *self.also))
 
 
 class Playlist(BaseModel):
     name: str = Field("", max_length=100)
     items: list[PlaylistItem] = []
+    windows: list[TimeWindow] = Field([], max_length=20)  # plays by itself in these (SceneManager.follow_plan)
 
 
 def check_id(scene_id: str) -> str:
@@ -113,6 +120,12 @@ class SceneManager:
         self.active = active.read_text(encoding="utf-8").strip() if active.exists() else ""
         if self.active not in self.playlists:
             self.active = next(iter(self.playlists))
+        # the playlist outside of all time windows; `active` is the one playing
+        normal = self.playlists_dir / "normal"
+        self.normal = normal.read_text(encoding="utf-8").strip() if normal.exists() else ""
+        if self.normal not in self.playlists:
+            self.normal = self.active
+        self._planned: str | None = None  # playlist whose time window is open
         self.pinned: str | None = None
         self._overlay: tuple[Scene, float] | None = None
         # notifications waiting for their turn: (scene, seconds, queued at, on_show)
@@ -198,14 +211,40 @@ class SceneManager:
             raise KeyError(playlist_id)
         if playlist_id == self.active:
             raise ValueError("the active playlist cannot be deleted; select another one first")
+        if playlist_id == self.normal:
+            raise ValueError("this playlist plays again after the current time window; it cannot be deleted now")
         (self.playlists_dir / f"{playlist_id}.json").unlink(missing_ok=True)
         self.playlists = {k: v for k, v in self.playlists.items() if k != playlist_id}
 
     def select_playlist(self, playlist_id: str) -> None:
+        """Play this one: for good, or until the next change by time window if one is open or the
+        playlist has time windows itself."""
         if playlist_id not in self.playlists:
             raise KeyError(playlist_id)
-        self.active = playlist_id
+        if self._planned is None and not self.playlists[playlist_id].windows:
+            self.set_normal(playlist_id)
         _write_atomic(self.playlists_dir / "active", playlist_id)
+        self._switch_playlist(playlist_id)
+
+    def set_normal(self, playlist_id: str) -> None:
+        self.normal = playlist_id
+        _write_atomic(self.playlists_dir / "normal", playlist_id)
+
+    def follow_plan(self, on: bool = True) -> None:
+        """Switches when a playlist's time window opens or closes (the first by id if several are open);
+        a playlist chosen by hand stays until then. on=False: as if there were no windows."""
+        t = time.localtime()
+        target = next((pid for pid, p in sorted(self.playlists.items()) if any(w.active(t) for w in p.windows)),
+                      None) if on else None
+        if target == self._planned:
+            return
+        self._planned = target
+        _write_atomic(self.playlists_dir / "active", self.normal)  # after a restart outside the window
+        if (target or self.normal) != self.active:
+            self._switch_playlist(target or self.normal)
+
+    def _switch_playlist(self, playlist_id: str) -> None:
+        self.active = playlist_id
         self._index = -1  # the new list starts from its first entry
         self._restart()
 

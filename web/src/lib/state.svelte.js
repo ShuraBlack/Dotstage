@@ -1,4 +1,6 @@
 // Shared app state (Svelte 5 runes in a module).
+import { t } from './i18n.js'
+
 // addService: { id, type, back } – a page asks the Services page to open its create dialog
 export const session = $state({ loggedIn: false, setupNeeded: false, status: null, addService: null })
 export const toasts = $state([])
@@ -8,7 +10,7 @@ export function notify(text, error = false) {
   const id = ++toastId
   toasts.push({ id, text, error })
   setTimeout(() => {
-    const i = toasts.findIndex((t) => t.id === id)
+    const i = toasts.findIndex((x) => x.id === id)
     if (i >= 0) toasts.splice(i, 1)
   }, error ? 6000 : 2600)
 }
@@ -82,4 +84,10 @@ export async function restartDotstage(api) {
       /* still down */
     }
   }
+}
+
+/** Follow the schedule (brightness and playlists by time of day) or not; saved right away. */
+export async function setSchedule(api, on) {
+  await attempt(() => api('/schedule', { method: 'POST', body: { on } }), on ? t('Schedule on') : t('Schedule off'))
+  session.status = await api('/status')
 }

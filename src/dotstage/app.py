@@ -113,8 +113,8 @@ class App:
             server.should_exit = True
 
     async def _schedule(self) -> None:
-        """Applies settings.schedule when its target changes (window start/end, edits); manual
-        brightness changes in between stay until the next change. At brightness 0 (scheduled or
+        """Applies settings.schedule and the playlists' time windows when their target changes (window
+        start/end, edits, schedule_on); manual changes in between stay until the next change. At brightness 0 (scheduled or
         manual) rendering and service fetching pause."""
         applied, ticks, last_cores = None, 0, []
         while True:
@@ -125,6 +125,7 @@ class App:
                     self.cpu_history.append((time.time(), sysinfo.core_load(last_cores, cores), sysinfo.cpu_temp()))
                 last_cores = cores
             ticks += 1
+            self.scenes.follow_plan(self.settings.schedule_on)
             target = self.settings.brightness_at(time.localtime(), time.monotonic() - self.web_seen < WEB_IDLE)
             if target != applied:
                 self.display.set_brightness(target)

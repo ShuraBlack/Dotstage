@@ -1946,6 +1946,7 @@ Statistics of a YouTube channel: subscribers, views, videos, name.
 | `backup_url` | str |  | optional WebDAV folder the backups are also uploaded to |
 | `backup_user` | str |  |  |
 | `backup_password` | str |  | never sent to the web UI |
+| `schedule_on` | bool | `True` | follow the schedule: brightness by time of day and playlists with time windows |
 | `schedule` | list[ScheduleRule] | `[]` | brightness by time of day; first match wins |
 | `web_brightness` | int | `0` | brightness while the web UI is open; 0 = unchanged |
 | `latitude` | float | `52.52` | your place: services without own coordinates use it |

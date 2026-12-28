@@ -4,7 +4,7 @@
   } from '@lucide/svelte'
   import { fly } from 'svelte/transition'
   import { api } from './lib/api.js'
-  import { attempt, catalog, dialog, loadCatalog, restartDotstage, session, toasts } from './lib/state.svelte.js'
+  import { attempt, catalog, dialog, loadCatalog, restartDotstage, session, setSchedule, toasts } from './lib/state.svelte.js'
   import Modal from './lib/ui/Modal.svelte'
 
   let barH = $state(0) // sticky toolbars sit right below the top bar, whose height wraps on phones
@@ -12,6 +12,7 @@
   import Popover from './lib/ui/Popover.svelte'
   import Segmented from './lib/ui/Segmented.svelte'
   import Slider from './lib/ui/Slider.svelte'
+  import Toggle from './lib/ui/Toggle.svelte'
   import Login from './pages/Login.svelte'
   import Dashboard from './pages/Dashboard.svelte'
   import Scenes from './pages/Scenes.svelte'
@@ -175,6 +176,10 @@
           <div class="bright">
             <span class="label">{t('Brightness')}</span>
             <Slider bind:value={brightness} min={1} max={100} unit="%" oninput={setBrightness} />
+            <div class="sched" title={t('Brightness and playlists by time of day. Off: the normal brightness and playlist, around the clock.')}>
+              <span class="label">{t('Schedule')}</span>
+              <Toggle checked={st?.schedule_on ?? true} onchange={(on) => setSchedule(api, on)} label={t('Schedule')} />
+            </div>
           </div>
         </Popover>
       </header>
@@ -284,6 +289,7 @@
   .spacer { flex: 1; }
   .resume { color: var(--amber); }
   .live-chip { color: var(--green); border-color: rgba(62, 229, 142, 0.45); }
+  .sched { display: flex; align-items: center; justify-content: space-between; margin-top: 0.4rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
   .bright { display: grid; gap: 0.4rem; padding: 0.5rem; }
   .restart { margin: 1rem 1.6rem 0; }
   main { width: 100%; max-width: 1240px; margin: 0 auto; padding: 1.8rem 1.6rem 4rem; }

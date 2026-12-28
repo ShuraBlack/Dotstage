@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import datetime
 import json
 import os
+import re
 import time
 from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, model_validator
+
+from .sun import sun_times
 
 
 def service_user() -> str:
@@ -61,17 +65,40 @@ class MatrixConfig(BaseModel):
     # no drop_priv_user/group: settings.json belongs to the service user, who could name root there
 
 
-HHMM = r"^([01]\d|2[0-3]):[0-5]\d$"
+# "HH:MM", or "sunrise" / "sunset" with optional minutes before or after, e.g. "sunset-30"
+TIME_POINT = r"^(([01]\d|2[0-3]):[0-5]\d|(sunrise|sunset)([+-]\d{1,3})?)$"
+# Whether a window runs over midnight must not depend on the season: "06:00" to "sunrise" is empty in
+# summer (sunrise at 4:43), not 23 hours long. So that is decided with these times instead.
+FROM_SUN, TO_SUN = {"sunrise": "03:00", "sunset": "12:00"}, {"sunrise": "12:00", "sunset": "24:00"}
+
+
+def home_sun(t: time.struct_time) -> dict[str, int]:
+    """Today's sunrise and sunset at the place from the settings, in minutes after midnight."""
+    from .services.base import home_location  # imported here: that module imports this one
+
+    offset = t.tm_gmtoff
+    if offset is None:
+        offset = datetime.datetime(*t[:6]).astimezone().utcoffset().total_seconds()
+    return sun_times(t.tm_yday, *home_location(), int(offset))
+
+
+def clock_time(point: str, t: time.struct_time) -> str:
+    """A TIME_POINT as "HH:MM" on the day of t."""
+    if not point.startswith("sun"):
+        return point
+    name = "sunrise" if point.startswith("sunrise") else "sunset"
+    minutes = max(0, min(1439, home_sun(t)[name] + int(point[len(name):] or 0)))
+    return f"{minutes // 60:02d}:{minutes % 60:02d}"
 
 
 STRICT = {"strict": True}  # validation context of new input (web API); stored files load as they are
 
 
 class TimeWindow(BaseModel):
-    """Daily time window in local time; end before start = over midnight."""
+    """Daily time window in local time; end before start = over midnight. Both ends may follow the sun."""
 
-    start: str = Field("23:00", pattern=HHMM)
-    end: str = Field("08:00", pattern=HHMM)
+    start: str = Field("23:00", pattern=TIME_POINT)
+    end: str = Field("08:00", pattern=TIME_POINT)
     days: list[Annotated[int, Field(ge=0, le=6)]] = Field([], description="0 = Monday; empty = every day")
 
     @model_validator(mode="after")
@@ -82,11 +109,14 @@ class TimeWindow(BaseModel):
 
     def active(self, t: time.struct_time) -> bool:
         hhmm = f"{t.tm_hour:02d}:{t.tm_min:02d}"
-        if self.start <= self.end:
-            return self.start <= hhmm < self.end and self._day(t.tm_wday)
-        if hhmm >= self.start:
+        start, end = clock_time(self.start, t), clock_time(self.end, t)
+        over_midnight = FROM_SUN.get(re.split("[+-]", self.start)[0], start) >= TO_SUN.get(
+            re.split("[+-]", self.end)[0], end)
+        if start <= end or not over_midnight:
+            return start <= hhmm < end and self._day(t.tm_wday)
+        if hhmm >= start:
             return self._day(t.tm_wday)
-        return hhmm < self.end and self._day((t.tm_wday - 1) % 7)  # after midnight: day of the evening before
+        return hhmm < end and self._day((t.tm_wday - 1) % 7)  # after midnight: day of the evening before
 
     def _day(self, weekday: int) -> bool:
         return not self.days or weekday in self.days
@@ -125,6 +155,8 @@ class Settings(BaseModel):
                             description="optional WebDAV folder the backups are also uploaded to")
     backup_user: str = ""
     backup_password: str = Field("", description="never sent to the web UI")
+    schedule_on: bool = Field(True, description="follow the schedule: brightness by time of day and playlists "
+                              "with time windows")
     schedule: list[ScheduleRule] = Field([], description="brightness by time of day; first match wins")
     web_brightness: int = Field(0, ge=0, le=100, description="brightness while the web UI is open; 0 = unchanged")
     latitude: float = Field(52.52, ge=-90, le=90, description="your place: services without own coordinates use it")
@@ -137,7 +169,8 @@ class Settings(BaseModel):
         instead while the web UI is open."""
         if web_open and self.web_brightness:
             return self.web_brightness
-        return next((r.brightness for r in self.schedule if r.active(t)), self.matrix.brightness)
+        rules = self.schedule if self.schedule_on else []
+        return next((r.brightness for r in rules if r.active(t)), self.matrix.brightness)
 
 
 def default_data_dir() -> Path:

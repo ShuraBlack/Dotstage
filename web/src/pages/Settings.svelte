@@ -11,7 +11,7 @@
   import { t } from '../lib/i18n.js'
   import HelpButton from '../lib/ui/HelpButton.svelte'
   import { SETTINGS_FIELDS } from '../lib/meta.js'
-  import { attempt, confirmDialog, copyText, notify, restartDotstage, session } from '../lib/state.svelte.js'
+  import { attempt, confirmDialog, copyText, notify, restartDotstage, session, setSchedule } from '../lib/state.svelte.js'
 
   let settings = $state(null)
   let schema = $state(null)
@@ -84,7 +84,7 @@
   const matrixSchema = $derived(schema?.$defs?.MatrixConfig)
 
   async function save() {
-    const r = await attempt(() => api('/settings', { method: 'PUT', body: $state.snapshot(settings) }), t('Saved'))
+    const r = await attempt(() => api('/settings', { method: 'PUT', body: { ...$state.snapshot(settings), schedule_on: session.status.schedule_on } }), t('Saved'))
     if (!r) return
     saved = JSON.stringify(settings)
     session.status = await api('/status')
@@ -197,7 +197,7 @@
           <div class="panel-body">
             <SchemaForm
               {schema} value={settings} fields={SETTINGS_FIELDS}
-              skip={['matrix', 'password_hash', 'notify_token', 'auto_update', 'update_prereleases', 'schedule', 'show_ip', 'wifi_hotspot', 'backup', 'backup_keep', 'backup_keys', 'backup_extras', 'backup_url', 'backup_user', 'backup_password']}
+              skip={['matrix', 'password_hash', 'notify_token', 'auto_update', 'update_prereleases', 'schedule', 'schedule_on', 'show_ip', 'wifi_hotspot', 'backup', 'backup_keep', 'backup_keys', 'backup_extras', 'backup_url', 'backup_user', 'backup_password']}
               groupOrder={['Display', 'Location', 'Server'].map((g) => t(g))} collapsed={[]}
             />
             {#if settings.https || https?.port}
@@ -226,17 +226,23 @@
 
         <section class="panel" id="schedule">
           <div class="panel-head">
-            <span class="label">{t('Schedule')}</span><span class="spacer"></span>
+            <span class="label">{t('Schedule')}</span>
+            <Toggle checked={session.status?.schedule_on ?? true} onchange={(on) => setSchedule(api, on)} label={t('Schedule')} />
+            <span class="spacer"></span>
             <button class="btn sm" onclick={() => settings.schedule.push({ start: '23:00', end: '08:00', days: [], brightness: 0 })}><Plus size={13} /> {t('Time window')}</button>
           </div>
           <div class="panel-body grid">
             <p class="note">{t('Brightness by time of day, e.g. off at night (0 %). Outside the windows the brightness from the matrix settings applies.')}</p>
+            <p class="note">{t('The switch also covers playlists with time windows (Playlist page) and applies at once, e.g. off while you are on holiday. It is also in the brightness menu at the top.')}</p>
             {#each settings.schedule as rule, i (i)}
-              <div class="rule">
-                <TimeWindow bind:value={settings.schedule[i]} />
-                <div class="bright"><NumberInput bind:value={rule.brightness} min={0} max={100} step={5} /></div>
-                <span class="label">{rule.brightness === 0 ? t('Off') : '%'}</span>
-                <button class="btn icon ghost" title={t('Remove')} onclick={() => settings.schedule.splice(i, 1)}><Trash size={15} /></button>
+              <div class="win">
+                <TimeWindow bind:value={settings.schedule[i]}>
+                  <span class="light">
+                    <span class="bright"><NumberInput bind:value={rule.brightness} min={0} max={100} step={5} /></span>
+                    <span class="label">{rule.brightness === 0 ? t('Off') : '%'}</span>
+                    <button class="btn icon ghost" title={t('Remove')} onclick={() => settings.schedule.splice(i, 1)}><Trash size={15} /></button>
+                  </span>
+                </TimeWindow>
               </div>
             {/each}
           </div>
@@ -441,6 +447,8 @@
   .token { display: flex; gap: 0.4rem; }
   .rule { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
   .bright { width: 9rem; }
+  .win { padding-top: 0.8rem; border-top: 1px dashed var(--line); }
+  .light { display: flex; align-items: center; gap: 0.6rem; }
   .code { position: relative; }
   pre { margin: 0; padding: 0.8rem; white-space: pre-wrap; word-break: break-all; background: var(--inset); border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--text-2); }
   .copy { position: absolute; top: 0.4rem; right: 0.4rem; }
@@ -459,8 +467,8 @@
   .log .when, .log .who { color: var(--muted); }
   .log .warning { color: var(--amber); }
   .log .error, .log .critical { color: var(--red); }
-  .screen { display: flex; align-items: center; gap: 0.8rem; padding: 0.6rem 0; border-top: 1px solid var(--line); color: var(--text-2); }
-  .screen .grow { flex: 1; min-width: 0; }
+  .screen { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; padding: 0.6rem 0; border-top: 1px solid var(--line); color: var(--text-2); }
+  .screen .grow { flex: 1 1 12rem; min-width: 0; }
   .screen strong { color: var(--text); }
   .screen .note { margin: 0.15rem 0 0; }
   .screen .chip { margin-left: 0.4rem; }
@@ -472,7 +480,9 @@
   .pw .btn { justify-self: start; }
   .pw .note { margin: 0; }
   @media (max-width: 860px) {
-    .layout { grid-template-columns: 1fr; }
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .sections { grid-template-columns: minmax(0, 1fr); }
+    #logs .panel-head { flex-wrap: wrap; height: auto; }
     .toc { display: none; }
   }
 </style>

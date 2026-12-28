@@ -25,6 +25,12 @@ class FakeScenes:
     def __init__(self):
         self.scenes = {"clock": SimpleNamespace(name="Clock"), "weather": SimpleNamespace(name="")}
         self.pinned = None
+        self.playlists, self.active = {"day": None, "night": None}, "day"
+
+    def select_playlist(self, playlist_id):
+        if playlist_id not in self.playlists:
+            raise KeyError(playlist_id)
+        self.active = playlist_id
 
     def pin(self, scene_id):
         if scene_id is not None and scene_id not in self.scenes:
@@ -92,6 +98,9 @@ def test_ha_messages():
     assert light["availability_topic"] == f"{BASE}/status" and light["device"]["identifiers"] == [NODE]
     select = json.loads(out[f"homeassistant/select/{NODE}/select/config"])
     assert select["options"] == [PLAYLIST, "clock", "weather"]
+    playlist = json.loads(out[f"homeassistant/select/{NODE}/playlist/config"])
+    assert playlist["options"] == ["day", "night"] and playlist["unique_id"] == f"{NODE}_playlist"
+    assert out[f"{BASE}/playlist/state"] == "day"
     sensor = json.loads(out[f"homeassistant/sensor/{NODE}/sensor/config"])
     assert sensor["state_topic"] == f"{BASE}/scene/current"
     assert json.loads(out[f"{BASE}/light/state"]) == {"state": "ON", "brightness": 60, "color_mode": "brightness"}
@@ -117,6 +126,10 @@ def test_command():
     assert api.scenes.pinned is None
     with pytest.raises(KeyError):
         command(api, f"{BASE}/scene/set", b"unknown", last)
+    command(api, f"{BASE}/playlist/set", b"night", last)
+    assert api.scenes.active == "night"
+    with pytest.raises(KeyError):
+        command(api, f"{BASE}/playlist/set", b"unknown", last)
     with pytest.raises(ValueError):
         command(api, f"{BASE}/light/set", b"garbage", last)
 

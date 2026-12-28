@@ -99,6 +99,10 @@ class Brightness(BaseModel):
     value: int
 
 
+class ScheduleSwitch(BaseModel):
+    on: bool
+
+
 class WifiNetwork(BaseModel):
     ssid: str = Field(min_length=1, max_length=32)
     password: str = Field("", pattern=r"^$|^[ -~]{8,63}$", description="WPA2: 8-63 characters; empty = open")
@@ -218,8 +222,10 @@ def create_api(app: App) -> FastAPI:
     # --- auth ------------------------------------------------------------------
     @api.get("/api/status")
     async def status(request: Request) -> dict[str, Any]:
-        scenes = app.scenes
+        scenes, extra = app.scenes, {}
         if logged_in(request.cookies):
+            now = time.localtime()  # not for everyone: the times give away the place
+            extra["sun"] = {k: config.clock_time(k, now) for k in ("sunrise", "sunset")}
             app.web_seen = time.monotonic()  # the UI polls this every 3 s while its tab is visible
         return {
             "version": __version__,
@@ -231,8 +237,11 @@ def create_api(app: App) -> FastAPI:
             "pinned": scenes.pinned,
             "live_edit": app.engine.live is not None,
             "playlist": scenes.playlist.name or scenes.active,
+            "playlist_id": scenes.active,
             **scenes.upcoming(time.monotonic()),
             "restart_required": app.restart_required,
+            "schedule_on": app.settings.schedule_on,
+            **extra,
         }
 
     @api.post("/api/setup")
@@ -413,7 +422,7 @@ def create_api(app: App) -> FastAPI:
     @api.get("/api/playlists", dependencies=auth)
     async def list_playlists() -> dict[str, Any]:
         return {"active": app.scenes.active, "playlists": [
-            {"id": pid, "name": p.name or pid, "count": len(p.items)} for pid, p in app.scenes.playlists.items()]}
+            {"id": pid, "name": p.name or pid, "count": len(p.items), "timed": bool(p.windows)} for pid, p in app.scenes.playlists.items()]}
 
     @api.get("/api/playlists/{pid}", dependencies=auth)
     async def get_playlist_by_id(pid: str) -> Playlist:
@@ -796,6 +805,13 @@ def create_api(app: App) -> FastAPI:
         value = max(0, min(100, body.value))
         app.display.set_brightness(value)
         app.settings.matrix.brightness = value
+        config.save(app.data_dir, app.settings)
+        return {"ok": True}
+
+    @api.post("/api/schedule", dependencies=auth)
+    async def schedule_switch(body: ScheduleSwitch) -> dict[str, bool]:
+        """Follow the schedule (brightness and playlists by time of day) or not; applied within 2 s."""
+        app.settings.schedule_on = body.on
         config.save(app.data_dir, app.settings)
         return {"ok": True}
 

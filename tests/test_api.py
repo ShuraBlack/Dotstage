@@ -603,3 +603,24 @@ def test_the_system_page_shows_the_recent_log(client):
     assert client.get(f"/api/system/logs?after={line['n'] + 999}").json() == lines  # after a restart: all again
     logging.getLogger("dotstage.test").error("x" * 10_000)
     assert len(sysinfo.LOGS.since(line["n"])[0]["text"]) == 4000  # outside error texts can't fill the RAM
+
+
+def test_schedule_switch_and_playlist_windows(app, client):
+    assert client.get("/api/status").json()["schedule_on"] is True
+    assert set(client.get("/api/status").json()["sun"]) == {"sunrise", "sunset"}
+    assert "sun" not in TestClient(create_api(app)).get("/api/status").json()  # not logged in
+    assert client.post("/api/schedule", json={"on": False}).json()["ok"]
+    assert client.get("/api/status").json()["schedule_on"] is False
+    assert client.get("/api/settings").json()["settings"]["schedule_on"] is False
+    assert TestClient(create_api(app)).post("/api/schedule", json={"on": True}).status_code == 401
+
+    window = {"start": "sunset-30", "end": "23:00", "days": [4, 5]}
+    assert client.put("/api/playlists/eve", json={"name": "Eve", "items": [], "windows": [window]}).json()["ok"]
+    assert client.get("/api/playlists/eve").json()["windows"] == [window]
+    listing = {p["id"]: p["timed"] for p in client.get("/api/playlists").json()["playlists"]}
+    assert listing["eve"] is True and listing["default"] is False
+    same = {"start": "sunset", "end": "sunset", "days": []}
+    assert client.put("/api/playlists/eve", json={"windows": [same]}).status_code == 422
+    exported = client.get("/api/playlists/eve/export").json()
+    copy = client.post("/api/playlists/import", json=exported).json()["id"]
+    assert client.get(f"/api/playlists/{copy}").json()["windows"] == []  # an import never takes over by itself

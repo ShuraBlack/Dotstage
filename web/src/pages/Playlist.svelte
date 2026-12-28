@@ -10,6 +10,7 @@
   import TimeWindow from '../lib/ui/TimeWindow.svelte'
 
   let items = $state([])
+  let windows = $state([]) // time windows in which this playlist plays by itself
   let name = $state('')
   let lists = $state([]) // [{ id, name, count }]
   let active = $state('')
@@ -33,7 +34,8 @@
     editId = id
     name = p.name || id
     items = p.items
-    saved = JSON.stringify(items)
+    windows = p.windows
+    saved = JSON.stringify({ items, windows })
   }
   $effect(() => {
     ;(async () => {
@@ -72,7 +74,7 @@
   async function rename() {
     const title = await promptDialog({ title: t('Rename playlist'), text: t('Name'), value: name, confirm: t('Save') })
     if (!title?.trim()) return
-    const body = { name: title.trim(), items: JSON.parse(saved) } // only the name; unsaved entries stay unsaved
+    const body = { name: title.trim(), ...JSON.parse(saved) } // only the name; unsaved entries stay unsaved
     if (await attempt(() => api(`/playlists/${editId}`, { method: 'PUT', body }), t('Saved'))) {
       name = body.name
       await loadLists()
@@ -86,7 +88,7 @@
     }
   }
   async function activate() {
-    if (dirty && !(await save())) return notify(saveError, true)
+    if (dirty && !(await save())) return notify(incomplete ? t('A condition needs a data key') : saveError, true)
     if (await attempt(() => api(`/playlists/${editId}/activate`, { method: 'POST' }), t('Now playing: {name}', { name }))) {
       await loadLists()
       session.status = await api('/status')
@@ -124,9 +126,24 @@
     { value: '==', label: '=' }, { value: '!=', label: '≠' }, { value: '>', label: '>' }, { value: '<', label: '<' },
   ]
 
-  const snap = $derived(JSON.stringify(items))
+  const snap = $derived(JSON.stringify({ items, windows }))
   const dirty = $derived(snap !== saved)
-  const incomplete = $derived(items.some((it) => it.when && !it.when.key?.trim())) // the server needs a key
+  const incomplete = $derived(items.some((it) => it.when && [it.when, ...(it.also ?? [])].some((c) => !c.key?.trim()))) // the server needs a key
+  const MATCH = [{ value: 'all', label: t('and') }, { value: 'any', label: t('or') }]
+  function addCondition(it) {
+    const c = { key: '', op: 'set', value: '' }
+    if (it.when) return (it.also = [...(it.also ?? []), c])
+    it.when = c
+    it.trigger = null
+  }
+  function removeCondition(it, n) { // 0 = the first one; the next moves up
+    const rest = [it.when, ...(it.also ?? [])].filter((_, i) => i !== n)
+    it.when = rest[0] ?? null
+    it.also = rest.slice(1)
+    if (!it.when) it.trigger = null
+    if (!it.also.length) it.match = 'all'
+  }
+  $effect(() => { if (session.status?.playlist_id) active = session.status.playlist_id }) // the schedule switches too
   const sceneOptions = $derived(Object.entries(scenes).map(([id, s]) => ({ value: id, label: s.name || id, hint: id })))
   const durationOf = (it) => it.duration ?? scenes[it.scene]?.duration ?? 0
   const total = $derived(items.reduce((sum, it) => sum + durationOf(it), 0))
@@ -145,9 +162,11 @@
   let saveError = $state('')
   async function save() {
     clearTimeout(saveTimer)
+    if (incomplete) return false // also when a condition was added while the timer ran
     const id = editId
-    const body = { name, items: $state.snapshot(items) }
-    const sent = JSON.stringify(body.items)
+    const content = $state.snapshot({ items, windows })
+    const body = { name, ...content }
+    const sent = JSON.stringify(content)
     saving = true
     try {
       await api(`/playlists/${id}`, { method: 'PUT', body })
@@ -177,6 +196,15 @@
 
 <svelte:window onpointerup={() => (armed = null)} />
 
+{#snippet condition(item, c, n)}
+  <input class="input mono key" class:missing={!c.key?.trim()} list="data-keys" placeholder="spotify.is_playing" bind:value={c.key} />
+  <div class="op"><Select bind:value={c.op} options={OPS} /></div>
+  {#if !['set', 'unset'].includes(c.op)}
+    <input class="input mono val" placeholder={t('Value')} bind:value={c.value} />
+  {/if}
+  <button class="btn icon ghost sm" title={t('Remove condition')} onclick={() => removeCondition(item, n)}><X size={14} /></button>
+{/snippet}
+
 <div class="page">
   <div class="page-head">
     <div class="grow">
@@ -196,7 +224,7 @@
 
   <div class="lists">
     <div class="pick">{#key pickKey}<Select value={editId} onchange={choose}
-      options={lists.map((l) => ({ value: l.id, label: l.name, hint: l.id === active ? t('playing') : `${l.count}` }))} />{/key}</div>
+      options={lists.map((l) => ({ value: l.id, label: l.name, hint: l.id === active ? t('playing') : `${l.count}`, icon: l.timed ? Clock : undefined }))} />{/key}</div>
     {#if editId === active}
       <span class="chip green"><span class="led-dot on pulse"></span> {t('playing')}</span>
     {:else if editId}
@@ -212,6 +240,25 @@
     <input bind:this={importer} type="file" accept=".json,application/json" hidden
       onchange={(e) => { importList(e.target.files[0]); e.target.value = '' }} />
   </div>
+
+  {#if editId}
+    <div class="auto panel">
+      <span class="label">{t('Plays by itself')}</span>
+      <div class="wins">
+        {#each windows as _, i (i)}
+          <div class="win">
+            <TimeWindow bind:value={windows[i]}>
+              <button class="btn icon ghost sm" title={t('Remove time window')} onclick={() => windows.splice(i, 1)}><X size={14} /></button>
+            </TimeWindow>
+          </div>
+        {:else}
+          <span class="muted">{t('Never. Without a time window it plays when you choose it, and whenever no other playlist has its time.')}</span>
+        {/each}
+        {#if windows.length && session.status?.schedule_on === false}<span class="warn">{t('The schedule is switched off (brightness menu at the top).')}</span>{/if}
+      </div>
+      <button class="btn sm" onclick={() => windows.push({ start: '20:00', end: '23:00', days: [] })}><Plus size={13} /> {t('Time window')}</button>
+    </div>
+  {/if}
 
   {#if !items.length}
     <div class="banner">
@@ -256,8 +303,9 @@
           {#if item.window}
             <div class="rule">
               <span class="label">{t('Time')}</span>
-              <TimeWindow bind:value={item.window} />
-              <button class="btn icon ghost sm" title={t('Remove time window')} onclick={() => (item.window = null)}><X size={14} /></button>
+              <TimeWindow bind:value={item.window}>
+                <button class="btn icon ghost sm" title={t('Remove time window')} onclick={() => (item.window = null)}><X size={14} /></button>
+              </TimeWindow>
             </div>
           {/if}
           {#if item.when}
@@ -265,13 +313,17 @@
               <div class="mode" title={t('Only if: skipped otherwise. Jump in when: shown at once when it becomes true. Only this while: plays alone as long as it holds.')}>
                 <Select bind:value={item.trigger} options={MODES} />
               </div>
-              <input class="input mono key" class:missing={!item.when.key?.trim()} list="data-keys" placeholder="spotify.is_playing" bind:value={item.when.key} />
-              <div class="op"><Select bind:value={item.when.op} options={OPS} /></div>
-              {#if !['set', 'unset'].includes(item.when.op)}
-                <input class="input mono val" placeholder={t('Value')} bind:value={item.when.value} />
-              {/if}
-              <button class="btn icon ghost sm" title={t('Remove condition')} onclick={() => { item.when = null; item.trigger = null }}><X size={14} /></button>
+              {@render condition(item, item.when, 0)}
             </div>
+            {#each item.also ?? [] as c, n (n)}
+              <div class="rule more">
+                <div class="mode">
+                  {#if n === 0}<Select bind:value={item.match} options={MATCH} />
+                  {:else}<span class="muted">{item.match === 'any' ? t('or') : t('and')}</span>{/if}
+                </div>
+                {@render condition(item, c, n + 1)}
+              </div>
+            {/each}
           {/if}
         </div>
 
@@ -280,8 +332,8 @@
             onclick={() => openScene(item.scene)}><SquarePen size={15} /></button>
           <button class="btn icon ghost" class:on={item.window} title={t('Time window')} disabled={!!item.window}
             onclick={() => (item.window = { start: '06:00', end: '09:00', days: [] })}><Clock size={15} /></button>
-          <button class="btn icon ghost" class:on={item.when} title={t('Condition')} disabled={!!item.when}
-            onclick={() => { item.when = { key: '', op: 'set', value: '' }; item.trigger = null }}><Funnel size={15} /></button>
+          <button class="btn icon ghost" class:on={item.when} title={item.when ? t('Another condition') : t('Condition')}
+            onclick={() => addCondition(item)}><Funnel size={15} /></button>
           <button class="btn icon ghost" title={t('Remove')} onclick={() => items.splice(i, 1)}><Trash size={15} /></button>
         </div>
       </div>
@@ -337,6 +389,12 @@
     padding-top: 0.5rem; border-top: 1px dashed var(--line);
   }
   .rule > .label { min-width: 4.5rem; }
+  .rule.more { padding-top: 0; border-top: 0; }
+  .auto { display: flex; align-items: flex-start; gap: 0.8rem; flex-wrap: wrap; padding: 0.7rem 0.9rem; margin-bottom: 1rem; }
+  .auto > .label { line-height: 2rem; }
+  .wins { flex: 1 1 20rem; min-width: 0; display: grid; gap: 0.5rem; font-size: 0.86rem; line-height: 2rem; }
+  .win + .win { padding-top: 0.5rem; border-top: 1px dashed var(--line); }
+  .wins .warn { color: var(--amber); }
   .rule .key { flex: 1 1 12rem; min-width: 0; }
   .rule .op { width: 9.5rem; }
   .rule .mode { width: 11.5rem; }

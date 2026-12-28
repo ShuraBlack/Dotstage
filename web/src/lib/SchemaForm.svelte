@@ -13,6 +13,7 @@
   import DayPicker from './ui/DayPicker.svelte'
   import FontInput from './ui/FontInput.svelte'
   import ConditionInput from './ui/ConditionInput.svelte'
+  import TimePoint from './ui/TimePoint.svelte'
   import IconInput from './ui/IconInput.svelte'
   import KeyValue from './ui/KeyValue.svelte'
   import LocationSearch from './ui/LocationSearch.svelte'
@@ -61,7 +62,7 @@
       else if (key === 'format') kind = 'format'
       else if (key === 'text') kind = 'text'
       else if (key === 'transition') kind = 'transition'
-      else if (s.pattern?.endsWith(':[0-5]\\d$')) kind = 'time' // HH:MM
+      else if (s.pattern?.includes('(sunrise|sunset)')) kind = 'time' // HH:MM or the sun
       else kind = 'string'
     } else if (s.type === 'array' && key === 'assets') kind = 'assets'
     else if (s.type === 'array' && key === 'colors') kind = 'colors'
@@ -253,7 +254,7 @@
         onclick={() => set(f.key, [...(value[f.key] ?? []), blank(resolve(f.s.items))])}>{t('+ Add')}</button>
     </div>
   {:else if f.kind === 'time'}
-    <input class="input mono" type="time" required value={value[f.key]} onchange={(e) => e.target.value && set(f.key, e.target.value)} />
+    <TimePoint value={value[f.key]} onchange={(v) => set(f.key, v)} label={f.label} />
   {:else if f.kind === 'days'}
     <DayPicker value={value[f.key]} onchange={(v) => set(f.key, v)} />
   {:else if f.kind === 'kv'}

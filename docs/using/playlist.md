@@ -17,9 +17,14 @@ notification and update screens look the way you want.
   `playlist.json` of older versions becomes the playlist `default` (the old file stays as a backup).
   API: `GET /api/playlists`, `GET/PUT/DELETE /api/playlists/<id>`, `POST /api/playlists/<id>/activate`,
   `GET /api/playlists/<id>/export`, `POST /api/playlists/import`.
+- **Playlists by time** (*Plays by itself* on the Playlist page): a playlist with time windows starts
+  when one opens; when it closes, the normal playlist (the last one you chose that has no time
+  windows) comes back. A playlist you choose by hand while a window is open plays until the next
+  planned change. If several are open, the first by id wins. The [schedule switch](#brightness-schedule)
+  turns this off too.
 - **Time window** (clock button): an entry only plays between two times, optionally on certain
   weekdays, e.g. a commute scene Mon–Fri 06:00–09:00. Windows over midnight count for the day of
-  the evening.
+  the evening. Both ends can also follow [sunrise or sunset](#sunrise-and-sunset).
 - **Condition** (funnel button): an entry only plays if a data key matches, e.g.
   `spotify.is_playing` *is set*, or `homeassistant.sensor.washer_power` `>` `5`. *Is set* means
   present and not empty, `0` or `false`; numbers are compared as numbers, text ignores case.
@@ -32,11 +37,22 @@ notification and update screens look the way you want.
   - *Only this while*: as long as the condition holds, only such entries play, in turn (e.g.
     `printer3d.printing` *is set*, `weather_warnings.active` *is set*); afterwards the normal
     rotation continues. A *Jump in* entry still gets its turn in between.
+  The funnel button adds more conditions; they are joined with *and* (all must hold) or *or* (one is
+  enough), the same for all of an entry.
 - **Pinning:** from the overview page or with the editor's "show on matrix" button a scene runs
   permanently until "Playlist" is selected again.
 - **Overlays** take priority for a certain time, e.g. notifications. Afterwards the playlist
   continues. The look of a notification is a regular scene with the id `notification`
   (see [Screens](#screens-boot-notification-update-wi-fi-idle)).
+
+## Sunrise and sunset
+
+Instead of a clock time, each end of a time window can be **Sunrise** or **Sunset**, with minutes
+before (−) or after (+), e.g. from 30 minutes before sunset to 23:00. This works for playlists,
+their entries, the brightness schedule and the `time` service. The times are computed on the Pi, without
+internet, for the place under **System → Display & server → Location**; the page shows today's.
+If the sun is ahead of the window's other end (e.g. 06:00 to sunrise in June), the window stays
+closed that day. In the JSON: `"start": "sunset-30"`.
 
 ## Brightness schedule
 
@@ -45,6 +61,11 @@ applies it when a window starts or ends; manual changes in between stay until th
 (scheduled or manual) it stops rendering and all services stop fetching; when the display comes back
 the scene is redrawn and every service fetches whose interval has passed since its last fetch. A light sensor or motion sensor can control
 the brightness too (see [Sensors on the Pi](../integrations/data-sources.md#sensors-on-the-pi-bme280-light_sensor-motion-built-in-mod-sensors)).
+
+**Switching the schedule off:** the switch in the brightness menu at the top (also under System →
+Schedule) turns off the brightness windows and the playlists' time windows, e.g. while you are on
+holiday. The normal brightness and playlist then apply around the clock until you switch it on
+again. Time windows of single playlist entries keep working. API: `POST /api/schedule` with `{"on": false}`.
 
 **Brightness while open** (System → Display & server) overrides all of this while the web interface is
 open in a browser, for example to see the matrix while you edit at night. About 10 seconds after the

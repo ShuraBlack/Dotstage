@@ -37,7 +37,8 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 FORMAT = 1
-SETTINGS = ("transition", "transition_time", "fps", "auto_update", "update_prereleases", "show_ip", "schedule", "web_brightness")
+SETTINGS = ("transition", "transition_time", "fps", "auto_update", "update_prereleases", "show_ip", "schedule",
+            "schedule_on", "web_brightness")
 MAX_JSON = 5 * 1024 * 1024
 MAX_FILE = {"images": 10 * 1024 * 1024, "fonts": 10 * 1024 * 1024, "videos": 300 * 1024 * 1024}  # as uploads
 MAX_FILES = 5000
@@ -76,7 +77,7 @@ def export_zip(app: App, path: Path, keys: bool = False, extras: bool = False) -
     s = app.settings
     manifest = {
         "dotstage_export": FORMAT, "version": __version__, "keys": keys, "extras": list(EXTRAS) if extras else [],
-        "display": [app.display.width, app.display.height], "active_playlist": app.scenes.active,
+        "display": [app.display.width, app.display.height], "active_playlist": app.scenes.normal,
         # what to tell the receiver when a scene or service of a mod can't load there
         "node_mods": {t: m for t, c in REGISTRY.items() if (m := _mod_of(c))},
         "service_mods": {t: m for t, c in SERVICE_TYPES.items() if (m := _mod_of(c))},
@@ -303,6 +304,7 @@ def import_zip(app: App, path: Path, extras: frozenset[str] | set[str] = frozens
         try:
             if manifest.get("active_playlist") in report["playlists"]:
                 app.scenes.select_playlist(manifest["active_playlist"])
+                app.scenes.set_normal(manifest["active_playlist"])
             values = _json(zf, "globals.json", {})
             if isinstance(values, dict):
                 app.set_globals({**app.globals, **{k: v for k, v in values.items()

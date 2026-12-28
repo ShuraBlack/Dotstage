@@ -273,6 +273,11 @@ fetch_release() {
 install_release() {
   local rel="$PREFIX/releases/$VERSION"
   log "Installing Dotstage $VERSION to $rel"
+  # installed already (re-run): kept as .old until the new one is complete, and put back if that fails.
+  # An .old found here is left from a run that was cut off: it is the good one
+  if [[ -d $rel && ! -d $rel.old ]]; then mv "$rel" "$rel.old"; fi
+  # shellcheck disable=SC2064  # expanded now: $rel is local
+  if [[ -d $rel.old ]]; then trap "rm -rf '$rel'; mv '$rel.old' '$rel'" EXIT; fi
   rm -rf "$rel"; mkdir -p "$rel/src"
   tar -C "$SRC_DIR" --exclude=.git --exclude=.venv --exclude=node_modules --exclude=data -cf - . \
     | tar -C "$rel/src" -xf -
@@ -286,6 +291,7 @@ install_release() {
   local prev; prev="$(readlink "$PREFIX/current" 2>/dev/null || true)"
   [[ -n $prev && $prev != "$rel" ]] && state_set previous "$prev"
   ln -sfn "$rel" "$PREFIX/current.new" && mv -T "$PREFIX/current.new" "$PREFIX/current"
+  trap - EXIT
   rm -rf "$WORK"
   # keep the current and the previous release (for rollback), drop older ones
   local keep_prev; keep_prev="$(state_get previous)"

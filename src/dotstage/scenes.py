@@ -239,9 +239,10 @@ class SceneManager:
         if target == self._planned:
             return
         self._planned = target
-        _write_atomic(self.playlists_dir / "active", self.normal)  # after a restart outside the window
         if (target or self.normal) != self.active:
             self._switch_playlist(target or self.normal)
+        # after a restart outside the window; last, so a full SD card does not stop the switch
+        _write_atomic(self.playlists_dir / "active", self.normal)
 
     def _switch_playlist(self, playlist_id: str) -> None:
         self.active = playlist_id

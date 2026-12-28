@@ -28,6 +28,7 @@ class Engine:
         self.frame = Image.new("RGB", self.size)  # last frame shown, read by the web preview
         self.frame_id = 0
         self._scene: Scene | None = None
+        self._brightness: int | None = None  # of the last frame shown
         self.transition = transition  # () -> (default name, seconds), read live from the settings
         self._trans: tuple | None = None  # (function, frozen old frame, start, seconds)
         self.hold = False  # True while the update screen owns the display
@@ -82,6 +83,8 @@ class Engine:
                     log.exception("transition failed")
             self._trans = None
             changed = True  # end on the clean frame of the new scene
+        if self.display.brightness != self._brightness:
+            changed = True  # the panel only applies it to newly drawn pixels
         if not changed:
             return False
         self._show(scene._layer.convert("RGB"))
@@ -96,6 +99,7 @@ class Engine:
         self._trans = (fn, self.frame.copy(), now, seconds) if fn and seconds > 0 else None
 
     def _show(self, frame: Image.Image) -> None:
+        self._brightness = self.display.brightness
         if not self.hold:
             self.display.show(frame)
         self.frame = frame

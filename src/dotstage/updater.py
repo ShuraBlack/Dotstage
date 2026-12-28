@@ -155,6 +155,7 @@ class Updater:
         self.token = TOKEN_FILE.read_text().strip() if TOKEN_FILE.exists() else ""
         current = (prefix / "current")
         self.current = os.readlink(current) if current.is_symlink() else ""
+        self.auto = False  # started by the daily timer, not by a request
         self.out: IO[str] = sys.stderr  # run() swaps in <data>/update.log
 
     def say(self, msg: str) -> None:
@@ -183,6 +184,9 @@ class Updater:
 
     def apply(self) -> bool:
         rel = self.check()
+        if rel and self.auto and rel["version"] == read_state(self.prefix).get("skip"):
+            self.say(f"{rel['version']} was rolled back: only installed again by hand")
+            rel = None
         if rel is None:
             _status(self.data_dir, state="idle")
             return False
@@ -197,6 +201,8 @@ class Updater:
             self.say("checksum ok, extracting")
             archive = Path(tmp) / "dotstage.tar.gz"
             archive.write_bytes(tarball)
+            if Path(read_state(self.prefix).get("previous", "")) == target:
+                write_state(self.prefix, previous="")  # no rollback to a half-installed version if this fails
             shutil.rmtree(target, ignore_errors=True)
             safe_extract(archive, target / "src")
         self.install_venv(target)
@@ -240,6 +246,7 @@ class Updater:
         if not previous or not Path(previous).is_dir():
             raise ValueError("no previous version to roll back to")
         self.say(f"rolling back to {previous}")
+        write_state(self.prefix, skip=self.current_version())  # the daily run must not bring it back
         self.switch(Path(previous))
         self.restart()
         _status(self.data_dir, state="done", message=f"rolled back to {Path(previous).name}",
@@ -280,6 +287,7 @@ class Updater:
             finally:
                 req_path.unlink(missing_ok=True)
         else:
+            self.auto = True
             action = {"check": "check", "install": "apply"}.get(config.load(self.data_dir).auto_update)
         if needs_migration():
             action = "migrate"

@@ -7,7 +7,8 @@ install named Pyxel? See [Upgrading from Pyxel](upgrading-from-pyxel.md).
 ## Updates
 
 - **System → Updates** in the UI: check, install, go back to the previous version.
-- `auto_update` (settings): `off`, `check` (only show, default), `install` (daily, automatic).
+- `auto_update` (settings): `off`, `check` (only show, default), `install` (daily, automatic). A version
+  you rolled back is not installed automatically again, only by hand.
 - `update_prereleases` (**Include pre-releases**, off by default): also offers test versions such as
   `1.0.0-rc.1` before a release. They can have bugs. Turning it off does not go back by itself: roll
   back, or the next regular release replaces the test version.
@@ -50,6 +51,8 @@ brightness and its schedule, frames per second, update mode, IP display).
 
 Never in it: the admin password, the webhook token and Wi-Fi networks. API keys of services only if
 you switch on **Include the API keys of the services**; then share the file only with people you trust.
+Without it, the header values of **JSON API** services are left empty too. Addresses (URLs) are always
+exported as they are: check them for keys or private calendar links before you share the file.
 
 **Include extra data** is for your own backups and for moving to a new Pi. It adds your location
 (also the coordinates of services), account logins (Spotify, Google …), hardware & server settings

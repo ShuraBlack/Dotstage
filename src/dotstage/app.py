@@ -116,28 +116,34 @@ class App:
         """Applies settings.schedule and the playlists' time windows when their target changes (window
         start/end, edits, schedule_on); manual changes in between stay until the next change. At brightness 0 (scheduled or
         manual) rendering and service fetching pause."""
-        applied, ticks, last_cores = None, 0, []
+        applied, ticks, last_cores, failed = None, 0, [], False
         while True:
-            if ticks % 5 == 0 and (mem := sysinfo.memory())["total"]:  # every 10 s, for the Mods page
-                self.ram_history.append((time.time(), 100 * (mem["total"] - mem["available"]) / mem["total"]))
-            if ticks % 5 == 0 and (cores := sysinfo.core_jiffies()):
-                if len(cores) == len(last_cores):  # the first reading only sets the start
-                    self.cpu_history.append((time.time(), sysinfo.core_load(last_cores, cores), sysinfo.cpu_temp()))
-                last_cores = cores
-            ticks += 1
-            self.scenes.follow_plan(self.settings.schedule_on)
-            target = self.settings.brightness_at(time.localtime(), time.monotonic() - self.web_seen < WEB_IDLE)
-            if target != applied:
-                self.display.set_brightness(target)
-                applied = target
-            off = self.display.brightness == 0
-            if off != self.engine.paused:
-                log.info("display %s", "off: pausing rendering and services" if off else "on: resuming")
-                self.engine.paused = off
-                if off:
-                    await self.services.pause()
-                else:
-                    self.services.resume()
+            try:
+                if ticks % 5 == 0 and (mem := sysinfo.memory())["total"]:  # every 10 s, for the Mods page
+                    self.ram_history.append((time.time(), 100 * (mem["total"] - mem["available"]) / mem["total"]))
+                if ticks % 5 == 0 and (cores := sysinfo.core_jiffies()):
+                    if len(cores) == len(last_cores):  # the first reading only sets the start
+                        self.cpu_history.append((time.time(), sysinfo.core_load(last_cores, cores), sysinfo.cpu_temp()))
+                    last_cores = cores
+                ticks += 1
+                self.scenes.follow_plan(self.settings.schedule_on)
+                target = self.settings.brightness_at(time.localtime(), time.monotonic() - self.web_seen < WEB_IDLE)
+                if target != applied:
+                    self.display.set_brightness(target)
+                    applied = target
+                off = self.display.brightness == 0
+                if off != self.engine.paused:
+                    log.info("display %s", "off: pausing rendering and services" if off else "on: resuming")
+                    self.engine.paused = off
+                    if off:
+                        await self.services.pause()
+                    else:
+                        self.services.resume()
+                failed = False
+            except Exception:  # e.g. SD card full: the schedule must go on
+                if not failed:  # once, not every 2 s
+                    log.exception("schedule step failed")
+                failed = True
             await asyncio.sleep(2)
 
     async def _watchdog(self) -> None:

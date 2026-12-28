@@ -405,3 +405,49 @@ def test_playlist_item_with_several_conditions(tmp_path):
     assert mgr.current(2) is mgr.scenes["bell"]
     assert mgr.rename_service("home", "house")[1] == ["default"]
     assert mgr.playlist.items[1].also[0].key == "house.awake"
+
+
+def test_brightness_reaches_a_static_scene(tmp_path):
+    mgr = SceneManager(tmp_path)
+    mgr.save("static", Scene(children=[]))
+    mgr.pin("static")
+    display = PreviewDisplay(MatrixConfig(rows=8, cols=8))
+    engine = Engine(display, mgr, Context())
+    assert engine.step(0) and not engine.step(0.1)
+    display.set_brightness(20)
+    assert engine.step(0.2) and not engine.step(0.3)  # shown again once
+
+
+def test_the_schedule_survives_a_full_sd_card(tmp_path, monkeypatch):
+    import asyncio
+    import datetime
+
+    from dotstage import app as app_module
+    from dotstage import scenes
+    from dotstage.app import App
+
+    app = App(tmp_path, backend="preview")
+    app.scenes.save_playlist(Playlist(windows=[{"start": "00:00", "end": "23:59", "days": [datetime.date.today().weekday()]}]), "day")
+    monkeypatch.setattr(scenes.TimeWindow, "active", lambda self, t: True)
+
+    def full(path, text):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(scenes, "_write_atomic", full)
+    app.settings.matrix.brightness = 33
+    real, rounds = asyncio.sleep, []
+
+    async def sleep(seconds):
+        rounds.append(seconds)
+        await real(0 if len(rounds) < 3 else 60)
+
+    async def run():
+        monkeypatch.setattr(app_module.asyncio, "sleep", sleep)
+        task = asyncio.create_task(app._schedule())
+        for _ in range(20):
+            await real(0)
+        assert not task.done()
+        task.cancel()
+
+    asyncio.run(run())
+    assert app.display.brightness == 33 and app.scenes.active == "day"

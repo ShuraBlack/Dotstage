@@ -90,6 +90,7 @@ export default {
 
   // playlists
   'Discard changes?': 'Änderungen verwerfen?',
+  'This scene has unsaved changes.': 'Diese Szene hat ungespeicherte Änderungen.',
   'Some changes to this playlist could not be saved.': 'Einige Änderungen an dieser Playlist konnten nicht gespeichert werden.',
   Discard: 'Verwerfen',
   'New playlist': 'Neue Playlist',

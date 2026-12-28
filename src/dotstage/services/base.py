@@ -9,7 +9,6 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import os
 import ssl
 import time
 import urllib.parse
@@ -18,9 +17,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, ClassVar
 
-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, SecretStr, TypeAdapter
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, SecretStr
 
 from .. import __version__
+from ..config import load_json, write_atomic
 from ..scenes import SCENE_ID
 
 log = logging.getLogger(__name__)
@@ -185,9 +185,6 @@ def pick(data: Any, path: str) -> Any:
     return data
 
 
-_LIST = TypeAdapter(list[dict[str, Any]])
-
-
 class ServiceManager:
     """Owns <data>/services.json and one asyncio task per enabled service."""
 
@@ -198,14 +195,18 @@ class ServiceManager:
         self.services: dict[str, Service] = {}
         self._tasks: dict[str, asyncio.Task] = {}
         self.paused = False  # display off: no fetching
-        raw = _LIST.validate_json(self.path.read_bytes()) if self.path.exists() else []
-        for item in raw:
+        # configs that can't load now (their mod is off or broken): saved along, so they come back with it
+        self._unloaded: list[dict[str, Any]] = []
+        for item in load_json(self.path, []):
+            if not isinstance(item, dict):
+                continue
             try:
                 svc = service_from_dict(item)
                 svc._secrets = secrets
                 self.services[svc.id] = svc
             except Exception:
                 log.exception("skipping broken service config %r", item.get("id"))
+                self._unloaded.append(item)
 
     def start(self) -> None:
         for svc in self.services.values():
@@ -233,6 +234,7 @@ class ServiceManager:
         old = self.services.get(svc.id)
         self._stop_nowait(svc.id)
         svc._secrets = self.secrets
+        self._forget_unloaded(svc.id)
         self.services = {**self.services, svc.id: svc}
         self._save()
         self._start(svc)
@@ -241,7 +243,7 @@ class ServiceManager:
     def rename(self, old: str, new: str) -> None:
         """Same service under a new id; its data and OAuth login move along."""
         svc = self.services[old]
-        if new in self.services:
+        if new in self.services or any(i.get("id") == new for i in self._unloaded):
             raise ValueError(f"a service with the id {new!r} exists already")
         renamed = service_from_dict({**dump_with_secrets(svc), "id": new})  # validates the id
         self._stop_nowait(old)
@@ -258,6 +260,7 @@ class ServiceManager:
     def delete(self, sid: str) -> None:
         old = self.services.get(sid)
         self._stop_nowait(sid)
+        self._forget_unloaded(sid)
         self.services = {k: v for k, v in self.services.items() if k != sid}
         self._save()
         for key in [k for k in self.data if k.startswith(sid + ".")]:
@@ -269,11 +272,12 @@ class ServiceManager:
     async def refresh(self, sid: str) -> None:
         await self._fetch_once(self.services[sid])
 
+    def _forget_unloaded(self, sid: str) -> None:
+        self._unloaded = [i for i in self._unloaded if i.get("id") != sid]
+
     def _save(self) -> None:
-        tmp = self.path.with_suffix(".tmp")
-        items = [dump_with_secrets(s) for s in self.services.values()]
-        tmp.write_text(json.dumps(items, indent=2), encoding="utf-8")
-        os.replace(tmp, self.path)
+        items = [dump_with_secrets(s) for s in self.services.values()] + self._unloaded
+        write_atomic(self.path, json.dumps(items, indent=2).encode(), 0o600)
 
     def _start(self, svc: Service, delay: float = 0) -> None:
         if svc.enabled and not self.paused:

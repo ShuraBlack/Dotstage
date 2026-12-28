@@ -12,7 +12,7 @@
   import { NODE_CATEGORIES, fieldsFor, nodeMeta } from '../lib/meta.js'
   import { defaultsFor } from '../lib/schema.js'
   import { around, snap as snapTo, touching } from '../lib/snap.js'
-  import { attempt, catalog, confirmDialog, notify, session } from '../lib/state.svelte.js'
+  import { attempt, catalog, confirmDialog, leave, notify, session } from '../lib/state.svelte.js'
   import Matrix from '../lib/ui/Matrix.svelte'
   import Modal from '../lib/ui/Modal.svelte'
 
@@ -459,6 +459,12 @@
       removeEventListener('keydown', onKey)
       removeEventListener('beforeunload', warn)
     }
+  })
+
+  $effect(() => {
+    const unsaved = () => dirty
+    leave.dirty = unsaved
+    return () => { if (leave.dirty === unsaved) leave.dirty = null } // the next editor may have set its own
   })
 
   $effect(() => { if (palette) paletteQuery = '' })

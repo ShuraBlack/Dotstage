@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 from typing import Any
+
+from .config import load_json, write_atomic
 
 
 class SecretStore:
     def __init__(self, path: Path):
         self.path = path
-        self._data: dict[str, Any] = json.loads(path.read_text("utf-8")) if path.exists() else {}
+        self._data: dict[str, Any] = load_json(path, {})
 
     def get(self, key: str) -> Any:
         return self._data.get(key)
@@ -28,8 +29,4 @@ class SecretStore:
             self._save()
 
     def _save(self) -> None:
-        tmp = self.path.with_suffix(".tmp")
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            json.dump(self._data, fh, indent=2)
-        os.replace(tmp, self.path)
+        write_atomic(self.path, json.dumps(self._data, indent=2).encode(), 0o600)

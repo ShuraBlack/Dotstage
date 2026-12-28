@@ -50,12 +50,13 @@
     }
   }
 
+  const mayWrite = (id) => !scenes[id] || confirmDialog({
+    title: t('Overwrite scene?'), text: t('"{id}" already exists.', { id }), confirm: t('Overwrite'), danger: true,
+  })
+
   async function create() {
     const id = slug(newName)
-    if (!ID_OK.test(id)) return
-    if (scenes[id] && !(await confirmDialog({
-      title: t('Overwrite scene?'), text: t('"{id}" already exists.', { id }), confirm: t('Overwrite'), danger: true,
-    }))) return
+    if (!ID_OK.test(id) || !(await mayWrite(id))) return
     const body = chosen ? { ...templates[chosen], name: newName } : { type: 'scene', name: newName, children: [] }
     if (await attempt(() => api(`/scenes/${id}`, { method: 'PUT', body }))) {
       creating = false
@@ -79,7 +80,7 @@
 
   async function duplicate(id) {
     const name = await promptDialog({ title: t('Copy scene'), text: t('Name of the copy'), value: t('{name} copy', { name: scenes[id].name || id }) })
-    if (!name || !slug(name)) return
+    if (!name || !slug(name) || !(await mayWrite(slug(name)))) return
     await attempt(() => api(`/scenes/${slug(name)}`, { method: 'PUT', body: { ...scenes[id], name } }), t('Copied'))
     load()
   }

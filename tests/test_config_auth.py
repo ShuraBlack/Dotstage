@@ -211,3 +211,16 @@ def test_schedule_can_be_switched_off():
     assert s.brightness_at(noon) == 0
     s.schedule_on = False
     assert s.brightness_at(noon) == 80
+
+
+@pytest.mark.parametrize("content", ["", "{", "null", '"x"'])
+def test_damaged_state_files_do_not_stop_the_start(tmp_path, content):
+    from dotstage.app import App
+
+    names = ("mods.json", "services.json", "secrets.json")
+    for name in names:
+        (tmp_path / name).write_text(content)
+    app = App(tmp_path, backend="preview")
+    assert not app.services.services and not app.mods.disabled and not app.secrets.all()
+    for name in names:
+        assert (tmp_path / f"{name}.broken").read_text() == content  # kept for a repair by hand

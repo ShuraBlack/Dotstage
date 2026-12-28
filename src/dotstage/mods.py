@@ -32,6 +32,7 @@ from fastapi import APIRouter
 from pydantic import AliasChoices, BaseModel, Field, StringConstraints
 
 from . import __version__, nodes, services, transitions
+from .config import load_json, write_atomic
 from .scenes import SCENE_ID
 from .transfer import check_entries
 
@@ -173,9 +174,7 @@ class ModManager:
         self.dir = data_dir / "mods"
         self.state_path = data_dir / "mods.json"
         self.dir.mkdir(parents=True, exist_ok=True)
-        self.disabled: set[str] = set(
-            json.loads(self.state_path.read_text("utf-8")).get("disabled", [])
-            if self.state_path.exists() else [])
+        self.disabled: set[str] = set(load_json(self.state_path, {}).get("disabled", []))
         self.mods: dict[str, Mod] = {}
         builtin = Path(str(files("dotstage") / "mods_builtin"))
         folders = [(p, False) for p in sorted(builtin.iterdir()) if (p / "mod.json").exists()]
@@ -223,7 +222,7 @@ class ModManager:
         if name not in self.mods:
             raise KeyError(name)
         (self.disabled.discard if enabled else self.disabled.add)(name)
-        self.state_path.write_text(json.dumps({"disabled": sorted(self.disabled)}), "utf-8")
+        write_atomic(self.state_path, json.dumps({"disabled": sorted(self.disabled)}).encode(), 0o600)
 
     def remove(self, name: str) -> None:
         mod = self.mods.get(name)

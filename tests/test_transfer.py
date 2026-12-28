@@ -294,3 +294,20 @@ def test_huge_zip_directories_are_refused_before_reading_them(tmp_path, monkeypa
         transfer.import_zip(app, tmp_path / "x.zip")
     with pytest.raises(ValueError, match="too many files"):
         app.mods.install_zip(buf.getvalue())
+
+
+def test_headers_with_keys_stay_home(sender, tmp_path):
+    _, a = sender
+    a.put("/api/services/api", json={"type": "http_json", "headers": {"Authorization": "Bearer s3cret"}})
+    export = a.get("/api/export").content
+    with zipfile.ZipFile(io.BytesIO(export)) as zf:
+        assert "Bearer" not in zf.read("services.json").decode()
+    with zipfile.ZipFile(io.BytesIO(a.get("/api/export?keys=true").content)) as zf:
+        assert "Bearer s3cret" in zf.read("services.json").decode()
+
+    app, b = client_for(tmp_path / "b")
+    do_import(b, export)
+    assert app.services.services["api"].headers == {"Authorization": ""}  # the name shows what to fill in
+    b.put("/api/services/api", json={"type": "http_json", "headers": {"Authorization": "mine"}})
+    do_import(b, export)
+    assert app.services.services["api"].headers == {"Authorization": "mine"}

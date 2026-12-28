@@ -244,3 +244,52 @@ def test_a_changed_service_unit_reaches_existing_installs(tmp_path, monkeypatch)
     assert calls == [["systemctl", "daemon-reload"], ["systemctl", "restart", "--no-block", "dotstage.service"]]
     Updater(data, tmp_path / "opt").run()
     assert len(calls) == 2  # unchanged: nothing to do
+
+
+def fake_release(monkeypatch, version="0.2.0"):
+    archive = tarball({f"dotstage-{version}/pyproject.toml": b"x"})
+    files = {"T": archive, "S": hashlib.sha256(archive).hexdigest().encode()}
+    monkeypatch.setattr(updater, "needs_migration", lambda: False)
+    monkeypatch.setattr(updater, "latest_release", lambda repo, token, pre: {
+        "version": version, "notes": "", "url": "T", "sha_url": "S"})
+    monkeypatch.setattr(updater, "_get", lambda url, token, accept="": files[url])
+    monkeypatch.setattr(Updater, "restart", lambda self: None)
+
+
+def test_no_rollback_to_a_version_whose_reinstall_failed(tmp_path, monkeypatch):
+    fake_release(monkeypatch)
+    old = tmp_path / "releases" / "0.2.0"  # rolled back from it
+    old.mkdir(parents=True)
+    updater.write_state(tmp_path, repo="me/d", previous=str(old))
+
+    def offline(self, target):
+        raise updater.subprocess.CalledProcessError(1, "pip")
+
+    monkeypatch.setattr(Updater, "install_venv", offline)
+    monkeypatch.setattr(Updater, "current_version", lambda self: "0.1.0")
+    monkeypatch.setattr(Updater, "switch", lambda self, target: pytest.fail("switched to a broken version"))
+    with pytest.raises(updater.subprocess.CalledProcessError):
+        Updater(tmp_path, tmp_path).apply()
+    with pytest.raises(ValueError, match="no previous version"):
+        Updater(tmp_path, tmp_path).rollback()
+
+
+def test_the_daily_run_does_not_undo_a_rollback(tmp_path, monkeypatch):
+    fake_release(monkeypatch)
+    previous = tmp_path / "releases" / "0.1.0"
+    previous.mkdir(parents=True)
+    updater.write_state(tmp_path, repo="me/d", previous=str(previous))
+    installed, version = [], ["0.2.0"]
+    monkeypatch.setattr(Updater, "current_version", lambda self: version[0])
+    monkeypatch.setattr(Updater, "switch", lambda self, target: installed.append(target.name))
+    monkeypatch.setattr(Updater, "install_venv", lambda self, target: None)
+    updater.config.save(tmp_path, updater.config.Settings(auto_update="install"))
+
+    updater.request(tmp_path, "rollback")
+    Updater(tmp_path, tmp_path).run()
+    version[0] = "0.1.0"
+    Updater(tmp_path, tmp_path).run()  # the timer: no request
+    assert installed == ["0.1.0"] and updater.read_status(tmp_path)["state"] == "idle"
+    updater.request(tmp_path, "apply")  # by hand it still works
+    Updater(tmp_path, tmp_path).run()
+    assert installed == ["0.1.0", "0.2.0"]

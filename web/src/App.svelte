@@ -4,7 +4,7 @@
   } from '@lucide/svelte'
   import { fly } from 'svelte/transition'
   import { api } from './lib/api.js'
-  import { attempt, catalog, dialog, loadCatalog, restartDotstage, session, setSchedule, toasts } from './lib/state.svelte.js'
+  import { attempt, catalog, confirmDialog, dialog, leave, loadCatalog, restartDotstage, session, setSchedule, toasts } from './lib/state.svelte.js'
   import Modal from './lib/ui/Modal.svelte'
 
   let barH = $state(0) // sticky toolbars sit right below the top bar, whose height wraps on phones
@@ -62,7 +62,13 @@
   }
 
   $effect(() => {
-    const onHash = () => (route = location.hash.slice(1) || '/')
+    const target = () => location.hash.slice(1) || '/'
+    const onHash = async () => {
+      if (target() !== route && leave.dirty?.() && !(await confirmDialog({
+        title: t('Discard changes?'), text: t('This scene has unsaved changes.'), confirm: t('Discard'), danger: true,
+      }))) history.replaceState(null, '', `#${route}`) // stay; fires no hashchange
+      route = target()
+    }
     addEventListener('hashchange', onHash)
     refreshStatus(true)
     const poll = setInterval(() => session.loggedIn && !document.hidden && refreshStatus(), 3000) // hidden tabs don't count as open (web_brightness)

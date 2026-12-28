@@ -1,5 +1,6 @@
 import asyncio
 import io
+import json
 import socket
 import threading
 import urllib.request
@@ -396,5 +397,23 @@ def test_values_become_stale_when_fetching_keeps_failing(tmp_path):
         s.fail = False
         await mgr._fetch_once(s)
         assert data["f._stale"] is False
+
+    asyncio.run(run())
+
+
+def test_services_of_a_mod_that_is_off_survive_saving(tmp_path):
+    path = tmp_path / "services.json"
+    gone = {"type": "zz_from_a_mod", "id": "ads", "password": "s3cret"}
+
+    async def run():
+        path.write_text(json.dumps([gone]))
+        mgr = ServiceManager(tmp_path, {})
+        mgr.put(svc({"type": "fake", "id": "f"}))
+        assert gone in json.loads(path.read_text())  # comes back once the mod is on again
+        with pytest.raises(ValueError):
+            mgr.rename("f", "ads")
+        mgr.delete("ads")
+        assert [s["id"] for s in json.loads(path.read_text())] == ["f"]
+        await mgr.stop()
 
     asyncio.run(run())

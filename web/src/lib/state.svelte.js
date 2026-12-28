@@ -72,6 +72,9 @@ export function promptDialog({ title, text = '', value = '', placeholder = '', c
   }))
 }
 
+// the open page sets dirty() while it has unsaved changes; App asks before leaving it
+export const leave = { dirty: null }
+
 // api passed in like loadCatalog (api.js imports this module)
 export async function restartDotstage(api) {
   if (!(await attempt(() => api('/restart', { method: 'POST' })))) return

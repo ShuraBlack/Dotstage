@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import datetime
 import json
+import logging
 import os
 import re
 import time
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, model_validator
 
 from .sun import sun_times
+
+log = logging.getLogger(__name__)
 
 
 def service_user() -> str:
@@ -208,6 +211,22 @@ def write_atomic(path: Path, data: bytes, mode: int) -> None:
         fh.flush()
         os.fsync(fh.fileno())
     os.replace(tmp, path)
+
+
+def load_json(path: Path, default: Any) -> Any:
+    """Content of a state file, `default` if there is none. A damaged file (e.g. emptied by a power cut)
+    is kept as <name>.broken instead of stopping the start."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, type(default)):
+            raise ValueError(f"expected {type(default).__name__}, not {type(data).__name__}")  # noqa: TRY004
+    except FileNotFoundError:
+        return default
+    except ValueError:
+        log.exception("%s is damaged: starting without it, kept as %s.broken", path, path.name)
+        os.replace(path, path.with_name(path.name + ".broken"))
+        return default
+    return data
 
 
 def set_value(settings: Settings, dotted: str, raw: str) -> Settings:

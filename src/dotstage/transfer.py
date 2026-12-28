@@ -90,6 +90,8 @@ def export_zip(app: App, path: Path, keys: bool = False, extras: bool = False) -
             for name in type(svc).model_fields:
                 if isinstance(getattr(svc, name), SecretStr):
                     data[name] = ""
+            if isinstance(data.get("headers"), dict):  # http_json: API keys usually go in there
+                data["headers"] = dict.fromkeys(data["headers"], "")
         if "latitude" in data:
             coords[svc.id] = [data["latitude"], data.get("longitude")]
         for name in ("latitude", "longitude"):  # no location: empty = the receiver's own place
@@ -285,6 +287,9 @@ def import_zip(app: App, path: Path, extras: frozenset[str] | set[str] = frozens
                     for name in type(old).model_fields:
                         if isinstance(getattr(old, name), SecretStr) and not data.get(name) and name in stored:
                             data[name] = stored[name]
+                    if isinstance(data.get("headers"), dict):
+                        data["headers"] = {k: v or stored.get("headers", {}).get(k, "")
+                                           for k, v in data["headers"].items()}
                 report["_services"].append(service_from_dict(data))
                 report["services"].append(sid)
             except Exception as exc:  # noqa: BLE001 - one bad service must not stop the rest

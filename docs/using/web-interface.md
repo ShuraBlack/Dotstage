@@ -15,9 +15,9 @@ all of it. It comes with the installed version and works offline (only the pictu
 ## Overview
 
 The live matrix (the same picture the panel shows), a row of all scenes to pin one with a tap, the
-apps, a form to send a notification, and every live data value.
+apps (on phones; otherwise they are in the sidebar), a form to send a notification, and every live data value.
 
-![The Overview page: live matrix, scene switcher, apps and notifications](../img/ui/overview.png)
+![The Overview page: live matrix, notifications and live data](../img/ui/overview.png)
 
 ## Scenes and the editor
 

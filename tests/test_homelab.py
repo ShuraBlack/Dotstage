@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import homelab
 from dotstage.mods_builtin.homelab import docker, proxmox, speedtest
@@ -38,13 +37,6 @@ CONTAINERS = [
 SPEEDTEST = {"data": {"id": 42, "service": "ookla", "ping": 9.43, "download": 117662500, "upload": 5975000,
                       "download_bits": 941300000, "download_bits_human": "941.30 Mbps", "healthy": True,
                       "status": "completed", "created_at": "2026-12-06 14:00:12"}, "message": "ok"}
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["homelab"].loaded, app.mods.mods["homelab"].error
-    return app
 
 
 def test_proxmox():

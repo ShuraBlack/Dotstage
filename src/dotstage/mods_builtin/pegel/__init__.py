@@ -8,7 +8,6 @@ else "05.12. 19:00") and _history (levels of the last 24 hours, oldest first, fo
 
 from __future__ import annotations
 
-import datetime as dt
 import time
 import urllib.error
 from typing import Any, ClassVar
@@ -17,6 +16,7 @@ from urllib.parse import quote
 from pydantic import Field
 
 from dotstage.i18n import Lang
+from dotstage.util import clock, epoch
 
 URL = "https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations"
 STEADY = 2  # cm per hour; gauges jitter by a centimeter
@@ -24,31 +24,23 @@ TREND = {"en": {"rising": "rising", "falling": "falling", "steady": "steady"},
          "de": {"rising": "steigend", "falling": "fallend", "steady": "konstant"}}
 
 
-def _epoch(iso: Any) -> float | None:
-    try:
-        return dt.datetime.fromisoformat(iso).timestamp()
-    except (TypeError, ValueError):
-        return None
-
-
 def summarize(station: Any, series: Any, now: float, lang: str = "en") -> dict[str, Any]:
     """PEGELONLINE station + W/measurements (last 24 h) -> data keys, see the module docstring."""
     points = [(t, m["value"]) for m in series if isinstance(m, dict) and isinstance(m.get("value"), int | float)
-              and (t := _epoch(m.get("timestamp"))) is not None] if isinstance(series, list) else []
+              and (t := epoch(m.get("timestamp"))) is not None] if isinstance(series, list) else []
     if not points:
         raise ValueError("no water level measurements in the last 24 hours")
     last_t, level = points[-1]
     hour_ago = next((v for t, v in points if t >= last_t - 3600), level)
     change = level - hour_ago
     trend = "steady" if abs(change) < STEADY else "rising" if change > 0 else "falling"
-    d = dt.datetime.fromtimestamp(last_t)
     station = station if isinstance(station, dict) else {}
     water = station.get("water")
     return {
         "station": str(station.get("longname") or ""),
         "water": str(water.get("longname") or "") if isinstance(water, dict) else "",
         "level": level, "change": change, "trend": trend, "trend_text": TREND.get(lang, TREND["en"])[trend],
-        "time": d.strftime("%H:%M") if d.date() == dt.datetime.fromtimestamp(now).date() else d.strftime("%d.%m. %H:%M"),
+        "time": clock(last_t, now),
         "_history": [v for _, v in points],
     }
 

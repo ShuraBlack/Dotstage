@@ -16,13 +16,6 @@ from dotstage.services import SERVICE_TYPES
 D = dt.date
 
 
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["seasonal"].loaded, app.mods.mods["seasonal"].error
-    return app
-
-
 def test_advent_candles_follow_the_sundays():
     # 2026: Dec 25 is a Friday -> Advent Sundays Nov 29, Dec 6, 13, 20
     for day, lit in ((D(2026, 11, 28), 0), (D(2026, 11, 29), 1), (D(2026, 12, 5), 1), (D(2026, 12, 6), 2),

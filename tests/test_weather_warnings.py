@@ -8,7 +8,6 @@ from pathlib import Path
 
 import pytest
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import weather_warnings
 from dotstage.mods_builtin.weather_warnings import summarize
@@ -43,13 +42,6 @@ NOW = dt.datetime.fromisoformat("2026-12-05T18:00:00+00:00").timestamp()
 
 def local(iso: str, fmt: str) -> str:
     return dt.datetime.fromtimestamp(dt.datetime.fromisoformat(iso).timestamp()).strftime(fmt)
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["weather_warnings"].loaded, app.mods.mods["weather_warnings"].error
-    return app
 
 
 def test_summarize():

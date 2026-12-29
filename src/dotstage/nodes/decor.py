@@ -22,6 +22,10 @@ def rgba(value: str) -> tuple[int, int, int, int]:
         return (255, 0, 255, 255)
 
 
+def to_rgb(value: str) -> tuple[int, int, int]:
+    return rgba(value)[:3]
+
+
 def gradient(size: tuple[int, int], colors: list[str], direction: str = "vertical") -> Image.Image:
     """RGBA gradient through all colors (alpha allowed, e.g. "#00000000" -> "#000000c0")."""
     w, h = max(1, size[0]), max(1, size[1])

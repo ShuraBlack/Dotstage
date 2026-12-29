@@ -4,7 +4,6 @@ from urllib.error import HTTPError
 import pytest
 from pydantic import ValidationError
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin.homeassistant import parse_state
 from dotstage.nodes import Context
@@ -20,13 +19,6 @@ STATES = {
                           "attributes": {"friendly_name": "Living room", "brightness": 180}},
     "sensor.broken": {"entity_id": "sensor.broken", "state": "unavailable", "attributes": {}},
 }
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["homeassistant"].loaded, app.mods.mods["homeassistant"].error
-    return app
 
 
 def test_parse_state():

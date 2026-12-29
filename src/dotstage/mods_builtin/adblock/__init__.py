@@ -7,8 +7,6 @@ Data: queries, blocked (today; AdGuard: its statistics period, 24 h by default),
 from __future__ import annotations
 
 import asyncio
-import base64
-import json
 from typing import Any, ClassVar, Literal
 from urllib.error import HTTPError
 from urllib.parse import quote
@@ -16,15 +14,9 @@ from urllib.parse import quote
 from pydantic import Field, PrivateAttr, SecretStr
 
 from dotstage.services import pick
-from dotstage.services.base import MAX_RESPONSE, _get
+from dotstage.util import basic_auth
 
 GREEN, RED = "#3ddc97", "#ff4d4d"
-
-
-async def post_json(url: str, payload: dict[str, Any], timeout: float = 10, verify: bool = True) -> Any:
-    body = json.dumps(payload).encode()
-    return json.loads(await asyncio.to_thread(
-        _get, url, {"Content-Type": "application/json"}, timeout, body, MAX_RESPONSE, verify))
 
 
 def values(queries: Any, blocked: Any, enabled: bool) -> dict[str, Any]:
@@ -103,8 +95,7 @@ def setup(api) -> None:
         async def fetch(self) -> dict[str, Any]:
             base, pw, v = self.address.rstrip("/"), self.password.get_secret_value(), self.verify_tls
             if self.blocker == "adguard":
-                auth = base64.b64encode(f"{self.user}:{pw}".encode()).decode()
-                headers = {"Authorization": f"Basic {auth}"}
+                headers = basic_auth(self.user, pw)
                 stats, status = await asyncio.gather(api.get_json(f"{base}/control/stats", headers, verify=v),
                                                      api.get_json(f"{base}/control/status", headers, verify=v))
                 return adguard(stats, status)
@@ -112,7 +103,7 @@ def setup(api) -> None:
                 return pihole5(await api.get_json(f"{base}/admin/api.php?summaryRaw&auth={quote(pw)}", verify=v))
 
             async def login() -> None:
-                answer = await post_json(f"{base}/api/auth", {"password": pw}, verify=v)
+                answer = await api.post_json(f"{base}/api/auth", {"password": pw}, verify=v)
                 self._sid = ((answer or {}).get("session") or {}).get("sid")
 
             async def stats() -> dict[str, Any]:

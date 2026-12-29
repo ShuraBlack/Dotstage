@@ -1,12 +1,10 @@
 import asyncio
 import json
-import sys
 from pathlib import Path
 from urllib.error import HTTPError
 
 import pytest
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import adblock
 from dotstage.mods_builtin.adblock import adguard, pihole5, pihole6
@@ -20,13 +18,6 @@ PIHOLE5 = {"domains_being_blocked": 150000, "dns_queries_today": 2000, "ads_bloc
            "ads_percentage_today": 7.5, "status": "enabled"}
 ADGUARD = {"time_units": "hours", "num_dns_queries": 800, "num_blocked_filtering": 200,
            "num_replaced_safebrowsing": 1, "num_replaced_parental": 0, "avg_processing_time": 0.01}
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["adblock"].loaded, app.mods.mods["adblock"].error
-    return app
 
 
 def test_parsers():
@@ -47,7 +38,7 @@ def test_parsers():
 def test_pihole6_session_is_reused_and_renewed(app, monkeypatch):
     logins, gets, expired = [], [], {"now": False}
 
-    async def fake_post(url, payload, timeout=10, verify=True):
+    async def fake_post(url, payload, headers=None, timeout=10, verify=True):
         logins.append((url, payload))
         return {"session": {"valid": True, "sid": f"sid{len(logins)}", "validity": 1800}}
 
@@ -57,7 +48,7 @@ def test_pihole6_session_is_reused_and_renewed(app, monkeypatch):
             raise HTTPError(url, 401, "Unauthorized", None, None)
         return PIHOLE6 if url.endswith("summary") else {"blocking": "enabled"}
 
-    monkeypatch.setattr(sys.modules["dotstage_mods.adblock"], "post_json", fake_post)  # the copy the app loaded
+    monkeypatch.setattr(ModAPI, "post_json", staticmethod(fake_post))
     monkeypatch.setattr(ModAPI, "get_json", staticmethod(fake_get))
     svc = SERVICE_TYPES["adblock"](id="adblock", address="http://pi.hole/", password="secret pw")
     assert asyncio.run(svc.fetch())["blocked"] == 4127

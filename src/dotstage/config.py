@@ -196,7 +196,7 @@ def save(data_dir: Path, settings: Settings) -> None:
     write_atomic(data_dir / "settings.json", settings.model_dump_json(indent=2).encode(), 0o600)
 
 
-def write_atomic(path: Path, data: bytes, mode: int) -> None:
+def write_atomic(path: Path, data: bytes, mode: int = 0o644) -> None:
     """Write via a temp file and rename: a crash (or power cut) never leaves a half-written file.
     Also safe as root in the service user's folder (CLI, updater): a planted symlink is never
     followed, and the file gets the folder's owner, so the app can still read it."""

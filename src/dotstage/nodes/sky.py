@@ -13,10 +13,11 @@ import os
 import random
 from typing import Any, Literal
 
-from PIL import Image, ImageColor, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 from pydantic import Field, PrivateAttr, model_validator
 
 from .base import Context, Node, register
+from .decor import to_rgb
 from .weather import _mix, condition, local_hour, sky_colors
 
 # auto: weather condition -> (kind, intensity factor); a clear day stands still (no redraws, cheap on a Pi)
@@ -30,13 +31,6 @@ PETAL_COLORS = ((255, 183, 197), (255, 143, 177), (255, 214, 224), (255, 240, 24
 LEAF_SHAPES = ((".#", "##"), ("##.", ".##"), ("#.", "##", ".#"))  # each tumbles: drawn mirrored every other step
 PETAL_SHAPES = (("#",), ("##",), ("#.", ".#"))
 STAR_PX = 85  # one star per this many pixels (24 on 64x32)
-
-
-def _rgb(c: str) -> tuple[int, int, int]:
-    try:
-        return ImageColor.getrgb(c)[:3]
-    except ValueError:
-        return (255, 0, 255)
 
 
 def _noise(size: tuple[int, int]) -> Image.Image:
@@ -178,7 +172,7 @@ class Sky(Node):
 
     def _bg(self, size, d: dict) -> Image.Image:
         if self.background:
-            top = bottom = _rgb(self.background)
+            top = bottom = to_rgb(self.background)
         else:
             top, bottom = sky_colors(*self._sun(d))
             if self._overcast():  # greyer sky

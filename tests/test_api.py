@@ -12,18 +12,6 @@ from dotstage.app import App
 from dotstage.web.api import create_api
 
 
-@pytest.fixture
-def app(tmp_path):
-    return App(tmp_path, backend="preview")
-
-
-@pytest.fixture
-def client(app):
-    c = TestClient(create_api(app))
-    assert c.post("/api/setup", json={"password": "secret123"}).status_code == 200
-    return c
-
-
 def test_setup_and_auth(app):
     c = TestClient(create_api(app))
     assert c.get("/api/status").json()["setup_needed"] is True
@@ -205,7 +193,6 @@ def test_vars_webhook(app, client):
 def test_global_values(tmp_path):
     from fastapi.testclient import TestClient
 
-    from dotstage.app import App
     from dotstage.web.api import create_api
 
     app = App(tmp_path, backend="preview")
@@ -225,7 +212,6 @@ def test_global_values(tmp_path):
 def test_several_playlists(tmp_path):
     from fastapi.testclient import TestClient
 
-    from dotstage.app import App
     from dotstage.web.api import create_api
 
     (tmp_path / "playlist.json").write_text('{"items": [{"scene": "welcome", "duration": 7}]}')
@@ -267,7 +253,6 @@ def test_https_redirect_and_ca_download(tmp_path):
     from fastapi.testclient import TestClient
 
     from dotstage import tls
-    from dotstage.app import App
     from dotstage.web.api import create_api
 
     app = App(tmp_path, backend="preview")
@@ -290,7 +275,6 @@ def test_https_redirect_and_ca_download(tmp_path):
 def test_rename_service_rewrites_scenes_and_playlists(tmp_path):
     from fastapi.testclient import TestClient
 
-    from dotstage.app import App
     from dotstage.web.api import create_api
 
     app = App(tmp_path, backend="preview")
@@ -480,7 +464,7 @@ def test_spa_serves_ui_files_but_not_outside(client):
     assert client.get("/..%2f..%2f__init__.py").text == index.text
 
 
-PUBLIC = {("GET", "/api/status"), ("POST", "/api/setup"), ("POST", "/api/login"), ("POST", "/api/logout"),
+PUBLIC = {("GET", "/ext/page.js"), ("GET", "/api/status"), ("POST", "/api/setup"), ("POST", "/api/login"), ("POST", "/api/logout"),
           ("GET", "/api/tls/ca.crt"), ("POST", "/api/notify"), ("POST", "/api/vars"),
           ("GET", "/api/docs")}  # a static page; the API it shows needs the login
 

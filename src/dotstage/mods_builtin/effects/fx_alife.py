@@ -11,7 +11,8 @@ from typing import Literal
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageMath
 from pydantic import Field, PrivateAttr
 
-from dotstage.mods_builtin.effects import PALETTES, Effect, Palette, _colorize, _rgb, ramp
+from dotstage.mods_builtin.effects import PALETTES, Effect, Palette, _colorize, ramp
+from dotstage.nodes.decor import to_rgb
 
 
 def _blowup(rgb: Image.Image, cell: int, size: tuple[int, int]) -> Image.Image:
@@ -201,12 +202,12 @@ class Automaton(Effect):
     def setup(self, size):
         self._dims = (max(4, size[0] // self.cell), max(4, size[1] // self.cell))
         stops = PALETTES[self.palette]
-        bright = [c for c in stops if sum(_rgb(c)) >= 200] or ["#ffd040", "#ff7a00"]
+        bright = [c for c in stops if sum(to_rgb(c)) >= 200] or ["#ffd040", "#ff7a00"]
         if self.rule == "langton":  # 0 empty, 1..8 trails of the ants, 9 the ants themselves
-            self._pal = [0, 0, 0, *(v for i in range(8) for v in _rgb(bright[i % len(bright)])), 255, 255, 255]
+            self._pal = [0, 0, 0, *(v for i in range(8) for v in to_rgb(bright[i % len(bright)])), 255, 255, 255]
         elif self.rule == "wireworld":
-            copper = _rgb(stops[1] if len(stops) > 2 else bright[0])
-            self._pal = [0, 0, 0, 255, 255, 255, *_rgb(bright[-1]), *(v * 2 // 5 for v in copper)]
+            copper = to_rgb(stops[1] if len(stops) > 2 else bright[0])
+            self._pal = [0, 0, 0, 255, 255, 255, *to_rgb(bright[-1]), *(v * 2 // 5 for v in copper)]
         else:  # rows cycle through the palette
             self._pal = [0, 0, 0, *ramp([*bright, bright[0]], 255)]
         self.restart()

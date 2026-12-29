@@ -4,6 +4,7 @@
   import { t } from '../lib/i18n.js'
   import HelpButton from '../lib/ui/HelpButton.svelte'
   import { attempt, catalog, confirmDialog, loadAssets } from '../lib/state.svelte.js'
+  import { stem } from '../lib/util.js'
   import SdCard from '../lib/SdCard.svelte'
   import Dropzone from '../lib/ui/Dropzone.svelte'
   import Segmented from '../lib/ui/Segmented.svelte'
@@ -42,7 +43,6 @@
     changed++
     loadAssets(api, tab)
   }
-  const stem = (f) => f.replace(/\.\w+$/, '')
   const files = $derived((catalog[tab] ?? []).filter(match))
   const ext = (f) => f.split('.').pop().toUpperCase()
 </script>

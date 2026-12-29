@@ -1,30 +1,25 @@
 """Retro games (NES, Game Boy, Game Boy Color, Game Boy Advance): the emulator runs in the browser (page /ext/retro/),
 Dotstage only shows the picture.
 
-The page scales every frame to the matrix size and sends it as raw RGB over the WebSocket
-/api/ext/retro/stream. While frames arrive, the game is an overlay on the matrix; it ends right away
-when the page says "stop" (paused, tab hidden) or disconnects, else a few seconds after the last
-frame. Every frame is answered with "ok" and the page sends the next one only then, so a busy Pi
-never builds up a backlog of old frames. Save games live on the Pi (<data>/mod-data/retro/saves/),
-so they work across browsers and devices. ROMs stay in the browser unless you add them to the
-library (<data>/mod-data/retro/roms/: <id>.rom, <id>.png = picture of the last game, library.json);
-Dotstage ships and downloads none.
+The page scales every frame to the matrix size and streams it (see dotstage/browser_screen.py). Save
+games live on the Pi (<data>/mod-data/retro/saves/), so they work across browsers and devices. ROMs
+stay in the browser unless you add them to the library (<data>/mod-data/retro/roms/: <id>.rom,
+<id>.png = picture of the last game, library.json); Dotstage ships and downloads none.
 """
 
 from __future__ import annotations
 
 import asyncio
 import json
-import os
 import re
 import time
 
-from fastapi import HTTPException, Request, Response, WebSocket, WebSocketDisconnect
+from fastapi import HTTPException, Request, Response
 from fastapi.responses import FileResponse
-from PIL import Image
-from pydantic import Field, PrivateAttr
 
-LINGER = 5.0  # safety net if the page stalls without saying "stop"; short gaps must not flicker
+from dotstage.browser_screen import BrowserScreen, add_stream
+from dotstage.config import write_atomic
+
 ROM_ID = re.compile(r"^[0-9a-f]{8,64}$")  # hash of the ROM, computed by the page
 SAVE_KINDS = ("battery", "state")  # the game's own save RAM / a quick-save snapshot
 MAX_SAVE = 4 * 1024 * 1024
@@ -54,37 +49,10 @@ async def read_body(request: Request, limit: int) -> bytes:
     return bytes(data)
 
 
-def write_atomic(path, data: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_bytes(data)
-    os.replace(tmp, path)  # never a half-written file
-
-
-class Screen:
-    """Latest frame from the browser, shared by the stream and the retro_screen element."""
-
-    frame: Image.Image | None = None
-    count = 0
-
-
 def setup(api) -> None:
     @api.register_node("retro_screen")
-    class RetroScreen(api.Node):
+    class RetroScreen(BrowserScreen):
         """The game picture from the Retro page (also usable in your own scenes)."""
-
-        update_hz: float = Field(60, ge=0)
-
-        _seen: int = PrivateAttr(-1)
-
-        def update(self, now, ctx):
-            if Screen.count != self._seen:
-                self._seen = Screen.count
-                self.mark_dirty()
-
-        def draw(self, img, draw, ctx):
-            if Screen.frame is not None:
-                img.paste(Screen.frame, (self.x, self.y))
 
     def save_path(rom: str, kind: str):
         if not ROM_ID.match(rom) or kind not in SAVE_KINDS:
@@ -102,7 +70,9 @@ def setup(api) -> None:
     @api.router.put("/saves/{rom}/{kind}")
     async def put_save(rom: str, kind: str, request: Request) -> dict:
         path = save_path(rom, kind)
-        write_atomic(path, await read_body(request, MAX_SAVE))
+        data = await read_body(request, MAX_SAVE)
+        path.parent.mkdir(exist_ok=True)
+        write_atomic(path, data)
         return {"ok": True, "saved_at": int(time.time())}
 
     # --- library: your own ROMs kept on the Pi, sent back to any browser to play ------------------
@@ -142,6 +112,7 @@ def setup(api) -> None:
         system = system_of(data)
         if system is None:
             raise HTTPException(400, "not a NES, Game Boy or Game Boy Advance ROM")
+        roms.mkdir(exist_ok=True)
         await asyncio.to_thread(write_atomic, roms / f"{rom}.rom", data)
         index = load_index()
         old = index.get(rom, {})
@@ -193,29 +164,4 @@ def setup(api) -> None:
             raise HTTPException(404, "no picture yet")
         return Response(path.read_bytes(), media_type="image/png", headers={"Cache-Control": "no-cache"})
 
-    @api.router.websocket("/stream")
-    async def stream(ws: WebSocket) -> None:
-        await ws.accept()
-        overlay = api.scenes.parse_dict(  # here, not in setup(): mods load before the scene manager
-            {"type": "scene", "name": "Retro", "transition": "none", "children": [{"type": "retro_screen"}]})
-        size = api.display_size
-        await ws.send_json({"width": size[0], "height": size[1]})  # the page scales to this
-        expected = size[0] * size[1] * 3
-        try:
-            while True:
-                msg = await ws.receive()
-                if msg["type"] == "websocket.disconnect":
-                    break
-                data = msg.get("bytes")
-                if data is None:  # text "stop": paused or tab hidden
-                    api.scenes.hide_overlay(overlay)
-                    continue
-                if len(data) == expected:  # else wrong size (e.g. the display changed): ignore
-                    Screen.frame = Image.frombytes("RGB", size, data)
-                    Screen.count += 1
-                    api.scenes.show_overlay(overlay, LINGER, time.monotonic())
-                await ws.send_text("ok")
-        except WebSocketDisconnect:
-            pass
-        finally:
-            api.scenes.hide_overlay(overlay)
+    add_stream(api, RetroScreen, "Retro")

@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import parcels
 from dotstage.mods_builtin.parcels import parse_shipment
@@ -45,13 +44,6 @@ def test_parse_shipment():
     odd = parse_shipment({"shipments": [{"status": {"statusCode": "lost-in-space"}}]}, "x")
     assert (odd["status_code"], odd["eta"]) == ("unknown", "")
     assert parse_shipment(None, "x")["status_code"] == "unknown"
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["parcels"].loaded, app.mods.mods["parcels"].error
-    return app
 
 
 def test_service_fetch(app, monkeypatch):

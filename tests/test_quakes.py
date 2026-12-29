@@ -6,7 +6,6 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import quakes
 from dotstage.mods_builtin.quakes import summarize
@@ -30,13 +29,6 @@ ANSWER = {"type": "FeatureCollection", "metadata": {
         feature(4.6, "17 km S of Neochórion, Greece", 1796728047257, 21.2933, 38.2558, 10),
         feature(4.8, "53 km E of Onagawa Chō, Japan", 1796974824492, 142.0541, 38.4865, 55.523),
         feature(None, "unknown magnitude", 1796900000000, 0, 0, 10)]}
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["quakes"].loaded, app.mods.mods["quakes"].error
-    return app
 
 
 def test_summarize():

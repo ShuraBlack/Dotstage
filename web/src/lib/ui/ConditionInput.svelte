@@ -3,6 +3,7 @@
   import { X } from '@lucide/svelte'
   import { api } from '../api.js'
   import { t } from '../i18n.js'
+  import { OPS } from '../util.js'
   import Select from './Select.svelte'
 
   let { value, onchange } = $props()
@@ -12,10 +13,6 @@
   $effect(() => {
     if (value && !keys.length) api('/data').then((d) => (keys = Object.keys(d).sort()))
   })
-  const OPS = [
-    { value: 'set', label: t('is set') }, { value: 'unset', label: t('is not set') },
-    { value: '==', label: '=' }, { value: '!=', label: '≠' }, { value: '>', label: '>' }, { value: '<', label: '<' },
-  ]
   const set = (patch) => onchange?.({ ...value, ...patch })
 </script>
 

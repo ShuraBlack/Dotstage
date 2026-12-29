@@ -1016,6 +1016,11 @@ def create_api(app: App) -> FastAPI:
             gone.cancel()
 
     # --- mods: own routes and web pages ------------------------------------------------------------
+    @api.get("/ext/page.js", include_in_schema=False)
+    async def page_js() -> FileResponse:
+        # shared by the mods' pages; always checked for changes, so it fits them after an update
+        return FileResponse(Path(__file__).with_name("page.js"), headers={"Cache-Control": "no-cache"})
+
     for mod in app.mods.mods.values():
         if not mod.loaded:
             continue

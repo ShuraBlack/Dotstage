@@ -89,7 +89,6 @@ export default {
   'Run time': 'Laufzeit',
   'Seconds until the sand has run through': 'Sekunden, bis der Sand durchgelaufen ist',
   'Glass color': 'Glasfarbe',
-  'Number of blobs': 'Anzahl der Blasen',
   'Swarm': 'Schwarm',
   'A flock of birds with short trails, or blinking fireflies': 'Ein Vogelschwarm mit kurzen Spuren oder blinkende Glühwürmchen',
   'Cellular automaton': 'Zellulärer Automat',

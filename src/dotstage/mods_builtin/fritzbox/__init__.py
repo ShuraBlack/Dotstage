@@ -25,7 +25,6 @@ from typing import Any, ClassVar
 from pydantic import Field, PrivateAttr, field_validator
 
 from dotstage.i18n import Lang
-from dotstage.services.base import _get
 
 HOST = r"^[A-Za-z0-9.-]*$"  # host name or IPv4: goes into a URL or a socket
 CALL_PORT = 1012
@@ -268,7 +267,7 @@ def setup(api) -> None:
             headers = {"Content-Type": 'text/xml; charset="utf-8"',
                        "SOAPACTION": f'"urn:schemas-upnp-org:service:{service}:1#{action}"'}
             try:
-                body = await asyncio.to_thread(_get, url, headers, 5, SOAP.format(action=action, service=service).encode())
+                body = await api.post_bytes(url, SOAP.format(action=action, service=service).encode(), headers, 5)
             except OSError as exc:  # HTTP errors too: the box answers 500/404 while UPnP status is off
                 raise ConnectionError(f"no UPnP answer from {self.host}: is 'Transmit status information "
                                       f"over UPnP' on? ({exc})") from None

@@ -5,7 +5,6 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import autobahn
 from dotstage.mods_builtin.autobahn import summarize
@@ -46,13 +45,6 @@ CLOSED = {
 PLANNED = {**CLOSED, "identifier": "2026-062958--vi-fbm.de1", "future": True, "subtitle": " Frankfurt -> Würzburg",
            "title": "A3 | Frankfurt am Main-Süd - Offenbach"}
 A3 = ({"warning": [SLOW, DAMAGE, JAM]}, {"closure": [CLOSED, PLANNED]})
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["autobahn"].loaded, app.mods.mods["autobahn"].error
-    return app
 
 
 def test_summarize():

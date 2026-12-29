@@ -3,7 +3,6 @@ import asyncio
 import pytest
 from pydantic import ValidationError
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin.github import ci_state
 from dotstage.nodes import Context
@@ -14,13 +13,6 @@ REPO = {"full_name": "ShuraBlack/Dotstage", "default_branch": "main", "stargazer
 RUNS = {"total_count": 120, "workflow_runs": [
     {"name": "CI", "head_branch": "main", "status": "completed", "conclusion": "failure"}]}
 PRS = {"total_count": 3, "incomplete_results": False, "items": [{"number": 7}]}
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["github"].loaded, app.mods.mods["github"].error
-    return app
 
 
 def _run(status, conclusion=None):

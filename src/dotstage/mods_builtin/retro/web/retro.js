@@ -4,28 +4,25 @@
 // timing (fixed steps, draw on every animation frame), sound, input and streaming are shared.
 ;(() => {
   'use strict'
-  for (const k of Object.keys(localStorage)) if (k.startsWith('pyxel.')) { const n = 'dotstage' + k.slice(5); if (localStorage.getItem(n) === null) localStorage.setItem(n, localStorage.getItem(k)); localStorage.removeItem(k) } // keys from before the rename
-  const SEND_FPS = 30, IN_FLIGHT = 2 // frames sent but not yet confirmed by Dotstage
+  const { lang, t, clock } = Page
+  const SEND_FPS = 30
 
   // --- language: same choice as the Dotstage UI ----------------------------------------------
   const DE = {
     'Drop a ROM (.nes, .gb, .gbc, .gba) here or click to choose one': 'ROM (.nes, .gb, .gbc, .gba) hier ablegen oder klicken zum Auswählen',
     'The file stays in your browser; nothing is uploaded.': 'Die Datei bleibt im Browser, es wird nichts hochgeladen.',
-    'On the matrix': 'Auf der Matrix',
-    Pause: 'Pause', Resume: 'Weiter', Reset: 'Neustart', 'Other ROM': 'Andere ROM', Picture: 'Bild',
+    Reset: 'Neustart', 'Other ROM': 'Andere ROM', Picture: 'Bild',
     'Fill (middle, sides cut)': 'Füllen (Mitte, Seiten abgeschnitten)', 'Whole picture': 'Ganzes Bild',
     'Smooth scaling': 'Weich skalieren', 'Game Boy colors': 'Game-Boy-Farben', Palette: 'Palette',
     'Arrows = D-pad · X = A · Y/Z = B · A/S = L/R · Enter = Start · Ctrl = Select · M = sound. Gamepads work too.':
       'Pfeiltasten = Steuerkreuz · X = A · Y/Z = B · A/S = L/R · Enter = Start · Strg = Select · M = Ton. Gamepads gehen auch.',
     Volume: 'Lautstärke', 'Sound on': 'Ton an', Muted: 'Stumm', 'Sound on / off': 'Ton an / aus',
     'Double-click: back to {v}': 'Doppelklick: zurück auf {v}',
-    connecting: 'verbinde …', live: 'Matrix verbunden', offline: 'Matrix getrennt, neuer Versuch …',
-    login: 'Bitte in Dotstage anmelden', 'Not a ROM this page can play': 'Keine ROM, die diese Seite abspielen kann',
+    'Not a ROM this page can play': 'Keine ROM, die diese Seite abspielen kann',
     'Could not start the ROM: ': 'ROM lässt sich nicht starten: ',
     'Quick save': 'Schnell speichern', 'Quick load': 'Schnell laden',
     'Matrix look': 'Bild auf der Matrix', Brightness: 'Helligkeit', Contrast: 'Kontrast', 'Depth (gamma)': 'Tiefen (Gamma)',
     Saturation: 'Sättigung', Sharpen: 'Schärfen', 'LED preset': 'LED-optimiert', Neutral: 'Neutral',
-    'Controller mode': 'Controller-Modus', 'Pause / resume': 'Pause / weiter', 'Leave controller mode': 'Controller-Modus verlassen',
     'This game has no save memory: use Quick save.': 'Dieses Spiel hat keinen Spielstand-Speicher: nutze „Schnell speichern“.',
     'Could not load the save game, autosave is off: ': 'Spielstand ließ sich nicht laden, automatisches Sichern ist aus: ',
     'Save game loaded from Dotstage.': 'Spielstand von Dotstage geladen.',
@@ -47,23 +44,13 @@
     'Save game': 'Spielstand', 'Quick save state': 'Schnellspeicher', 'never played': 'noch nie gespielt', 'played ': 'gespielt ',
     '1 game': '1 Spiel', '{n} games': '{n} Spiele', '{name}: not a ROM this page can play': '{name}: keine ROM, die diese Seite abspielen kann',
   }
-  const saved = localStorage.getItem('dotstage.lang')
-  const lang = saved || ((navigator.languages || [navigator.language]).some((l) => l?.startsWith('de')) ? 'de' : 'en')
-  const t = (s, params) => Object.entries(params || {}).reduce((out, [k, v]) => out.replaceAll(`{${k}}`, v), (lang === 'de' && DE[s]) || s)
-  document.documentElement.lang = lang
-  for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t)
-  for (const el of document.querySelectorAll('[data-title]')) el.title = el.ariaLabel = t(el.dataset.title)
+  Page.translate(DE)
 
   // --- elements ------------------------------------------------------------------------------
   const $ = (id) => document.getElementById(id)
-  const status = $('status'), drop = $('drop'), mini = $('mini'), pauseBtn = $('pause'), resetBtn = $('reset')
+  const drop = $('drop'), mini = $('mini'), pauseBtn = $('pause'), resetBtn = $('reset')
   const miniCtx = mini.getContext('2d', { willReadFrequently: true })
-  let size = { width: 64, height: 64 }
-
-  function setStatus(key, cls, html) {
-    status.className = `chip ${cls || ''}`
-    status.innerHTML = html || t(key)
-  }
+  const stream = Page.connect({ onSize: (w, h) => Page.sizeCanvas(mini, w, h) })
 
   // --- screen + sound (shared) -----------------------------------------------------------------
   const screen = document.createElement('canvas')
@@ -321,7 +308,6 @@
     if (!r.ok) throw new Error(`HTTP ${r.status}`)
   }
   const saveInfo = (text) => { $('saveinfo').textContent = text }
-  const clock = () => new Date().toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })
   const same = (a, b) => !!a && !!b && a.length === b.length && a.every((v, i) => v === b[i])
 
   async function restoreBattery() {
@@ -356,7 +342,7 @@
   setInterval(syncBattery, 3000)
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'hidden') return
-    stopMatrix() // no frames while hidden: don't leave a still picture on the matrix
+    stream.stop() // no frames while hidden: don't leave a still picture on the matrix
     syncBattery(true)
   })
 
@@ -384,7 +370,7 @@
   function setRunning(on) {
     running = on
     sys?.run?.(on)
-    if (!on) stopMatrix() // back to the playlist right away
+    if (!on) stream.stop() // back to the playlist right away
     on ? startAudio() : audio?.suspend() // paused: no frames, so the matrix goes back to the playlist
     pauseBtn.textContent = t(on ? 'Pause' : 'Resume')
   }
@@ -595,115 +581,13 @@
     })
   }
 
-  const buzz = () => navigator.vibrate?.(8) // a short tick where the phone supports it (Android)
-  for (const btn of document.querySelectorAll('#pad [data-b]:not(.dpad *)')) {
-    const set = (on) => (e) => {
-      e.preventDefault()
-      if (on) buzz()
-      btn.classList.toggle('on', on)
-      press(1, btn.dataset.b, on)
-    }
-    btn.addEventListener('pointerdown', set(true))
-    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(ev, set(false))
-  }
-
-  // the D-pad reads where the thumb is, so it can slide between directions and press diagonals
-  const dpad = document.querySelector('.dpad')
-  const dirs = { UP: false, DOWN: false, LEFT: false, RIGHT: false }
-  function setDirs(next) {
-    for (const k of Object.keys(dirs)) {
-      const on = !!next[k]
-      if (on === dirs[k]) continue
-      dirs[k] = on
-      if (on) buzz()
-      dpad.querySelector(`[data-b="${k}"]`).classList.toggle('on', on)
-      press(1, k, on)
-    }
-  }
-  function thumb(e) {
-    const r = dpad.getBoundingClientRect()
-    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5
-    // middle: nothing; only 35-55° off an axis (the empty corners) is a diagonal, so a thumb low on ▶
-    // stays ▶ and does not also press ▼ (ducking in many games)
-    const ax = Math.abs(x), ay = Math.abs(y), dead = 0.1
-    return { LEFT: x < -dead && ax > ay * 0.7, RIGHT: x > dead && ax > ay * 0.7,
-             UP: y < -dead && ay > ax * 0.7, DOWN: y > dead && ay > ax * 0.7 }
-  }
-  dpad.addEventListener('pointerdown', (e) => { e.preventDefault(); dpad.setPointerCapture(e.pointerId); setDirs(thumb(e)) })
-  dpad.addEventListener('pointermove', (e) => { if (dpad.hasPointerCapture(e.pointerId)) setDirs(thumb(e)) })
-  for (const ev of ['pointerup', 'pointercancel']) dpad.addEventListener(ev, () => setDirs({}))
-  $('pad').addEventListener('contextmenu', (e) => e.preventDefault()) // long press: no menu
-
-  // controller mode: fullscreen, landscape, big buttons; the matrix is the screen
-  async function setController(on) {
-    document.body.classList.toggle('controller', on)
-    if (on) {
-      try {
-        await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })
-        await window.screen.orientation?.lock?.('landscape') // Android; iPhones: turn the phone yourself
-      } catch { /* not supported: the layout works without */ }
-    } else if (document.fullscreenElement) {
-      document.exitFullscreen?.()
-    }
-  }
-  $('ctrlmode').addEventListener('click', () => setController(true))
-  document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement) document.body.classList.remove('controller') // back gesture leaves it too
-  })
-  for (const btn of document.querySelectorAll('[data-do]')) {
-    btn.addEventListener('click', () => (btn.dataset.do === 'exit' ? setController(false) : $(btn.dataset.do).click()))
-  }
-
-  // gamepads with the standard layout (Xbox, PlayStation, Switch Pro …). Right/top face button = A,
-  // bottom/left = B, LB/RB = L/R; a second pad is player 2.
-  const PAD = { 0: 'B', 2: 'B', 1: 'A', 3: 'A', 4: 'L', 5: 'R', 8: 'SELECT', 9: 'START', 12: 'UP', 13: 'DOWN', 14: 'LEFT', 15: 'RIGHT' }
-  const held = new Map()
-  function pollGamepads() {
-    for (const gp of navigator.getGamepads?.() ?? []) {
-      if (!gp || gp.mapping !== 'standard' || gp.index > 1) continue
-      const player = gp.index + 1
-      const [x = 0, y = 0] = gp.axes
-      const on = { UP: y < -0.5, DOWN: y > 0.5, LEFT: x < -0.5, RIGHT: x > 0.5 }
-      for (const [i, name] of Object.entries(PAD)) on[name] = on[name] || !!gp.buttons[i]?.pressed
-      for (const [name, pressed] of Object.entries(on)) {
-        const key = `${player}:${name}`
-        if (pressed === !!held.get(key)) continue
-        held.set(key, pressed)
-        press(player, name, pressed)
-      }
-    }
-  }
-
-  // --- stream to the matrix ----------------------------------------------------------------------
-  let ws = null, inFlight = 0
-  function connect() {
-    setStatus('connecting')
-    inFlight = 0
-    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ext/retro/stream`)
-    ws.onmessage = (e) => {
-      if (e.data === 'ok') return void (inFlight = Math.max(0, inFlight - 1))
-      size = JSON.parse(e.data)
-      mini.width = size.width
-      mini.height = size.height
-      mini.style.aspectRatio = `${size.width} / ${size.height}`
-      setStatus('live', 'ok')
-    }
-    ws.onclose = (e) => {
-      ws = null
-      if (e.code === 4401 || e.code === 403 || e.code === 1008) {
-        return setStatus('login', 'err', `<a href="/">${t('login')}</a>`)
-      }
-      setStatus('offline', 'err')
-      setTimeout(connect, 2000)
-    }
-  }
-  connect()
-  function stopMatrix() {
-    if (ws?.readyState === WebSocket.OPEN) ws.send('stop')
-  }
+  Page.buttons('#pad [data-b]:not(.dpad *)', (btn, on) => press(1, btn.dataset.b, on))
+  Page.dpad((b, on) => press(1, b, on))
+  Page.controllerMode()
+  const pollGamepads = Page.gamepads(press)
 
   function drawMini() {
-    const { width: w, height: h } = size
+    const { width: w, height: h } = stream.size
     const v = sys.visible, src = sys.canvas || screen
     miniCtx.imageSmoothingEnabled = $('smooth').checked
     miniCtx.imageSmoothingQuality = 'high'
@@ -763,8 +647,9 @@
 
   function renderMini() { // the preview shows exactly what the matrix gets
     drawMini()
-    const img = miniCtx.getImageData(0, 0, size.width, size.height)
-    applyLook(img.data, size.width, size.height)
+    const { width: w, height: h } = stream.size
+    const img = miniCtx.getImageData(0, 0, w, h)
+    applyLook(img.data, w, h)
     miniCtx.putImageData(img, 0, 0)
     return img.data
   }
@@ -793,19 +678,6 @@
   showLook()
   showSound()
 
-  function send() {
-    const rgba = renderMini()
-    if (!ws || ws.readyState !== WebSocket.OPEN || inFlight >= IN_FLIGHT) return
-    inFlight++
-    const rgb = new Uint8Array(size.width * size.height * 3)
-    for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
-      rgb[j] = rgba[i]
-      rgb[j + 1] = rgba[i + 1]
-      rgb[j + 2] = rgba[i + 2]
-    }
-    ws.send(rgb)
-  }
-
   // --- main loop: fixed-rate emulation steps, draw every animation frame -----------------------
   let previous = 0, owed = 0, lastSend = 0
   function loop(now) {
@@ -817,7 +689,7 @@
     if (sys.canvas) { // mGBA runs and draws on its own: only pass its picture on
       if (now - lastSend >= 1000 / SEND_FPS - 2) {
         lastSend = now
-        send()
+        stream.send(renderMini())
       }
       return
     }
@@ -839,7 +711,7 @@
     screenCtx.putImageData(image, 0, 0)
     if (now - lastSend >= 1000 / SEND_FPS - 2) {
       lastSend = now
-      send()
+      stream.send(renderMini())
     }
   }
   requestAnimationFrame(loop)

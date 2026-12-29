@@ -278,7 +278,6 @@ export default {
   'Hardware pulsing off': 'Hardware-Pulsing aus',
   'Show refresh rate': 'Refresh-Rate anzeigen',
   'Invert colors': 'Farben invertieren',
-  'Drop privileges to': 'Rechte abgeben an',
   Output: 'Ausgabe',
   'auto uses the matrix if available': 'auto nutzt die Matrix, wenn vorhanden',
   'Frame rate': 'Bildrate',

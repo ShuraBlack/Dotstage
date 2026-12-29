@@ -6,6 +6,7 @@ __pycache__/
 build/
 dist/
 /data/
+/out/
 web/node_modules/
 src/dotstage/web/dist/
 *.img

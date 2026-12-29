@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import bundesliga
 from dotstage.mods_builtin.bundesliga import season_of, summarize, team_id
@@ -40,13 +39,6 @@ def ts(iso: str) -> float:
 
 def local_day(iso: str) -> str:
     return dt.datetime.fromtimestamp(ts(iso)).strftime("%d.%m.")
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["bundesliga"].loaded, app.mods.mods["bundesliga"].error
-    return app
 
 
 def test_season():

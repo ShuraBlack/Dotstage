@@ -5,7 +5,6 @@ from pathlib import Path
 
 import pytest
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import f1
 from dotstage.mods_builtin.f1 import next_race, podium, standings
@@ -36,13 +35,6 @@ STANDINGS = {"MRData": {"StandingsTable": {"StandingsLists": [{"DriverStandings"
      "Constructors": [{"name": "Mercedes"}]},
     {"position": "2", "points": "316", "wins": "4", "Driver": {"familyName": "Verstappen"},
      "Constructors": [{"name": "Red Bull"}]}]}]}}}
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["f1"].loaded, app.mods.mods["f1"].error
-    return app
 
 
 def test_next_race():

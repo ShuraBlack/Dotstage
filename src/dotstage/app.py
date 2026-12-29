@@ -13,7 +13,7 @@ from collections import deque
 from importlib.resources import files
 from pathlib import Path
 
-from . import backup, config, display, fit, sysinfo, updater
+from . import backup, config, display, fit, screens, sysinfo, updater
 from .assets import AssetManager
 from .boot import BootScreen
 from .editor import EditorPreview
@@ -23,7 +23,6 @@ from .mods import ModManager
 from .nodes import Context
 from .notifications import NotificationCenter
 from .scenes import SceneManager
-from .screens import SceneScreen
 from .secrets_store import SecretStore
 from .services import ServiceManager
 from .services import base as services_base
@@ -70,7 +69,7 @@ class App:
         self.mods.load_all()
         self.scenes = SceneManager(data_dir, self.ctx.data, (self.display.width, self.display.height))
         if own_boot and self.display.name != "preview" and "boot" in self.scenes.scenes:
-            self.boot = SceneScreen(self.display, self.scenes.scenes["boot"], self.ctx)
+            self.boot = screens.SceneScreen(self.display, self.scenes.scenes["boot"], self.ctx)
         self.notifications = NotificationCenter(self)
         if not self.settings.notify_token:
             self.settings.notify_token = secrets.token_urlsafe(24)
@@ -236,10 +235,8 @@ class App:
     def set_globals(self, values: dict, save: bool = True) -> None:
         """Your own values (colors, texts, numbers) -> placeholders {global.<name>} everywhere."""
         if save:
-            path = self.data_dir / "globals.json"
-            tmp = path.with_suffix(".tmp")
-            tmp.write_text(json.dumps(values, indent=2, ensure_ascii=False), encoding="utf-8")
-            os.replace(tmp, path)
+            config.write_atomic(self.data_dir / "globals.json",
+                                json.dumps(values, indent=2, ensure_ascii=False).encode())
         for key in [k for k in self.ctx.data.copy() if k.startswith("global.")]:  # services write meanwhile
             self.ctx.data.pop(key, None)
         self.ctx.data.update({f"global.{k}": v for k, v in values.items()})
@@ -258,11 +255,10 @@ class App:
             installing = (status.get("state") == "installing"
                           and time.time() - status.get("updated_at", 0) < 1800)
             if installing and screen is None:
-                own = self.scenes.scenes.get("update")
-                screen = SceneScreen(self.display, own, self.ctx) if own else await asyncio.to_thread(
-                    BootScreen.start, self.display, "dotstage",
-                    self.data_dir / "assets", "Updating", self.assets.font(""))
-                self.engine.hold = screen is not None
+                scene = self.scenes.scenes.get("update") or self.scenes.parse_dict(
+                    screens.template("update", self.scenes.size))
+                screen = screens.SceneScreen(self.display, scene, self.ctx)
+                self.engine.hold = True
             elif not installing and screen is not None:
                 await asyncio.to_thread(screen.finish, 0)
                 screen = None

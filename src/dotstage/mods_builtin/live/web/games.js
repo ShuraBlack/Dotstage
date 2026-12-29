@@ -7,8 +7,7 @@
   Live.translate({
     Games: 'Spiele', Game: 'Spiel', 'Paddle duel': 'Paddel-Duell', Players: 'Spieler',
     '1 player vs. computer': '1 Spieler gegen Computer', '2 players': '2 Spieler',
-    Start: 'Start', Restart: 'Neu starten', Pause: 'Pause', Resume: 'Weiter', Sound: 'Ton', GAME: 'SPIEL',
-    'Controller mode': 'Controller-Modus', 'Pause / resume': 'Pause / weiter', 'Leave controller mode': 'Controller-Modus verlassen',
+    Start: 'Start', Restart: 'Neu starten', Sound: 'Ton', GAME: 'SPIEL',
     'Gamepads work too: the first is player 1, the second player 2. Paused or closed, the matrix goes back to its playlist.':
       'Gamepads gehen auch: das erste ist Spieler 1, das zweite Spieler 2. Pausiert oder geschlossen zeigt die Matrix wieder ihre Playlist.',
     'Arrows or WASD steer. X or Space starts, Enter pauses.':
@@ -945,44 +944,12 @@
     })
   }
 
-  // --- touch gamepad (as on the Retro page) ------------------------------------------------------
-  const buzz = () => navigator.vibrate?.(8)
-  for (const btn of document.querySelectorAll('#pad [data-b]:not(.dpad *)')) {
-    const set = (on) => (e) => {
-      e.preventDefault()
-      if (on) {
-        unlock()
-        buzz()
-      }
-      btn.classList.toggle('on', on)
-      press(1, btn.dataset.b, on)
-    }
-    btn.addEventListener('pointerdown', set(true))
-    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(ev, set(false))
-  }
-  const dpad = document.querySelector('.dpad')
-  const dirs = { UP: false, DOWN: false, LEFT: false, RIGHT: false }
-  function setDirs(next) {
-    for (const k of Object.keys(dirs)) {
-      const on = !!next[k]
-      if (on === dirs[k]) continue
-      dirs[k] = on
-      if (on) buzz()
-      dpad.querySelector(`[data-b="${k}"]`).classList.toggle('on', on)
-      press(1, k, on)
-    }
-  }
-  function thumb(e) { // the whole cross reads where the thumb is
-    const r = dpad.getBoundingClientRect()
-    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5
-    const ax = Math.abs(x), ay = Math.abs(y), dead = 0.1
-    return { LEFT: x < -dead && ax > ay * 0.4, RIGHT: x > dead && ax > ay * 0.4,
-             UP: y < -dead && ay > ax * 0.4, DOWN: y > dead && ay > ax * 0.4 }
-  }
-  dpad.addEventListener('pointerdown', (e) => { e.preventDefault(); unlock(); dpad.setPointerCapture(e.pointerId); setDirs(thumb(e)) })
-  dpad.addEventListener('pointermove', (e) => { if (dpad.hasPointerCapture(e.pointerId)) setDirs(thumb(e)) })
-  for (const ev of ['pointerup', 'pointercancel']) dpad.addEventListener(ev, () => setDirs({}))
-  $('pad').addEventListener('contextmenu', (e) => e.preventDefault())
+  // --- touch gamepad -----------------------------------------------------------------------------
+  $('pad').addEventListener('pointerdown', unlock)
+  Page.buttons('#pad [data-b]:not(.dpad *)', (btn, on) => press(1, btn.dataset.b, on))
+  Page.dpad((b, on) => press(1, b, on))
+  Page.controllerMode()
+  const pollGamepads = Page.gamepads(press)
 
   // Paddle duel on a phone: drag up and down in the left or right half; a tap starts
   for (const z of document.querySelectorAll('[data-zone]')) {
@@ -1001,45 +968,6 @@
     })
     z.addEventListener('pointermove', (e) => { if (z.hasPointerCapture(e.pointerId)) follow(e) })
     for (const ev of ['pointerup', 'pointercancel']) z.addEventListener(ev, () => { z.classList.remove('on'); target[player()] = null })
-  }
-
-  // controller mode: fullscreen, landscape, big buttons; the matrix is the screen
-  async function setController(on) {
-    document.body.classList.toggle('controller', on)
-    if (on) {
-      try {
-        await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })
-        await window.screen.orientation?.lock?.('landscape') // Android; iPhones: turn the phone yourself
-      } catch { /* not supported: the layout works without */ }
-    } else if (document.fullscreenElement) {
-      document.exitFullscreen?.()
-    }
-  }
-  $('ctrlmode').addEventListener('click', () => setController(true))
-  document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement) document.body.classList.remove('controller')
-  })
-  for (const btn of document.querySelectorAll('[data-do]')) {
-    btn.addEventListener('click', () => (btn.dataset.do === 'exit' ? setController(false) : setPaused(!paused)))
-  }
-
-  // gamepads with the standard layout, as on the Retro page: right/top face button = A, bottom/left = B
-  const PAD = { 0: 'B', 2: 'B', 1: 'A', 3: 'A', 8: 'SELECT', 9: 'START', 12: 'UP', 13: 'DOWN', 14: 'LEFT', 15: 'RIGHT' }
-  const padHeld = new Map()
-  function pollGamepads() {
-    for (const gp of navigator.getGamepads?.() ?? []) {
-      if (!gp || gp.mapping !== 'standard' || gp.index > 1) continue
-      const player = gp.index + 1
-      const [x = 0, y = 0] = gp.axes
-      const on = { UP: y < -0.5, DOWN: y > 0.5, LEFT: x < -0.5, RIGHT: x > 0.5 }
-      for (const [i, name] of Object.entries(PAD)) on[name] = on[name] || !!gp.buttons[i]?.pressed
-      for (const [name, pressed] of Object.entries(on)) {
-        const key = `${player}:${name}`
-        if (pressed === !!padHeld.get(key)) continue
-        padHeld.set(key, pressed)
-        press(player, name, pressed)
-      }
-    }
   }
 
   // --- page controls ------------------------------------------------------------------------------

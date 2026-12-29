@@ -5,7 +5,6 @@ from pathlib import Path
 
 import pytest
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import spaceweather
 from dotstage.mods_builtin.spaceweather import scale, summarize, threshold_for
@@ -23,13 +22,6 @@ ROWS = [
     {"time_tag": "2026-12-13T09:00:00", "kp": 8.67, "observed": "predicted", "noaa_scale": "G4"},
 ]
 NOW = dt.datetime(2026, 12, 11, 10, 30, tzinfo=dt.UTC).timestamp()
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["spaceweather"].loaded, app.mods.mods["spaceweather"].error
-    return app
 
 
 def test_threshold_and_scale():

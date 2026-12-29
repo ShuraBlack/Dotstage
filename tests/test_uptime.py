@@ -9,18 +9,10 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from dotstage.app import App
 from dotstage.mods_builtin import uptime
 from dotstage.mods_builtin.uptime import check, name_of, summarize
 from dotstage.nodes import Context
 from dotstage.services import SERVICE_TYPES
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["uptime"].loaded, app.mods.mods["uptime"].error
-    return app
 
 
 @pytest.fixture

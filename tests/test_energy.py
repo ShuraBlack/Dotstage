@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import energy
-from dotstage.mods_builtin.energy import level_of, summarize
+from dotstage.mods_builtin.energy import summarize
 from dotstage.nodes import Context
 from dotstage.services import SERVICE_TYPES
+from dotstage.util import price_level
 
 START = dt.datetime(2026, 12, 5, 13).timestamp()  # local time, like the published hours
 # EUR/MWh from 13:00 on; the cheapest hour is 03:00 (index 14)
@@ -22,17 +22,10 @@ PAYLOAD = {"object": "list", "url": "/de/v1/marketdata", "data": [
      "marketprice": p, "unit": "Eur/MWh"} for i, p in enumerate(PRICES)]}
 
 
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["energy"].loaded, app.mods.mods["energy"].error
-    return app
-
-
 def test_level():
-    assert [level_of(p, 0, 30) for p in (0, 10, 11, 19, 20, 30)] == \
+    assert [price_level(p, 0, 30) for p in (0, 10, 11, 19, 20, 30)] == \
         ["cheap", "cheap", "normal", "normal", "expensive", "expensive"]
-    assert level_of(5, 5, 5) == "cheap"  # flat day
+    assert price_level(5, 5, 5) == "cheap"  # flat day
 
 
 def test_summarize():

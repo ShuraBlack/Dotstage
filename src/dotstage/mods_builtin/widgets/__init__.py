@@ -8,7 +8,6 @@ The camera service keeps only a downscaled copy of the latest snapshot in RAM, a
 from __future__ import annotations
 
 import asyncio
-import base64
 import io
 import math
 from typing import Any, ClassVar, Literal
@@ -20,6 +19,7 @@ from pydantic import Field, PrivateAttr, SecretStr
 from dotstage.nodes.base import Node, bind
 from dotstage.nodes.decor import Progress, rgba, scale_mask
 from dotstage.nodes.primitives import Fit, fit_image
+from dotstage.util import basic_auth
 
 # ---- qr_code ---------------------------------------------------------------------------------
 
@@ -415,10 +415,9 @@ def setup(api) -> None:
         async def fetch(self) -> dict[str, Any]:
             headers = {}
             if token := self.token.get_secret_value():
-                headers["Authorization"] = f"Bearer {token}"
+                headers = {"Authorization": f"Bearer {token}"}
             elif self.username:
-                pair = f"{self.username}:{self.password.get_secret_value()}".encode()
-                headers["Authorization"] = f"Basic {base64.b64encode(pair).decode()}"
+                headers = basic_auth(self.username, self.password.get_secret_value())
             data = await api.get_bytes(self.url, headers)
             img = await asyncio.to_thread(shrink, data, api.display_size)
             api.assets.put_memory(f"{self.id}_image", img)

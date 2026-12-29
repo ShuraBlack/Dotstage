@@ -8,7 +8,6 @@ from pathlib import Path
 
 import pytest
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import pegel
 from dotstage.mods_builtin.pegel import summarize
@@ -30,13 +29,6 @@ def series(values, end="2026-12-06T19:00:00+01:00"):
 
 def local(iso: str, fmt: str) -> str:
     return dt.datetime.fromtimestamp(dt.datetime.fromisoformat(iso).timestamp()).strftime(fmt)
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["pegel"].loaded, app.mods.mods["pegel"].error
-    return app
 
 
 def test_summarize():

@@ -15,10 +15,11 @@ import math
 import random
 from typing import Literal
 
-from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 from pydantic import Field, PrivateAttr
 
 from dotstage.nodes.base import Node
+from dotstage.nodes.decor import to_rgb
 from dotstage.nodes.sky import _noise, _scrolling_noise  # shared with the sky's fog
 
 # color stops; plasma cycles through them, the other effects use them as a dark-to-bright ramp
@@ -34,20 +35,13 @@ PALETTES = {
 Palette = Literal[tuple(PALETTES)]  # type: ignore[valid-type]
 
 
-def _rgb(c: str) -> tuple[int, int, int]:
-    try:
-        return ImageColor.getrgb(c)[:3]
-    except ValueError:
-        return (255, 0, 255)
-
-
 def _hex(rgb) -> str:
     return "#" + "".join(f"{v:02x}" for v in rgb)
 
 
 def ramp(stops: list[str], n: int = 256) -> list[int]:
     """Flat [r, g, b, ...] list of n colors interpolated through the stops (for putpalette)."""
-    rgb = [_rgb(c) for c in stops]
+    rgb = [to_rgb(c) for c in stops]
     out: list[int] = []
     for i in range(n):
         t = i / max(1, n - 1) * (len(rgb) - 1)
@@ -195,7 +189,7 @@ class LavaLamp(Effect):
                 lut.append(min(255, 112 + (v - threshold - 6) * 143 // (255 - threshold - 6)))
         self._lut = lut
         stops = PALETTES[self.palette]
-        bg = [_rgb(stops[0]), _rgb(stops[1])]
+        bg = [to_rgb(stops[0]), to_rgb(stops[1])]
         glow = _hex((a * 2 + b) // 3 for a, b in zip(*bg, strict=True))
         self._pal = ramp([stops[0], glow], 64) + ramp(stops[1:], 192)
 
@@ -302,7 +296,7 @@ class MatrixRain(Effect):
         self._drops = []
         keep = math.exp(-self.dt / (0.15 + 0.8 * self.trail)) if self.dt else 0.0
         self._fade = [int(v * keep) for v in range(256)] * 3
-        r, g, b = _rgb(self.color)
+        r, g, b = to_rgb(self.color)
         self._shades = [(int(r * k), int(g * k), int(b * k)) for k in (1.0, 0.8, 0.6)]
         rows = size[1] // 6 + 1
         self._drops = [[c, self._rnd.uniform(-rows, rows), self._rnd.uniform(6, 13)]
@@ -313,7 +307,7 @@ class MatrixRain(Effect):
         cols, rows = (w + 1) // 4, h // 6 + 1
         rnd = self._rnd
         buf = self._buf.point(self._fade)
-        head = _rgb(self.head_color)
+        head = to_rgb(self.head_color)
         if rnd.random() < 0.6:  # flicker: a random glyph in the trails changes shape
             x, y = rnd.randrange(cols) * 4, rnd.randrange(rows) * 6
             if buf.getpixel((x + 1, min(y + 2, h - 1)))[1] > 40:
@@ -367,7 +361,7 @@ class Life(Effect):
         self._glow = Image.new("L", (gw, gh))
         self.seed()
         stops = PALETTES[self.palette]
-        dim = _hex(v // 3 for v in _rgb(stops[2]))
+        dim = _hex(v // 3 for v in to_rgb(stops[2]))
         # 0..127: trail of dead cells, 128..255: living cells from young to old
         self._pal = ramp(["#000000", dim, stops[1]], 128) + ramp([stops[-1], stops[3], stops[2], stops[1]], 128)
 
@@ -446,7 +440,7 @@ class Starfield(Effect):
         cx, cy, f = w / 2, h / 2, max(w, h) * 0.55
         move = 0.25 * self.speed * self.dt
         tail = move * 3  # streaks: what the star covered in the last 3 frames
-        r, g, b = _rgb(self.color)
+        r, g, b = to_rgb(self.color)
         for s in self._stars:
             s[2] -= move
             x, y, z, (tr, tg, tb) = s
@@ -777,7 +771,7 @@ class Sand(Effect):
     def setup(self, size):
         gw, gh = max(4, size[0] // self.grain), max(4, size[1] // self.grain)
         self._dims = (gw, gh)
-        stops = [c for c in PALETTES[self.palette] if sum(_rgb(c)) >= 200] or ["#ffd040", "#ff7a00"]  # no dark grains
+        stops = [c for c in PALETTES[self.palette] if sum(to_rgb(c)) >= 200] or ["#ffd040", "#ff7a00"]  # no dark grains
         self._pal = [0, 0, 0, *ramp([*stops, stops[0]], 255)]
         self.restart()
 
@@ -850,7 +844,7 @@ def _fish_sprite(shape: tuple[str, ...], colors: tuple[str, str, str]) -> Image.
     for y, row in enumerate(shape):
         for x, ch in enumerate(row):
             if ch in cmap:
-                img.putpixel((x, y), (*_rgb(cmap[ch]), 255))
+                img.putpixel((x, y), (*to_rgb(cmap[ch]), 255))
     return img
 
 
@@ -876,7 +870,7 @@ class Aquarium(Effect):
         rnd = random.Random(5)  # fixed: the same tank every time, only the fish differ
         sand_h = max(3, h // 10)
         self._floor = h - sand_h
-        r, g, b = _rgb(self.water)
+        r, g, b = to_rgb(self.water)
         col = Image.new("RGB", (1, h))
         col.putdata([(int(r * k), int(g * k), int(b * k)) for y in range(h) for k in [1 - 0.8 * y / h]])
         bg = col.resize(size)
@@ -964,8 +958,8 @@ class Maze(Effect):
 
     def setup(self, size):
         self._dims = (max(2, (size[0] // self.cell - 1) // 2), max(2, (size[1] // self.cell - 1) // 2))
-        path = _rgb(self.path_color)
-        self._pal = [0, 0, 0, *_rgb(self.color), *(v // 3 for v in path), *path, *_rgb(self.head_color)]
+        path = to_rgb(self.path_color)
+        self._pal = [0, 0, 0, *to_rgb(self.color), *(v // 3 for v in path), *path, *to_rgb(self.head_color)]
         self.restart()
 
     def _at(self, x: int, y: int) -> int:

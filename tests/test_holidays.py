@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import holidays
 from dotstage.mods_builtin.holidays import upcoming, values
@@ -50,13 +49,6 @@ def test_values():
 
     empty = values([], "DE", dt.date(2026, 12, 6), "en", 5)
     assert (empty["name"], empty["count"], empty["is_today"], empty["countdown"]) == ("", 0, False, "")
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["holidays"].loaded, app.mods.mods["holidays"].error
-    return app
 
 
 def _today(monkeypatch, day):

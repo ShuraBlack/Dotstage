@@ -3,9 +3,6 @@ import datetime as dt
 import json
 from pathlib import Path
 
-import pytest
-
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import onthisday
 from dotstage.mods_builtin.onthisday import events
@@ -28,13 +25,6 @@ def test_events():
         {"year": 1921, "text": "In London wird der Anglo-Irische Vertrag zur Beendigung des Irischen "
                                "Unabhängigkeitskriegs unterzeichnet.", "years_ago": 105}]
     assert events({}, dt.date(2026, 12, 6)) == events(None, dt.date(2026, 12, 6)) == []
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["onthisday"].loaded, app.mods.mods["onthisday"].error
-    return app
 
 
 def _today(monkeypatch, day):

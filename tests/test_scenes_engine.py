@@ -129,14 +129,21 @@ def test_paused_engine_shows_nothing_then_redraws(tmp_path):
     mgr.pin("static")
     engine = Engine(display, mgr, Context(), fps=100)
     engine.start()
-    time.sleep(0.1)
+
+    def wait_for(n):
+        deadline = time.monotonic() + 5
+        while len(shown) < n and time.monotonic() < deadline:
+            time.sleep(0.01)
+        time.sleep(0.1)  # and no frame more
+
+    wait_for(1)
     assert len(shown) == 1  # static scene: drawn once
     engine.paused = True
-    time.sleep(0.6)
+    wait_for(2)
     assert len(shown) == 2 and shown[-1].getbbox() is None  # cleared once, not frozen on the last frame
     shown.clear()
     engine.paused = False
-    time.sleep(0.7)
+    wait_for(1)
     engine.stop()
     assert len(shown) == 1  # redrawn after the pause although nothing changed
 
@@ -185,29 +192,8 @@ def test_boot_screen_plays_builtin_animation(tmp_path):
     boot = BootScreen.start(Display(), "dotstage", tmp_path)
     boot.finish(max_wait=0.2)
     assert shown and shown[0].size == (64, 64)
-    from dotstage.assets import AssetManager
-
-    shown.clear()
-    boot = BootScreen.start(Display(), "pyxel", tmp_path, "Updating", AssetManager(tmp_path).font(""))
-    boot.finish(max_wait=0.2)
-    assert shown[0].crop((0, 50, 64, 64)).getbbox()  # caption drawn below the animation
-    later = boot.captioned(boot.frames[0][0], 2.0, __import__("random").Random(1))
-    assert later.crop((0, 50, 64, 64)).getbbox()
     assert BootScreen.start(Display(), "", tmp_path) is None
     assert BootScreen.start(Display(), "missing", tmp_path) is None
-
-
-def test_boot_caption_decodes_left_to_right():
-    import random
-
-    from dotstage.boot import decode_text
-
-    rng = random.Random(1)
-    assert not any(settled for _, settled in decode_text("Updating", 0.0, rng))  # all scrambled
-    half = decode_text("Updating", 0.4 + 0.08 * 4, rng)
-    assert [s for _, s in half] == [True] * 5 + [False] * 3  # settles from the left
-    assert "".join(c for c, _ in decode_text("Updating", 2.0, rng)) == "Updating"  # then it holds
-    assert decode_text("Up date", 0.0, rng)[2] == (" ", True)  # spaces never scramble
 
 
 def test_idle_screen_types_welcome(monkeypatch):
@@ -430,10 +416,10 @@ def test_the_schedule_survives_a_full_sd_card(tmp_path, monkeypatch):
     app.scenes.save_playlist(Playlist(windows=[{"start": "00:00", "end": "23:59", "days": [datetime.date.today().weekday()]}]), "day")
     monkeypatch.setattr(scenes.TimeWindow, "active", lambda self, t: True)
 
-    def full(path, text):
+    def full(path, data):
         raise OSError(28, "No space left on device")
 
-    monkeypatch.setattr(scenes, "_write_atomic", full)
+    monkeypatch.setattr(scenes, "write_atomic", full)
     app.settings.matrix.brightness = 33
     real, rounds = asyncio.sleep, []
 

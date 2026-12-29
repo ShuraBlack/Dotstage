@@ -11,6 +11,7 @@
   import { poll } from '../lib/poll.js'
   import { defaultsFor } from '../lib/schema.js'
   import { attempt, catalog, confirmDialog, copyText, guardLeave, notify, session } from '../lib/state.svelte.js'
+  import { focus } from '../lib/util.js'
   import ColorInput from '../lib/ui/ColorInput.svelte'
   import Modal from '../lib/ui/Modal.svelte'
   import Segmented from '../lib/ui/Segmented.svelte'
@@ -23,7 +24,6 @@
   let origId = '' // ID of the service being edited; a different one renames it
   let adding = $state(false)
   let typeQuery = $state('')
-  const focus = (el) => requestAnimationFrame(() => el.focus()) // autofocus does not fire inside the modal
   $effect(() => { if (adding) typeQuery = '' })
   let connecting = $state(null) // { id, redirect }
   let pasted = $state('')
@@ -438,7 +438,6 @@ ${t('Copy placeholder')}`}>
     .svc .values { padding-left: 1rem; }
   }
   .spacer { flex: 1; }
-  .cat { margin: 1.2rem 0 0.5rem; color: var(--text-2); font: 600 0.8rem var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
   .cat.first { margin-top: 0; }
   /* stays at the top while the types scroll (-1.1rem = the modal's padding) */
   .tsearch { position: sticky; top: -1.1rem; z-index: 1; padding: 0.5rem 0; margin-bottom: 0.6rem; background: var(--panel); }

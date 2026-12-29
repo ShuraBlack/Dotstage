@@ -6,23 +6,16 @@ import weakref
 from functools import lru_cache
 from typing import Literal
 
-from PIL import Image, ImageColor, ImageDraw, ImageOps
+from PIL import Image, ImageDraw, ImageOps
 from pydantic import Field, PrivateAttr
 
-from .base import MAX_PX, Context, Node, bind, register
+from .base import MAX_PX, Context, Node, bind, bind_color, register
 from .decor import paint, scale_mask
 
 
 def color(value: str | None, ctx: Context) -> str | None:
     """Colors may use placeholders too, e.g. "{notify.last_color}"; invalid -> magenta."""
-    if not value or "{" not in value:
-        return value
-    bound = bind(value, ctx.data)
-    try:
-        ImageColor.getrgb(bound)
-    except ValueError:
-        return "#ff00ff"
-    return bound
+    return bind_color(value, ctx.data) if value and "{" in value else value
 
 
 @register("pixel")

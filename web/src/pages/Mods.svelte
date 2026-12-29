@@ -127,7 +127,6 @@
 <style>
   .tools { display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; margin-bottom: 0.4rem; }
   .search { width: 16rem; max-width: 100%; }
-  .cat { margin: 1.4rem 0 0.5rem; color: var(--text-2); font: 600 0.8rem var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 0.8rem; }
   .card { display: flex; flex-direction: column; gap: 0.55rem; padding: 0.85rem 1rem 0.7rem; min-width: 0; overflow: hidden; }
   .shot { margin: -0.85rem -1rem 0.1rem; width: calc(100% + 2rem); aspect-ratio: 2 / 1; object-fit: cover; background: #000; border-bottom: 1px solid var(--line); }

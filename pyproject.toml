@@ -36,7 +36,7 @@ version = { attr = "dotstage.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-dotstage = ["web/dist/**/*", "templates/*.json", "mods_builtin/**/*", "assets_builtin/**/*"]
+dotstage = ["web/dist/**/*", "web/page.js", "templates/*.json", "mods_builtin/**/*", "assets_builtin/**/*"]
 
 [tool.ruff]
 line-length = 100

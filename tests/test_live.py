@@ -4,22 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from dotstage.app import App
 from dotstage.web.api import create_api
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["live"].loaded, app.mods.mods["live"].error
-    return app
-
-
-@pytest.fixture
-def client(app):
-    c = TestClient(create_api(app))
-    assert c.post("/api/setup", json={"password": "secret123"}).status_code == 200
-    return c
 
 
 def test_pages_are_served_and_listed(client):
@@ -35,6 +20,13 @@ def test_pages_are_served_and_listed(client):
         assert client.get(f"/ext/live/{f}").status_code == 200, f
     mods = {m["name"]: m for m in client.get("/api/mods").json()}
     assert mods["live"]["page"] == "/ext/live/"
+
+
+def test_shared_page_script(client):
+    r = client.get("/ext/page.js")  # shared by the pages of live, retro and doom, checked after an update
+    assert "window.Page" in r.text and r.headers["cache-control"] == "no-cache"
+    for page in ("live/draw.html", "live/games.html", "live/mirror.html", "live/visualizer.html", "live/", "retro/", "doom/"):
+        assert 'src="/ext/page.js"' in client.get(f"/ext/{page}").text, page
 
 
 def test_stream_needs_login(app):

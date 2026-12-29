@@ -3,9 +3,6 @@ import datetime as dt
 import json
 from pathlib import Path
 
-import pytest
-
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import launches
 from dotstage.mods_builtin.launches import summarize
@@ -32,13 +29,6 @@ ANSWER = {"count": 474, "next": "https://ll.thespacedevs.com/2.2.0/launch/upcomi
                   "Unknown Pad", "Rocket Lab Launch Complex 1, Mahia Peninsula, New Zealand"),
               {"name": "broken", "net": None}]}
 NOW = dt.datetime(2026, 12, 11, 11, 45, tzinfo=dt.UTC).timestamp()
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["launches"].loaded, app.mods.mods["launches"].error
-    return app
 
 
 def test_summarize():

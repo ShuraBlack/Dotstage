@@ -4,11 +4,11 @@
   import Select from './Select.svelte'
   import { catalog } from '../state.svelte.js'
   import { t } from '../i18n.js'
+  import { stem } from '../util.js'
 
   let { value = $bindable(''), onchange } = $props()
 
   const BUILTIN = { '4x6': t('tiny'), '5x7': t('small'), '6x10': t('Default'), '7x13': t('medium'), '9x18': t('large') }
-  const stem = (f) => f.replace(/\.(bdf|ttf|otf)$/i, '')
   const scalable = (f) => /\.(ttf|otf)$/i.test(f)
 
   const files = $derived(catalog.fontNames ?? [])

@@ -2,22 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from dotstage.app import App
 from dotstage.web.api import create_api
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["retro"].loaded, app.mods.mods["retro"].error
-    return app
-
-
-@pytest.fixture
-def client(app):
-    c = TestClient(create_api(app))
-    assert c.post("/api/setup", json={"password": "secret123"}).status_code == 200
-    return c
 
 
 def test_page_is_served_and_listed(client):

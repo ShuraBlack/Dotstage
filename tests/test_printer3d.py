@@ -5,7 +5,6 @@ from urllib.error import HTTPError
 
 import pytest
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import printer3d
 from dotstage.mods_builtin.printer3d import moonraker, octoprint, octoprint_state, time_left
@@ -21,13 +20,6 @@ MOONRAKER = {"result": {"eventtime": 1234.5, "status": {
     "display_status": {"progress": 0.25, "message": None},
     "extruder": {"temperature": 209.96, "target": 210.0},
     "heater_bed": {"temperature": 59.9, "target": 60.0}}}}
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["printer3d"].loaded, app.mods.mods["printer3d"].error
-    return app
 
 
 def test_time_left():

@@ -4,7 +4,6 @@ from pathlib import Path
 
 import pytest
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import nowcast
 from dotstage.mods_builtin.nowcast import summarize
@@ -18,13 +17,6 @@ def answer(rain, snowfall=None):
             "minutely_15_units": {"time": "iso8601", "precipitation": "mm", "snowfall": "cm"},
             "minutely_15": {"time": [f"2026-12-06T{19 + i // 4}:{i % 4 * 15:02}" for i in range(len(rain))],
                             "precipitation": rain, "snowfall": snowfall or [0.0] * len(rain)}}
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["nowcast"].loaded, app.mods.mods["nowcast"].error
-    return app
 
 
 def test_summarize():

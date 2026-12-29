@@ -5,7 +5,6 @@ import pytest
 from PIL import Image
 from pydantic import ValidationError
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin.media import (
     hms_ms,
@@ -85,13 +84,6 @@ def transport(state: str) -> str:
                 f'<CurrentTransportState>{state}</CurrentTransportState>'
                 '<CurrentTransportStatus>OK</CurrentTransportStatus><CurrentSpeed>1</CurrentSpeed>'
                 '</u:GetTransportInfoResponse>')
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["media"].loaded, app.mods.mods["media"].error
-    return app
 
 
 def test_parse_jellyfin():

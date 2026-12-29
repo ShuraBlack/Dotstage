@@ -4,7 +4,6 @@ import time
 
 import pytest
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin.transit import (
     parse_departures,
@@ -148,13 +147,6 @@ def test_walking_time_and_product_filter():
     assert [r["line"] for r in parse_departures(PAYLOAD, now, walk=5)] == ["M4", "100", "RE1", "ICE"]
     hidden = frozenset({"bus", "national", "subway"})
     assert [r["line"] for r in parse_departures(PAYLOAD, now, 0, hidden)] == ["S5", "M4", "RE1"]
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["transit"].loaded, app.mods.mods["transit"].error
-    return app
 
 
 def test_service_fetch(app, monkeypatch):

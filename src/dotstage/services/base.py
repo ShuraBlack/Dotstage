@@ -169,11 +169,22 @@ async def get_bytes(url: str, headers: dict[str, str] | None = None, timeout: fl
     return await _threaded(url, headers or {}, timeout, None, limit, verify)
 
 
+async def post_bytes(url: str, data: bytes, headers: dict[str, str] | None = None, timeout: float = 10,
+                     limit: int = MAX_RESPONSE, verify: bool = True) -> bytes:
+    """POST raw bytes (their Content-Type goes into headers), returns the raw answer."""
+    return await _threaded(url, headers or {}, timeout, data, limit, verify)
+
+
 async def post_form(url: str, data: dict[str, str], headers: dict[str, str] | None = None,
                     timeout: float = 10, verify: bool = True) -> Any:
-    body = urllib.parse.urlencode(data).encode()
     hdrs = {"Content-Type": "application/x-www-form-urlencoded", **(headers or {})}
-    return json.loads(await _threaded(url, hdrs, timeout, body, MAX_RESPONSE, verify))
+    return json.loads(await post_bytes(url, urllib.parse.urlencode(data).encode(), hdrs, timeout, verify=verify))
+
+
+async def post_json(url: str, data: Any, headers: dict[str, str] | None = None,
+                    timeout: float = 10, verify: bool = True) -> Any:
+    hdrs = {"Content-Type": "application/json", **(headers or {})}
+    return json.loads(await post_bytes(url, json.dumps(data).encode(), hdrs, timeout, verify=verify))
 
 
 def dump_with_secrets(svc: Service) -> dict[str, Any]:

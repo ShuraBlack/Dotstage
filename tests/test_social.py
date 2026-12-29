@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import social
 from dotstage.mods_builtin.social import Change, parse_bluesky, parse_mastodon
@@ -22,13 +21,6 @@ MASTODON = {"id": "1", "username": "Gargron", "acct": "Gargron", "display_name":
 BLUESKY = {"did": "did:plc:z72i7hdynmk6r22z27h6tvur", "handle": "bsky.app", "displayName": "Bluesky",
            "avatar": "https://cdn.bsky.app/img/avatar/plain/x.jpg", "followersCount": 36120360, "followsCount": 60,
            "postsCount": 936, "createdAt": "2023-04-12T04:53:57.057Z"}
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["social"].loaded, app.mods.mods["social"].error
-    return app
 
 
 def test_parse():

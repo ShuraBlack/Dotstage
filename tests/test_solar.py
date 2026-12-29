@@ -6,7 +6,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import solar
 from dotstage.mods_builtin.solar import fronius, opendtu, shelly, shelly_gen1
@@ -67,13 +66,6 @@ SHELLY_EM_GEN1 = {"emeters": [{"power": -560.1, "reactive": 12.3, "voltage": 229
                                "total": 1534.2, "total_returned": 402311.8},
                               {"power": 0.0, "reactive": 0.0, "voltage": 229.8, "is_valid": True,
                                "total": 0.0, "total_returned": 0.0}]}
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["solar"].loaded, app.mods.mods["solar"].error
-    return app
 
 
 def test_opendtu():

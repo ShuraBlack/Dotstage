@@ -27,6 +27,7 @@ from pydantic import Field, PrivateAttr
 from dotstage import __version__
 from dotstage.i18n import Lang
 from dotstage.nodes import Container
+from dotstage.util import epoch
 
 TRANSITOUS = "https://api.transitous.org"
 # Transitous usage policy: a User-Agent with app name, version and a way of contact
@@ -97,13 +98,6 @@ def short_place(name: str) -> str:
     return re.sub(r"\s+Bhf\.?$", "", name).strip()
 
 
-def _epoch(iso: Any) -> float | None:
-    try:
-        return dt.datetime.fromisoformat(iso).timestamp()
-    except (TypeError, ValueError):
-        return None
-
-
 def _hex(value: Any, dark_ok: bool = False) -> str | None:
     """GTFS route color 'da421e' -> '#da421e'; None if missing or too dark to see on black."""
     if not isinstance(value, str) or not re.fullmatch(r"[0-9a-fA-F]{6}", value):
@@ -138,7 +132,7 @@ def parse_departures(payload: Any, now: float, walk: int = 0,
         product = str(line.get("product") or "")
         cancelled = bool(d.get("cancelled"))
         # cancelled trips have when = null; their planned time still places them on the board
-        when = _epoch(d.get("when")) or _epoch(d.get("prognosedWhen")) or _epoch(d.get("plannedWhen"))
+        when = epoch(d.get("when")) or epoch(d.get("prognosedWhen")) or epoch(d.get("plannedWhen"))
         if when is None:
             continue
         delay = d.get("delay")
@@ -180,9 +174,9 @@ def parse_plan(payload: Any, now: float, walk: int = 0,
         if not legs or hidden & set(products):
             continue
         first, start = legs[0], legs[0].get("from") if isinstance(legs[0].get("from"), dict) else {}
-        planned = _epoch(first.get("scheduledStartTime"))
-        when = _epoch(first.get("startTime")) or planned
-        arrival = _epoch(it.get("endTime"))
+        planned = epoch(first.get("scheduledStartTime"))
+        when = epoch(first.get("startTime")) or planned
+        arrival = epoch(it.get("endTime"))
         if when is None or arrival is None:
             continue
         cancelled = any(leg.get("cancelled") for leg in legs)
@@ -213,8 +207,8 @@ def parse_journeys(payload: Any, now: float, walk: int = 0,
         if hidden & set(products):
             continue
         first, last = legs[0], legs[-1]
-        when = _epoch(first.get("departure")) or _epoch(first.get("plannedDeparture"))
-        arrival = _epoch(last.get("arrival")) or _epoch(last.get("plannedArrival"))
+        when = epoch(first.get("departure")) or epoch(first.get("plannedDeparture"))
+        arrival = epoch(last.get("arrival")) or epoch(last.get("plannedArrival"))
         if when is None or arrival is None:
             continue
         cancelled = any(leg.get("cancelled") for leg in legs)
@@ -244,8 +238,8 @@ def parse_stoptimes(payload: Any, now: float, walk: int = 0,
         mode = str(st.get("mode") or "")
         product = CATEGORY.get(mode, mode.lower())
         cancelled = bool(st.get("cancelled") or st.get("tripCancelled") or place.get("cancelled"))
-        planned = _epoch(place.get("scheduledDeparture"))
-        when = _epoch(place.get("departure")) or planned
+        planned = epoch(place.get("scheduledDeparture"))
+        when = epoch(place.get("departure")) or planned
         if when is None:
             continue
         trip_to = st.get("tripTo") if isinstance(st.get("tripTo"), dict) else {}

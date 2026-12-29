@@ -4,7 +4,6 @@ from pathlib import Path
 
 import pytest
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import markets
 from dotstage.mods_builtin.markets import key_of, parse_coingecko, parse_yahoo
@@ -31,13 +30,6 @@ def _yahoo(symbol, price, prev, closes):
         "indicators": {"quote": [{"open": closes, "close": closes, "high": closes, "low": closes,
                                   "volume": [0] * len(closes)}]},
     }], "error": None}}
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["markets"].loaded, app.mods.mods["markets"].error
-    return app
 
 
 def test_parse_coingecko():

@@ -3,7 +3,6 @@ import asyncio
 import pytest
 from pydantic import ValidationError
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin.flights import summarize
 from dotstage.nodes import Context
@@ -18,13 +17,6 @@ POINT = {"msg": "No error", "total": 4, "ac": [
     {"hex": "3c6dd1", "flight": "DLH9917 ", "t": "A321", "alt_baro": "ground", "gs": 22.5, "dst": 1.596},
     {"hex": "3c5ee1", "t": "A20N", "alt_baro": -50, "gs": 130.4, "true_heading": 69.3, "dst": 1.934},
 ]}
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["flights"].loaded, app.mods.mods["flights"].error
-    return app
 
 
 def test_summarize_nearest_airborne():

@@ -4,7 +4,6 @@ import copy
 import pytest
 from pydantic import ValidationError
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin.streams import parse_channel, parse_stream
 from dotstage.nodes import Context
@@ -21,13 +20,6 @@ CHANNELS = {"kind": "youtube#channelListResponse", "pageInfo": {"totalResults": 
                        "statistics": {"viewCount": "245108520", "subscriberCount": "2490000",
                                       "hiddenSubscriberCount": False, "videoCount": "6512"}}]}
 TOKEN = {"access_token": "jostpf5q0uzmxmkba9iyug38kjtgh", "expires_in": 5011271, "token_type": "bearer"}
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["streams"].loaded, app.mods.mods["streams"].error
-    return app
 
 
 def test_parse_stream():

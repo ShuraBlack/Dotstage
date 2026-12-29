@@ -19,16 +19,12 @@ from typing import Any, ClassVar
 from pydantic import Field
 
 from dotstage.services import pick
+from dotstage.util import clock
 
 URL = "https://site.api.espn.com/apis/site/v2/sports"
 COLORS = {"upcoming": "#8a96ad", "live": "#ff4d4d", "finished": "#ffd166"}
 STATES = {"pre": "upcoming", "in": "live", "post": "finished"}
 RECENT = 24 * 3600  # a finished game stays on the card this long before the next one
-
-
-def _clock(ts: float, now: float) -> str:
-    d = dt.datetime.fromtimestamp(ts)
-    return d.strftime("%H:%M" if d.date() == dt.datetime.fromtimestamp(now).date() else "%d.%m. %H:%M")
 
 
 def game(event: dict, now: float) -> dict[str, Any] | None:
@@ -41,7 +37,7 @@ def game(event: dict, now: float) -> dict[str, Any] | None:
         return None
     state = STATES.get(pick(event, "status.type.state"), "upcoming")
     hs, as_ = ("", "") if state == "upcoming" else (home.get("score", ""), away.get("score", ""))
-    kickoff = _clock(ts, now)
+    kickoff = clock(ts, now)
     return {
         "home": pick(home, "team.shortDisplayName") or "", "away": pick(away, "team.shortDisplayName") or "",
         "home_abbr": pick(home, "team.abbreviation") or "", "away_abbr": pick(away, "team.abbreviation") or "",

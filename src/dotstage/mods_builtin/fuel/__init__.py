@@ -15,13 +15,10 @@ from urllib.parse import urlencode
 
 from pydantic import Field, SecretStr
 
+from dotstage.util import price_level
+
 URL = "https://creativecommons.tankerkoenig.de/json/list.php"
 COLORS = {"cheap": "#3ddc97", "normal": "#ffd166", "expensive": "#ff4d4d"}
-
-
-def level_of(price: float, lo: float, hi: float) -> str:
-    third = (hi - lo) / 3
-    return "cheap" if price <= lo + third else "expensive" if price >= hi - third else "normal"
 
 
 def summarize(payload: Any) -> dict[str, Any]:
@@ -45,7 +42,7 @@ def summarize(payload: Any) -> dict[str, Any]:
     rows.sort(key=lambda r: (r["price"], r["dist"] or 0))
     lo, hi = rows[0]["price"], rows[-1]["price"]
     for r in rows:
-        r["level"] = level_of(r["price"], lo, hi)
+        r["level"] = price_level(r["price"], lo, hi)
         r["color"] = COLORS[r["level"]]
     return {**rows[0], "count": len(rows), "_stations": rows}
 

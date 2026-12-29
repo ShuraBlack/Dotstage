@@ -4,7 +4,6 @@ from pathlib import Path
 
 import pytest
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import iss
 from dotstage.mods_builtin.iss import distance_km, summarize
@@ -16,13 +15,6 @@ POS = {"name": "iss", "id": 25544, "latitude": 40.283072851985, "longitude": -13
        "altitude": 417.51239960586, "velocity": 27604.001044082, "visibility": "daylight",
        "footprint": 4494.7859518213, "timestamp": 1796580508, "daynum": 2461381.2558796,
        "solar_lat": -22.552070283443, "solar_lon": 265.66152775938, "units": "kilometers"}
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["iss"].loaded, app.mods.mods["iss"].error
-    return app
 
 
 def test_distance():

@@ -84,7 +84,7 @@ def setup(api):
 | `register_service(name)` | Decorator: register a service type |
 | `register_transition(name)` | Decorator: register a scene transition (see below) |
 | `Node`, `Widget`, `Group`, `Service`, `Context` | Base classes |
-| `get_json(url, headers)`, `get_bytes(...)`, `post_form(url, data)` | async HTTP helpers (timeout, size limit); `verify=False` accepts self-signed certificates, only behind a `verify_tls` switch the user turns off |
+| `get_json(url, headers)`, `get_bytes(...)`, `post_form(url, data)`, `post_json(url, data)`, `post_bytes(url, data, headers)` | async HTTP helpers (timeout, size limit); `verify=False` accepts self-signed certificates, only behind a `verify_tls` switch the user turns off |
 | `bind(text, data)` | Resolve `{key:fmt}` placeholders |
 | `data` | Data store (dict, keys like `"weather.temp"`) |
 | `assets` | `assets.image(name)`, `assets.font(name)`, `assets.put_memory(name, PIL.Image)` |

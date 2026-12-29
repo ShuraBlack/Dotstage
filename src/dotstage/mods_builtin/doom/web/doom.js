@@ -3,8 +3,8 @@
 // over /api/ext/doom/stream, the same protocol as the Retro page. Input: keyboard, gamepads, touch pad.
 ;(() => {
   'use strict'
-  for (const k of Object.keys(localStorage)) if (k.startsWith('pyxel.')) { const n = 'dotstage' + k.slice(5); if (localStorage.getItem(n) === null) localStorage.setItem(n, localStorage.getItem(k)); localStorage.removeItem(k) } // keys from before the rename
-  const SEND_FPS = 30, IN_FLIGHT = 2 // frames sent but not yet confirmed by Dotstage
+  const { t, clock: clockText } = Page // `clock` is Doom's own time below
+  const SEND_FPS = 30
   const TICRATE = 35, ASPECT = 4 / 3 // Doom's 320x200 (here doubled) was made for a 4:3 screen
   const API = '/api/ext/doom'
 
@@ -14,11 +14,9 @@
     'The first start downloads it from GitHub (4.5 MB).': 'Beim ersten Start wird sie von GitHub geladen (4,5 MB).',
     'Could not start Doom: ': 'Doom lässt sich nicht starten: ',
     'Doom has stopped. Reload the page to play again.': 'Doom wurde beendet. Seite neu laden, um weiterzuspielen.',
-    'On the matrix': 'Auf der Matrix', Pause: 'Pause', Resume: 'Weiter', Picture: 'Bild',
+    Picture: 'Bild',
     'Fill (middle, sides cut)': 'Füllen (Mitte, Seiten abgeschnitten)', 'Whole picture': 'Ganzes Bild',
     'Smooth scaling': 'Weich skalieren', 'Always run': 'Immer rennen',
-    'Controller mode': 'Controller-Modus', 'Pause / resume': 'Pause / weiter', 'Leave controller mode': 'Controller-Modus verlassen',
-    connecting: 'verbinde …', live: 'Matrix verbunden', offline: 'Matrix getrennt, neuer Versuch …', login: 'Bitte in Dotstage anmelden',
     'Save games are stored on Dotstage (6 slots).': 'Spielstände werden auf Dotstage gespeichert (6 Plätze).',
     'Could not load the save games, saving is off: ': 'Spielstände ließen sich nicht laden, Speichern ist aus: ',
     'Slot {n} saved on Dotstage at ': 'Platz {n} auf Dotstage gesichert um ', 'Saving failed: ': 'Speichern fehlgeschlagen: ',
@@ -27,25 +25,16 @@
     'Gamepad: left stick = move/strafe · right stick = turn · RT = fire · A = use/OK · B = back · LB/RB or Y = weapon · LT = run · View = map · Start = menu.':
       'Gamepad: linker Stick = laufen/seitwärts · rechter Stick = drehen · RT = schießen · A = benutzen/OK · B = zurück · LB/RB oder Y = Waffe · LT = rennen · View = Karte · Start = Menü.',
   }
-  const lang = localStorage.getItem('dotstage.lang') || ((navigator.languages || [navigator.language]).some((l) => l?.startsWith('de')) ? 'de' : 'en')
-  const t = (s, params) => Object.entries(params || {}).reduce((out, [k, v]) => out.replaceAll(`{${k}}`, v), (lang === 'de' && DE[s]) || s)
-  document.documentElement.lang = lang
-  for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t)
-  for (const el of document.querySelectorAll('[data-title]')) el.title = el.ariaLabel = t(el.dataset.title)
+  Page.translate(DE)
 
   const $ = (id) => document.getElementById(id)
-  const status = $('status'), mini = $('mini'), pauseBtn = $('pause')
+  const mini = $('mini'), pauseBtn = $('pause')
   const miniCtx = mini.getContext('2d', { willReadFrequently: true })
   const canvas = document.createElement('canvas')
   $('screen').append(canvas)
   const canvasCtx = canvas.getContext('2d')
-  let size = { width: 64, height: 64 }
-  function setStatus(key, cls, html) {
-    status.className = `chip ${cls || ''}`
-    status.innerHTML = html || t(key)
-  }
+  const stream = Page.connect({ stopWhenHidden: true, onSize: (w, h) => Page.sizeCanvas(mini, w, h) })
   const saveInfo = (text) => { $('saveinfo').textContent = text }
-  const clockText = () => new Date().toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })
 
   // --- clock: real time, but a gap (paused, hidden tab) counts as at most 100 ms, so Doom never
   // fast-forwards. It must keep moving inside tickGame: Doom busy-waits on it for the next tic.
@@ -151,7 +140,7 @@
 
   function setRunning(on) {
     running = on
-    if (!on) stopMatrix() // back to the playlist right away
+    if (!on) stream.stop() // back to the playlist right away
     pauseBtn.textContent = t(on ? 'Pause' : 'Resume')
   }
   pauseBtn.addEventListener('click', () => setRunning(!running))
@@ -218,67 +207,12 @@
   })
 
   // touch pad
-  const buzz = () => navigator.vibrate?.(8) // a short tick where the phone supports it (Android)
-  for (const btn of document.querySelectorAll('#pad [data-k], #pad [data-weapon]')) {
-    const names = btn.dataset.k?.split(' ') ?? []
-    let on = false
-    const set = (next) => (e) => {
-      e.preventDefault()
-      if (next === on) return // pointerleave after pointerup: release only once
-      on = next
-      if (on) buzz()
-      btn.classList.toggle('on', on)
-      if (btn.dataset.weapon) on && nextWeapon(1)
-      else for (const name of names) key(name, on)
-    }
-    btn.addEventListener('pointerdown', set(true))
-    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(ev, set(false))
-  }
-
-  // the D-pad reads where the thumb is, so it can slide between directions and press diagonals
-  const dpad = document.querySelector('.dpad')
-  const dirs = { UPARROW: false, DOWNARROW: false, LEFTARROW: false, RIGHTARROW: false }
-  function setDirs(next) {
-    for (const k of Object.keys(dirs)) {
-      const on = !!next[k]
-      if (on === dirs[k]) continue
-      dirs[k] = on
-      if (on) buzz()
-      dpad.querySelector(`[data-b="${k}"]`).classList.toggle('on', on)
-      key(k, on)
-    }
-  }
-  function thumb(e) {
-    const r = dpad.getBoundingClientRect()
-    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5
-    const ax = Math.abs(x), ay = Math.abs(y), dead = 0.1 // diagonals only in the empty corners
-    return { LEFTARROW: x < -dead && ax > ay * 0.7, RIGHTARROW: x > dead && ax > ay * 0.7,
-             UPARROW: y < -dead && ay > ax * 0.7, DOWNARROW: y > dead && ay > ax * 0.7 }
-  }
-  dpad.addEventListener('pointerdown', (e) => { e.preventDefault(); dpad.setPointerCapture(e.pointerId); setDirs(thumb(e)) })
-  dpad.addEventListener('pointermove', (e) => { if (dpad.hasPointerCapture(e.pointerId)) setDirs(thumb(e)) })
-  for (const ev of ['pointerup', 'pointercancel']) dpad.addEventListener(ev, () => setDirs({}))
-  $('pad').addEventListener('contextmenu', (e) => e.preventDefault()) // long press: no menu
-
-  // controller mode: fullscreen, landscape, big buttons; the matrix is the screen
-  async function setController(on) {
-    document.body.classList.toggle('controller', on)
-    if (on) {
-      try {
-        await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })
-        await window.screen.orientation?.lock?.('landscape') // Android; iPhones: turn the phone yourself
-      } catch { /* not supported: the layout works without */ }
-    } else if (document.fullscreenElement) {
-      document.exitFullscreen?.()
-    }
-  }
-  $('ctrlmode').addEventListener('click', () => setController(true))
-  document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement) document.body.classList.remove('controller') // back gesture leaves it too
+  Page.buttons('#pad [data-k], #pad [data-weapon]', (btn, on) => {
+    if (btn.dataset.weapon) on && nextWeapon(1)
+    else for (const name of btn.dataset.k.split(' ')) key(name, on)
   })
-  for (const btn of document.querySelectorAll('[data-do]')) {
-    btn.addEventListener('click', () => (btn.dataset.do === 'exit' ? setController(false) : $(btn.dataset.do).click()))
-  }
+  Page.dpad(key, ['UPARROW', 'DOWNARROW', 'LEFTARROW', 'RIGHTARROW'])
+  Page.controllerMode()
 
   // gamepads with the standard layout (Xbox, PlayStation, Switch Pro …); A also answers Doom's "press Y"
   const PAD = { 0: ['USE', 'ENTER', 'y'], 1: ['ESCAPE'], 2: ['USE'], 6: ['SHIFT'], 7: ['FIRE'], 8: ['TAB'], 9: ['ESCAPE'],
@@ -305,35 +239,8 @@
     }
   }
 
-  // --- stream to the matrix (same protocol as the Retro page) ------------------------------------
-  let ws = null, inFlight = 0
-  function connect() {
-    setStatus('connecting')
-    inFlight = 0
-    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${API}/stream`)
-    ws.onmessage = (e) => {
-      if (e.data === 'ok') return void (inFlight = Math.max(0, inFlight - 1))
-      size = JSON.parse(e.data)
-      mini.width = size.width
-      mini.height = size.height
-      mini.style.aspectRatio = `${size.width} / ${size.height}`
-      setStatus('live', 'ok')
-    }
-    ws.onclose = (e) => {
-      ws = null
-      if (e.code === 4401 || e.code === 403 || e.code === 1008) return setStatus('login', 'err', `<a href="/">${t('login')}</a>`)
-      setStatus('offline', 'err')
-      setTimeout(connect, 2000)
-    }
-  }
-  connect()
-  function stopMatrix() {
-    if (ws?.readyState === WebSocket.OPEN) ws.send('stop')
-  }
-  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && stopMatrix())
-
   function drawMini() { // Doom's picture at 4:3, scaled or cropped to the matrix
-    const { width: w, height: h } = size, sw = canvas.width, sh = canvas.height
+    const { width: w, height: h } = stream.size, sw = canvas.width, sh = canvas.height
     miniCtx.imageSmoothingEnabled = $('smooth').checked
     miniCtx.imageSmoothingQuality = 'high'
     miniCtx.fillStyle = '#000'
@@ -361,16 +268,7 @@
 
   function send() {
     drawMini()
-    if (!ws || ws.readyState !== WebSocket.OPEN || inFlight >= IN_FLIGHT) return
-    inFlight++
-    const rgba = miniCtx.getImageData(0, 0, size.width, size.height).data
-    const rgb = new Uint8Array(size.width * size.height * 3)
-    for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
-      rgb[j] = rgba[i]
-      rgb[j + 1] = rgba[i + 1]
-      rgb[j + 2] = rgba[i + 2]
-    }
-    ws.send(rgb)
+    stream.send(miniCtx.getImageData(0, 0, mini.width, mini.height).data)
   }
 
   // --- main loop: one Doom tic whenever the clock reaches the next one (35 a second) --------------

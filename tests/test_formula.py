@@ -5,7 +5,6 @@ from pathlib import Path
 
 import pytest
 
-from dotstage.app import App
 from dotstage.mods_builtin import formula
 from dotstage.mods_builtin.formula import Formula, evaluate, parse
 from dotstage.nodes import Context
@@ -13,13 +12,6 @@ from dotstage.services import SERVICE_TYPES
 
 DATA = {"weather.temp": 20, "weather.feels_like": "23.5", "energy.price": 31.25, "energy.min": "abc",
         "fuel.open": True}
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["formula"].loaded, app.mods.mods["formula"].error
-    return app
 
 
 @pytest.mark.parametrize(("expr", "result"), [

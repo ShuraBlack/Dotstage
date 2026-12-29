@@ -5,7 +5,6 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from dotstage.app import App
 from dotstage.mods_builtin import mail
 from dotstage.mods_builtin.mail import decode, preview
 from dotstage.services import SERVICE_TYPES
@@ -65,13 +64,6 @@ def imap(monkeypatch):
     FakeIMAP.unseen = 3
     monkeypatch.setattr(mail.imaplib, "IMAP4_SSL", FakeIMAP)
     return FakeIMAP
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["mail"].loaded, app.mods.mods["mail"].error
-    return app
 
 
 def test_fetch_counts_only(app, imap):

@@ -4,7 +4,6 @@ from pathlib import Path
 
 import pytest
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import rss
 from dotstage.mods_builtin.rss import clean, parse_feed
@@ -46,13 +45,6 @@ def test_parse_rss_and_atom():
     items = parse_feed(ATOM)
     assert [i["title"] for i in items] == ["Fresh release", "Über Pixel"]
     assert items[0]["source"] == "Atom Blog" and items[0]["ts"] > items[1]["ts"]
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["rss"].loaded, app.mods.mods["rss"].error
-    return app
 
 
 def test_service_fetch(app, monkeypatch):

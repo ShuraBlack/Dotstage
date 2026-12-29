@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import scores
 from dotstage.mods_builtin.scores import summarize
@@ -36,13 +35,6 @@ BOARD = {"leagues": [{"abbreviation": "Premier League"}], "events": [
 
 def ts(iso):
     return dt.datetime.fromisoformat(iso).timestamp()
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["scores"].loaded, app.mods.mods["scores"].error
-    return app
 
 
 def test_live_game_first():

@@ -26,7 +26,6 @@
   --glow: 0 0 0 1px rgba(255, 178, 36, 0.35), 0 0 18px rgba(255, 178, 36, 0.25);
   --green: #3ee58e;
   --red: #ff5d52;
-  --blue: #5cb8ff;
   --radius: 10px;
   --radius-sm: 6px;
   --font-display: 'Chakra Petch', 'Segoe UI', sans-serif;
@@ -131,7 +130,6 @@ textarea.input { height: auto; padding: 0.55rem 0.7rem; resize: vertical; line-h
 }
 .chip.amber { color: var(--amber); border-color: rgba(255, 178, 36, 0.35); background: var(--amber-dim); }
 .chip.green { color: var(--green); border-color: rgba(62, 229, 142, 0.3); background: rgba(62, 229, 142, 0.08); }
-.chip.red { color: var(--red); border-color: rgba(255, 93, 82, 0.35); background: rgba(255, 93, 82, 0.08); }
 
 .led-dot { width: 8px; height: 8px; border-radius: 50%; background: #3a3f46; flex: none; }
 .led-dot.on { background: var(--green); box-shadow: 0 0 10px var(--green); }
@@ -193,6 +191,9 @@ textarea.input { height: auto; padding: 0.55rem 0.7rem; resize: vertical; line-h
 /* ---- help: the rendered docs (lib/docs.js) ------------------------------------------------ */
 .doc { max-width: 52rem; color: var(--text-2); line-height: 1.6; }
 .doc > :first-child { margin-top: 0; }
+/* heading above a group of cards (services, templates, mods) */
+.cat { margin: 1.2rem 0 0.5rem; color: var(--text-2); font: 600 0.8rem var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
+
 .doc h1, .doc h2, .doc h3, .doc h4 { color: var(--text); scroll-margin-top: calc(var(--bar-h) + 1rem); }
 .doc h1 { margin-bottom: 0.8rem; }
 .doc h2 { margin: 2rem 0 0.6rem; font-size: 1.25rem; }

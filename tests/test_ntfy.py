@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from dotstage.app import App
 from dotstage.mods_builtin import ntfy
 from dotstage.mods_builtin.ntfy import URGENT, color_of, parse
 from dotstage.services import SERVICE_TYPES
@@ -25,13 +24,6 @@ def test_parse():
     assert (first["app"], first["title"], first["text"]) == ("WhatsApp", "Anna", "Coming?")
     assert first["color"] == color_of("whatsapp ") != URGENT  # same app, same color
     assert (second["app"], second["title"], second["text"], second["color"]) == ("", "plain text", "", URGENT)
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["ntfy"].loaded, app.mods.mods["ntfy"].error
-    return app
 
 
 @pytest.fixture

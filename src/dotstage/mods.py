@@ -86,9 +86,9 @@ class ModAPI:
     Node, Widget, Group, Context = nodes.Node, nodes.Widget, nodes.Group, nodes.Context
     bind = staticmethod(nodes.bind)  # "{key:fmt}" placeholders -> text
     Service = services.Service
-    get_json, get_bytes, post_form = (
-        staticmethod(services.get_json), staticmethod(services.get_bytes),
-        staticmethod(services.post_form))
+    get_json, get_bytes = staticmethod(services.get_json), staticmethod(services.get_bytes)
+    post_form, post_json, post_bytes = (
+        staticmethod(services.post_form), staticmethod(services.post_json), staticmethod(services.post_bytes))
 
     def __init__(self, app: App, mod: Mod):
         self._app = app

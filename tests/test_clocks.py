@@ -6,7 +6,6 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from dotstage.app import App
 from dotstage.mods_builtin.clocks import (
     GRIDS,
     WORDS,
@@ -34,11 +33,6 @@ ELEMENTS = [
 
 def local(*parts: int) -> float:
     return time.mktime((*parts, *(0,) * (6 - len(parts)), 0, 0, -1))
-
-
-@pytest.fixture
-def app(tmp_path):
-    return App(tmp_path, backend="preview")  # loads the built-in mods, which register the types
 
 
 @pytest.fixture
@@ -193,13 +187,6 @@ def test_pomodoro_state_machine():
     assert timer.running
     timer.reset(7000, cfg)
     assert (timer.phase, timer.round, timer.running, timer.remaining(7000, cfg)) == ("focus", 1, False, 1500)
-
-
-@pytest.fixture
-def client(app):
-    c = TestClient(create_api(app))
-    assert c.post("/api/setup", json={"password": "secret123"}).status_code == 200
-    return c
 
 
 def test_pomodoro_routes(app, client):

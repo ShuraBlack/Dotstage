@@ -8,7 +8,9 @@ import random
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 from pydantic import Field, PrivateAttr
 
-from . import PALETTES, Effect, Palette, _colorize, _hex, _rgb, fall, ramp
+from dotstage.nodes.decor import to_rgb
+
+from . import PALETTES, Effect, Palette, _colorize, _hex, fall, ramp
 
 WALL = 255  # grid cells outside the glass
 SHADES = 200  # palette indices 1..200: sand; then glass, outline, wood
@@ -88,10 +90,10 @@ class Hourglass(Effect):
         self._box = (cx - widest, y0, gw, gh)
         self._empty = bytes(0 if abs(x - widest) <= half[y0 + y] else WALL for y in range(gh) for x in range(gw))
         self._center = (cx, mid)
-        sand_rgb = _rgb(self.color)
+        sand_rgb = to_rgb(self.color)
         dark = _hex(int(v * 0.6) for v in sand_rgb)
         light = _hex(min(255, int(v * 1.15) + 20) for v in sand_rgb)
-        glass = _rgb(self.glass_color)
+        glass = to_rgb(self.glass_color)
         self._pal = [0, 0, 0, *ramp([dark, self.color, light], SHADES), *(v // 7 for v in glass), *glass,
                      0x6b, 0x3a, 0x17, 0xa0, 0x62, 0x30]
         self.restart()
@@ -176,7 +178,7 @@ class Metaballs(Effect):
         # field -> 0..6 outside (a faint glow), 7..15 the edge band, 16..255 inside (darker towards the middle)
         self._lut = [v * 6 // 40 if v < 40 else 7 + (v - 40) * 8 // 24 if v < 64 else 16 + (v - 64) * 239 // 191
                      for v in range(256)]
-        stops = [c for c in PALETTES[self.palette] if sum(_rgb(c)) >= 200]  # no dark edges
+        stops = [c for c in PALETTES[self.palette] if sum(to_rgb(c)) >= 200]  # no dark edges
         self._cycle = ramp([*stops, stops[0]], 256)
         self._inside = [0.5 - 0.38 * i / 239 for i in range(240)]  # share of the edge color
 

@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import re
 import time
 from collections import deque
@@ -18,7 +17,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from .config import TimeWindow
+from .config import TimeWindow, write_atomic
 from .nodes import Scene, from_dict
 from .nodes.base import Condition
 
@@ -84,12 +83,6 @@ def check_id(scene_id: str) -> str:
     return scene_id
 
 
-def _write_atomic(path: Path, text: str) -> None:
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(text, encoding="utf-8")
-    os.replace(tmp, path)
-
-
 class SceneManager:
     def __init__(self, data_dir: Path, data: dict[str, Any] | None = None, size: tuple[int, int] = (64, 32)):
         self.data = {} if data is None else data  # live data store, for playlist conditions
@@ -107,7 +100,7 @@ class SceneManager:
                 log.exception("skipping broken scene %s", path)
         old = data_dir / "playlist.json"  # before 0.6 there was one playlist; the file stays as a backup
         if old.exists() and not any(self.playlists_dir.glob("*.json")):
-            _write_atomic(self.playlists_dir / "default.json", old.read_text(encoding="utf-8"))
+            write_atomic(self.playlists_dir / "default.json", old.read_bytes())
         self.playlists: dict[str, Playlist] = {}
         for path in sorted(self.playlists_dir.glob("*.json")):
             try:
@@ -169,7 +162,7 @@ class SceneManager:
     # --- editing (web thread) --------------------------------------------------
     def save(self, scene_id: str, scene: Scene) -> None:
         check_id(scene_id)
-        _write_atomic(self.dir / f"{scene_id}.json", scene.model_dump_json(indent=2))
+        write_atomic(self.dir / f"{scene_id}.json", scene.model_dump_json(indent=2).encode())
         self.scenes = {**self.scenes, scene_id: scene}
 
     def rename_service(self, old: str, new: str) -> tuple[list[str], list[str]]:
@@ -203,7 +196,7 @@ class SceneManager:
         """Create or replace a playlist; default: the active one. The scene on the matrix keeps
         playing: the edited list applies from the next switch (the UI saves every change)."""
         pid = check_id(playlist_id or self.active)
-        _write_atomic(self.playlists_dir / f"{pid}.json", playlist.model_dump_json(indent=2))
+        write_atomic(self.playlists_dir / f"{pid}.json", playlist.model_dump_json(indent=2).encode())
         self.playlists = {**self.playlists, pid: playlist}
 
     def delete_playlist(self, playlist_id: str) -> None:
@@ -224,12 +217,12 @@ class SceneManager:
             raise KeyError(playlist_id)
         if self._planned is None and not self.playlists[playlist_id].windows:
             self.set_normal(playlist_id)
-        _write_atomic(self.playlists_dir / "active", playlist_id)
+        write_atomic(self.playlists_dir / "active", playlist_id.encode())
         self._switch_playlist(playlist_id)
 
     def set_normal(self, playlist_id: str) -> None:
         self.normal = playlist_id
-        _write_atomic(self.playlists_dir / "normal", playlist_id)
+        write_atomic(self.playlists_dir / "normal", playlist_id.encode())
 
     def follow_plan(self, on: bool = True) -> None:
         """Switches when a playlist's time window opens or closes (the first by id if several are open);
@@ -243,7 +236,7 @@ class SceneManager:
         if (target or self.normal) != self.active:
             self._switch_playlist(target or self.normal)
         # after a restart outside the window; last, so a full SD card does not stop the switch
-        _write_atomic(self.playlists_dir / "active", self.normal)
+        write_atomic(self.playlists_dir / "active", self.normal.encode())
 
     def _switch_playlist(self, playlist_id: str) -> None:
         self.active = playlist_id

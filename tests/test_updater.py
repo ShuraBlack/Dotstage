@@ -1,8 +1,10 @@
+import asyncio
 import hashlib
 import io
 import json
 import os
 import tarfile
+import time
 
 import pytest
 
@@ -333,3 +335,22 @@ def test_no_update_screen_while_only_checking(tmp_path, monkeypatch):
     updater.request(tmp_path, "apply")
     Updater(tmp_path, tmp_path).run()
     assert "installing" not in states and states[-1] == "idle"
+
+
+def test_update_screen_while_installing(app, monkeypatch):
+    """The matrix plays the "update" screen during an install and goes back to the scenes after it."""
+    status = {"state": "installing", "updated_at": time.time()}
+    monkeypatch.setattr(updater, "read_status", lambda _: status)
+    shown = []
+    app.display.show = shown.append
+
+    async def run():
+        task = asyncio.create_task(app._update_screen())
+        await asyncio.sleep(0.5)
+        assert app.engine.hold and shown and shown[-1].getbbox()
+        status["state"] = "idle"
+        await asyncio.sleep(1)
+        assert not app.engine.hold
+        task.cancel()
+
+    asyncio.run(run())

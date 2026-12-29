@@ -7,6 +7,7 @@
   import { Search } from '@lucide/svelte'
   import { api } from '../api.js'
   import { t } from '../i18n.js'
+  import { focus } from '../util.js'
   import Popover from './Popover.svelte'
 
   let { value, onchange } = $props()
@@ -25,7 +26,6 @@
   const src = (name) => `/api/icons/${encodeURIComponent(name)}.png?size=24`
   const label = (name) => name?.replace(/^lucide:/, '')
 
-  const focus = (el) => requestAnimationFrame(() => el.focus()) // after the popover moved into <body>
 
   function set(v) {
     onchange?.(v)

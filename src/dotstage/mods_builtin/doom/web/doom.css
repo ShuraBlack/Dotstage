@@ -31,7 +31,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 1.2rem; 
 
 .side { display: grid; align-content: start; gap: 0.9rem; }
 .matrix { display: grid; justify-items: center; gap: 0.35rem; padding: 0.8rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
-.matrix canvas { width: 100%; max-width: 14rem; aspect-ratio: 1; image-rendering: pixelated; background: #000; border-radius: 4px; }
+.matrix canvas { width: 100%; max-width: 14rem; aspect-ratio: var(--ar, 1); image-rendering: pixelated; background: #000; border-radius: 4px; }
 .label { font: 600 0.68rem var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .row { display: flex; gap: 0.4rem; flex-wrap: wrap; }
 .btn {

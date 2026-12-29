@@ -13,12 +13,9 @@ from typing import Any, ClassVar, Literal
 
 from pydantic import Field
 
+from dotstage.util import price_level
+
 COLORS = {"cheap": "#3ddc97", "normal": "#ffd166", "expensive": "#ff4d4d"}
-
-
-def level_of(price: float, lo: float, hi: float) -> str:
-    third = (hi - lo) / 3
-    return "cheap" if price <= lo + third else "expensive" if price >= hi - third else "normal"
 
 
 def summarize(payload: Any, now: float, surcharge: float = 0, vat: float = 0) -> dict[str, Any]:
@@ -39,7 +36,7 @@ def summarize(payload: Any, now: float, surcharge: float = 0, vat: float = 0) ->
     prices = [p for _, p in rows]
     lo, hi, current = min(prices), max(prices), prices[0]
     cheapest = rows[prices.index(lo)][0]
-    level = level_of(current, lo, hi)
+    level = price_level(current, lo, hi)
     return {
         "now": current, "min": lo, "max": hi, "level": level, "color": COLORS[level],
         "cheapest_at": dt.datetime.fromtimestamp(cheapest).strftime("%H:00"),

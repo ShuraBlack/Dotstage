@@ -5,7 +5,6 @@ from pathlib import Path
 
 import pytest
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import todo
 from dotstage.mods_builtin.todo import tasks
@@ -41,13 +40,6 @@ def test_tasks():
     ]
     assert tasks(ANSWER, now, "de")[2]["due"] == "Heute"
     assert tasks({"results": []}, now, "en") == tasks(None, now, "en") == []
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["todo"].loaded, app.mods.mods["todo"].error
-    return app
 
 
 def test_fetch(app, monkeypatch):

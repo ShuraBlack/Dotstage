@@ -10,7 +10,6 @@ worst first).
 
 from __future__ import annotations
 
-import datetime as dt
 import time
 import urllib.error
 from typing import Any, ClassVar
@@ -18,26 +17,13 @@ from typing import Any, ClassVar
 from pydantic import Field
 
 from dotstage.i18n import Lang
+from dotstage.util import clock, epoch
 
 URL = "https://api.brightsky.dev/alerts"
 SEVERITY = ("", "minor", "moderate", "severe", "extreme")  # index = level
 # DWD warning levels: yellow, orange, red, violet
 COLORS = ("#3ddc97", "#ffd60a", "#ff8c00", "#ff2a2a", "#c040ff")
 NONE = {"en": "NO WARNINGS", "de": "KEINE WARNUNG"}
-
-
-def _epoch(iso: Any) -> float | None:
-    try:
-        return dt.datetime.fromisoformat(iso).timestamp()
-    except (TypeError, ValueError):
-        return None
-
-
-def _clock(ts: float | None, now: float) -> str:
-    if ts is None:
-        return ""
-    d = dt.datetime.fromtimestamp(ts)
-    return d.strftime("%H:%M") if d.date() == dt.datetime.fromtimestamp(now).date() else d.strftime("%d.%m. %H:%M")
 
 
 def _text(a: dict, key: str, lang: str) -> str:
@@ -50,7 +36,7 @@ def summarize(payload: Any, now: float, lang: str = "en") -> dict[str, Any]:
     for a in payload.get("alerts") or [] if isinstance(payload, dict) else []:
         if not isinstance(a, dict) or a.get("status") not in (None, "actual"):
             continue  # test messages
-        expires = _epoch(a.get("expires"))
+        expires = epoch(a.get("expires"))
         if a.get("response_type") == "allclear" or (expires is not None and expires <= now):
             continue
         severity = a.get("severity") if a.get("severity") in SEVERITY[1:] else "minor"
@@ -58,8 +44,8 @@ def summarize(payload: Any, now: float, lang: str = "en") -> dict[str, Any]:
         alerts.append({
             "event": _text(a, "event", lang).upper(), "headline": _text(a, "headline", lang),
             "description": _text(a, "description", lang), "severity": severity, "level": level,
-            "color": COLORS[level], "until": _clock(expires, now),
-            "_order": (-level, _epoch(a.get("onset")) or 0),
+            "color": COLORS[level], "until": clock(expires, now),
+            "_order": (-level, epoch(a.get("onset")) or 0),
         })
     alerts.sort(key=lambda a: a.pop("_order"))
     top = alerts[0] if alerts else {"event": NONE.get(lang, NONE["en"]), "headline": "", "description": "",

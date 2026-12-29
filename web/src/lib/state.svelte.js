@@ -72,9 +72,9 @@ export function confirmDialog({ title, text = '', confirm = 'OK', danger = false
   }))
 }
 
-export function promptDialog({ title, text = '', value = '', placeholder = '', confirm = 'OK', pattern = '' }) {
+export function promptDialog({ title, text = '', value = '', placeholder = '', confirm = 'OK' }) {
   return new Promise((resolve) => Object.assign(dialog, {
-    open: true, kind: 'prompt', title, text, value, placeholder, confirm, pattern, danger: false, resolve,
+    open: true, kind: 'prompt', title, text, value, placeholder, confirm, danger: false, resolve,
   }))
 }
 

@@ -14,6 +14,7 @@
   import { defaultsFor } from '../lib/schema.js'
   import { around, snap as snapTo, touching } from '../lib/snap.js'
   import { attempt, catalog, confirmDialog, guardLeave, notify, session } from '../lib/state.svelte.js'
+  import { downloadJson, focus } from '../lib/util.js'
   import Matrix from '../lib/ui/Matrix.svelte'
   import Modal from '../lib/ui/Modal.svelte'
 
@@ -31,7 +32,6 @@
   let jsonStart = $state('') // the text as it was opened or last applied
   let palette = $state(false)
   let paletteQuery = $state('')
-  const focus = (el) => requestAnimationFrame(() => el.focus()) // autofocus does not fire inside the modal
   let hover = $state(null)
   let undoStack = $state([])
   let redoStack = $state([])
@@ -313,11 +313,7 @@
   let importer = $state()
   function exportScene() {
     if (jsonMode && !applyJson()) return
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([JSON.stringify({ dotstage_scene: 1, ...$state.snapshot(scene) }, null, 2)], { type: 'application/json' }))
-    a.download = `${id}.dotstage-scene.json`
-    a.click()
-    URL.revokeObjectURL(a.href)
+    downloadJson(`${id}.dotstage-scene.json`, { dotstage_scene: 1, ...$state.snapshot(scene) })
   }
   const isNode = (n) => typeof n?.type === 'string' && (n.children === undefined || isScene(n))
   const isScene = (s) => Array.isArray(s?.children) && s.children.every(isNode)

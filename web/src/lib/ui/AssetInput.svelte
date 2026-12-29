@@ -4,6 +4,7 @@
   import { t } from '../i18n.js'
   import { api } from '../api.js'
   import { attempt, catalog, loadAssets } from '../state.svelte.js'
+  import { stem } from '../util.js'
   import Popover from './Popover.svelte'
 
   let { value = $bindable(), kind = 'images', onchange } = $props()
@@ -11,7 +12,6 @@
   let file = $state()
 
   const files = $derived(catalog[kind] ?? [])
-  const stem = (f) => f.replace(/\.\w+$/, '')
   const currentFile = $derived(files.find((f) => stem(f) === value))
 
   function set(v) {

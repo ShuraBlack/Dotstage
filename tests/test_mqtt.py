@@ -5,7 +5,6 @@ from types import SimpleNamespace
 import pytest
 from pydantic import ValidationError
 
-from dotstage.app import App
 from dotstage.mods_builtin.mqtt import (
     BASE,
     HOST,
@@ -49,13 +48,6 @@ class FakeApi:
 
     def set_brightness(self, value):
         self.brightness = max(0, min(100, int(value)))
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["mqtt"].loaded, app.mods.mods["mqtt"].error
-    return app
 
 
 def test_value_of():

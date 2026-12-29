@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 from PIL import Image, UnidentifiedImageError
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import picture_of_day
 from dotstage.mods_builtin.picture_of_day import parse_apod, parse_wikimedia
@@ -41,13 +40,6 @@ def jpeg(size=(800, 533)) -> bytes:
     buf = io.BytesIO()
     Image.new("RGB", size, (200, 120, 40)).save(buf, "JPEG")
     return buf.getvalue()
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["picture_of_day"].loaded, app.mods.mods["picture_of_day"].error
-    return app
 
 
 def test_parse_apod():

@@ -6,6 +6,7 @@
   import { byCategory, templateCat } from '../lib/meta.js'
   import { neededServices } from '../lib/needs.js'
   import { attempt, catalog, confirmDialog, promptDialog, session } from '../lib/state.svelte.js'
+  import { slug } from '../lib/util.js'
   import Modal from '../lib/ui/Modal.svelte'
   import Thumb from '../lib/ui/Thumb.svelte'
 
@@ -21,9 +22,6 @@
   let serviceIds = $state(new Set())
 
   const ID_OK = /^[A-Za-z0-9_-]{1,64}$/
-  const slug = (s) =>
-    s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
-      .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 64)
 
   const load = async () => {
     scenes = await api('/scenes')
@@ -205,9 +203,9 @@
   .spacer { flex: 1; }
   .namefield { display: grid; gap: 0.35rem; margin-bottom: 1.1rem; }
   .templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 0.7rem; margin-top: 0.5rem; }
+  .cat { margin-bottom: 0; }
   .page > .cat { margin: 2rem 0 0.2rem; }
   .page > .note { margin: 0 0 0.8rem; color: var(--muted); font-size: 0.86rem; }
-  .cat { margin: 1.2rem 0 0; color: var(--text-2); font: 600 0.8rem var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
   /* the template search stays at the top while the templates scroll (-1.1rem = the modal's padding) */
   .tplhead { display: flex; align-items: center; gap: 0.8rem; position: sticky; top: -1.1rem; z-index: 1; padding: 0.5rem 0; background: var(--panel); }
   .tplhead .search { margin-left: auto; width: 14rem; }

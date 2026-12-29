@@ -15,6 +15,7 @@ import re
 import shutil
 from pathlib import Path
 
+from make_media import browser as launch
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
@@ -41,10 +42,7 @@ def main() -> None:
     names = sorted(icons)
     rows = -(-len(names) // COLS)
     with sync_playwright() as p:
-        try:
-            browser = p.chromium.launch(channel="msedge")
-        except Exception:  # noqa: BLE001 - no Edge: Playwright's own Chromium
-            browser = p.chromium.launch()
+        browser = launch(p)
         page = browser.new_page()
         url = page.evaluate("""async ([svgs, cell, cols, rows]) => {
           const c = new OffscreenCanvas(cols * cell, rows * cell), g = c.getContext('2d')

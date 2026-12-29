@@ -7,7 +7,6 @@ grid (W, + = import, - = export), load (W the house uses) and battery (% charge,
 
 from __future__ import annotations
 
-import base64
 import time
 from datetime import date
 from typing import Any, ClassVar, Literal
@@ -15,6 +14,7 @@ from typing import Any, ClassVar, Literal
 from pydantic import Field, PrivateAttr, SecretStr
 
 from dotstage.services import pick
+from dotstage.util import basic_auth
 
 PATHS = {"opendtu": "/api/livedata/status", "fronius": "/solar_api/v1/GetPowerFlowRealtimeData.fcgi",
          "shelly": "/rpc/Shelly.GetStatus", "shelly_gen1": "/status"}
@@ -151,10 +151,7 @@ def setup(api) -> None:
         _total: float = PrivateAttr(0.0)  # energy_total at the last reading
 
         async def fetch(self) -> dict[str, Any]:
-            headers = {}
-            if self.user:
-                pair = f"{self.user}:{self.password.get_secret_value()}".encode()
-                headers["Authorization"] = f"Basic {base64.b64encode(pair).decode()}"
+            headers = basic_auth(self.user, self.password.get_secret_value()) if self.user else {}
             out = PARSERS[self.source](await api.get_json(self.address.rstrip("/") + PATHS[self.source], headers))
             total = out["energy_total"]
             if out.get("energy_today") is None and total is not None:

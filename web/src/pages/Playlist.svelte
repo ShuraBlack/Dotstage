@@ -4,6 +4,7 @@
   import { t } from '../lib/i18n.js'
   import HelpButton from '../lib/ui/HelpButton.svelte'
   import { attempt, confirmDialog, guardLeave, notify, promptDialog, session } from '../lib/state.svelte.js'
+  import { downloadJson, OPS, slug } from '../lib/util.js'
   import NumberInput from '../lib/ui/NumberInput.svelte'
   import Select from '../lib/ui/Select.svelte'
   import Thumb from '../lib/ui/Thumb.svelte'
@@ -58,8 +59,7 @@
     if (await keepChanges()) await open(id)
     else pickKey++ // cancelled: show the current one again
   }
-  const slugOf = (s) => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'playlist'
+  const slugOf = (s) => slug(s).slice(0, 50) || 'playlist' // room for the "-2" of a taken id
   async function create() {
     if (!(await keepChanges())) return
     const title = await promptDialog({ title: t('New playlist'), text: t('Name'), value: '', confirm: t('Create') })
@@ -97,11 +97,7 @@
   async function exportList() {
     const data = await attempt(() => api(`/playlists/${editId}/export`))
     if (!data) return
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
-    a.download = `${slugOf(name)}.dotstage-playlist.json`
-    a.click()
-    URL.revokeObjectURL(a.href)
+    downloadJson(`${slugOf(name)}.dotstage-playlist.json`, data)
   }
   async function importList(file) {
     if (!file || !(await keepChanges())) return
@@ -120,10 +116,6 @@
   }
   const MODES = [
     { value: null, label: t('Only if') }, { value: 'once', label: t('Jump in when') }, { value: 'while', label: t('Only this while') },
-  ]
-  const OPS = [
-    { value: 'set', label: t('is set') }, { value: 'unset', label: t('is not set') },
-    { value: '==', label: '=' }, { value: '!=', label: '≠' }, { value: '>', label: '>' }, { value: '<', label: '<' },
   ]
 
   const snap = $derived(JSON.stringify({ items, windows }))

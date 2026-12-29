@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from dotstage.app import App
+from dotstage.mods import ModAPI
 from dotstage.mods_builtin import fritzbox
 from dotstage.mods_builtin.fritzbox import Calls, number_key, parse_soap, status_values
 from dotstage.nodes import Context
@@ -45,13 +45,6 @@ SOAP = {
         'WANIPConnection:1">\n<NewExternalIPAddress>203.0.113.42</NewExternalIPAddress>\n'
         '</u:GetExternalIPAddressResponse>',
 }
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["fritzbox"].loaded, app.mods.mods["fritzbox"].error
-    return app
 
 
 def test_number_key():
@@ -95,21 +88,21 @@ def test_status():
 def test_status_fetch(app, monkeypatch):
     calls = []
 
-    def fake_get(url, headers, timeout, data):
+    async def fake_post(url, data, headers, timeout):
         action = headers["SOAPACTION"].strip('"').rpartition("#")[2]
         calls.append((url.rpartition("/")[2], action))
         assert f"<u:{action} " in data.decode()
         return ENV.format(SOAP[action]).encode()
 
-    monkeypatch.setattr(sys.modules[SERVICE_TYPES["fritzbox"].__module__], "_get", fake_get)
+    monkeypatch.setattr(ModAPI, "post_bytes", staticmethod(fake_post))
     out = asyncio.run(SERVICE_TYPES["fritzbox"](id="fritzbox", external_ip=True).fetch())
     assert out["online"] and out["down"] == 48.6 and out["ip"] == "203.0.113.42"
     assert ("WANIPConn1", "GetExternalIPAddress") in calls and ("WANCommonIFC1", "GetAddonInfos") in calls
 
-    def refused(url, *_):
+    async def refused(url, *_):
         raise urllib.error.HTTPError(url, 500, "Internal Server Error", {}, None)
 
-    monkeypatch.setattr(sys.modules[SERVICE_TYPES["fritzbox"].__module__], "_get", refused)
+    monkeypatch.setattr(ModAPI, "post_bytes", staticmethod(refused))
     with pytest.raises(ConnectionError, match="UPnP"):
         asyncio.run(SERVICE_TYPES["fritzbox"](id="fritzbox").fetch())
 

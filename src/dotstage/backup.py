@@ -85,6 +85,8 @@ def make(app: App) -> str:
     try:
         transfer.export_zip(app, tmp, s.backup_keys, s.backup_extras)
         os.chmod(tmp, 0o600)  # may hold API keys
+        with tmp.open("rb+") as fh:
+            os.fsync(fh.fileno())  # on the card before older backups go
         os.replace(tmp, path)
     finally:
         tmp.unlink(missing_ok=True)

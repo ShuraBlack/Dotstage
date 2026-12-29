@@ -104,7 +104,6 @@ export default {
   'Disconnected': 'Getrennt',
   'Data sources for scenes. Placeholders like': 'Datenquellen für Szenen. Ihre Werte stehen als Platzhalter wie',
   'show their values.': 'bereit.',
-  'This source needs you to sign in with the provider.': 'Diese Quelle braucht eine Anmeldung beim Anbieter.',
   'Connect': 'Verbinden',
   'Copy placeholder': 'Platzhalter kopieren',
   'no data yet': 'noch keine Daten',

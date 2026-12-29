@@ -4,12 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import fuel
-from dotstage.mods_builtin.fuel import level_of, summarize
+from dotstage.mods_builtin.fuel import summarize
 from dotstage.nodes import Context
 from dotstage.services import SERVICE_TYPES
+from dotstage.util import price_level
 
 # Tankerkönig list.php (type=diesel, sort=price), from the documented demo key, trimmed
 PAYLOAD = {
@@ -29,20 +29,13 @@ PAYLOAD = {
 }
 
 
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["fuel"].loaded, app.mods.mods["fuel"].error
-    return app
-
-
 def test_summarize():
     out = summarize(PAYLOAD)
     assert (out["price"], out["brand"], out["name"], out["dist"], out["open"]) == (2.059, "TotalEnergies", "TotalEnergies Berlin", 1.1, True)
     assert (out["street"], out["place"], out["count"], out["level"]) == ("Margarete-Sommer-Str. 2", "Berlin", 3, "cheap")
     assert [(s["price"], s["level"]) for s in out["_stations"]] == [(2.059, "cheap"), (2.079, "normal"), (2.109, "expensive")]
     assert out["_stations"][2]["brand"] == "Freie Tankstelle" and out["_stations"][2]["color"] == fuel.COLORS["expensive"]
-    assert level_of(1.5, 1.5, 1.5) == "cheap"
+    assert price_level(1.5, 1.5, 1.5) == "cheap"
 
 
 def test_errors():

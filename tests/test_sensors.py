@@ -8,7 +8,6 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from dotstage.app import App
 from dotstage.mods_builtin import sensors
 from dotstage.mods_builtin.sensors import (
     Presence,
@@ -25,13 +24,6 @@ from dotstage.services import SERVICE_TYPES
 T = (27504, 26435, -1000)
 P = (36477, -10685, 3024, 2855, 140, -7, 15500, -14600, 6000)
 H = (75, 362, 0, 313, 50, 30)  # typical BME280 trimming values
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["sensors"].loaded, app.mods.mods["sensors"].error
-    return app
 
 
 def test_bosch_datasheet_example():

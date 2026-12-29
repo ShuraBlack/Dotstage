@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 
-from dotstage.app import App
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import gridmix
 from dotstage.mods_builtin.gridmix import summarize
@@ -29,13 +28,6 @@ CO2 = {"unix_seconds": TIMES,
        "co2eq": [336.9, 334.8] + [None] * 10,
        "co2eq_forecast": [None, None, 337.5, 335.4, 333.6, 332.2, 335.7, 335.6, 330.1, 327.4, 322.0, 318.3],
        "deprecated": False}
-
-
-@pytest.fixture
-def app(tmp_path):
-    app = App(tmp_path, backend="preview")
-    assert app.mods.mods["gridmix"].loaded, app.mods.mods["gridmix"].error
-    return app
 
 
 def test_summarize():

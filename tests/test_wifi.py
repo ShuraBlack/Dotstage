@@ -4,7 +4,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dotstage import wifi
-from dotstage.app import App
 from dotstage.nodes import Context, from_dict
 from dotstage.web.api import create_api
 from dotstage.wifi import (
@@ -88,11 +87,6 @@ class FakeNM:
     def hotspot_off(self):
         self.log.append(("off",))
         self.status_value = {"mode": "offline", "ssid": "", "ip": "", "device": "wlan0"}
-
-
-@pytest.fixture
-def app(tmp_path):
-    return App(tmp_path, backend="preview")
 
 
 def test_hotspot_opens_after_grace_and_retries_when_nobody_uses_it(app, monkeypatch):
@@ -228,9 +222,9 @@ def test_api_validates_and_only_touches_saved_wifi(app):
 def test_api_without_networkmanager(app):
     c = TestClient(create_api(app))
     c.post("/api/setup", json={"password": "secret123"})
-    if not app.wifi.enabled:  # Windows/macOS/CI
-        assert c.get("/api/wifi").json()["available"] is False
-        assert c.post("/api/wifi", json={"ssid": "Cafe", "connect": False}).status_code == 400
+    app.wifi.enabled = False  # also on a computer that has nmcli
+    assert c.get("/api/wifi").json()["available"] is False
+    assert c.post("/api/wifi", json={"ssid": "Cafe", "connect": False}).status_code == 400
 
 
 def test_status_prefers_a_real_connection_over_the_hotspot():

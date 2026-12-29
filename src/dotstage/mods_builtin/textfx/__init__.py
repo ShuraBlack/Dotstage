@@ -12,24 +12,17 @@ import math
 import random
 from typing import Literal
 
-from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 from pydantic import Field, PrivateAttr
 
 from dotstage.nodes.base import Node, bind
-from dotstage.nodes.decor import scale_mask
+from dotstage.nodes.decor import scale_mask, to_rgb
 from dotstage.nodes.primitives import color
 
 SCRAMBLE = "ABCDEFGHKMNPRSTUVWXYZ0123456789#$%&*+=?<>"
 TYPE_RATE = 12  # characters per second
 STAGGER = {"decode": 0.06, "drop": 0.08}  # seconds between two characters
 SETTLE = {"decode": 0.35, "drop": 0.5}  # seconds one character needs
-
-
-def _rgb(value: str | None) -> tuple[int, int, int]:
-    try:
-        return ImageColor.getrgb(value or "#ffffff")[:3]
-    except ValueError:
-        return (255, 0, 255)
 
 
 def _bounce(p: float) -> float:
@@ -131,7 +124,7 @@ class AnimatedText(Node):
         fade_out = 0.6 if a == "fade" and self.hold else 0.0
         cycle = intro + self.hold + fade_out
         t = self._t % cycle if self.hold and cycle > 0 else self._t
-        base, accent = _rgb(color(self.color, ctx)), _rgb(color(self.accent, ctx))
+        base, accent = to_rgb(color(self.color, ctx)), to_rgb(color(self.accent, ctx))
         margin, cursor = h, max(2, h // 2)  # margin: room for waves and falling letters
         lay = Image.new("RGBA", (width + cursor + 1, h + 2 * margin))
         shown = n if a != "typewriter" else min(n, int(t * TYPE_RATE))
@@ -160,7 +153,7 @@ class AnimatedText(Node):
         x = self.x - {"left": 0, "center": width // 2, "right": width}[self.align]
         alpha = lay.getchannel("A")
         if self.shadow:
-            img.paste(_rgb(color(self.shadow, ctx)), (x + 1, self.y - margin + 1), alpha)
+            img.paste(to_rgb(color(self.shadow, ctx)), (x + 1, self.y - margin + 1), alpha)
         img.paste(lay, (x, self.y - margin), alpha)
 
     def _effects(self, lay, t, intro, cycle, margin, h, accent):

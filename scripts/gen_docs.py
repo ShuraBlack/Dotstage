@@ -251,16 +251,12 @@ def main() -> None:
         for title, group in (("Elements (core)", builtin_nodes), ("Elements from mods", mod_nodes)):
             out += [f"## {title}", ""]
             for name, cls in sorted(group.items()):
-                if name == "counter":
-                    continue  # test helper
                 out += [f"### `{name}`", "", doc(cls), "",
                         "\n".join(r for r in table(cls).splitlines()
                                   if not any(r.startswith(f"| `{c}` ") for c in common)), ""]
         out += ["## Services", "", ("Shared fields: `id` (prefix of the data keys), `enabled`, "
                 "`interval` (seconds)."), ""]
         for name, cls in sorted(SERVICE_TYPES.items()):
-            if name in ("fake", "oauth_test"):
-                continue
             mod = " (Mod)" if cls.__module__.startswith("dotstage_mods") else ""
             out += [f"### `{name}`{mod}", "", doc(cls), "",
                     "\n".join(r for r in table(cls).splitlines()

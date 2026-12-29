@@ -17,7 +17,6 @@ from PIL import Image
 from pydantic import Field, PrivateAttr, SecretStr
 
 from dotstage.playback import cover_colors, position
-from dotstage.services.base import _get
 
 LASTFM_URL = "https://ws.audioscrobbler.com/2.0/"
 URL = r"^(https?://\S+)?$"
@@ -367,7 +366,7 @@ def setup(api) -> None:
             url = f"http://{self.host}:1400/MediaRenderer/AVTransport/Control"
             headers = {"Content-Type": 'text/xml; charset="utf-8"',
                        "SOAPACTION": f'"urn:schemas-upnp-org:service:AVTransport:1#{action}"'}
-            body = await asyncio.to_thread(_get, url, headers, 5, SOAP.format(action).encode())
+            body = await api.post_bytes(url, SOAP.format(action).encode(), headers, 5)
             return body.decode("utf-8", "replace")
 
         async def fetch(self) -> dict[str, Any]:

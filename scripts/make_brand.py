@@ -26,6 +26,7 @@ import re
 import shutil
 from pathlib import Path
 
+from make_media import browser as launch
 from PIL import Image
 from playwright.sync_api import Page, sync_playwright
 
@@ -98,10 +99,7 @@ def save_gif(frames: list[Image.Image], path: Path, ms: int) -> None:
 def main() -> None:
     word, icon, boot = ((BRAND / f"dotstage-{n}.svg").read_text("utf-8") for n in ("wordmark", "icon", "boot"))
     with sync_playwright() as p:
-        try:
-            browser = p.chromium.launch(channel="msedge")
-        except Exception:  # noqa: BLE001 - no Edge: Playwright's own Chromium
-            browser = p.chromium.launch()
+        browser = launch(p)
         page = browser.new_page(device_scale_factor=1)
 
         def still(svg: str, w: int, h: int, bg: tuple | None, path: Path, mode: str = "RGBA") -> None:

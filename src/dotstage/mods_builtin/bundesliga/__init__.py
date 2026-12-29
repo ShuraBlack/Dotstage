@@ -19,6 +19,8 @@ from urllib.parse import quote
 
 from pydantic import Field
 
+from dotstage.util import clock, epoch
+
 URL = "https://api.openligadb.de"
 COLORS = {"upcoming": "#8a96ad", "live": "#ff4d4d", "finished": "#ffd166"}
 LIVE_FOR = 130 * 60  # kickoff to final whistle with halftime and stoppage time
@@ -34,18 +36,6 @@ def season_of(now: float) -> int:
 
 def _dicts(value: Any) -> list[dict]:
     return [d for d in value if isinstance(d, dict)] if isinstance(value, list) else []
-
-
-def _kickoff(m: dict) -> float | None:
-    try:
-        return dt.datetime.fromisoformat(m["matchDateTimeUTC"]).timestamp()
-    except (KeyError, TypeError, ValueError):
-        return None
-
-
-def _clock(ts: float, now: float) -> str:
-    d = dt.datetime.fromtimestamp(ts)
-    return d.strftime("%H:%M" if d.date() == dt.datetime.fromtimestamp(now).date() else "%d.%m. %H:%M")
 
 
 def _score(m: dict) -> tuple[Any, Any]:
@@ -74,7 +64,7 @@ def team_id(matches: Any) -> int | None:
 def summarize(matches: Any, now: float, table: Any = None, team: int | None = None,
               live_for: int = LIVE_FOR) -> dict[str, Any]:
     """OpenLigaDB getmatchdata (+ getbltable) -> data keys, see the module docstring."""
-    timed = sorted(((t, m) for m in _dicts(matches) if (t := _kickoff(m)) is not None),
+    timed = sorted(((t, m) for m in _dicts(matches) if (t := epoch(m.get("matchDateTimeUTC"))) is not None),
                    key=lambda x: x[0])
     live = [x for x in timed if x[0] <= now < x[0] + live_for and not x[1].get("matchIsFinished")]
     past = [x for x in timed if x[0] <= now]
@@ -93,7 +83,7 @@ def summarize(matches: Any, now: float, table: Any = None, team: int | None = No
         elapsed = int(now - t) // 60  # shortcut: assumes a 15-minute halftime, no stoppage time
         minute = min(elapsed + 1, 45) if elapsed < 60 else min(elapsed - 14, 90)
     home_goals, away_goals = ("", "") if state == "upcoming" else _score(m)
-    kickoff = _clock(t, now)
+    kickoff = clock(t, now)
     group = m.get("group") if isinstance(m.get("group"), dict) else {}
     out = {
         "home": _name(m.get("team1")), "away": _name(m.get("team2")),

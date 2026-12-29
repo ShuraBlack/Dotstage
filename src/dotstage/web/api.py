@@ -141,9 +141,13 @@ def create_api(app: App) -> FastAPI:
     @api.get("/api/status")
     async def status(request: Request) -> dict[str, Any]:
         scenes, extra = app.scenes, {}
+        upcoming = scenes.upcoming(time.monotonic())
         if logged_in(request.cookies):
             now = time.localtime()  # not for everyone: the times give away the place
             extra["sun"] = {k: config.clock_time(k, now) for k in ("sunrise", "sunset")}
+            names = {i: s.name or i for i, s in scenes.scenes.copy().items()}
+            extra["current_name"] = names.get(scenes.current_id())
+            extra["next_name"] = names.get(upcoming["next"])
             app.web_seen = time.monotonic()  # the UI polls this every 3 s while its tab is visible
         return {
             "version": __version__,
@@ -156,7 +160,7 @@ def create_api(app: App) -> FastAPI:
             "live_edit": app.engine.live is not None,
             "playlist": scenes.playlist.name or scenes.active,
             "playlist_id": scenes.active,
-            **scenes.upcoming(time.monotonic()),
+            **upcoming,
             "restart_required": app.restart_required,
             "schedule_on": app.settings.schedule_on,
             **extra,

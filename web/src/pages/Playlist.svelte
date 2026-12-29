@@ -8,6 +8,7 @@
   import { downloadJson, OPS, slug } from '../lib/util.js'
   import Menu from '../lib/ui/Menu.svelte'
   import NumberInput from '../lib/ui/NumberInput.svelte'
+  import SaveInfo from '../lib/ui/SaveInfo.svelte'
   import Select from '../lib/ui/Select.svelte'
   import Thumb from '../lib/ui/Thumb.svelte'
   import TimeWindow from '../lib/ui/TimeWindow.svelte'
@@ -227,13 +228,7 @@
     </div>
     <span class="chip"><Timer size={12} /> {t('Cycle {time}', { time: fmtTime(items.length ? total : effective.reduce((s, it) => s + durationOf(it), 0)) })}</span>
     <button class="btn" onclick={() => items.push({ scene: Object.keys(scenes)[0] ?? '', duration: null })}><Plus size={15} /> {t('Scene')}</button>
-    <span class={['saveinfo', { warn: incomplete, err: saveError && !incomplete }]} role="status"
-      title={incomplete ? t('A condition needs a data key') : saveError || null}>
-      {#if incomplete}{t('Not saved')}: {t('A condition needs a data key')}
-      {:else if saveError}{t('Not saved')}: {saveError}
-      {:else if dirty || saving}{t('Saving…')}
-      {:else}✓ {t('Saved')}{/if}
-    </span>
+    <SaveInfo problem={incomplete ? t('A condition needs a data key') : ''} error={saveError} busy={dirty || saving} />
   </div>
 
   <div class="lists">
@@ -361,13 +356,7 @@
 
 <style>
   .list { display: grid; gap: 0.6rem; }
-  .saveinfo {
-    min-width: 7rem; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    color: var(--muted); font-size: 0.82rem; text-align: right;
-  }
   .key.missing { border-color: var(--amber); }
-  .saveinfo.warn { color: var(--amber); }
-  .saveinfo.err { color: var(--red); }
   .lists { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
   .lists .pick { width: 16rem; max-width: 100%; }
   .lists .chip { display: inline-flex; align-items: center; gap: 0.35rem; }

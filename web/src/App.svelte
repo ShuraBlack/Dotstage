@@ -100,7 +100,6 @@
 
   const sceneId = $derived(route.startsWith('/scenes/') ? decodeURIComponent(route.slice(8)) : null)
   const st = $derived(session.status)
-  const sceneName = (id) => id ?? '–'
   const editing = $derived(sceneId !== null)
   const apps = $derived(appsOf(catalog.mods))
 </script>
@@ -155,7 +154,7 @@
         <span class="live"><span class="led-dot on pulse"></span><span class="label">Live</span></span>
         <span class="now">
           <span class="label">{t('Now')}</span>
-          {#if !st?.live_edit}<span class="mono">{sceneName(st?.current)}</span>{/if}
+          {#if !st?.live_edit}<span class="mono sname">{st?.current_name ?? st?.current ?? '–'}</span>{/if}
           {#if st?.pinned}
             <span class="chip amber">{t('pinned')}</span>
             <button class="btn sm ghost resume" title={t('Unpin and continue the playlist')}
@@ -169,7 +168,7 @@
         {#if st?.next && !st?.pinned && !st?.live_edit}
           <span class="next">
             <SkipForward size={13} />
-            <span class="mono dim">{st.next}</span>
+            <span class="mono dim sname">{st.next_name ?? st.next}</span>
             {#if countdown !== null}<span class="mono muted">{Math.ceil(countdown)}s</span>{/if}
           </span>
         {/if}
@@ -293,6 +292,7 @@
   .live, .now, .next { display: flex; align-items: center; gap: 0.5rem; }
   .live .label { color: var(--green); }
   .now .mono { color: var(--text); }
+  .sname { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .spacer { flex: 1; }
   .resume { color: var(--amber); }
   .live-chip { color: var(--green); border-color: rgba(62, 229, 142, 0.45); }

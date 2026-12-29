@@ -73,7 +73,9 @@ def test_scene_crud(client, app):
     assert client.put("/api/scenes/demo", json={"type": "scene", "x": "a"}).status_code == 422
     assert client.put("/api/scenes/bad.id", json=scene).status_code == 400
     assert client.post("/api/scenes/demo/pin").status_code == 200
-    assert client.get("/api/status").json()["pinned"] == "demo"
+    status = client.get("/api/status").json()
+    assert status["pinned"] == "demo" and status["current_name"]
+    assert "current_name" not in TestClient(client.app).get("/api/status").json()  # names only when logged in
     assert client.delete("/api/scenes/demo").status_code == 200
     assert "demo" not in client.get("/api/scenes").json()
 

@@ -50,8 +50,9 @@
 <style>
   .help { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 2rem; align-items: start; }
   .toc {
-    position: sticky; top: calc(var(--bar-h) + 1rem); display: grid; gap: 0.1rem;
-    max-height: calc(100vh - var(--bar-h) - 2rem); overflow: auto; font-size: 0.88rem;
+    /* the paddings of main (App.svelte) and the 1px line of the bar: it sticks where it starts and ends */
+    position: sticky; top: calc(var(--bar-h) + 1px + 1.8rem); display: grid; gap: 0.1rem;
+    max-height: calc(100vh - var(--bar-h) - 1px - 5.8rem); overflow: auto; overscroll-behavior: contain; font-size: 0.88rem;
   }
   .toc .label { padding: 0.9rem 0.6rem 0.3rem; }
   .toc a { padding: 0.3rem 0.6rem; border-radius: var(--radius-sm); color: var(--text-2); }

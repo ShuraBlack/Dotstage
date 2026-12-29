@@ -14,6 +14,7 @@
   import { focus } from '../lib/util.js'
   import ColorInput from '../lib/ui/ColorInput.svelte'
   import Modal from '../lib/ui/Modal.svelte'
+  import SaveInfo from '../lib/ui/SaveInfo.svelte'
   import Segmented from '../lib/ui/Segmented.svelte'
   import Toggle from '../lib/ui/Toggle.svelte'
 
@@ -40,26 +41,44 @@
   let globals = $state([])
   let globalsSaved = $state('')
   $effect(() => { api('/globals').then((g) => { globals = toRows(g); globalsSaved = JSON.stringify(globals) }) })
-  const globalsDirty = $derived(globalsSaved && JSON.stringify(globals) !== globalsSaved)
-  guardLeave(() => globalsDirty)
+  const globalsSnap = $derived(JSON.stringify(globals))
+  const globalsDirty = $derived(!!globalsSaved && globalsSnap !== globalsSaved)
+  const globalsProblem = $derived.by(() => {
+    const names = globals.map((g) => g.name.trim())
+    if (names.some((n) => !/^[A-Za-z0-9_-]{1,40}$/.test(n))) return t('Names: letters, digits, - and _ only')
+    return new Set(names).size === names.length ? '' : t('Every name only once')
+  })
+  let globalsError = $state('')
+  guardLeave(() => globalsDirty && (globalsProblem || globalsError)) // only what cannot be saved
   function addGlobal(color) {
     const used = new Set(globals.map((g) => g.name))
     let name = color ? 'color' : 'value'
     for (let n = 2; used.has(name); n++) name = `${color ? 'color' : 'value'}${n}`
     globals.push({ name, value: color ? '#ffb224' : '', color })
   }
+  let undos = [] // closes the open "removed" messages when the page is left
+  function removeGlobal(i) {
+    const [g] = globals.splice(i, 1)
+    undos.push(notify(t('"{name}" removed', { name: g.name }), false, { label: t('Undo'), run: () => globals.splice(i, 0, g) }))
+  }
+  // every change is saved by itself, a moment after the last one (like the playlist)
   async function saveGlobals() {
-    const names = globals.map((g) => g.name.trim())
-    if (names.some((n) => !/^[A-Za-z0-9_-]{1,40}$/.test(n))) return notify(t('Names: letters, digits, - and _ only'), true)
-    if (new Set(names).size !== names.length) return notify(t('Every name only once'), true)
+    const sent = globalsSnap
     const body = Object.fromEntries(globals.map((g) => [g.name.trim(), /^-?(0|[1-9]\d*)(\.\d+)?$/.test(g.value.trim()) ? Number(g.value) : g.value]))
-    const saved = await attempt(() => api('/globals', { method: 'PUT', body }), t('Saved'))
-    if (saved) {
-      catalog.globals = saved
-      globals = toRows(saved)
-      globalsSaved = JSON.stringify(globals)
+    try {
+      catalog.globals = await api('/globals', { method: 'PUT', body })
+      globalsSaved = sent
+      globalsError = ''
+    } catch (e) {
+      globalsError = e.message
     }
   }
+  $effect(() => {
+    if (globalsSnap && (!globalsDirty || globalsProblem)) return // reads the text: every change starts the wait again
+    const timer = setTimeout(saveGlobals, 600)
+    return () => clearTimeout(timer)
+  })
+  $effect(() => () => { undos.forEach((close) => close()); if (globalsDirty && !globalsProblem) saveGlobals() }) // leaving the page
 
   async function load() {
     ;[services, data, scenes] = await Promise.all([api('/services'), api('/data'), api('/scenes')])
@@ -88,7 +107,7 @@
   // a running value (e.g. a song's position, see nodes.base.running) shows where it is now
   const live = (v) => (v && typeof v === 'object' && 'rate' in v && 'at' in v
     ? Math.min(v.from + (Date.now() / 1000 - v.at) * v.rate, v.max ?? Infinity) : v)
-  const fmt = (v) => { v = live(v); return typeof v === 'number' ? Math.round(v * 100) / 100 : typeof v === 'string' ? v : JSON.stringify(v) }
+  const fmt = (v) => { v = live(v); return typeof v === 'number' ? Math.round(v * 100) / 100 : typeof v === 'string' ? v : typeof v === 'boolean' ? (v ? t('yes') : t('no')) : JSON.stringify(v) }
   const ago = (ts) => {
     const s = Math.round(now / 1000 - ts)
     return s < 60 ? t('{n} s ago', { n: s }) : s < 3600 ? t('{n} min ago', { n: Math.round(s / 60) }) : t('{n} h ago', { n: Math.round(s / 3600) })
@@ -218,7 +237,7 @@
       <span class="spacer"></span>
       <button class="btn sm ghost" onclick={() => addGlobal(true)}><Plus size={14} /> {t('Color')}</button>
       <button class="btn sm ghost" onclick={() => addGlobal(false)}><Plus size={14} /> {t('Value')}</button>
-      <button class="btn sm primary" disabled={!globalsDirty} onclick={saveGlobals}>{t('Save')}</button>
+      {#if globals.length || globalsDirty}<SaveInfo problem={globalsProblem} error={globalsError} busy={globalsDirty} />{/if}
     </div>
     {#if globals.length}
       <div class="panel-body grid-g">
@@ -229,7 +248,7 @@
               {#if g.color}<ColorInput bind:value={g.value} />{:else}<input class="input" bind:value={g.value} placeholder={t('Text or number')} />{/if}
             </div>
             <button class="btn icon sm ghost" title={t('Copy placeholder')} onclick={() => copyKey(`global.${g.name}`)}><Braces size={14} /></button>
-            <button class="btn icon sm ghost" title={t('Delete')} onclick={() => globals.splice(i, 1)}><Trash size={14} /></button>
+            <button class="btn icon sm ghost" title={t('Delete')} onclick={() => removeGlobal(i)}><Trash size={14} /></button>
           </div>
         {/each}
       </div>

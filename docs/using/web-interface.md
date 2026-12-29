@@ -48,7 +48,7 @@ See [Playlist, schedule and screens](playlist.md).
 ## Services
 
 Every data source with its current values, grouped by topic, plus your own **global values** (colors
-and texts usable in every scene). Problems show up as a red state with the error message.
+and texts usable in every scene; changes are saved by themselves). Problems show up as a red state with the error message.
 See [Data sources](../integrations/data-sources.md).
 
 ![The Services page with weather, calendar, system and transit sources](../img/ui/services.png)

@@ -95,7 +95,7 @@ src/dotstage/
 ├── i18n.py            languages for text on the matrix
 ├── wifi.py            Wi-Fi via NetworkManager, setup hotspot
 ├── tls.py             HTTPS: own CA and certificate
-├── sysinfo.py         SD card and RAM figures
+├── sysinfo.py         SD card, RAM, CPU and Python figures
 ├── updater.py         self-update (root)
 ├── web/               api.py (FastAPI: login, preview, web pages), routes/ (the REST API by area:
 │                      scenes, services, variables, library, system), auth.py (password, sessions), page.js (shared by the mods' pages), dist/ (built UI)

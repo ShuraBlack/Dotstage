@@ -2,13 +2,20 @@
 
 from __future__ import annotations
 
+import gc
 import logging
 import os
+import platform
 import shutil
 import socket
+import sys
+import threading
+import time
 from collections import deque
 from pathlib import Path
 from typing import Any
+
+STARTED = time.monotonic()
 
 
 def sd_notify(message: str) -> None:
@@ -90,6 +97,21 @@ def memory(proc: Path = Path("/proc")) -> dict[str, int | None]:
     except (OSError, KeyError, ValueError):
         pass
     return out
+
+
+def python() -> dict[str, Any]:
+    """The interpreter and how it behaves right now; works on every system."""
+    stats = gc.get_stats()  # one entry per generation, youngest first
+    return {
+        "version": platform.python_version(), "implementation": platform.python_implementation(),
+        "platform": platform.platform(), "machine": platform.machine(), "executable": sys.executable,
+        "uptime": time.monotonic() - STARTED,
+        "cpu_seconds": time.process_time(),  # all threads together
+        "threads": sorted(th.name for th in threading.enumerate()),
+        "gc": {"enabled": gc.isenabled(), "runs": [s["collections"] for s in stats],
+               "collected": sum(s["collected"] for s in stats),
+               "uncollectable": sum(s["uncollectable"] for s in stats)},
+    }
 
 
 def core_jiffies(proc: Path = Path("/proc")) -> list[tuple[int, int]]:

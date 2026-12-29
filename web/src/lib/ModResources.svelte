@@ -8,6 +8,7 @@
   import { t } from './i18n.js'
   import { modMeta } from './meta.js'
   import { poll } from './poll.js'
+  import PythonRuntime from './PythonRuntime.svelte'
 
   const SAMPLES = 90, EVERY = 10000 // 15 minutes, as kept by the server
   let storage = $state(null)
@@ -160,6 +161,8 @@
       </ul>
     {/if}
   </div>
+
+  <PythonRuntime />
 </section>
 
 <style>

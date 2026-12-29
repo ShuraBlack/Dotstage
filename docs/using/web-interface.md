@@ -66,6 +66,9 @@ At the top it shows what the mods take on the SD card, plus (on the Pi) the RAM 
 CPU core with the chip temperature over the last 15 minutes. A core reserved with `isolcpus` for the
 matrix refresh is marked *Matrix*: a high load there is normal.
 
+Open **Python runtime** below that for the Python version and how Dotstage's process behaves: running
+time, CPU use (100 % = one full core), threads, async tasks, event loop delay and garbage collector.
+
 ![The Mods page listing built-in mods by category](../img/ui/mods.png)
 
 ## System

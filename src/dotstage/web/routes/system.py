@@ -74,6 +74,14 @@ def router(app: App, auth: list[Any]) -> APIRouter:
         and the cores reserved with isolcpus."""
         return {"isolated": sysinfo.isolated_cores(), "history": list(app.cpu_history)}
 
+    @api.get("/api/system/python")
+    async def python() -> dict[str, Any]:
+        """Python version and behaviour; loop_ms = how long the event loop took to come back to this request."""
+        start = time.perf_counter()
+        await asyncio.sleep(0)
+        delay = 1000 * (time.perf_counter() - start)
+        return {**sysinfo.python(), "tasks": len(asyncio.all_tasks()), "loop_ms": round(delay, 2)}
+
     @api.get("/api/system/logs")
     async def logs(after: int = 0) -> list[dict[str, Any]]:
         """Log lines since number `after` (0 = all kept, the last 1000)."""

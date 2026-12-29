@@ -374,6 +374,16 @@ def test_storage_and_memory(client, tmp_path):
     assert sysinfo.memory(tmp_path / "nope") == {"total": None, "available": None, "process": None}
 
 
+def test_python_runtime(client):
+    import platform
+
+    p = client.get("/api/system/python").json()
+    assert p["version"] == platform.python_version() and "MainThread" in p["threads"]
+    assert p["uptime"] > 0 and p["cpu_seconds"] > 0 and p["tasks"] >= 1 and p["loop_ms"] >= 0
+    assert p["gc"]["runs"] and p["gc"]["uncollectable"] >= 0
+    assert TestClient(client.app).get("/api/system/python").status_code == 401  # logged out
+
+
 def test_status_poll_marks_web_open(app, client):
     from dotstage.app import WEB_IDLE
 

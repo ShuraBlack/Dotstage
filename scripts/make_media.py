@@ -265,7 +265,12 @@ def capture(base: str, app: App) -> None:
         ctx.add_init_script("localStorage.setItem('dotstage.lang', 'en')")
         page = ctx.new_page()
         page.request.post("/api/setup", data={"password": PASSWORD})
-        # Assets is left out: its storage bar would show this computer's disk, not an SD card
+
+        def sd_card(route) -> None:  # the storage bar would show this computer's disk
+            info = route.fetch().json()
+            route.fulfill(json=info | {"total": 32 * 10**9, "used": 6 * 10**9, "free": 26 * 10**9})
+
+        page.route("**/api/system/storage", sd_card)
         for route, name in (("/", "overview"), ("/scenes", "scenes"), ("/scenes/weather", "editor"),
                             ("/playlist", "playlist"), ("/services", "services"), ("/mods", "mods"),
                             ("/settings", "system")):

@@ -1,5 +1,5 @@
 <script>
-  import ModStorage from '../lib/ModStorage.svelte'
+  import SdCard from '../lib/SdCard.svelte'
   import { ExternalLink, Globe, ShieldAlert, Trash, Upload } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
@@ -13,6 +13,7 @@
   let query = $state('')
   let show = $state('all')
   let picker = $state()
+  let changed = $state(0) // counts installs and deletes, to refresh the SD card bar
 
   async function load() {
     mods = await api('/mods')
@@ -28,6 +29,7 @@
     const form = new FormData()
     form.append('file', file)
     await attempt(() => api('/mods', { method: 'POST', form }), t('{name} installed', { name: file.name }))
+    changed++
     load()
   }
 
@@ -39,6 +41,7 @@
   async function remove(mod) {
     if (!(await confirmDialog({ title: t('Delete mod?'), text: t('"{name}" will be removed. Scenes using its elements can no longer be loaded afterwards.', { name: mod.name }), confirm: t('Delete'), danger: true }))) return
     await attempt(() => api(`/mods/${mod.name}`, { method: 'DELETE' }), t('Deleted'))
+    changed++
     load()
   }
 
@@ -73,7 +76,7 @@
     <ShieldAlert size={18} />
     <span>{t('Mods are Python code and run on the Pi. Only install mods from trusted sources.')}</span>
   </div>
-  <ModStorage />
+  <SdCard refresh={changed} />
 
   <div class="tools sticky-tools">
     <input class="input search" type="search" bind:value={query} placeholder={t('Search…')} aria-label={t('Search…')} />

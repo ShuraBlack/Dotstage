@@ -160,12 +160,7 @@
     <span class="label">{t('Template')}</span>
     <input class="input search" type="search" bind:value={query} placeholder={t('Search…')} aria-label={t('Search…')} />
   </div>
-  <div class="templates">
-    <button class={['tpl', { on: chosen === '' }]} onclick={() => pick('')}>
-      <div class="blank" style:aspect-ratio="{st?.display.width ?? 64} / {st?.display.height ?? 32}"><Plus size={22} /></div>
-      <span>{t('Empty scene')}</span>
-    </button>
-  </div>
+  <button class={['tpl slim', { on: chosen === '' }]} onclick={() => pick('')}><Plus size={16} /> {t('Empty scene')}</button>
   {#each byCategory(shownTemplates, templateCat) as [cat, names] (cat)}
     <h4 class="cat">{t(cat)}</h4>
     <div class="templates">
@@ -218,5 +213,13 @@
   .tpl.on { border-color: var(--amber); color: var(--amber); box-shadow: var(--glow); }
   .what { margin-right: auto; font-size: 0.82rem; }
   .missing { color: var(--amber); font: 500 0.72rem var(--font-body); }
-  .blank { display: grid; place-items: center; border: 1px dashed var(--line-2); border-radius: 4px; color: var(--muted); }
+  .tpl.slim { display: flex; align-items: center; width: 100%; padding: 0.6rem 0.7rem; }
+  @media (max-width: 560px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+    .shot { padding: 0.5rem 0.5rem 0; }
+    .info { padding: 0.5rem 0.6rem 0; }
+    .name { font-size: 0.9rem; overflow-wrap: anywhere; }
+    .foot { align-self: end; padding: 0.2rem 0.3rem 0.4rem; }
+    .foot .chip { display: none; }
+  }
 </style>

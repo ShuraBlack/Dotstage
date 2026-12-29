@@ -102,7 +102,7 @@
 
     <div class="side">
       {#if appsOf(catalog.mods).length}
-        <section class="panel">
+        <section class="panel appcard">
           <div class="panel-head"><span class="label">Apps</span></div>
           <div class="panel-body apps">
             {#each appsOf(catalog.mods) as m (m.name)}
@@ -196,6 +196,7 @@
   .layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(19rem, 1fr); gap: 1.2rem; align-items: start; }
   .layout > * { min-width: 0; }
   .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; } /* long live-data rows must not widen the column */
+  @media (min-width: 861px) { .appcard { display: none; } } /* the navigation lists them there */
   .apps { display: grid; gap: 0.5rem; }
   .app {
     display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.7rem; color: var(--text);

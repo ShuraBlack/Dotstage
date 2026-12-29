@@ -1,11 +1,12 @@
 <script>
   import { tick } from 'svelte'
-  import { ChevronDown, ChevronUp, Clock, Download, Funnel, GripVertical, Pencil, Play, SquarePen, Plus, Timer, Trash, Upload, X } from '@lucide/svelte'
+  import { ChevronDown, ChevronUp, Clock, Download, Funnel, GripVertical, Pencil, Play, Plus, Timer, Trash, Upload, X } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
   import HelpButton from '../lib/ui/HelpButton.svelte'
   import { attempt, confirmDialog, guardLeave, notify, promptDialog, session } from '../lib/state.svelte.js'
   import { downloadJson, OPS, slug } from '../lib/util.js'
+  import Menu from '../lib/ui/Menu.svelte'
   import NumberInput from '../lib/ui/NumberInput.svelte'
   import Select from '../lib/ui/Select.svelte'
   import Thumb from '../lib/ui/Thumb.svelte'
@@ -246,11 +247,12 @@
     {/if}
     <span class="spacer"></span>
     <button class="btn icon sm ghost" title={t('New playlist')} onclick={create}><Plus size={15} /></button>
-    <button class="btn icon sm ghost" title={t('Rename')} onclick={rename}><Pencil size={15} /></button>
-    <button class="btn icon sm ghost" title={t('Export (with its scenes)')} onclick={exportList}><Download size={15} /></button>
-    <button class="btn icon sm ghost" title={t('Import')} onclick={() => importer.click()}><Upload size={15} /></button>
-    <button class="btn icon sm ghost" title={editId === active ? t('The playing list cannot be deleted') : t('Delete')}
-      disabled={editId === active} onclick={remove}><Trash size={15} /></button>
+    <Menu items={[
+      { label: t('Rename'), icon: Pencil, onclick: rename },
+      { label: t('Export (with its scenes)'), icon: Download, onclick: exportList },
+      { label: t('Import'), icon: Upload, onclick: () => importer.click() },
+      { label: t('Delete'), icon: Trash, onclick: remove, disabled: editId === active, title: editId === active ? t('The playing list cannot be deleted') : null },
+    ]} />
     <input bind:this={importer} type="file" accept=".json,application/json" hidden
       onchange={(e) => { importList(e.target.files[0]); e.target.value = '' }} />
   </div>
@@ -346,8 +348,6 @@
         </div>
 
         <div class="actions">
-          <button class="btn icon ghost" title={t('Open in the editor')} disabled={!scenes[item.scene]}
-            onclick={() => openScene(item.scene)}><SquarePen size={15} /></button>
           <button class={['btn icon ghost', { on: item.window }]} title={t('Time window')} disabled={!!item.window}
             onclick={() => (item.window = { start: '06:00', end: '09:00', days: [] })}><Clock size={15} /></button>
           <button class={['btn icon ghost', { on: item.when }]} title={item.when ? t('Another condition') : t('Condition')}

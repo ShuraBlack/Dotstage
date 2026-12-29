@@ -64,7 +64,7 @@ All built-in and installed mods as cards with what they add, their tags and pane
 to see similar mods. Each mod can be turned off; your own mods are
 installed here as a ZIP file with **Install mod**. See [Writing mods](../extending/mods.md).
 
-Open **Storage** to see what the mods take on the SD card.
+The bar at the top shows how full the SD card is and what the mods take of it.
 
 ![The Mods page listing built-in mods by category](../img/ui/mods.png)
 

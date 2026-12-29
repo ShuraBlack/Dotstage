@@ -17,6 +17,7 @@
   import { around, snap as snapTo, touching } from '../lib/snap.js'
   import { attempt, catalog, confirmDialog, guardLeave, notify, session } from '../lib/state.svelte.js'
   import { downloadJson, focus } from '../lib/util.js'
+  import Menu from '../lib/ui/Menu.svelte'
   import Matrix from '../lib/ui/Matrix.svelte'
   import Modal from '../lib/ui/Modal.svelte'
 
@@ -489,16 +490,19 @@
     <HelpButton doc="using/scenes.md" />
     <button class="btn icon ghost" title={t('Undo (Ctrl+Z)')} disabled={jsonMode || !undoStack.length} onclick={undo}><Undo2 size={17} /></button>
     <button class="btn icon ghost" title={t('Redo (Ctrl+Y)')} disabled={jsonMode || !redoStack.length} onclick={redo}><Redo2 size={17} /></button>
-    <button class="btn icon ghost" title={t('Export scene')} disabled={!scene} onclick={exportScene}><Download size={17} /></button>
-    <button class="btn icon ghost" title={t('Import scene (replaces this one until you save)')} disabled={!scene} onclick={() => importer.click()}><Upload size={17} /></button>
     <input bind:this={importer} type="file" accept=".json,application/json" hidden
       onchange={(e) => { importScene(e.target.files[0]); e.target.value = '' }} />
-    <button class={['btn ghost', { on: jsonMode }]} onclick={toggleJson}><Code size={15} /> {jsonMode ? 'Editor' : 'JSON'}</button>
-    <button class={['btn', { 'live-on': liveEdit }]} aria-pressed={liveEdit} onclick={toggleLive}
+    {#if jsonMode}<button class="btn ghost on" onclick={toggleJson}><Code size={15} /> Editor</button>{/if}
+    <Menu items={[
+      { label: t('Export scene'), icon: Download, onclick: exportScene, disabled: !scene },
+      { label: t('Import scene'), icon: Upload, onclick: () => importer.click(), disabled: !scene, title: t('Replaces this one until you save') },
+      { label: t('Edit as JSON'), icon: Code, onclick: toggleJson, disabled: !scene || jsonMode },
+    ]} />
+    <button class={['btn', { 'live-on': liveEdit }]} aria-pressed={liveEdit} onclick={toggleLive} aria-label={t('Live edit')}
       title={t('Show every change on the matrix right away, until you switch it off or leave the editor')}>
-      <Radio size={15} /> {t('Live edit')}
+      <Radio size={15} /> <span class="word">{t('Live edit')}</span>
     </button>
-    <button class="btn" onclick={() => save(true)} title={t('Save and keep showing on the matrix')}><MonitorPlay size={15} /> {t('Show on matrix')}</button>
+    <button class="btn" onclick={() => save(true)} title={t('Save and keep showing on the matrix')}><MonitorPlay size={15} /> {t('Save & show')}</button>
     <button class="btn primary" onclick={() => save()} disabled={!dirty}><Save size={15} /> {t('Save')}</button>
   </header>
 
@@ -748,5 +752,11 @@
     .cols { grid-template-columns: 1fr; }
     .stagewrap { order: -1; }
     .tree { max-height: 18rem; }
+  }
+  @media (max-width: 560px) { /* the header takes two rows, three below 390px */
+    .ehead .chip, .ehead .spacer, .ehead .word, .stagebar > .label { display: none; }
+    .ehead { gap: 0.4rem; }
+    .title { flex-basis: 5rem; }
+    .ehead > .btn:not(.icon) { flex: 1 1 auto; padding-inline: 0.6rem; white-space: nowrap; }
   }
 </style>

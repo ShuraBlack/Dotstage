@@ -11,7 +11,7 @@ notification and update screens look the way you want.
 - **Playlist** (its own page): scenes in order, each with its own or an overridden duration.
   Empty playlist = all scenes alphabetically.
 - **Several playlists** (selector at the top of the Playlist page), e.g. "Day" and "Night": one
-  plays, the others wait. **Play this one** switches; new, rename, delete (not the playing one),
+  plays, the others wait. **Play this one** switches; **+** makes a new one. The **⋯** menu has rename, delete (not the playing one),
   **Export** (a `.dotstage-playlist.json` with the scenes it uses) and **Import** (adds the scenes
   that are missing, never overwrites your own). Stored in `<data>/playlists/<id>.json`; the single
   `playlist.json` of older versions becomes the playlist `default` (the old file stays as a backup).

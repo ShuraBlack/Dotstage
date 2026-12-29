@@ -5,6 +5,7 @@
   import { fly } from 'svelte/transition'
   import { api } from './lib/api.js'
   import { attempt, catalog, confirmDialog, dialog, leave, loadCatalog, restartDotstage, session, setSchedule, toasts } from './lib/state.svelte.js'
+  import { focus } from './lib/util.js'
   import Modal from './lib/ui/Modal.svelte'
 
   let barH = $state(0) // sticky toolbars sit right below the top bar, whose height wraps on phones
@@ -226,8 +227,7 @@
 <Modal bind:open={dialog.open} title={dialog.title} width="26rem" onclose={() => dialog.resolve?.(dialog.kind === 'prompt' ? null : false)}>
   {#if dialog.text}<p class="dtext">{dialog.text}</p>{/if}
   {#if dialog.kind === 'prompt'}
-    <!-- svelte-ignore a11y_autofocus -->
-    <input class="input" bind:value={dialog.value} placeholder={dialog.placeholder} autofocus
+    <input class="input" bind:value={dialog.value} placeholder={dialog.placeholder} {@attach focus}
       onkeydown={(e) => e.key === 'Enter' && closeDialog(true)} />
   {/if}
   {#snippet footer()}

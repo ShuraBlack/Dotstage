@@ -195,11 +195,11 @@
           <div class="panel-body grid">
             <p class="note">{t('Design these like any scene. Edit starts from the built-in look; reset brings it back.')}</p>
             {#each screens as s (s.id)}
-              {@const m = SCREENS[s.id]}
+              {const m = $derived(SCREENS[s.id])}
               <div class="screen">
                 <m.icon size={18} />
                 <div class="grow">
-                  <strong>{m.label}</strong> <span class="chip" class:own={s.custom}>{s.custom ? t('Own scene') : t('Built-in')}</span>
+                  <strong>{m.label}</strong> <span class={['chip', { own: s.custom }]}>{s.custom ? t('Own scene') : t('Built-in')}</span>
                   <p class="note">{m.text}</p>
                 </div>
                 {#if s.id === 'notification'}

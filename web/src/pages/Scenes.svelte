@@ -93,7 +93,7 @@
 </script>
 
 {#snippet sceneCard(id, scene)}
-  <article class="card panel" class:live={st?.current === id}>
+  <article class={['card panel', { live: st?.current === id }]}>
     <a class="shot" href={`#/scenes/${encodeURIComponent(id)}`}>
       <Thumb src={`/api/scenes/${encodeURIComponent(id)}/thumb.png?v=${stamp}`} />
     </a>
@@ -161,7 +161,7 @@
     <input class="input search" type="search" bind:value={query} placeholder={t('Search…')} aria-label={t('Search…')} />
   </div>
   <div class="templates">
-    <button class="tpl" class:on={chosen === ''} onclick={() => pick('')}>
+    <button class={['tpl', { on: chosen === '' }]} onclick={() => pick('')}>
       <div class="blank" style:aspect-ratio="{st?.display.width ?? 64} / {st?.display.height ?? 32}"><Plus size={22} /></div>
       <span>{t('Empty scene')}</span>
     </button>
@@ -170,7 +170,7 @@
     <h4 class="cat">{t(cat)}</h4>
     <div class="templates">
       {#each names as name (name)}
-        <button class="tpl" class:on={chosen === name} onclick={() => pick(name)}>
+        <button class={['tpl', { on: chosen === name }]} onclick={() => pick(name)}>
           <Thumb src={`/api/templates/thumb.png?name=${encodeURIComponent(name)}&lang=${lang}`} />
           <span>{templates[name].name ?? tplLabel(name)}</span>
           <small class="mono muted">{name.split('/')[0]}</small>

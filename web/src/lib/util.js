@@ -9,8 +9,8 @@ export const slug = (s) =>
 /** File name without its extension, the name scenes use for images and fonts. */
 export const stem = (file) => file.replace(/\.\w+$/, '')
 
-/** use:focus - autofocus does not fire inside a modal or a popover (it moves into <body> first). */
-export const focus = (el) => requestAnimationFrame(() => el.focus())
+/** {@attach focus} - autofocus does not fire inside a modal or a popover (it moves into <body> first). */
+export const focus = (el) => { requestAnimationFrame(() => el.focus()) }
 
 /** Scrolled to the bottom, so new lines should keep it there. */
 export const atEnd = (el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 8

@@ -42,7 +42,7 @@
   {/snippet}
   <label class="search pop-search">
     <Search size={14} />
-    <input class="input" bind:value={query} placeholder={t('Search icons (English), e.g. heart, car')} use:focus />
+    <input class="input" bind:value={query} placeholder={t('Search icons (English), e.g. heart, car')} {@attach focus} />
   </label>
   {#if !list}
     <p class="muted hint">{t('Loading…')}</p>
@@ -52,7 +52,7 @@
         <p class="sub">{t('Pixel icons')}</p>
         <div class="grid">
           {#each pixel as n (n)}
-            <button type="button" class="tile" class:on={n === value} title={n} onclick={() => set(n)}>
+            <button type="button" class={['tile', { on: n === value }]} title={n} onclick={() => set(n)}>
               <img class="pixelated" src={src(n)} alt={n} />
             </button>
           {/each}
@@ -62,7 +62,7 @@
         <p class="sub">Lucide <span class="muted">{lucide.length}</span></p>
         <div class="grid">
           {#each lucide.slice(0, LIMIT) as n (n)}
-            <button type="button" class="tile" class:on={`lucide:${n}` === value} title={n} onclick={() => set(`lucide:${n}`)}>
+            <button type="button" class={['tile', { on: `lucide:${n}` === value }]} title={n} onclick={() => set(`lucide:${n}`)}>
               <img src={src(`lucide:${n}`)} alt={n} loading="lazy" />
             </button>
           {/each}

@@ -68,7 +68,7 @@
 
 <div class="bezel">
   <div
-    class="screen" class:led-mask={led} style:--cols={size.w} style:--rows={size.h}
+    class={['screen', { 'led-mask': led }]} style:--cols={size.w} style:--rows={size.h}
     style:aspect-ratio="{size.w} / {size.h}"
     style:max-width={maxHeight ? `calc(${maxHeight} * ${size.w} / ${size.h})` : null}
   >

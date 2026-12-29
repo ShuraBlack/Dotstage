@@ -215,7 +215,7 @@
       {#if f.s.default?.includes('%')}<!-- strftime presets only for date/time formats -->
       <div class="presets">
         {#each FORMAT_PRESETS as p}
-          <button type="button" class="chip" class:amber={value[f.key] === p} onclick={() => set(f.key, p)}>{p}</button>
+          <button type="button" class={['chip', { amber: value[f.key] === p }]} onclick={() => set(f.key, p)}>{p}</button>
         {/each}
       </div>
       {/if}
@@ -281,9 +281,9 @@
           </button>
         {/if}
         {#if !group || isOpen(group)}
-          <div class="fields" class:pos={group === t('Position')}>
+          <div class={['fields', { pos: group === t('Position') }]}>
             {#each list as f (f.key)}
-              <div class="field" class:wide={['text', 'format', 'kv', 'json', 'assets', 'colors', 'condition', 'objects', 'lines'].includes(f.kind)}>
+              <div class={['field', { wide: ['text', 'format', 'kv', 'json', 'assets', 'colors', 'condition', 'objects', 'lines'].includes(f.kind) }]}>
                 <span class="flabel">
                   {f.label}
                   {#if f.help}<span class="help" title={f.help}><CircleHelp size={12} /></span>{/if}

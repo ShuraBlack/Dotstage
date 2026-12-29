@@ -50,9 +50,9 @@
     </div>
     <ul class="legend">
       {#each parts as p (p.key)}
-        <li class:dim={hover && hover !== p}><span class="sw" style:background={p.color}></span>{p.label} <span class="mono">{fmtBytes(p.bytes)}</span></li>
+        <li class={{ dim: hover && hover !== p }}><span class="sw" style:background={p.color}></span>{p.label} <span class="mono">{fmtBytes(p.bytes)}</span></li>
       {/each}
-      <li class:dim={!!hover}><span class="sw free"></span>{t('Free')} <span class="mono">{fmtBytes(s.free)}</span></li>
+      <li class={{ dim: !!hover }}><span class="sw free"></span>{t('Free')} <span class="mono">{fmtBytes(s.free)}</span></li>
     </ul>
   {:else}
     <div class="bar loading"></div>

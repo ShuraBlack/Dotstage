@@ -32,14 +32,14 @@
   <Popover bind:open width="15.5rem">
     {#snippet trigger()}
       <button
-        type="button" class="swatch" class:none={!value} class:ph={isPlaceholder && !shown}
+        type="button" class={['swatch', { none: !value, ph: isPlaceholder && !shown }]}
         style:--c={shown || 'transparent'}
         onclick={() => (open = !open)} aria-label={t('Choose color')}
       ></button>
     {/snippet}
     <div class="grid">
       {#each PALETTE as c}
-        <button type="button" class="cell" class:on={value?.toLowerCase() === c} style:--c={c} aria-label={c}
+        <button type="button" class={['cell', { on: value?.toLowerCase() === c }]} style:--c={c} aria-label={c}
           onclick={() => { set(c); open = false }}></button>
       {/each}
     </div>
@@ -47,7 +47,7 @@
       <span class="label glabel">{t('Global colors')}</span>
       <div class="grid">
         {#each globalColors as [name, c] (name)}
-          <button type="button" class="cell" class:on={value === `{global.${name}}`} style:--c={c} title={`{global.${name}}`}
+          <button type="button" class={['cell', { on: value === `{global.${name}}` }]} style:--c={c} title={`{global.${name}}`}
             aria-label={name} onclick={() => { set(`{global.${name}}`); open = false }}></button>
         {/each}
       </div>

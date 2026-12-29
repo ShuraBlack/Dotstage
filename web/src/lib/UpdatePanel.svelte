@@ -36,7 +36,7 @@
     {#if update}
       <div class="versions">
         <div><span class="label">{t('Installed')}</span><strong class="mono">v{update.running_version}</strong></div>
-        <div><span class="label">{t('Latest')}</span><strong class="mono" class:new={update.available}>{update.latest ? `v${update.latest}` : '–'}</strong></div>
+        <div><span class="label">{t('Latest')}</span><strong class={['mono', { new: update.available }]}>{update.latest ? `v${update.latest}` : '–'}</strong></div>
         {#if update.repo}<div><span class="label">{t('Source')}</span><span class="mono dim">{update.repo}</span></div>{/if}
       </div>
       {#if !update.installed}

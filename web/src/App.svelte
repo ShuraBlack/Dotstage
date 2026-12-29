@@ -113,7 +113,7 @@
   {#if !session.loggedIn}
     <div class="relogin"><Login onDone={() => refreshStatus()} /></div>
   {/if}
-  <div class="shell" class:editing>
+  <div class={['shell', { editing }]}>
     <aside class="side">
       <a class="brand" href="#/">
         <span class="logo" aria-hidden="true">{#each Array(9) as _, i}<i style:--d="{(i * 137) % 900}ms"></i>{/each}</span>
@@ -121,15 +121,15 @@
       </a>
       <nav>
         {#each nav as [href, label, Icon]}
-          {@const active = route === href || (href !== '/' && route.startsWith(href))}
-          <a href={'#' + href} class:active><Icon size={18} /><span>{label}</span></a>
+          {const active = $derived(route === href || (href !== '/' && route.startsWith(href)))}
+          <a href={'#' + href} class={{ active }}><Icon size={18} /><span>{label}</span></a>
         {/each}
       </nav>
       {#if apps.length}
         <nav class="apps">
           <span class="label">Apps</span>
           {#each apps as m (m.name)}
-            {@const meta = modMeta(m.name)}
+            {const meta = $derived(modMeta(m.name))}
             <a href={m.page} title={meta.page}><meta.icon size={18} /><span>{meta.app}</span></a>
           {/each}
         </nav>
@@ -198,7 +198,7 @@
         </div>
       {/if}
 
-      <main class:full={editing}>
+      <main class={{ full: editing }}>
         {#if sceneId !== null}
           {#key sceneId}<SceneEditor id={sceneId} />{/key}
         {:else if route === '/scenes'}
@@ -232,14 +232,14 @@
   {/if}
   {#snippet footer()}
     <button class="btn ghost" onclick={() => closeDialog(false)}>{t('Cancel')}</button>
-    <button class="btn" class:primary={!dialog.danger} class:danger={dialog.danger} onclick={() => closeDialog(true)}>{dialog.confirm}</button>
+    <button class={['btn', { primary: !dialog.danger, danger: dialog.danger }]} onclick={() => closeDialog(true)}>{dialog.confirm}</button>
   {/snippet}
 </Modal>
 
 <div class="toasts">
   {#each toasts as toast (toast.id)}
-    <div class="toast" class:error={toast.error} transition:fly={{ x: 30, duration: 180 }}>
-      <span class="led-dot" class:on={!toast.error} class:err={toast.error}></span>
+    <div class={['toast', { error: toast.error }]} transition:fly={{ x: 30, duration: 180 }}>
+      <span class={['led-dot', { on: !toast.error, err: toast.error }]}></span>
       <span>{toast.text}</span>
     </div>
   {/each}

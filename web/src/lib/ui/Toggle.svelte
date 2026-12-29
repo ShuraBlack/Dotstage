@@ -3,7 +3,7 @@
 </script>
 
 <button
-  type="button" role="switch" aria-checked={checked} aria-label={label} class="toggle" class:on={checked} {disabled}
+  type="button" role="switch" aria-checked={checked} aria-label={label} class={['toggle', { on: checked }]} {disabled}
   onclick={() => { checked = !checked; onchange?.(checked) }}
 >
   <span class="knob"></span>

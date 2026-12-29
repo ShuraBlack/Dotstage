@@ -34,7 +34,7 @@
 
 <div class="motions">
   {#each list as m, i (i)}
-    {@const d = TYPES[m.type] ?? {}}
+    {const d = $derived(TYPES[m.type] ?? {})}
     <div class="mrow">
       <div class="mtype"><Select value={m.type} {options} onchange={(v) => replace(i, fresh(v))} /></div>
       {#if d.amount}

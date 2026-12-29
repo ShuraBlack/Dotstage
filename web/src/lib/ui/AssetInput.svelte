@@ -39,13 +39,13 @@
       {#if currentFile && kind === 'images'}
         <img class="pixelated" src={`/api/assets/images/${encodeURIComponent(currentFile)}`} alt="" />
       {:else if kind === 'videos'}<Film size={15} />{:else}<Image size={15} />{/if}
-      <span class:ph={!value}>{value || t('Choose file…')}</span>
+      <span class={{ ph: !value }}>{value || t('Choose file…')}</span>
     </button>
   {/snippet}
   {#if files.length}
-    <div class="grid" class:list={kind !== 'images'}>
+    <div class={['grid', { list: kind !== 'images' }]}>
       {#each files as f (f)}
-        <button type="button" class="tile" class:on={stem(f) === value} onclick={() => set(stem(f))} title={f}>
+        <button type="button" class={['tile', { on: stem(f) === value }]} onclick={() => set(stem(f))} title={f}>
           {#if kind === 'images'}
             <img class="pixelated" src={`/api/assets/images/${encodeURIComponent(f)}`} alt="" loading="lazy" />
           {:else}<Film size={15} />{/if}

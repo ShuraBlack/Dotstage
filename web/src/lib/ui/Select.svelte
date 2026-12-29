@@ -40,9 +40,9 @@
 
 <Popover bind:open>
   {#snippet trigger()}
-    <button type="button" class="sel input" class:mono {disabled} onclick={() => (open = !open)} onkeydown={key}>
+    <button type="button" class={['sel input', { mono }]} {disabled} onclick={() => (open = !open)} onkeydown={key}>
       {#if current?.icon}<current.icon size={15} />{/if}
-      <span class="val" class:ph={!current}>{current?.label ?? placeholder}</span>
+      <span class={['val', { ph: !current }]}>{current?.label ?? placeholder}</span>
       <ChevronDown size={15} class="chev" />
     </button>
   {/snippet}
@@ -52,11 +52,11 @@
   {/if}
   {#each filtered as o, i}<!-- no key: logo.png and logo.jpg have the same value -->
     <button
-      type="button" class="opt" class:on={o.value === value} class:active={i === active}
+      type="button" class={['opt', { on: o.value === value, active: i === active }]}
       onclick={() => pick(o)} onmouseenter={() => (active = i)}
     >
       {#if o.icon}<o.icon size={15} />{/if}
-      <span class="txt"><span class:mono>{o.label}</span>{#if o.hint}<small>{o.hint}</small>{/if}</span>
+      <span class="txt"><span class={{ mono }}>{o.label}</span>{#if o.hint}<small>{o.hint}</small>{/if}</span>
       {#if o.value === value}<Check size={14} />{/if}
     </button>
   {:else}

@@ -47,7 +47,7 @@
 <div class="wrap">
   <div class="logo" aria-label="Dotstage">
     {#each dots as d}
-      <i class:on={d.on} style:grid-column={d.x + 1} style:grid-row={d.y + 1} style:--d="{(d.x * 25 + d.y * 25)}ms"></i>
+      <i class={{ on: d.on }} style:grid-column={d.x + 1} style:grid-row={d.y + 1} style:--d="{(d.x * 25 + d.y * 25)}ms"></i>
     {/each}
   </div>
   {#if wifiStep}

@@ -7,7 +7,7 @@
   // the menu lives in <body>: no ancestor transform, overflow or stacking context can move or hide it
   function portal(node) {
     document.body.appendChild(node)
-    return { destroy: () => node.remove() }
+    return () => node.remove()
   }
 
   let { open = $bindable(false), width = null, align = 'left', trigger, children } = $props()
@@ -54,10 +54,8 @@
   {#if open}
     <div
       bind:this={menu}
-      use:portal
-      class="pop-menu"
-      class:up={pos.up}
-      class:right={align === 'right'}
+      {@attach portal}
+      class={['pop-menu', { up: pos.up, right: align === 'right' }]}
       style:top="{pos.top}px"
       style:left="{pos.left + shift}px"
       style:min-width="{width ? 0 : pos.minWidth}px"

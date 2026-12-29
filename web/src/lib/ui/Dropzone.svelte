@@ -9,7 +9,7 @@
 </script>
 
 <button
-  type="button" class="drop" class:over onclick={() => input.click()}
+  type="button" class={['drop', { over }]} onclick={() => input.click()}
   ondragover={(e) => { e.preventDefault(); over = true }}
   ondragleave={() => (over = false)}
   ondrop={(e) => { e.preventDefault(); over = false; onfiles?.([...e.dataTransfer.files]) }}

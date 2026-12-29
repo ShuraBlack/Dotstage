@@ -250,12 +250,12 @@
       <h4 class="cat">{t(cat)}</h4>
       <div class="panel list">
         {#each ids as id (id)}
-          {@const svc = byId[id]}
-          {@const meta = serviceMeta(svc.type, schemaOf(svc.type))}
-          {@const [led, text] = stateOf(svc)}
-          {@const err = data[svc.id + '._error']}
-          {@const users = usedBy[svc.id] ?? []}
-          <div class="svc" class:off={!svc.enabled}>
+          {const svc = $derived(byId[id])}
+          {const meta = $derived(serviceMeta(svc.type, schemaOf(svc.type)))}
+          {const [led, text] = $derived(stateOf(svc))}
+          {const err = $derived(data[svc.id + '._error'])}
+          {const users = $derived(usedBy[svc.id] ?? [])}
+          <div class={['svc', { off: !svc.enabled }]}>
             <div class="row">
               <span class="ico"><meta.icon size={17} /></span>
               <button class="info" onclick={() => toggleOpen(svc.id)} aria-expanded={open.has(svc.id)}>
@@ -267,10 +267,10 @@
                 {/if}
               </button>
               <span class="state" title={data[svc.id + '._updated'] ? ago(data[svc.id + '._updated']) : t('no data yet')}>
-                <span class="led-dot {led}" class:pulse={led === 'on'}></span><span class="label">{text}</span>
+                <span class={['led-dot', led, { pulse: led === 'on' }]}></span><span class="label">{text}</span>
                 <small class="muted">{data[svc.id + '._updated'] ? ago(data[svc.id + '._updated']) : ''}</small>
               </span>
-              <span class="used chip" class:unused={!users.length} title={users.join(', ') || t('No scene uses it yet')}>
+              <span class={['used chip', { unused: !users.length }]} title={users.join(', ') || t('No scene uses it yet')}>
                 <Layers size={12} /><span class="n">{users.length}</span><span class="word">{users.length === 1 ? t('scene') : t('scenes')}</span>
               </span>
               <span class="acts">
@@ -284,7 +284,7 @@
                 <button class="btn icon sm ghost" title={t('Edit')} onclick={() => { editing = structuredClone($state.snapshot(svc)); isNew = false; origId = svc.id }}><Pencil size={15} /></button>
                 <button class="btn icon sm ghost" title={t('Delete')} onclick={() => remove(svc)}><Trash size={15} /></button>
                 <Toggle checked={svc.enabled} onchange={(on) => setEnabled(svc, on)} label={t('Active')} />
-                <button class="btn icon sm ghost chev" class:up={open.has(svc.id)} title={t('All values')} onclick={() => toggleOpen(svc.id)}><ChevronDown size={16} /></button>
+                <button class={['btn icon sm ghost chev', { up: open.has(svc.id) }]} title={t('All values')} onclick={() => toggleOpen(svc.id)}><ChevronDown size={16} /></button>
               </span>
             </div>
             {#if open.has(svc.id)}
@@ -321,13 +321,13 @@ ${t('Copy placeholder')}`}>
     <p class="dim small want">{t('Which kind of service is "{id}"? It gets this ID so the scene finds it.', { id: wanted.id })}</p>
   {/if}
   <div class="tsearch">
-    <input class="input search" type="search" bind:value={typeQuery} placeholder={t('Search…')} aria-label={t('Search…')} use:focus />
+    <input class="input search" type="search" bind:value={typeQuery} placeholder={t('Search…')} aria-label={t('Search…')} {@attach focus} />
   </div>
   {#each byCategory(shownTypes, serviceCat) as [cat, types], i (cat)}
-    <h4 class="cat" class:first={i === 0}>{t(cat)}</h4>
+    <h4 class={['cat', { first: i === 0 }]}>{t(cat)}</h4>
     <div class="types">
       {#each types as type (type)}
-        {@const m = serviceMeta(type, schemaOf(type))}
+        {const m = $derived(serviceMeta(type, schemaOf(type)))}
         <button class="type" onclick={() => startAdd(type)}>
           <span class="ico"><m.icon size={18} /></span>
           <span><strong>{m.label}</strong><small>{m.desc}</small></span>

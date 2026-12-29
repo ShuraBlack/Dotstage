@@ -192,7 +192,7 @@
 <svelte:window onpointerup={() => (armed = null)} />
 
 {#snippet condition(item, c, n)}
-  <input class="input mono key" class:missing={!c.key?.trim()} list="data-keys" placeholder="spotify.is_playing" bind:value={c.key} />
+  <input class={['input mono key', { missing: !c.key?.trim() }]} list="data-keys" placeholder="spotify.is_playing" bind:value={c.key} />
   <div class="op"><Select bind:value={c.op} options={OPS} /></div>
   {#if !['set', 'unset'].includes(c.op)}
     <input class="input mono val" placeholder={t('Value')} bind:value={c.value} />
@@ -208,7 +208,7 @@
     </div>
     <span class="chip"><Timer size={12} /> {t('Cycle {time}', { time: fmtTime(items.length ? total : effective.reduce((s, it) => s + durationOf(it), 0)) })}</span>
     <button class="btn" onclick={() => items.push({ scene: Object.keys(scenes)[0] ?? '', duration: null })}><Plus size={15} /> {t('Scene')}</button>
-    <span class="saveinfo" class:warn={incomplete} class:err={saveError && !incomplete} role="status"
+    <span class={['saveinfo', { warn: incomplete, err: saveError && !incomplete }]} role="status"
       title={incomplete ? t('A condition needs a data key') : saveError || null}>
       {#if incomplete}{t('Not saved')}: {t('A condition needs a data key')}
       {:else if saveError}{t('Not saved')}: {saveError}
@@ -264,7 +264,7 @@
   {#if items.length > 1 && total}
     <div class="cycle" aria-hidden="true">
       {#each items as item, i (i + item.scene)}
-        <button class="seg" class:live={isLive(item)} class:cond={item.window || item.when} style:flex-grow={durationOf(item)}
+        <button class={['seg', { live: isLive(item), cond: item.window || item.when }]} style:flex-grow={durationOf(item)}
           title={`${String(i + 1).padStart(2, '0')} · ${scenes[item.scene]?.name || item.scene} · ${durationOf(item)} s`}
           tabindex="-1" onclick={() => document.getElementById(`entry-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
         >{String(i + 1).padStart(2, '0')}</button>
@@ -275,7 +275,7 @@
   <div class="list stagger">
     {#each items as item, i (i + item.scene)}
       <div
-        id={`entry-${i}`} class="item panel" class:live={isLive(item)} class:over={overIndex === i} class:dragging={dragIndex === i}
+        id={`entry-${i}`} class={['item panel', { live: isLive(item), over: overIndex === i, dragging: dragIndex === i }]}
         draggable={armed === i} role="listitem"
         ondragstart={() => (dragIndex = i)} ondragend={() => (dragIndex = overIndex = armed = null)}
         ondragover={(e) => { e.preventDefault(); overIndex = i }} ondrop={() => drop(i)}
@@ -325,9 +325,9 @@
         <div class="actions">
           <button class="btn icon ghost" title={t('Open in the editor')} disabled={!scenes[item.scene]}
             onclick={() => openScene(item.scene)}><SquarePen size={15} /></button>
-          <button class="btn icon ghost" class:on={item.window} title={t('Time window')} disabled={!!item.window}
+          <button class={['btn icon ghost', { on: item.window }]} title={t('Time window')} disabled={!!item.window}
             onclick={() => (item.window = { start: '06:00', end: '09:00', days: [] })}><Clock size={15} /></button>
-          <button class="btn icon ghost" class:on={item.when} title={item.when ? t('Another condition') : t('Condition')}
+          <button class={['btn icon ghost', { on: item.when }]} title={item.when ? t('Another condition') : t('Condition')}
             onclick={() => addCondition(item)}><Funnel size={15} /></button>
           <button class="btn icon ghost" title={t('Remove')} onclick={() => items.splice(i, 1)}><Trash size={15} /></button>
         </div>

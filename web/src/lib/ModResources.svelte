@@ -82,8 +82,8 @@
     <ul class="rows">
       {#each rows as r (r.label)}
         <li title={fmtBytes(r.bytes)}>
-          <span class="name" class:muted={r.rest}>{r.label}</span>
-          <span class="track"><span class="fill" class:rest={r.rest} style:width={`max(2px, ${(100 * r.bytes) / maxRow}%)`}></span></span>
+          <span class={['name', { muted: r.rest }]}>{r.label}</span>
+          <span class="track"><span class={['fill', { rest: r.rest }]} style:width={`max(2px, ${(100 * r.bytes) / maxRow}%)`}></span></span>
           <span class="mono val">{fmtBytes(r.bytes)}</span>
         </li>
       {/each}
@@ -137,11 +137,11 @@
       <ul class="rows" role="img" aria-label={t('CPU load per core over the last 15 minutes')}
         onmousemove={trackCpu} onmouseleave={() => (cpuHover = null)}>
         {#each cores as c (c)}
-          {@const reserved = cpu.isolated.includes(c)}
+          {const reserved = $derived(cpu.isolated.includes(c))}
           <li title={reserved ? t('Reserved for the matrix refresh (isolcpus); a high load here is normal') : ''}>
             <span class="name">{t('Core {n}', { n: c })}{#if reserved}<span class="tag">{t('matrix')}</span>{/if}</span>
             <svg viewBox={`0 0 ${SW} ${SH}`} preserveAspectRatio="none" class="spark">
-              <path d={spark(cpuH.map((s) => s[1][c]), 0, 100)} class="line" class:reserved />
+              <path d={spark(cpuH.map((s) => s[1][c]), 0, 100)} class={['line', { reserved }]} />
               {#if cpuHover != null}<line x1={hx} x2={hx} y1="0" y2={SH} class="cross" />{/if}
             </svg>
             <span class="mono val">{Math.round(cpuAt[1][c])} %</span>

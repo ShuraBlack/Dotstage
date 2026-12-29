@@ -88,10 +88,10 @@
     <h4 class="cat">{t(cat)}</h4>
     <div class="grid">
       {#each names as name (name)}
-        {@const m = byName[name]}
-        {@const meta = modMeta(name)}
-        {@const [led, text] = modState(m)}
-        <article class="panel card" class:off={!m.enabled}>
+        {const m = $derived(byName[name])}
+        {const meta = $derived(modMeta(name))}
+        {const [led, text] = $derived(modState(m))}
+        <article class={['panel card', { off: !m.enabled }]}>
           {#if m.preview}<img class="shot pixelated" src={`/api/mods/${name}/preview`} alt="" loading="lazy" />{/if}
           <div class="head">
             <span class="ico"><meta.icon size={17} /></span>

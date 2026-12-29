@@ -14,7 +14,7 @@
 
 <div class="days" role="group" aria-label={t('Days')}>
   {#each DAYS as d, i (d)}
-    <button type="button" class="day" class:on={active.includes(i)} aria-pressed={active.includes(i)} onclick={() => toggle(i)}>{t(d)}</button>
+    <button type="button" class={['day', { on: active.includes(i) }]} aria-pressed={active.includes(i)} onclick={() => toggle(i)}>{t(d)}</button>
   {/each}
 </div>
 

@@ -53,7 +53,7 @@
     <p class="note">{t('Managing Wi-Fi needs NetworkManager, as on Raspberry Pi OS Bookworm or newer. Not available here.')}</p>
   {:else if st}
     <p class="dim">
-      <span class="led-dot" class:on={st.mode === 'wifi' || st.mode === 'ethernet'} class:warn={st.mode === 'hotspot'}></span>
+      <span class={['led-dot', { on: st.mode === 'wifi' || st.mode === 'ethernet', warn: st.mode === 'hotspot' }]}></span>
       {#if st.mode === 'wifi'}{t('Connected to {name}', { name: st.ssid })} · <span class="mono">{st.ip}</span>
       {:else if st.mode === 'ethernet'}{t('Connected by cable')} · <span class="mono">{st.ip}</span>
       {:else if st.mode === 'hotspot'}{t('Setup hotspot is on')}
@@ -78,7 +78,7 @@
     <div class="row">
       <button class="btn sm" disabled={scanning} onclick={scan}><RefreshCw size={13} /> {scanning ? t('Searching…') : t('Search networks')}</button>
       {#each found as n (n.ssid)}
-        <button class="chip pick" class:sel={ssid === n.ssid} onclick={() => pick(n)}>{n.ssid} <span class="muted">{n.signal}%{n.open ? '' : ' 🔒'}</span></button>
+        <button class={['chip pick', { sel: ssid === n.ssid }]} onclick={() => pick(n)}>{n.ssid} <span class="muted">{n.signal}%{n.open ? '' : ' 🔒'}</span></button>
       {/each}
     </div>
     <form class="add" onsubmit={add}>

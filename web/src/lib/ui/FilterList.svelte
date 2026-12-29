@@ -40,7 +40,7 @@
 
 <div class="filters">
   {#each list as f, i (i)}
-    {@const d = TYPES[f.type] ?? {}}
+    {const d = $derived(TYPES[f.type] ?? {})}
     <div class="frow">
       <div class="ftype"><Select value={f.type} {options} onchange={(v) => replace(i, fresh(v))} /></div>
       {#if d.amount}

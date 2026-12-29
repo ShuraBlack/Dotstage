@@ -6,7 +6,7 @@
 <div class="seg {size}" role="radiogroup">
   {#each options as o (String(o.value))}
     <button
-      type="button" role="radio" aria-checked={o.value === value} class:on={o.value === value} title={o.title ?? ''}
+      type="button" role="radio" aria-checked={o.value === value} class={{ on: o.value === value }} title={o.title ?? ''}
       onclick={() => { value = o.value; onchange?.(o.value) }}
     >
       {#if o.icon}<o.icon size={14} />{/if}{#if o.label}<span>{o.label}</span>{/if}

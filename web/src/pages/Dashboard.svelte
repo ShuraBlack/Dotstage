@@ -87,12 +87,12 @@
       <div class="panel-body"><Matrix /></div>
 
       <div class="switcher">
-        <button class="scene" class:on={!st?.pinned} onclick={() => pin(null)}>
+        <button class={['scene', { on: !st?.pinned }]} onclick={() => pin(null)}>
           <div class="pl" style:aspect-ratio="{st?.display.width ?? 64} / {st?.display.height ?? 32}"><ListOrdered size={22} /></div>
           <span>{st?.playlist || 'Playlist'}</span>
         </button>
         {#each Object.keys(scenes) as id (id)}
-          <button class="scene" class:on={st?.pinned === id} class:live={st?.current === id} onclick={() => pin(id)}>
+          <button class={['scene', { on: st?.pinned === id, live: st?.current === id }]} onclick={() => pin(id)}>
             <Thumb src={`/api/scenes/${encodeURIComponent(id)}/thumb.png?v=${stamp}`} />
             <span>{#if st?.pinned === id}<Lock size={11} />{/if}{scenes[id].name || id}</span>
           </button>
@@ -106,7 +106,7 @@
           <div class="panel-head"><span class="label">Apps</span></div>
           <div class="panel-body apps">
             {#each appsOf(catalog.mods) as m (m.name)}
-              {@const meta = modMeta(m.name)}
+              {const meta = $derived(modMeta(m.name))}
               <a class="app" href={m.page}>
                 <span class="ico"><meta.icon size={18} /></span>
                 <span><strong>{meta.app}</strong>{#if meta.page}<small>{meta.page}</small>{/if}</span>
@@ -159,9 +159,9 @@
         </div>
         <div class="data">
           {#each groups as [svc, values] (svc)}
-            {@const Icon = serviceMeta(types[svc]).icon}
-            {@const open = opened.has(svc) || (query.trim() !== '' && groups.length <= 3)}
-            <div class="svc" class:open>
+            {const Icon = $derived(serviceMeta(types[svc]).icon)}
+            {const open = $derived(opened.has(svc) || (query.trim() !== '' && groups.length <= 3))}
+            <div class={['svc', { open }]}>
               <button type="button" class="svc-head" onclick={() => toggle(svc)} aria-expanded={open}>
                 <ChevronRight size={14} class="chev" />
                 <Icon size={15} />

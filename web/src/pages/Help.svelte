@@ -27,11 +27,11 @@
 
 <div class="help">
   <aside class="toc">
-    <a href="#/help" class:active={doc === 'README.md'}>{t('Contents')}</a>
+    <a href="#/help" class={{ active: doc === 'README.md' }}>{t('Contents')}</a>
     {#each groups as g (g.title)}
       <div class="label">{g.title}</div>
       {#each g.docs as d (d.path)}
-        <a href="#/help/{d.path}" class:active={doc === d.path}>{d.title}</a>
+        <a href="#/help/{d.path}" class={{ active: doc === d.path }}>{d.title}</a>
       {/each}
     {/each}
   </aside>

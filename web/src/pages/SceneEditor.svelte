@@ -451,13 +451,14 @@
 
 {#snippet layers(nodes, path, depth)}
   {#each nodes as node, i}
-    {@const p = [...path, i]}
-    {@const meta = nodeMeta(node.type, schemaOf(node.type))}
-    <div class="row" class:sel={isPicked(p)} class:off={node.visible === false} style:--depth={depth}
-      class:dragging={dragFrom && same(p, dragFrom)}
-      class:drop-before={dropAt && same(p, dropAt.path) && dropAt.mode === 'before'}
-      class:drop-after={dropAt && same(p, dropAt.path) && dropAt.mode === 'after'}
-      class:drop-into={dropAt && same(p, dropAt.path) && dropAt.mode === 'into'}
+    {const p = $derived([...path, i])}
+    {const meta = $derived(nodeMeta(node.type, schemaOf(node.type)))}
+    <div class={['row', {
+      sel: isPicked(p), off: node.visible === false, dragging: dragFrom && same(p, dragFrom),
+      'drop-before': dropAt && same(p, dropAt.path) && dropAt.mode === 'before',
+      'drop-after': dropAt && same(p, dropAt.path) && dropAt.mode === 'after',
+      'drop-into': dropAt && same(p, dropAt.path) && dropAt.mode === 'into',
+    }]} style:--depth={depth}
       draggable="true" role="treeitem" aria-selected={isPicked(p)} tabindex="-1"
       ondragstart={(e) => { dragFrom = p; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', '') }}
       ondragend={() => (dragFrom = dropAt = null)}
@@ -492,8 +493,8 @@
     <button class="btn icon ghost" title={t('Import scene (replaces this one until you save)')} disabled={!scene} onclick={() => importer.click()}><Upload size={17} /></button>
     <input bind:this={importer} type="file" accept=".json,application/json" hidden
       onchange={(e) => { importScene(e.target.files[0]); e.target.value = '' }} />
-    <button class="btn ghost" class:on={jsonMode} onclick={toggleJson}><Code size={15} /> {jsonMode ? 'Editor' : 'JSON'}</button>
-    <button class="btn" class:live-on={liveEdit} aria-pressed={liveEdit} onclick={toggleLive}
+    <button class={['btn ghost', { on: jsonMode }]} onclick={toggleJson}><Code size={15} /> {jsonMode ? 'Editor' : 'JSON'}</button>
+    <button class={['btn', { 'live-on': liveEdit }]} aria-pressed={liveEdit} onclick={toggleLive}
       title={t('Show every change on the matrix right away, until you switch it off or leave the editor')}>
       <Radio size={15} /> {t('Live edit')}
     </button>
@@ -505,10 +506,10 @@
     <div class="needs">
       <span class="label">{t('Data from')}</span>
       {#each needs as sid (sid)}
-        {@const s = svcById[sid]}
+        {const s = $derived(svcById[sid])}
         {#if s}
           <a class="need" href="#/services" title={s.enabled ? t('Service is set up') : t('Service is switched off')}>
-            <span class="led-dot" class:on={s.enabled}></span><span class="mono">{sid}</span>{#if !s.enabled}<small>{t('off')}</small>{/if}
+            <span class={['led-dot', { on: s.enabled }]}></span><span class="mono">{sid}</span>{#if !s.enabled}<small>{t('off')}</small>{/if}
           </a>
         {:else}
           <button class="need missing" onclick={() => addService(sid)} title={t('Not set up yet: placeholders show "--". Click to create it.')}>
@@ -530,7 +531,7 @@
           <button class="btn sm primary" onclick={() => (palette = true)}><Plus size={14} /> Element</button>
         </div>
         <div class="tree">
-          <div class="row root" class:sel={selected.length === 0} class:drop-into={dropAt && !dropAt.path.length}
+          <div class={['row root', { sel: selected.length === 0, 'drop-into': dropAt && !dropAt.path.length }]}
             role="treeitem" aria-selected={selected.length === 0} tabindex="-1"
             ondragover={(e) => over(e, [], 'into')} ondrop={(e) => { e.preventDefault(); dropLayer() }}>
             <button class="rowmain" onclick={() => (picks = [])}><Grid3x3 size={14} /><span class="rlabel">{t('Scene')}</span></button>
@@ -541,7 +542,7 @@
           {/if}
         </div>
         {#if selected.length || hasClip}
-          {@const single = picks.length === 1}
+          {const single = $derived(picks.length === 1)}
           <div class="tools">
             <button class="btn icon sm ghost" title={t('Move back (drawn earlier)')} disabled={!single} onclick={() => move(-1)}><ChevronUp size={15} /></button>
             <button class="btn icon sm ghost" title={t('Move forward (drawn later, i.e. on top)')} disabled={!single} onclick={() => move(1)}><ChevronDown size={15} /></button>
@@ -561,17 +562,17 @@
           <span class="label">{t('Canvas')}</span>
           <span class="mono muted">{size.w}×{size.h}{#if hover} · x {hover.x} y {hover.y}{/if}</span>
           <span class="spacer"></span>
-          <button class="btn sm ghost" class:on={led} onclick={() => (led = !led)} title={t('LED view')}><Grid3x3 size={14} /> LED</button>
-          <button class="btn sm ghost" class:on={boxes} onclick={() => (boxes = !boxes)} title={t('Outlines of all elements')}><SquareDashed size={14} /> {t('Outlines')}</button>
+          <button class={['btn sm ghost', { on: led }]} onclick={() => (led = !led)} title={t('LED view')}><Grid3x3 size={14} /> LED</button>
+          <button class={['btn sm ghost', { on: boxes }]} onclick={() => (boxes = !boxes)} title={t('Outlines of all elements')}><SquareDashed size={14} /> {t('Outlines')}</button>
         </div>
         <Matrix source="editor" keep={liveEdit} {led} bind:size maxHeight="62vh">
           <div class="overlay" bind:this={stage} role="presentation"
             onpointermove={onMove} onpointerleave={() => (hover = null)}
             onpointerup={endDrag} onpointercancel={endDrag} onpointerdown={() => (picks = [])}>
             {#each bounds as b (b.path.join('.'))}
-              {@const isSel = isPicked(b.path)}
+              {const isSel = $derived(isPicked(b.path))}
               {#if boxes || isSel}
-                <div class="box" class:sel={isSel} class:hidden={nodeAt(b.path)?.visible === false}
+                <div class={['box', { sel: isSel, hidden: nodeAt(b.path)?.visible === false }]}
                   style:left={pct(b.x, size.w)} style:top={pct(b.y, size.h)}
                   style:width={pct(b.w, size.w)} style:height={pct(b.h, size.h)}
                   onpointerdown={(e) => startDrag(e, b.path)} role="presentation"></div>
@@ -603,7 +604,7 @@
             <p class="muted">{t('Move, align, copy, duplicate or delete them together. Click one to edit its properties.')}</p>
           </div>
         {:else if current}
-          {@const meta = selected.length ? nodeMeta(current.type, schemaOf(current.type)) : null}
+          {const meta = $derived(selected.length ? nodeMeta(current.type, schemaOf(current.type)) : null)}
           <div class="panel-head ihead">
             {#if meta}<meta.icon size={18} />{:else}<Grid3x3 size={18} />{/if}
             <div>
@@ -632,14 +633,14 @@
 
 <Modal bind:open={palette} title={t('Add element')} width="46rem">
   <div class="psearch">
-    <input class="input search" type="search" bind:value={paletteQuery} placeholder={t('Search…')} aria-label={t('Search…')} use:focus />
+    <input class="input search" type="search" bind:value={paletteQuery} placeholder={t('Search…')} aria-label={t('Search…')} {@attach focus} />
   </div>
   {#each paletteGroups as [cat, types] (cat)}
     <div class="pgroup">
       <span class="label">{cat}</span>
       <div class="pgrid">
         {#each types as t (t)}
-          {@const m = nodeMeta(t, schemaOf(t))}
+          {const m = $derived(nodeMeta(t, schemaOf(t)))}
           <button class="ptile" onclick={() => add(t)}>
             <span class="picon"><m.icon size={18} /></span>
             <span><strong>{m.label}</strong><small>{m.desc}</small></span>

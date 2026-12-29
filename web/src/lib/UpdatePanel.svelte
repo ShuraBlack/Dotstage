@@ -68,7 +68,6 @@
 </section>
 
 <style>
-  section { scroll-margin-top: 4.5rem; }
   .note { margin: 0 0 0.8rem; color: var(--muted); font-size: 0.86rem; }
   .grid { display: grid; gap: 0.8rem; }
   .grid .note { margin: 0; }

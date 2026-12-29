@@ -53,7 +53,7 @@ into notifications. Details: [MQTT (`mqtt`)](data-sources.md#mqtt-mqtt-built-in-
 
 ## Send notifications and values from automations
 
-Copy the notify token from **System → Notifications**, then add to `configuration.yaml`:
+Copy the notify token from **System → Network → Notifications**, then add to `configuration.yaml`:
 
 ```yaml
 rest_command:

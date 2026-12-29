@@ -1,18 +1,18 @@
 <script>
-  import ModResources from '../lib/ModResources.svelte'
-  import { ExternalLink, Globe, ShieldAlert, Trash } from '@lucide/svelte'
+  import ModStorage from '../lib/ModStorage.svelte'
+  import { ExternalLink, Globe, ShieldAlert, Trash, Upload } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
   import HelpButton from '../lib/ui/HelpButton.svelte'
   import { byCategory, modMeta } from '../lib/meta.js'
   import { attempt, catalog, confirmDialog, session } from '../lib/state.svelte.js'
-  import Dropzone from '../lib/ui/Dropzone.svelte'
   import Segmented from '../lib/ui/Segmented.svelte'
   import Toggle from '../lib/ui/Toggle.svelte'
 
   let mods = $state([])
   let query = $state('')
   let show = $state('all')
+  let picker = $state()
 
   async function load() {
     mods = await api('/mods')
@@ -21,13 +21,13 @@
   }
   $effect(() => { load() })
 
-  async function upload(files) {
-    for (const file of files) {
-      if (!(await confirmDialog({ title: t('Install mod?'), text: t('"{name}" is Python code. It runs on the Pi with the same rights as Dotstage: your settings, API keys, files and network. Only install it if you trust where it comes from.', { name: file.name }), confirm: t('Install'), danger: true }))) continue
-      const form = new FormData()
-      form.append('file', file)
-      await attempt(() => api('/mods', { method: 'POST', form }), t('{name} installed', { name: file.name }))
-    }
+  async function upload(e) {
+    const file = e.target.files[0]
+    e.target.value = '' // the same file can be picked again
+    if (!file || !(await confirmDialog({ title: t('Install mod?'), text: t('"{name}" is Python code. It runs on the Pi with the same rights as Dotstage: your settings, API keys, files and network. Only install it if you trust where it comes from.', { name: file.name }), confirm: t('Install'), danger: true }))) return
+    const form = new FormData()
+    form.append('file', file)
+    await attempt(() => api('/mods', { method: 'POST', form }), t('{name} installed', { name: file.name }))
     load()
   }
 
@@ -65,18 +65,15 @@
       <h1>Mods <HelpButton doc="using/web-interface.md#mods" /></h1>
       <p>{t('Extensions add new elements, data sources and templates. Guide: docs/extending/mods.md')}</p>
     </div>
+    <button class="btn primary" onclick={() => picker.click()}><Upload size={15} /> {t('Install mod')}</button>
+    <input bind:this={picker} type="file" accept=".zip" hidden onchange={upload} />
   </div>
 
-  <ModResources />
-
-  <div class="install">
-    <div class="warn panel">
-      <ShieldAlert size={18} />
-      <span>{t('Mods are Python code and run on the Pi. Only install mods from trusted sources.')}</span>
-    </div>
-    <Dropzone accept=".zip" multiple={false} onfiles={upload} text={t('Drop a mod ZIP here or click')}
-      hint={t('mod.json in the root folder of the ZIP or in exactly one subfolder')} />
+  <div class="warn panel">
+    <ShieldAlert size={18} />
+    <span>{t('Mods are Python code and run on the Pi. Only install mods from trusted sources.')}</span>
   </div>
+  <ModStorage />
 
   <div class="tools sticky-tools">
     <input class="input search" type="search" bind:value={query} placeholder={t('Search…')} aria-label={t('Search…')} />
@@ -147,7 +144,6 @@
   .state { display: flex; align-items: center; gap: 0.4rem; flex: none; }
   .by { flex: 1; min-width: 0; text-align: right; font-size: 0.74rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .quiet { color: var(--muted); }
-  .install { display: grid; gap: 0.8rem; margin-bottom: 1rem; }
-  .warn { display: flex; gap: 0.7rem; align-items: center; padding: 0.8rem 1rem; color: var(--text-2); font-size: 0.9rem; }
+  .warn { display: flex; gap: 0.7rem; align-items: center; margin-bottom: 0.8rem; padding: 0.8rem 1rem; color: var(--text-2); font-size: 0.9rem; }
   .warn :global(svg) { color: var(--amber); flex: none; }
 </style>

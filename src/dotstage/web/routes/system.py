@@ -57,7 +57,7 @@ def _only_brightness(old: dict[str, Any], new: dict[str, Any]) -> bool:
 def router(app: App, auth: list[Any]) -> APIRouter:
     api = APIRouter(dependencies=auth)
 
-    # --- SD card and RAM (Assets and Mods pages) --------------------------------------------------
+    # --- SD card (Assets and Mods pages), RAM, CPU and Python (System page) -------------------------
     @api.get("/api/system/storage")
     async def storage() -> dict[str, Any]:
         return await asyncio.to_thread(sysinfo.storage, app.data_dir, app.assets.root, KINDS,

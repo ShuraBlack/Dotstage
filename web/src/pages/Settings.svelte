@@ -2,6 +2,7 @@
   import { Bell, Copy, Download, Hourglass, KeyRound, LogOut, Network, Pencil, Plus, Power, RotateCcw, RotateCw, Save, Send, Trash, Wifi } from '@lucide/svelte'
   import SchemaForm from '../lib/SchemaForm.svelte'
   import LogPanel from '../lib/LogPanel.svelte'
+  import SystemLoad from '../lib/SystemLoad.svelte'
   import TransferPanel from '../lib/TransferPanel.svelte'
   import UpdatePanel from '../lib/UpdatePanel.svelte'
   import WifiPanel from '../lib/WifiPanel.svelte'
@@ -87,9 +88,10 @@
     }
   }
 
-  const sections = [
-    ['matrix', t('Matrix hardware')], ['display', t('Display & server')], ['wifi', t('Wi-Fi')], ['schedule', t('Schedule')], ['screens', t('Screens')], ['notify', t('Notifications')],
-    ['transfer', t('Export & import')], ['updates', 'Updates'], ['logs', t('Log')], ['security', t('Security')],
+  let tab = $state('display')
+  const tabs = [
+    { value: 'display', label: t('Display') }, { value: 'network', label: t('Network') },
+    { value: 'data', label: t('Data & backup') }, { value: 'maintenance', label: t('Maintenance') },
   ]
   let os = $state(/Win/.test(navigator.userAgent) ? 'windows' : 'linux')
   const body = $derived(`{"title": "${t('Front door')}", "text": "${t('Someone rang the bell')}"}`)
@@ -113,150 +115,155 @@
     {/if}
   </div>
 
-  <div class="layout">
-    <nav class="toc">
-      {#each sections as [id, label]}
-        <a href={`#/settings`} onclick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }) }}>{label}</a>
-      {/each}
-    </nav>
+  <div class="sticky-tools tabs"><Segmented bind:value={tab} options={tabs} onchange={() => scrollTo(0, 0)} /></div>
 
-    <div class="sections stagger">
-      {#if settings && schema}
-        <section class="panel" id="matrix">
-          <div class="panel-head"><span class="label">{t('Matrix hardware')}</span><span class="spacer"></span><span class="chip">{t('applies after restart')}</span></div>
-          <div class="panel-body">
-            <p class="note">{t("Matches the library's")} <span class="mono">--led-*</span>{t(' options. Only brightness applies immediately.')}</p>
-            <SchemaForm
-              schema={matrixSchema} defs={schema.$defs} value={settings.matrix} fields={SETTINGS_FIELDS}
-              groupOrder={['Panel', 'Image', 'Panel type', 'Timing', 'System'].map((g) => t(g))} collapsed={['Panel type', 'Timing', 'System'].map((g) => t(g))}
-            />
-          </div>
-        </section>
+  {#if settings && schema}
+    <!-- hidden, not removed: half-filled forms and a running update stay when the tab changes -->
+    <div class="sections stagger" hidden={tab !== 'display'}>
+      <section class="panel" id="matrix">
+        <div class="panel-head"><span class="label">{t('Matrix hardware')}</span><span class="spacer"></span><span class="chip">{t('applies after restart')}</span></div>
+        <div class="panel-body">
+          <p class="note">{t("Matches the library's")} <span class="mono">--led-*</span>{t(' options. Only brightness applies immediately.')}</p>
+          <SchemaForm
+            schema={matrixSchema} defs={schema.$defs} value={settings.matrix} fields={SETTINGS_FIELDS}
+            groupOrder={['Panel', 'Image', 'Panel type', 'Timing', 'System'].map((g) => t(g))} collapsed={['Panel type', 'Timing', 'System'].map((g) => t(g))}
+          />
+        </div>
+      </section>
 
-        <section class="panel" id="display">
-          <div class="panel-head"><span class="label">{t('Display & server')}</span></div>
-          <div class="panel-body">
-            <SchemaForm
-              {schema} value={settings} fields={SETTINGS_FIELDS}
-              skip={['matrix', 'password_hash', 'notify_token', 'auto_update', 'update_prereleases', 'schedule', 'schedule_on', 'show_ip', 'wifi_hotspot', 'backup', 'backup_keep', 'backup_keys', 'backup_extras', 'backup_url', 'backup_user', 'backup_password']}
-              groupOrder={['Display', 'Location', 'Server'].map((g) => t(g))} collapsed={[]}
-            />
-            {#if settings.https || https?.port}
-              <div class="tls">
-                {#if https?.port}<p class="dim"><span class="led-dot on"></span> {t('HTTPS is active on port {port}.', { port: https.port })}</p>
-                {:else if https?.error}<p class="err">{t('HTTPS is not running: {error}', { error: https.error })}</p>
-                {:else}<p class="dim">{t('HTTPS starts after a restart.')}</p>{/if}
-                {#if https?.own_ca && !settings.https_cert}
-                  <p class="note">{t('Install it once on each device, then the browser trusts Dotstage without a warning.')}</p>
-                  <div class="row"><a class="btn sm" href="/api/tls/ca.crt" download="dotstage-ca.crt"><Download size={14} /> {t('Download certificate')}</a></div>
-                  <ul class="note steps">
-                    <li>{t('iPhone: open the file, Settings → Profile downloaded → Install, then Settings → General → About → Certificate Trust Settings → turn on.')}</li>
-                    <li>{t('Android: Settings → Security → Encryption & credentials → Install a certificate → CA certificate.')}</li>
-                    <li>{t('Windows: open the file → Install certificate → Local machine → "Trusted Root Certification Authorities". macOS: open it in Keychain Access and set it to "Always trust".')}</li>
-                  </ul>
-                {/if}
-              </div>
-            {/if}
-          </div>
-        </section>
-
-        <section class="panel" id="wifi">
-          <div class="panel-head"><span class="label">{t('Wi-Fi')}</span></div>
-          <div class="panel-body"><WifiPanel {settings} /></div>
-        </section>
-
-        <section class="panel" id="schedule">
-          <div class="panel-head">
-            <span class="label">{t('Schedule')}</span>
-            <Toggle checked={session.status?.schedule_on ?? true} onchange={(on) => setSchedule(api, on)} label={t('Schedule')} />
-            <span class="spacer"></span>
-            <button class="btn sm" onclick={() => settings.schedule.push({ start: '23:00', end: '08:00', days: [], brightness: 0 })}><Plus size={13} /> {t('Time window')}</button>
-          </div>
-          <div class="panel-body grid">
-            <p class="note">{t('Brightness by time of day, e.g. off at night (0 %). Outside the windows the brightness from the matrix settings applies.')}</p>
-            <p class="note">{t('The switch also covers playlists with time windows (Playlist page) and applies at once, e.g. off while you are on holiday. It is also in the brightness menu at the top.')}</p>
-            {#each settings.schedule as rule, i (i)}
-              <div class="win">
-                <TimeWindow bind:value={settings.schedule[i]}>
-                  <span class="light">
-                    <span class="bright"><NumberInput bind:value={rule.brightness} min={0} max={100} step={5} /></span>
-                    <span class="label">{rule.brightness === 0 ? t('Off') : '%'}</span>
-                    <button class="btn icon ghost" title={t('Remove')} onclick={() => settings.schedule.splice(i, 1)}><Trash size={15} /></button>
-                  </span>
-                </TimeWindow>
-              </div>
-            {/each}
-          </div>
-        </section>
-
-        <section class="panel" id="screens">
-          <div class="panel-head"><span class="label">{t('Screens')}</span></div>
-          <div class="panel-body grid">
-            <p class="note">{t('Design these like any scene. Edit starts from the built-in look; reset brings it back.')}</p>
-            {#each screens as s (s.id)}
-              {const m = $derived(SCREENS[s.id])}
-              <div class="screen">
-                <m.icon size={18} />
-                <div class="grow">
-                  <strong>{m.label}</strong> <span class={['chip', { own: s.custom }]}>{s.custom ? t('Own scene') : t('Built-in')}</span>
-                  <p class="note">{m.text}</p>
-                </div>
-                {#if s.id === 'notification'}
-                  <button class="btn sm ghost" onclick={testNotification}><Send size={14} /> {t('Test')}</button>
-                {/if}
-                <button class="btn sm" onclick={() => editScreen(s.id)}><Pencil size={14} /> {t('Edit')}</button>
-                {#if s.custom}
-                  <button class="btn sm ghost" title={t('Reset to the built-in look')} onclick={() => resetScreen(s.id)}><RotateCcw size={14} /></button>
-                {/if}
-              </div>
-            {/each}
-          </div>
-        </section>
-
-        <section class="panel" id="notify">
-          <div class="panel-head"><span class="label">{t('Notifications via webhook')}</span></div>
-          <div class="panel-body grid">
-            <p class="note">{t('Other systems (e.g. Home Assistant) use this token to send messages to Dotstage.')}</p>
-            <div class="token">
-              <input class="input mono" readonly value={settings.notify_token} />
-              <button class="btn icon" title={t('Copy token')} onclick={() => copyText(settings.notify_token, 'Token')}><Copy size={15} /></button>
+      <section class="panel" id="display">
+        <div class="panel-head"><span class="label">{t('Display & server')}</span></div>
+        <div class="panel-body">
+          <SchemaForm
+            {schema} value={settings} fields={SETTINGS_FIELDS}
+            skip={['matrix', 'password_hash', 'notify_token', 'auto_update', 'update_prereleases', 'schedule', 'schedule_on', 'show_ip', 'wifi_hotspot', 'backup', 'backup_keep', 'backup_keys', 'backup_extras', 'backup_url', 'backup_user', 'backup_password']}
+            groupOrder={['Display', 'Location', 'Server'].map((g) => t(g))} collapsed={[]}
+          />
+          {#if settings.https || https?.port}
+            <div class="tls">
+              {#if https?.port}<p class="dim"><span class="led-dot on"></span> {t('HTTPS is active on port {port}.', { port: https.port })}</p>
+              {:else if https?.error}<p class="err">{t('HTTPS is not running: {error}', { error: https.error })}</p>
+              {:else}<p class="dim">{t('HTTPS starts after a restart.')}</p>{/if}
+              {#if https?.own_ca && !settings.https_cert}
+                <p class="note">{t('Install it once on each device, then the browser trusts Dotstage without a warning.')}</p>
+                <div class="row"><a class="btn sm" href="/api/tls/ca.crt" download="dotstage-ca.crt"><Download size={14} /> {t('Download certificate')}</a></div>
+                <ul class="note steps">
+                  <li>{t('iPhone: open the file, Settings → Profile downloaded → Install, then Settings → General → About → Certificate Trust Settings → turn on.')}</li>
+                  <li>{t('Android: Settings → Security → Encryption & credentials → Install a certificate → CA certificate.')}</li>
+                  <li>{t('Windows: open the file → Install certificate → Local machine → "Trusted Root Certification Authorities". macOS: open it in Keychain Access and set it to "Always trust".')}</li>
+                </ul>
+              {/if}
             </div>
-            <Segmented size="sm" bind:value={os}
-              options={[{ value: 'linux', label: 'Linux / macOS (curl)' }, { value: 'windows', label: 'Windows (PowerShell)' }]} />
-            <div class="code">
-              <pre class="mono">{webhook}</pre>
-              <button class="btn sm ghost copy" onclick={() => copyText(webhook, t('Example'))}><Copy size={13} /> {t('Copy')}</button>
+          {/if}
+        </div>
+      </section>
+
+      <section class="panel" id="schedule">
+        <div class="panel-head">
+          <span class="label">{t('Schedule')}</span>
+          <Toggle checked={session.status?.schedule_on ?? true} onchange={(on) => setSchedule(api, on)} label={t('Schedule')} />
+          <span class="spacer"></span>
+          <button class="btn sm" onclick={() => settings.schedule.push({ start: '23:00', end: '08:00', days: [], brightness: 0 })}><Plus size={13} /> {t('Time window')}</button>
+        </div>
+        <div class="panel-body grid">
+          <p class="note">{t('Brightness by time of day, e.g. off at night (0 %). Outside the windows the brightness from the matrix settings applies.')}</p>
+          <p class="note">{t('The switch also covers playlists with time windows (Playlist page) and applies at once, e.g. off while you are on holiday. It is also in the brightness menu at the top.')}</p>
+          {#each settings.schedule as rule, i (i)}
+            <div class="win">
+              <TimeWindow bind:value={settings.schedule[i]}>
+                <span class="light">
+                  <span class="bright"><NumberInput bind:value={rule.brightness} min={0} max={100} step={5} /></span>
+                  <span class="label">{rule.brightness === 0 ? t('Off') : '%'}</span>
+                  <button class="btn icon ghost" title={t('Remove')} onclick={() => settings.schedule.splice(i, 1)}><Trash size={15} /></button>
+                </span>
+              </TimeWindow>
             </div>
-          </div>
-        </section>
+          {/each}
+        </div>
+      </section>
 
-        <TransferPanel {settings} {dirty} onimport={() => { attempt(load); attempt(loadScreens) }} />
-        <UpdatePanel {settings} {schema} bind:update />
-        <LogPanel />
-
-        <section class="panel" id="security">
-          <div class="panel-head"><span class="label">{t('Change password')}</span></div>
-          <form class="panel-body pw" onsubmit={changePassword}>
-            <input class="input" type="password" placeholder={t('Current password')} bind:value={pw.old} autocomplete="current-password" />
-            <input class="input" type="password" placeholder={t('New password (min. 6 characters)')} bind:value={pw.new} autocomplete="new-password" />
-            <input class="input" type="password" placeholder={t('Repeat')} bind:value={pw.repeat} autocomplete="new-password" />
-            <button class="btn" disabled={!pw.old || pw.new.length < 6}><KeyRound size={14} /> {t('Change password')}</button>
-            <p class="note">{t('Signs out all other browsers.')}</p>
-          </form>
-        </section>
-
-        <!-- on phones the navigation has no room for these -->
-        <section class="panel phone">
-          <div class="panel-head"><span class="label">{t('This browser')}</span></div>
-          <div class="panel-body actions">
-            <Segmented size="sm" value={lang} onchange={setLang}
-              options={[{ value: 'en', label: 'EN', title: 'English' }, { value: 'de', label: 'DE', title: 'Deutsch' }]} />
-            <button class="btn sm" onclick={onlogout}><LogOut size={14} /> {t('Log out')}</button>
-          </div>
-        </section>
-      {/if}
+      <section class="panel" id="screens">
+        <div class="panel-head"><span class="label">{t('Screens')}</span></div>
+        <div class="panel-body grid">
+          <p class="note">{t('Design these like any scene. Edit starts from the built-in look; reset brings it back.')}</p>
+          {#each screens as s (s.id)}
+            {const m = $derived(SCREENS[s.id])}
+            <div class="screen">
+              <m.icon size={18} />
+              <div class="grow">
+                <strong>{m.label}</strong> <span class={['chip', { own: s.custom }]}>{s.custom ? t('Own scene') : t('Built-in')}</span>
+                <p class="note">{m.text}</p>
+              </div>
+              {#if s.id === 'notification'}
+                <button class="btn sm ghost" onclick={testNotification}><Send size={14} /> {t('Test')}</button>
+              {/if}
+              <button class="btn sm" onclick={() => editScreen(s.id)}><Pencil size={14} /> {t('Edit')}</button>
+              {#if s.custom}
+                <button class="btn sm ghost" title={t('Reset to the built-in look')} onclick={() => resetScreen(s.id)}><RotateCcw size={14} /></button>
+              {/if}
+            </div>
+          {/each}
+        </div>
+      </section>
     </div>
-  </div>
+
+    <div class="sections stagger" hidden={tab !== 'network'}>
+      <section class="panel" id="wifi">
+        <div class="panel-head"><span class="label">{t('Wi-Fi')}</span></div>
+        <div class="panel-body"><WifiPanel {settings} /></div>
+      </section>
+
+      <section class="panel" id="notify">
+        <div class="panel-head"><span class="label">{t('Notifications via webhook')}</span></div>
+        <div class="panel-body grid">
+          <p class="note">{t('Other systems (e.g. Home Assistant) use this token to send messages to Dotstage.')}</p>
+          <div class="token">
+            <input class="input mono" readonly value={settings.notify_token} />
+            <button class="btn icon" title={t('Copy token')} onclick={() => copyText(settings.notify_token, 'Token')}><Copy size={15} /></button>
+          </div>
+          <Segmented size="sm" bind:value={os}
+            options={[{ value: 'linux', label: 'Linux / macOS (curl)' }, { value: 'windows', label: 'Windows (PowerShell)' }]} />
+          <div class="code">
+            <pre class="mono">{webhook}</pre>
+            <button class="btn sm ghost copy" onclick={() => copyText(webhook, t('Example'))}><Copy size={13} /> {t('Copy')}</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="sections stagger" hidden={tab !== 'data'}>
+      <TransferPanel {settings} {dirty} onimport={() => { attempt(load); attempt(loadScreens) }} />
+    </div>
+
+    <div class="sections stagger" hidden={tab !== 'maintenance'}>
+      <UpdatePanel {settings} {schema} bind:update />
+      {#if tab === 'maintenance'}<!-- these ask the server every few seconds -->
+        <SystemLoad />
+        <LogPanel />
+      {/if}
+
+      <section class="panel" id="security">
+        <div class="panel-head"><span class="label">{t('Change password')}</span></div>
+        <form class="panel-body pw" onsubmit={changePassword}>
+          <input class="input" type="password" placeholder={t('Current password')} bind:value={pw.old} autocomplete="current-password" />
+          <input class="input" type="password" placeholder={t('New password (min. 6 characters)')} bind:value={pw.new} autocomplete="new-password" />
+          <input class="input" type="password" placeholder={t('Repeat')} bind:value={pw.repeat} autocomplete="new-password" />
+          <button class="btn" disabled={!pw.old || pw.new.length < 6}><KeyRound size={14} /> {t('Change password')}</button>
+          <p class="note">{t('Signs out all other browsers.')}</p>
+        </form>
+      </section>
+
+      <!-- on phones the navigation has no room for these -->
+      <section class="panel phone">
+        <div class="panel-head"><span class="label">{t('This browser')}</span></div>
+        <div class="panel-body actions">
+          <Segmented size="sm" value={lang} onchange={setLang}
+            options={[{ value: 'en', label: 'EN', title: 'English' }, { value: 'de', label: 'DE', title: 'Deutsch' }]} />
+          <button class="btn sm" onclick={onlogout}><LogOut size={14} /> {t('Log out')}</button>
+        </div>
+      </section>
+    </div>
+  {/if}
 
   {#if dirty}
     <div class="banner savebar" role="status">
@@ -268,15 +275,12 @@
 
 <style>
   .savebar {
-    position: sticky; bottom: 1rem; z-index: 30; max-width: 52rem; margin: 1.2rem 0 0 13.5rem; /* below the sections */
+    position: sticky; bottom: 1rem; z-index: 30; max-width: 52rem; margin: 1.2rem 0 0;
     background: var(--panel-2); box-shadow: 0 14px 30px -10px #000;
   }
-  .layout { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 1.5rem; align-items: start; }
-  .toc { position: sticky; top: 4.5rem; display: grid; gap: 0.15rem; }
-  .toc a { padding: 0.45rem 0.7rem; border-radius: 6px; color: var(--text-2); font: 500 0.88rem var(--font-display); letter-spacing: 0.03em; }
-  .toc a:hover { background: var(--panel-2); color: var(--amber); }
-  .sections { display: grid; gap: 1.2rem; max-width: 52rem; }
-  section { scroll-margin-top: 4.5rem; }
+  .tabs { margin-bottom: 0.6rem; }
+  .sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; max-width: 52rem; }
+  .sections[hidden] { display: none; }
   .spacer { flex: 1; }
   .note { margin: 0 0 0.8rem; color: var(--muted); font-size: 0.86rem; }
   .grid { display: grid; gap: 0.8rem; }
@@ -307,9 +311,6 @@
   .phone { display: none; }
   @media (max-width: 860px) {
     .phone { display: block; }
-    .savebar { bottom: 4.8rem; margin-left: 0; } /* above the navigation */
-    .layout { grid-template-columns: minmax(0, 1fr); }
-    .sections { grid-template-columns: minmax(0, 1fr); }
-    .toc { display: none; }
+    .savebar { bottom: 4.8rem; } /* above the navigation */
   }
 </style>

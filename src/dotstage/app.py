@@ -120,7 +120,7 @@ class App:
         applied, ticks, last_cores, failed = None, 0, [], False
         while True:
             try:
-                if ticks % 5 == 0 and (mem := sysinfo.memory())["total"]:  # every 10 s, for the Mods page
+                if ticks % 5 == 0 and (mem := sysinfo.memory())["total"]:  # every 10 s, for the System page
                     self.ram_history.append((time.time(), 100 * (mem["total"] - mem["available"]) / mem["total"]))
                 if ticks % 5 == 0 and (cores := sysinfo.core_jiffies()):
                     if len(cores) == len(last_cores):  # the first reading only sets the start

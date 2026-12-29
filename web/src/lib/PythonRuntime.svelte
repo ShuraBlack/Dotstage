@@ -1,5 +1,5 @@
 <script>
-  // Mods page, collapsed by default: the Python that runs Dotstage and how it behaves.
+  // System → Maintenance, collapsed by default: the Python that runs Dotstage and how it behaves.
   // Only asks the server while it is open.
   import { ChevronRight, Terminal } from '@lucide/svelte'
   import { api } from './api.js'
@@ -28,8 +28,8 @@
   const duration = (s) => t('{d} d {h} h {m} min', { d: Math.floor(s / 86400), h: Math.floor(s / 3600) % 24, m: Math.floor(s / 60) % 60 })
 </script>
 
-<details class="py" bind:open>
-  <summary><Terminal size={17} /><span class="label">{t('Python runtime')}</span><span class="spacer"></span><span class="chev"><ChevronRight size={16} /></span></summary>
+<details class="fold py" bind:open>
+  <summary><Terminal size={17} /><span class="label">{t('Python runtime')}</span><span class="spacer"></span><ChevronRight size={16} class="chev" /></summary>
   {#if py}
     <dl>
       <div><dt>{t('Version')}</dt><dd class="mono">{py.implementation} {py.version}</dd></div>
@@ -61,12 +61,6 @@
 
 <style>
   .py { grid-column: 1 / -1; border-top: 1px solid var(--line); min-width: 0; }
-  summary { display: flex; align-items: center; gap: 0.55rem; padding: 0.8rem 1.1rem; cursor: pointer; list-style: none; color: var(--text-2); }
-  summary::-webkit-details-marker { display: none; }
-  summary > :global(svg) { color: var(--amber); }
-  .spacer { flex: 1; }
-  .chev { display: grid; transition: transform 0.15s; }
-  .py[open] .chev { transform: rotate(90deg); }
   dl { margin: 0; padding: 0 1.1rem 1rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 0.7rem 1.5rem; font-size: 0.84rem; }
   dl div { min-width: 0; }
   dt { color: var(--muted); font-size: 0.76rem; }

@@ -173,6 +173,14 @@ textarea.input { height: auto; padding: 0.55rem 0.7rem; resize: vertical; line-h
 }
 .empty strong { color: var(--text-2); font-family: var(--font-display); letter-spacing: 0.04em; }
 
+/* a collapsible part: <details class="fold"><summary>…<ChevronRight class="chev" /></summary> */
+.fold > summary { display: flex; align-items: center; gap: 0.55rem; padding: 0.8rem 1.1rem; cursor: pointer; list-style: none; color: var(--text-2); }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary > svg:first-child { color: var(--amber); }
+.fold > summary > .spacer { flex: 1; }
+.fold > summary > .chev { transition: transform 0.15s; }
+.fold[open] > summary > .chev { transform: rotate(90deg); }
+
 .banner {
   display: flex; align-items: center; gap: 0.8rem; padding: 0.7rem 1rem; margin-bottom: 1rem;
   border: 1px solid rgba(255, 178, 36, 0.4); border-radius: var(--radius);

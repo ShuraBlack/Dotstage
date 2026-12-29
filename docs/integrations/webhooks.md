@@ -3,7 +3,7 @@
 For anyone who wants scripts, phones or a smart home to put things on the display. At the end you can
 send notifications and set values from anywhere on your network with one HTTP request.
 
-Both endpoints accept the **notify token** instead of a login. Find it under **System → Notifications**
+Both endpoints accept the **notify token** instead of a login. Find it under **System → Network → Notifications**
 and treat it like a password ([Security](../../SECURITY.md)). The examples use `dotstage.local`; use your
 Pi's name or address.
 

@@ -153,7 +153,7 @@ export default {
   'Reserved for the matrix refresh (isolcpus); a high load here is normal': 'Reserviert für den Matrix-Refresh (isolcpus); hohe Auslastung ist hier normal',
   free: 'frei',
   'of {total}': 'von {total}',
-  // Python details on the Mods page
+  // Python details on the System page
   'Python runtime': 'Python-Laufzeit',
   Version: 'Version',
   'Operating system': 'Betriebssystem',

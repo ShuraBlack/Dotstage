@@ -6,7 +6,7 @@ details of each area are linked from its section.
 The web interface runs on the Pi itself: open `http://dotstage.local` (or the Pi's address) in any
 browser on your network and log in with the admin password. It follows your browser's language
 (English or German); the toggle at the bottom of the navigation switches it. On a phone the navigation
-moves to the bottom (language and log out are then at the end of the System page), and you can [add it to the home screen](network-and-access.md#on-the-phone-as-an-app).
+moves to the bottom (language and log out are then at the end of System → Maintenance), and you can [add it to the home screen](network-and-access.md#on-the-phone-as-an-app).
 
 The bar at the top shows what is on the matrix right now, what comes next and when, and the brightness.
 The **?** next to a page's title shows its part of this documentation; **Help** in the navigation holds
@@ -62,29 +62,47 @@ they use. See [Images, GIFs, slideshow, video](scenes.md#images-gifs-slideshow-v
 
 All built-in and installed mods as cards with what they add, their tags and panel sizes. Click a tag
 to see similar mods. Each mod can be turned off; your own mods are
-installed here as a ZIP file. See [Writing mods](../extending/mods.md).
+installed here as a ZIP file with **Install mod**. See [Writing mods](../extending/mods.md).
 
-At the top it shows what the mods take on the SD card, plus (on the Pi) the RAM and the load of each
-CPU core with the chip temperature over the last 15 minutes. A core reserved with `isolcpus` for the
-matrix refresh is marked *Matrix*: a high load there is normal.
-
-Open **Python runtime** below that for the Python version and how Dotstage's process behaves: running
-time, CPU use (100 % = one full core), threads, async tasks, event loop delay and garbage collector.
+Open **Storage** to see what the mods take on the SD card.
 
 ![The Mods page listing built-in mods by category](../img/ui/mods.png)
 
 ## System
 
+The page has four tabs.
+
+**Display**
+
 | Section | What it holds | More |
 |---|---|---|
 | Matrix hardware | Panel size, chain, GPIO mapping and the other library options (apply after a restart) | [Hardware](../getting-started/hardware.md#settings-for-your-parts) |
 | Display & server | Default transition, brightness while the web interface is open, your place, web port, HTTPS | [Network, HTTPS and phone app](network-and-access.md) |
-| Wi-Fi | Connection, saved networks, setup hotspot | [Wi-Fi away from home](network-and-access.md#wi-fi-away-from-home) |
 | Schedule | Brightness by time of day, and the switch for the whole schedule | [Playlist, schedule and screens](playlist.md#brightness-schedule) |
 | Screens | Your own look for the boot, notification, update, Wi-Fi setup, IP address and idle screens | [Screens](playlist.md#screens-boot-notification-update-wi-fi-idle) |
-| Notifications | The webhook token and a test notification | [Notifications and webhooks](../integrations/webhooks.md) |
-| Export & import | Your whole setup as one file to give to someone | [Sharing your setup](updates-and-maintenance.md#sharing-your-setup) |
+
+**Network**
+
+| Section | What it holds | More |
+|---|---|---|
+| Wi-Fi | Connection, saved networks, setup hotspot | [Wi-Fi away from home](network-and-access.md#wi-fi-away-from-home) |
+| Notifications | The webhook token and an example call | [Notifications and webhooks](../integrations/webhooks.md) |
+
+**Data & backup**
+
+| Section | What it holds | More |
+|---|---|---|
+| Export, Import | Your whole setup as one file to give to someone | [Sharing your setup](updates-and-maintenance.md#sharing-your-setup) |
+| Automatic backups | The same file daily or weekly, also to a WebDAV server | [Automatic backups](updates-and-maintenance.md#automatic-backups) |
+
+**Maintenance**
+
+| Section | What it holds | More |
+|---|---|---|
 | Updates | Installed and latest version, install, roll back | [Updates and maintenance](updates-and-maintenance.md) |
+| RAM and CPU | On the Pi: RAM, the load of each CPU core and the chip temperature over the last 15 minutes. A core reserved with `isolcpus` for the matrix refresh is marked *Matrix*: a high load there is normal | |
+| Python runtime | Python version and how Dotstage's process behaves: running time, CPU use (100 % = one full core), threads, async tasks, event loop delay, garbage collector | |
+| Log | The last 1000 lines since Dotstage started | [Troubleshooting](../reference/troubleshooting.md) |
 | Security | Change the admin password | |
 
 After a change, a bar with **Save** stays at the bottom until you save.

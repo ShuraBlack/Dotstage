@@ -266,14 +266,10 @@ def capture(base: str, app: App) -> None:
         page = ctx.new_page()
         page.request.post("/api/setup", data={"password": PASSWORD})
         # Assets is left out: its storage bar would show this computer's disk, not an SD card
-        for route, name, top in (("/", "overview", None), ("/scenes", "scenes", None), ("/scenes/weather", "editor", None),
-                                 ("/playlist", "playlist", None), ("/services", "services", None),
-                                 ("/mods", "mods", ".install"),
-                                 ("/settings", "system", None)):
+        for route, name in (("/", "overview"), ("/scenes", "scenes"), ("/scenes/weather", "editor"),
+                            ("/playlist", "playlist"), ("/services", "services"), ("/mods", "mods"),
+                            ("/settings", "system")):
             page.goto(f"/#{route}")
-            if top:  # skip panels that only have content on a Pi (RAM)
-                page.wait_for_timeout(800)
-                page.locator(top).first.evaluate("e => { e.scrollIntoView({block: 'start'}); scrollBy(0, -90) }")
             shoot(page, UI / f"{name}.png")
         hero(page, app)
         phone = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True,

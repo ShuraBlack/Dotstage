@@ -1,17 +1,14 @@
 <script>
-  // Mods page: what the mods take on the SD card (bars, biggest first) and the Pi's RAM over the
-  // last 15 minutes (one line; Dotstage keeps a value every 10 s) with what Dotstage itself uses;
-  // below, the load of each CPU core and the SoC temperature over the same time.
-  import { Cpu, HardDrive, MemoryStick } from '@lucide/svelte'
+  // System → Maintenance: the Pi's RAM over the last 15 minutes (one line; Dotstage keeps a value
+  // every 10 s) with what Dotstage itself uses, the load of each CPU core and the SoC temperature.
+  import { Cpu, MemoryStick } from '@lucide/svelte'
   import { api } from './api.js'
   import { fmtBytes } from './bytes.js'
   import { t } from './i18n.js'
-  import { modMeta } from './meta.js'
   import { poll } from './poll.js'
   import PythonRuntime from './PythonRuntime.svelte'
 
   const SAMPLES = 90, EVERY = 10000 // 15 minutes, as kept by the server
-  let storage = $state(null)
   let ram = $state([]) // [{ at, pct }]
   let mem = $state(null)
   let hover = $state(null) // index into ram
@@ -19,7 +16,6 @@
   let cpuHover = $state(null) // index into cpuH
 
   $effect(() => {
-    api('/system/storage').then((r) => (storage = r))
     const sample = async () => {
       api('/system/cpu').then((r) => (cpu = r))
       mem = await api('/system/memory')
@@ -28,17 +24,6 @@
     sample()
     return poll(sample, EVERY)
   })
-
-  const TOP = 6
-  const rows = $derived.by(() => {
-    if (!storage) return []
-    const top = storage.mods.slice(0, TOP).map((m) => ({ label: modMeta(m.name).label || m.name, bytes: m.bytes }))
-    const rest = storage.mods.slice(TOP)
-    if (rest.length) top.push({ label: t('{n} more', { n: rest.length }), bytes: rest.reduce((a, m) => a + m.bytes, 0), rest: true })
-    return top
-  })
-  const modsTotal = $derived(storage ? storage.mods.reduce((a, m) => a + m.bytes, 0) : 0)
-  const maxRow = $derived(Math.max(1, ...rows.map((r) => r.bytes)))
 
   // line chart geometry (viewBox units); y is fixed 0-100 % so the line never exaggerates
   const W = 320, H = 96, PAD = { l: 30, r: 6, t: 6, b: 6 }
@@ -75,22 +60,6 @@
 </script>
 
 <section class="panel res">
-  <div class="half">
-    <div class="head">
-      <HardDrive size={17} /><span class="label">{t('Storage')}</span><span class="spacer"></span>
-      {#if storage}<span class="big mono">{fmtBytes(modsTotal)}</span><span class="muted">{t('on the SD card')}</span>{/if}
-    </div>
-    <ul class="rows">
-      {#each rows as r (r.label)}
-        <li title={fmtBytes(r.bytes)}>
-          <span class={['name', { muted: r.rest }]}>{r.label}</span>
-          <span class="track"><span class={['fill', { rest: r.rest }]} style:width={`max(2px, ${(100 * r.bytes) / maxRow}%)`}></span></span>
-          <span class="mono val">{fmtBytes(r.bytes)}</span>
-        </li>
-      {/each}
-    </ul>
-  </div>
-
   <div class="half">
     <div class="head">
       <MemoryStick size={17} /><span class="label">{t('RAM')}</span><span class="spacer"></span>
@@ -166,10 +135,9 @@
 </section>
 
 <style>
-  .res { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 1.2rem; }
+  .res { display: grid; grid-template-columns: 1fr 1fr; }
   .half { padding: 0.9rem 1.1rem 1rem; display: grid; gap: 0.6rem; align-content: start; min-width: 0; }
   .half + .half { border-left: 1px solid var(--line); }
-  .half.cpu { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
   .cpu .rows { cursor: crosshair; }
   .spark { width: 100%; height: 22px; display: block; }
   .line.reserved { stroke: #5b616b; }
@@ -182,9 +150,6 @@
   .rows { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.35rem; }
   .rows li { display: grid; grid-template-columns: minmax(5rem, 9rem) 1fr 4.2rem; align-items: center; gap: 0.6rem; font-size: 0.84rem; }
   .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
-  .track { display: block; height: 8px; }
-  .fill { display: block; height: 100%; border-radius: 0 4px 4px 0; background: #9085e9; }
-  .fill.rest { background: #5b616b; }
   .val { text-align: right; color: var(--muted); font-size: 0.76rem; }
   .chart { width: 100%; height: auto; display: block; cursor: crosshair; }
   .grid { stroke: var(--line); stroke-width: 1; }

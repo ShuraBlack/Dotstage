@@ -143,7 +143,7 @@
               <div><strong>{n.title}</strong>{#if n.text}<p>{n.text}</p>{/if}</div>
             </div>
           {:else}
-            <div class="quiet"><Bell size={15} /> {t('No messages. To send via webhook, see System → Notifications.')}</div>
+            <div class="quiet"><Bell size={15} /> {t('No messages. To send via webhook, see System → Network.')}</div>
           {/each}
         </div>
       </section>

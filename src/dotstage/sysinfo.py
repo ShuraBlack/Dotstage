@@ -1,4 +1,4 @@
-"""SD card and RAM figures for the Assets and Mods pages, the recent log for the System page."""
+"""SD card figures for the Assets and Mods pages; RAM, CPU, Python and the recent log for the System page."""
 
 from __future__ import annotations
 

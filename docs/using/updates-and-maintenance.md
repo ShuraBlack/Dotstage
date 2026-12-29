@@ -44,7 +44,7 @@ or a playlist, use **Export** on the Playlist page instead.
 
 ## Sharing your setup
 
-System → **Export & import** puts your whole setup into one ZIP file to give to someone else (or
+System → **Data & backup → Export** puts your whole setup into one ZIP file to give to someone else (or
 to move to a second panel): scenes (also your own system screens), playlists and the active one,
 services, global values, uploaded images/videos/fonts, and the display settings (transitions,
 brightness and its schedule, frames per second, update mode, IP display).
@@ -65,14 +65,14 @@ skipped and listed, with the reason: scenes and services of mods that aren't ins
 mod's name, so you can install it and import again) and files the scenes use that are missing.
 Panels of another size show the scenes as they are; check them in the editor.
 
-Extra data is only restored for the parts you switch on under **When importing, also restore**.
+Extra data is only restored for the parts you switch on under **Also restore**, after choosing the file.
 The report lists what else was in the file. Restored mods and hardware settings need a restart. Then
 import the file once more: scenes and services of the restored mods can only load after the restart.
 Mods are Python code, so only restore them from your own backups or sources you trust.
 
 ## Automatic backups
 
-Under System → **Export & import → Automatic backups**, Dotstage writes the same file as **Export**
+Under System → **Data & backup → Automatic backups**, Dotstage writes the same file as **Export**
 daily or weekly to `backups/` in its data folder and keeps the newest ones (7 by default). **Include
 the API keys of the services** and **Include extra data** work here too. The list below it has the backups for download and
 **Back up now** makes one right away. To restore one, download it and **Import** it. If the SD card is

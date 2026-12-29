@@ -1,9 +1,10 @@
 <script>
   // The "screen": live frames over a websocket ([u16 w][u16 h][RGB...]), drawn 1:1 into a
   // canvas and scaled by CSS with an LED mask on top. source: "live" (matrix) or "editor".
+  // A hidden tab lets go of the stream, unless keep (live edit ends without it).
   // maxHeight limits the width instead of the height, so the aspect ratio always holds.
   import { t } from '../i18n.js'
-  let { source = 'live', led = true, size = $bindable({ w: 64, h: 32 }), children, maxHeight = null } = $props()
+  let { source = 'live', led = true, size = $bindable({ w: 64, h: 32 }), children, maxHeight = null, keep = false } = $props()
 
   let canvas = $state()
   let connected = $state(false)
@@ -11,7 +12,6 @@
   $effect(() => {
     let ws
     let retry
-    let closed = false
     let img
 
     function draw(buf) {
@@ -37,20 +37,31 @@
 
     function connect() {
       const proto = location.protocol === 'https:' ? 'wss' : 'ws'
-      ws = new WebSocket(`${proto}://${location.host}/api/preview${source === 'editor' ? '?source=editor' : ''}`)
+      const own = ws = new WebSocket(`${proto}://${location.host}/api/preview${source === 'editor' ? '?source=editor' : ''}`)
       ws.binaryType = 'arraybuffer'
       ws.onopen = () => (connected = true)
       ws.onmessage = (e) => draw(e.data)
       ws.onclose = () => {
+        if (ws !== own) return // closed below
         connected = false
-        if (!closed) retry = setTimeout(connect, 2000)
+        retry = setTimeout(connect, 2000)
       }
     }
-    connect()
-    return () => {
-      closed = true
+    function close() {
       clearTimeout(retry)
-      ws?.close()
+      const old = ws
+      ws = null
+      old?.close()
+    }
+    function visibility() {
+      if (document.hidden && !keep) close()
+      else if (!document.hidden && !ws) connect()
+    }
+    if (!document.hidden) connect()
+    document.addEventListener('visibilitychange', visibility)
+    return () => {
+      document.removeEventListener('visibilitychange', visibility)
+      close()
     }
   })
 </script>

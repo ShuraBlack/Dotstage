@@ -619,7 +619,7 @@
           <button class="btn sm ghost" class:on={led} onclick={() => (led = !led)} title={t('LED view')}><Grid3x3 size={14} /> LED</button>
           <button class="btn sm ghost" class:on={boxes} onclick={() => (boxes = !boxes)} title={t('Outlines of all elements')}><SquareDashed size={14} /> {t('Outlines')}</button>
         </div>
-        <Matrix source="editor" {led} bind:size maxHeight="62vh">
+        <Matrix source="editor" keep={liveEdit} {led} bind:size maxHeight="62vh">
           <div class="overlay" bind:this={stage} role="presentation"
             onpointermove={onMove} onpointerleave={() => (hover = null)}
             onpointerup={endDrag} onpointercancel={endDrag} onpointerdown={() => (picks = [])}>

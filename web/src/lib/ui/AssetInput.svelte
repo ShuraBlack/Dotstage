@@ -3,7 +3,7 @@
   import { Film, Image, Upload, X } from '@lucide/svelte'
   import { t } from '../i18n.js'
   import { api } from '../api.js'
-  import { attempt, catalog, loadCatalog } from '../state.svelte.js'
+  import { attempt, catalog, loadAssets } from '../state.svelte.js'
   import Popover from './Popover.svelte'
 
   let { value = $bindable(), kind = 'images', onchange } = $props()
@@ -26,7 +26,7 @@
     const form = new FormData()
     form.append('file', f)
     if (await attempt(() => api(`/assets/${kind}`, { method: 'POST', form }), t('{name} uploaded', { name: f.name }))) {
-      await loadCatalog(api)
+      await loadAssets(api, kind)
       set(stem(f.name))
     }
     e.target.value = ''

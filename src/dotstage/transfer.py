@@ -21,7 +21,7 @@ import re
 import shutil
 import zipfile
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, BinaryIO
 
 from pydantic import SecretStr, ValidationError
 
@@ -198,15 +198,14 @@ def _copy(zf: zipfile.ZipFile, info: zipfile.ZipInfo, dest: Path, limit: int) ->
             out.write(chunk)
 
 
-def import_zip(app: App, path: Path, extras: frozenset[str] | set[str] = frozenset()) -> dict[str, Any]:
+def import_zip(app: App, file: BinaryIO, extras: frozenset[str] | set[str] = frozenset()) -> dict[str, Any]:
     """Apply an export; returns what was imported, skipped (with the reason) and is missing.
     extras: the parts of EXTRAS to apply when the file has them.
     Runs in a worker thread: the checked services come back in "_services", for the caller to put
     on the event loop (starting a service starts its fetch task there)."""
     try:
-        with path.open("rb") as fp:
-            check_entries(fp, MAX_FILES)
-        zf = zipfile.ZipFile(path)
+        check_entries(file, MAX_FILES)
+        zf = zipfile.ZipFile(file)
     except zipfile.BadZipFile as exc:
         raise ValueError("not a ZIP file") from exc
     with zf:

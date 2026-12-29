@@ -334,3 +334,54 @@ def test_a_short_text_that_always_scrolls_never_jumps_away():
         seen.append({p.x for p in node._parts})
     for a, b in itertools.pairwise(seen):
         assert all({x, x - 1, x - 2} & b or x < -60 for x in a)  # each copy moves on or is out
+
+
+def test_enlarging_keeps_diagonals_round():
+    from PIL import Image
+
+    from dotstage.nodes.decor import scale_mask
+
+    def rows(k: int) -> list[str]:
+        m = Image.new("L", (3, 3))
+        m.putdata([255 if ch == "#" else 0 for ch in "#...#...#"])  # a diagonal line
+        out = scale_mask(m, k)
+        data = out.tobytes()
+        return ["".join("#" if v else "." for v in data[y * out.width:(y + 1) * out.width]) for y in range(out.height)]
+
+    assert rows(2) == ["##....", "###...", ".###..", "..###.", "...###", "....##"]
+    assert rows(3) == ["###......", "###......", "####.....", "..####...", "...###...", "...####..",
+                       ".....####", "......###", "......###"]
+
+
+def test_text_partly_outside_is_painted_like_in_the_middle():
+    from PIL import Image
+
+    from dotstage.nodes.decor import paint
+
+    mask = Image.new("L", (6, 6), 255)
+    whole = Image.new("RGBA", (12, 12))
+    paint(whole, mask, 3, 3, "#ff0000", "#0000ff")
+    part = Image.new("RGBA", (4, 4))
+    paint(part, mask, -2, -2, "#ff0000", "#0000ff")
+    assert part.tobytes() == whole.crop((5, 5, 9, 9)).tobytes()
+    paint(part, mask, 50, 0, "#ff0000")  # fully outside: nothing
+
+
+def test_hidden_elements_do_not_redraw_the_scene():
+    scroll = {"type": "scrolling_text", "text": "long text " * 9, "color": "#ff0000"}
+    for hidden in ({"visible": False}, {"when": {"key": "on", "op": "set"}}):
+        scene = Scene(children=[from_dict({**scroll, **hidden})])
+        ctx = Context(data={})
+        assert scene.tick(0, ctx, (64, 32))
+        assert not any(scene.tick(i / 20, ctx, (64, 32)) for i in range(1, 40))
+        if "when" in hidden:
+            ctx.data["on"] = 1
+        else:
+            scene.children[0].visible = True
+        scene.tick(3, ctx, (64, 32))
+        assert scene.tick(4, ctx, (64, 32)) and scene._layer.convert("RGB").getbbox()
+        if "when" in hidden:
+            ctx.data.clear()
+        else:
+            scene.children[0].visible = False
+        assert scene.tick(5, ctx, (64, 32)) and not scene._layer.convert("RGB").getbbox()  # gone at once

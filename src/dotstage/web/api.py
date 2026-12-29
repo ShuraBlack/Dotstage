@@ -654,7 +654,21 @@ def create_api(app: App) -> FastAPI:
     # --- templates & mods ----------------------------------------------------------------
     @api.get("/api/templates", dependencies=auth)
     async def templates(lang: str = "en") -> dict[str, Any]:
-        return app.templates_for((app.display.width, app.display.height), lang if lang in LANGS else "en")
+        return await asyncio.to_thread(app.templates_for, _size(), lang if lang in LANGS else "en")
+
+    thumb_lock = asyncio.Lock()  # the gallery asks for several at once: one at a time leaves the matrix its CPU
+
+    @api.get("/api/templates/thumb.png", dependencies=auth)
+    async def template_thumb(name: str, lang: str = "en") -> Response:
+        def png() -> bytes | None:
+            tpl = app.templates_for(_size(), lang if lang in LANGS else "en", only=name).get(name)
+            return render_png(app.scenes.parse_dict(tpl), app.ctx, _size()) if tpl else None
+
+        async with thumb_lock:
+            data = await asyncio.to_thread(png)
+        if data is None:
+            raise HTTPException(404, "no such template")
+        return Response(data, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
 
     # --- SD card and RAM (Assets and Mods pages) --------------------------------------------------
     @api.get("/api/system/storage", dependencies=auth)
@@ -683,7 +697,7 @@ def create_api(app: App) -> FastAPI:
         return [
             {**m.info.model_dump(), "enabled": m.info.name not in app.mods.disabled,
              "loaded": m.loaded, "error": m.error, "removable": m.removable, "page": m.page}
-            for m in app.mods.mods.values()
+            for m in list(app.mods.mods.values())  # an upload may add one meanwhile
         ]
 
     @api.get("/api/mods/{name}/preview", dependencies=auth)
@@ -695,13 +709,16 @@ def create_api(app: App) -> FastAPI:
             raise HTTPException(404, "no preview")
         return FileResponse(path)
 
+    mods_lock = asyncio.Lock()  # one after another, but off the event loop: a big mod takes seconds
+
     @api.post("/api/mods", dependencies=auth)
     async def upload_mod(file: UploadFile) -> dict[str, str]:
         content = await file.read(MAX_UPLOAD + 1)
         if len(content) > MAX_UPLOAD:
             raise HTTPException(413, "file too large")
         try:
-            name = app.mods.install_zip(content)
+            async with mods_lock:
+                name = await asyncio.to_thread(app.mods.install_zip, content)
         except Exception as exc:
             raise bad_request(exc) from exc
         app.restart_required = True
@@ -721,7 +738,8 @@ def create_api(app: App) -> FastAPI:
     @api.delete("/api/mods/{name}", dependencies=auth)
     async def delete_mod(name: str) -> dict[str, bool]:
         try:
-            app.mods.remove(name)
+            async with mods_lock:
+                await asyncio.to_thread(app.mods.remove, name)
         except KeyError as exc:
             raise HTTPException(404, "no such mod or not removable") from exc
         app.restart_required = True
@@ -751,7 +769,7 @@ def create_api(app: App) -> FastAPI:
         if len(content) > MAX_UPLOAD:
             raise HTTPException(413, "file too large")
         try:
-            app.assets.save(_kind(kind), file.filename or "", content)
+            await asyncio.to_thread(app.assets.save, kind, file.filename or "", content)
         except Exception as exc:
             raise bad_request(exc) from exc
         return {"name": file.filename or ""}
@@ -865,20 +883,12 @@ def create_api(app: App) -> FastAPI:
     async def import_all(file: UploadFile, extras: str = "") -> dict[str, Any]:
         """Apply an export: same ids are overwritten, the rest stays; returns what was skipped and why.
         extras: comma-separated parts of transfer.EXTRAS to apply too, if the file has them."""
-        path = _temp_zip()
-        try:
-            size = 0
-            with path.open("wb") as fh:  # chunks from starlette's spooled file, not all in RAM
-                while chunk := await file.read(1024 * 1024):
-                    size += len(chunk)
-                    if size > MAX_IMPORT:
-                        raise HTTPException(413, "file too large")
-                    fh.write(chunk)
-            report = await asyncio.to_thread(transfer.import_zip, app, path, set(extras.split(",")))
+        if (file.size or 0) > MAX_IMPORT:
+            raise HTTPException(413, "file too large")
+        try:  # straight from starlette's temporary file
+            report = await asyncio.to_thread(transfer.import_zip, app, file.file, set(extras.split(",")))
         except ValueError as exc:
             raise bad_request(exc) from exc
-        finally:
-            path.unlink(missing_ok=True)
         for svc in report.pop("_services"):
             try:
                 app.services.put(svc)

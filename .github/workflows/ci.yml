@@ -1,6 +1,7 @@
 name: CI
 on:
   push:
+    branches: ["**"]  # not tags: release.yml calls this workflow for them
   pull_request:
   workflow_call:  # release.yml: no release from a commit whose checks fail
   

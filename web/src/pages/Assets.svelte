@@ -3,7 +3,7 @@
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
   import HelpButton from '../lib/ui/HelpButton.svelte'
-  import { attempt, catalog, confirmDialog, loadCatalog } from '../lib/state.svelte.js'
+  import { attempt, catalog, confirmDialog, loadAssets } from '../lib/state.svelte.js'
   import SdCard from '../lib/SdCard.svelte'
   import Dropzone from '../lib/ui/Dropzone.svelte'
   import Segmented from '../lib/ui/Segmented.svelte'
@@ -33,14 +33,14 @@
       uploading--
     }
     changed++
-    loadCatalog(api)
+    loadAssets(api, kind)
   }
 
   async function remove(name) {
     if (!(await confirmDialog({ title: t('Delete file?'), text: t('{name} will be deleted. Scenes that use it will no longer show it.', { name }), confirm: t('Delete'), danger: true }))) return
     await attempt(() => api(`/assets/${tab}/${encodeURIComponent(name)}`, { method: 'DELETE' }))
     changed++
-    loadCatalog(api)
+    loadAssets(api, tab)
   }
   const stem = (f) => f.replace(/\.\w+$/, '')
   const files = $derived((catalog[tab] ?? []).filter(match))

@@ -33,6 +33,7 @@ RETRY = 300  # seconds of hotspot without anyone on it before trying the known n
 # off the home network forever
 MAX_HOTSPOT = 900
 POLL = 10
+POLL_ONLINE = 30  # nothing to wait for
 IP_SECONDS = 10  # how long the address stays on the matrix
 PSK_CHARS = "abcdefghjkmnpqrstuvwxyz23456789"  # nothing that reads ambiguously on a matrix
 
@@ -199,7 +200,7 @@ def hotspot_scene(size: tuple[int, int], ssid: str, psk: str) -> dict:
 
 
 class WifiWatch:
-    """Every POLL seconds: publish wifi.* data, show a new address, open/close the setup hotspot."""
+    """Every POLL (or POLL_ONLINE) seconds: publish wifi.* data, show a new address, open/close the setup hotspot."""
 
     def __init__(self, app: App, nm: NetworkManager | None = None):
         self.app = app
@@ -232,7 +233,7 @@ class WifiWatch:
                 await self.step(time.monotonic())
             except Exception:  # nmcli hiccups must not end the watch
                 log.exception("wifi watch failed")
-            await asyncio.sleep(POLL)
+            await asyncio.sleep(POLL if self.status["mode"] in ("offline", "hotspot") else POLL_ONLINE)
 
     async def step(self, now: float) -> None:
         st = await asyncio.to_thread(self.nm.status)

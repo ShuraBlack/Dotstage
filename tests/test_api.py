@@ -692,3 +692,11 @@ def test_a_new_address_gets_a_new_certificate(app, monkeypatch):
     with pytest.raises(asyncio.CancelledError):
         asyncio.run(app._renew_cert(context, ["pi", "10.0.0.5"]))
     assert made == [["pi", "10.0.0.9"]] and loaded == [("crt", "key")]
+
+
+def test_template_thumbnails(client):
+    names = list(client.get("/api/templates").json())
+    r = client.get("/api/templates/thumb.png", params={"name": names[0], "lang": "de"})
+    assert r.status_code == 200 and Image.open(io.BytesIO(r.content)).size == (64, 32)
+    assert "max-age" in r.headers["cache-control"]
+    assert client.get("/api/templates/thumb.png", params={"name": "nope"}).status_code == 404

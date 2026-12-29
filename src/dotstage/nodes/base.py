@@ -223,6 +223,7 @@ class Node(BaseModel):
     _started: bool = PrivateAttr(False)
     _dirty: bool = PrivateAttr(True)
     _when_met: bool = PrivateAttr(True)  # result of `when` at the last tick
+    _on: bool = PrivateAttr(False)  # the parent drew it at the last tick
     _unbound: dict | None = PrivateAttr(None)  # placeholder colors while colors_bound() draws
     _next_update: float = PrivateAttr(0.0)
     _next_render: float = PrivateAttr(0.0)
@@ -382,10 +383,16 @@ class Container(Node):
         inner = self.layer_size(size)
         changed = False
         for p in self.parts():
+            if not p.visible and not p._on:
+                continue  # switched off: no work at all, e.g. no ffmpeg for a video
+            due = False
             try:
-                changed |= p.tick(now, ctx, inner)  # no short-circuit: every child must tick
+                due = p.tick(now, ctx, inner)
             except Exception:  # noqa: BLE001 - one broken element must not freeze the scene (or kill the editor thread)
                 p._failed("tick")
+            shown = p.visible and p._when_met
+            changed |= shown != p._on or (shown and due)  # a hidden one keeps running without a redraw
+            p._on = shown
         if changed:
             self._dirty = True
         if super().tick(now, ctx, size) or self._layer is None:  # parent size: for its own motion

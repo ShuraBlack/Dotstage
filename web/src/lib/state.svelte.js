@@ -57,6 +57,12 @@ export async function loadCatalog(api) {
   Object.assign(catalog, { types, fonts, images, videos, fontNames, mods, globals })
 }
 
+/** After an upload or delete: only the list that changed. */
+export async function loadAssets(api, kind) {
+  catalog[kind] = await api(`/assets/${kind}`)
+  if (kind === 'fonts') catalog.fontNames = await api('/assets/fonts?builtin=true')
+}
+
 // modal dialogs instead of the browser's confirm()/prompt()
 export const dialog = $state({ open: false })
 

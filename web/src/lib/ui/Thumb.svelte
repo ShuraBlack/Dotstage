@@ -1,5 +1,5 @@
 <script>
-  // Small rendered still of a scene with the LED look. src: image URL (or blob URL).
+  // Small rendered still of a scene with the LED look. src: image URL.
   import { session } from '../state.svelte.js'
 
   let { src, alt = '' } = $props()

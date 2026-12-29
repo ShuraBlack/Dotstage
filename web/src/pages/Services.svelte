@@ -8,6 +8,7 @@
   import { markdown } from '../lib/markdown.js'
   import { byCategory, fieldsFor, serviceCat, serviceMeta } from '../lib/meta.js'
   import { neededServices } from '../lib/needs.js'
+  import { poll } from '../lib/poll.js'
   import { defaultsFor } from '../lib/schema.js'
   import { attempt, catalog, confirmDialog, copyText, guardLeave, notify, session } from '../lib/state.svelte.js'
   import ColorInput from '../lib/ui/ColorInput.svelte'
@@ -73,8 +74,7 @@
       if (wanted.type) startAdd(wanted.type)
       else adding = true // unknown type: pick one; the ID is preset when it opens
     })
-    const t = setInterval(async () => { data = await api('/data'); now = Date.now() }, 4000)
-    return () => clearInterval(t)
+    return poll(async () => { data = await api('/data'); now = Date.now() }, 4000)
   })
 
   const schemaOf = (type) => catalog.types.services[type]

@@ -8,7 +8,7 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Literal
 
-from PIL import Image, ImageColor
+from PIL import Image, ImageChops, ImageColor
 from pydantic import Field, PrivateAttr, field_validator
 
 from .base import MAX_PX, Context, Node, bind, register
@@ -51,52 +51,56 @@ def gradient(size: tuple[int, int], colors: list[str], direction: str = "vertica
 
 
 # ---- EPX / Scale2x / Scale3x: enlarge 1-bit masks with smooth diagonals -----------------------
-def _scale2x(m: Image.Image) -> Image.Image:
+def _around(m: Image.Image):
+    """g(dx, dy): the mask's neighbors in that direction, for all pixels at once (outside = empty)."""
     w, h = m.size
-    p = m.load()
-    out = Image.new("L", (w * 2, h * 2))
-    o = out.load()
+    big = Image.new("L", (w + 2, h + 2))
+    big.paste(m, (1, 1))
+    return lambda dx, dy: big.crop((1 + dx, 1 + dy, 1 + dx + w, 1 + dy + h))
 
-    def g(x: int, y: int) -> int:
-        return p[x, y] if 0 <= x < w and 0 <= y < h else 0
 
-    for y in range(h):
-        for x in range(w):
-            e, a, b, c, d = p[x, y], g(x, y - 1), g(x + 1, y), g(x - 1, y), g(x, y + 1)
-            o[2 * x, 2 * y] = a if c == a and c != d and a != b else e
-            o[2 * x + 1, 2 * y] = b if a == b and a != c and b != d else e
-            o[2 * x, 2 * y + 1] = c if d == c and d != b and c != a else e
-            o[2 * x + 1, 2 * y + 1] = d if b == d and b != a and d != c else e
+_ne = ImageChops.difference  # masks hold only 0 and 255
+_and, _or = ImageChops.darker, ImageChops.lighter
+
+
+def _eq(a: Image.Image, b: Image.Image) -> Image.Image:
+    return ImageChops.invert(_ne(a, b))
+
+
+def _weave(cells: list[Image.Image]) -> Image.Image:
+    """Every source pixel becomes k x k pixels, one from each of the k*k cells (row by row)."""
+    k = int(len(cells) ** 0.5)
+    w, h = cells[0].size
+    out = Image.new("L", (w * k, h * k))
+    for i, cell in enumerate(cells):
+        rows = [bytes(255 * (i == y * k + x) for x in range(k)) * w for y in range(k)]
+        out.paste(cell.resize(out.size, Image.Resampling.NEAREST), (0, 0), Image.frombytes("L", out.size, b"".join(rows) * h))
     return out
+
+
+def _scale2x(m: Image.Image) -> Image.Image:
+    g = _around(m)
+    a, b, c, d = g(0, -1), g(1, 0), g(-1, 0), g(0, 1)
+
+    def corner(p, q, r, s):  # its two sides agree and the other two do not
+        return Image.composite(p, m, _and(_eq(p, q), _and(_ne(p, s), _ne(q, r))))
+
+    return _weave([corner(a, c, b, d), corner(b, a, d, c), corner(c, d, a, b), corner(d, b, c, a)])
 
 
 def _scale3x(m: Image.Image) -> Image.Image:
-    w, h = m.size
-    p = m.load()
-    out = Image.new("L", (w * 3, h * 3))
-    o = out.load()
+    g = _around(m)
+    a, b, c, d, f, gg, hh, i = (g(*at) for at in ((-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)))
+    on = _and(_ne(b, hh), _ne(d, f))
+    db, bf, dh, hf = _eq(d, b), _eq(b, f), _eq(d, hh), _eq(hh, f)
 
-    def g(x: int, y: int) -> int:
-        return p[x, y] if 0 <= x < w and 0 <= y < h else 0
+    def edge(value, first, far1, second, far2):
+        return value, _or(_and(first, _ne(m, far1)), _and(second, _ne(m, far2)))
 
-    for y in range(h):
-        for x in range(w):
-            a, b, c = g(x - 1, y - 1), g(x, y - 1), g(x + 1, y - 1)
-            d, e, f = g(x - 1, y), p[x, y], g(x + 1, y)
-            gg, hh, i = g(x - 1, y + 1), g(x, y + 1), g(x + 1, y + 1)
-            px = [e] * 9
-            if b != hh and d != f:
-                px[0] = d if d == b else e
-                px[1] = b if (d == b and e != c) or (b == f and e != a) else e
-                px[2] = f if b == f else e
-                px[3] = d if (d == b and e != gg) or (d == hh and e != a) else e
-                px[5] = f if (b == f and e != i) or (hh == f and e != c) else e
-                px[6] = d if d == hh else e
-                px[7] = hh if (d == hh and e != i) or (hh == f and e != gg) else e
-                px[8] = f if hh == f else e
-            for k, v in enumerate(px):
-                o[3 * x + k % 3, 3 * y + k // 3] = v
-    return out
+    cells = [(d, db), edge(b, db, c, bf, a), (f, bf),
+             edge(d, db, gg, dh, a), (m, on), edge(f, bf, i, hf, c),
+             (d, dh), edge(hh, dh, i, hf, gg), (f, hf)]
+    return _weave([Image.composite(value, m, _and(on, cond)) for value, cond in cells])
 
 
 def scale_mask(mask: Image.Image, k: int, smooth: bool = True) -> Image.Image:
@@ -115,10 +119,16 @@ def scale_mask(mask: Image.Image, k: int, smooth: bool = True) -> Image.Image:
 def paint(img: Image.Image, mask: Image.Image, x: int, y: int, fill: str,
           fill2: str | None = None) -> None:
     """Fill the mask's shape at (x, y) with a color or a top-to-bottom gradient."""
-    src = gradient(mask.size, [fill, fill2]) if fill2 else Image.new("RGBA", mask.size, rgba(fill))
-    layer = Image.new("RGBA", mask.size)
-    layer.paste(src, (0, 0), mask)
-    img.alpha_composite(layer, (x, y))
+    left, top = max(0, -x), max(0, -y)  # only the part inside img: a long scrolling text is mostly outside
+    right, bottom = min(mask.width, img.width - x), min(mask.height, img.height - y)
+    if right <= left or bottom <= top:
+        return
+    box, size = (left, top, right, bottom), (right - left, bottom - top)
+    src = (gradient((size[0], mask.height), [fill, fill2]).crop((0, top, size[0], bottom)) if fill2
+           else Image.new("RGBA", size, rgba(fill)))
+    layer = Image.new("RGBA", size)
+    layer.paste(src, (0, 0), mask.crop(box))
+    img.alpha_composite(layer, (x + left, y + top))
 
 
 # ---- nodes -----------------------------------------------------------------------------------

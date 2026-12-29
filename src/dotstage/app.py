@@ -91,12 +91,14 @@ class App:
         self.ram_history: deque[tuple[float, float]] = deque(maxlen=90)  # (time, % used), 15 min
         self.cpu_history: deque[tuple[float, list[float], float | None]] = deque(maxlen=90)  # (time, % per core, °C)
 
-    def templates_for(self, size: tuple[int, int], lang: str = "en") -> dict[str, dict]:
+    def templates_for(self, size: tuple[int, int], lang: str = "en", only: str = "") -> dict[str, dict]:
         """One template per name, translated to lang: the "name@WxH" variant made for the display,
-        else the best fitting one scaled and centered (see fit.py)."""
+        else the best fitting one scaled and centered (see fit.py). only: just this one."""
         variants: dict[str, dict[tuple[int, int], dict]] = {}
         for key, tpl in self.templates.items():
             name, _, variant = key.partition("@")
+            if only and name != only:
+                continue
             w, _, h = variant.partition("x")
             variants.setdefault(name, {})[(int(w), int(h)) if variant else fit.BASE] = tpl
         out = {}
@@ -162,12 +164,15 @@ class App:
 
     async def _backups(self) -> None:
         """settings.backup: checked every 10 min, the first time 10 min after the start."""
+        wait = 0
         while True:
             await asyncio.sleep(600)
-            if backup.due(self.settings, self.data_dir, time.time()):
+            wait -= 1
+            if wait <= 0 and backup.due(self.settings, self.data_dir, time.time()):
                 try:
                     self.backup_error = await asyncio.to_thread(backup.make, self)
-                except Exception as exc:  # e.g. disk full: try again next time
+                except Exception as exc:  # e.g. disk full: every try can write hundreds of MB
+                    wait = 36  # 6 hours
                     log.exception("backup failed")
                     self.backup_error = str(exc) or type(exc).__name__
 

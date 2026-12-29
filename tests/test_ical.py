@@ -259,3 +259,16 @@ def test_one_dead_calendar_keeps_the_others(tmp_path, monkeypatch):
     dead.add("https://b.example/x.ics")
     with pytest.raises(OSError):
         asyncio.run(svc.fetch())
+
+
+def test_old_series_skip_to_now_without_losing_a_date():
+    limit = dt.datetime(2026, 12, 31, tzinfo=dt.UTC)
+    since = dt.datetime(2026, 11, 1, tzinfo=dt.UTC)
+    for rule in ("FREQ=DAILY", "FREQ=DAILY;INTERVAL=3", "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,SU", "FREQ=MONTHLY;BYMONTHDAY=31",
+                 "FREQ=MONTHLY;INTERVAL=5;BYDAY=-1FR", "FREQ=YEARLY;BYMONTH=11,12;BYDAY=1MO", "FREQ=YEARLY;INTERVAL=4",
+                 "FREQ=DAILY;COUNT=4000"):
+        for start in (dt.datetime(2016, 12, 29, 9), dt.datetime(2018, 1, 31, 23, 30), dt.datetime(2026, 10, 30, 1)):
+            every = [t for t in ical.occurrences(start, rule, limit) if t.astimezone() >= since]
+            fast = list(ical.occurrences(start, rule, limit, since))
+            assert [t for t in fast if t.astimezone() >= since] == every, (rule, start)
+            assert "COUNT" in rule or len(fast) - len(every) < 40

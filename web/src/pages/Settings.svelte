@@ -11,6 +11,7 @@
   import { lang, setLang, t } from '../lib/i18n.js'
   import HelpButton from '../lib/ui/HelpButton.svelte'
   import { SETTINGS_FIELDS } from '../lib/meta.js'
+  import { poll } from '../lib/poll.js'
   import { rebase } from '../lib/rebase.js'
   import { attempt, confirmDialog, copyText, guardLeave, loadCatalog, notify, restartDotstage, session, setSchedule } from '../lib/state.svelte.js'
 
@@ -57,8 +58,8 @@
     attempt(loadScreens)
     attempt(loadUpdate)
     attempt(loadBackups)
-    const t = setInterval(() => loadUpdate().catch(() => {}), 2000) // fails while Dotstage restarts
-    return () => clearInterval(t)
+    let n = 0
+    return poll(() => (busy || ++n % 5 === 0) && loadUpdate(), 2000) // every 10 s while nothing is going on
   })
 
   // the server's recent log (RAM, last 1000 lines): only new lines every 3 s while this page is open
@@ -71,7 +72,6 @@
   const shownLog = $derived(logLines.filter((l) => (RANK[l.level] ?? 1) >= RANK[logLevel]))
   const logText = (l) => `${new Date(l.time * 1000).toLocaleString()} ${l.level} ${l.name}: ${l.text}`
   async function pollLogs() {
-    if (document.hidden) return
     const fresh = await api(`/system/logs?after=${logLast}`)
     if (!fresh.length) return
     logLines = fresh[0].n <= logLast ? fresh : [...logLines, ...fresh].slice(-1000) // restarted: start over
@@ -79,8 +79,7 @@
   }
   $effect(() => {
     pollLogs().catch(() => {})
-    const timer = setInterval(() => pollLogs().catch(() => {}), 3000) // fails while Dotstage restarts
-    return () => clearInterval(timer)
+    return poll(pollLogs, 3000)
   })
 
   const dirty = $derived(settings && JSON.stringify(settings) !== saved)

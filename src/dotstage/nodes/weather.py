@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 import time
-from functools import cache
+from functools import cache, lru_cache
 from itertools import pairwise
 from typing import Any
 
@@ -165,6 +165,7 @@ def _sprite(kind: str, day: bool, phase: int) -> Image.Image:
     return img
 
 
+@lru_cache(maxsize=64)  # do not modify the result
 def draw_icon(kind: str, day: bool, s: int, phase: int) -> Image.Image:
     """Icon of size s x s for animation phase 0..7. Drawn as 16x16 pixel art and enlarged in whole
     pixels (crisp), centered; sizes below 16 are scaled down."""
@@ -214,6 +215,7 @@ class WeatherIcon(Node):
         img.alpha_composite(draw_icon(self._key[0], self._key[1], s, self._key[2]), (self.x, self.y))
 
 
+@lru_cache(maxsize=8)  # do not modify the result
 def moon_disc(s: int, phase: float) -> Image.Image:
     """s x s moon for phase 0..1 (0 = new, 0.5 = full; waxing lit on the right as seen from the
     north). Hard pixel edge, one mid-tone pixel along the terminator, faint earthshine on the dark side."""

@@ -7,6 +7,7 @@
   import { fmtBytes } from './bytes.js'
   import { t } from './i18n.js'
   import { modMeta } from './meta.js'
+  import { poll } from './poll.js'
 
   const SAMPLES = 90, EVERY = 10000 // 15 minutes, as kept by the server
   let storage = $state(null)
@@ -24,8 +25,7 @@
       ram = mem.history.map(([at, pct]) => ({ at: new Date(at * 1000), pct })).slice(-SAMPLES)
     }
     sample()
-    const id = setInterval(sample, EVERY)
-    return () => clearInterval(id)
+    return poll(sample, EVERY)
   })
 
   const TOP = 6

@@ -2,6 +2,7 @@
   import { Bell, ChevronRight, ListOrdered, Lock, Pencil, Send, Trash } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
+  import { poll } from '../lib/poll.js'
   import HelpButton from '../lib/ui/HelpButton.svelte'
   import { appsOf, modMeta, serviceMeta } from '../lib/meta.js'
   import { attempt, catalog, session } from '../lib/state.svelte.js'
@@ -32,14 +33,7 @@
   }
   $effect(() => {
     attempt(load)
-    const timer = setInterval(async () => {
-      try {
-        ;[notes, data] = await Promise.all([api('/notifications'), api('/data')])
-      } catch {
-        /* restarting: the next poll catches up */
-      }
-    }, 5000)
-    return () => clearInterval(timer)
+    return poll(async () => { [notes, data] = await Promise.all([api('/notifications'), api('/data')]) }, 5000)
   })
 
   async function pin(id) {

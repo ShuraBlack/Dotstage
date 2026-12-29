@@ -13,12 +13,14 @@ Dotstage ships and downloads none.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import re
 import time
 
 from fastapi import HTTPException, Request, Response, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse
 from PIL import Image
 from pydantic import Field, PrivateAttr
 
@@ -140,7 +142,7 @@ def setup(api) -> None:
         system = system_of(data)
         if system is None:
             raise HTTPException(400, "not a NES, Game Boy or Game Boy Advance ROM")
-        write_atomic(roms / f"{rom}.rom", data)
+        await asyncio.to_thread(write_atomic, roms / f"{rom}.rom", data)
         index = load_index()
         old = index.get(rom, {})
         index[rom] = {"name": clean_name(name or old.get("name", "")), "system": system, "size": len(data),
@@ -149,14 +151,14 @@ def setup(api) -> None:
         return {"ok": True, **index[rom]}
 
     @api.router.get("/library/{rom}/rom")
-    async def get_rom(rom: str) -> Response:
+    async def get_rom(rom: str) -> FileResponse:
         index, meta = entry(rom)
         if not (roms / f"{rom}.rom").is_file():
             raise HTTPException(404, "ROM file missing")
         meta["played"] = int(time.time())
         save_index(index)
-        return Response((roms / f"{rom}.rom").read_bytes(), media_type="application/octet-stream",
-                        headers={"Cache-Control": "no-store"})
+        return FileResponse(roms / f"{rom}.rom", media_type="application/octet-stream",
+                            headers={"Cache-Control": "no-store"})
 
     @api.router.patch("/library/{rom}")
     async def rename_rom(rom: str, body: dict) -> dict:

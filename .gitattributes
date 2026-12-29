@@ -5,3 +5,6 @@
 *.service text eol=lf
 *.path text eol=lf
 *.timer text eol=lf
+# not in the release archive every Pi downloads (the help pages in docs/ stay: the web UI builds from them)
+/docs/img export-ignore
+/tests export-ignore

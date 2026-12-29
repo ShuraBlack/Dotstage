@@ -210,6 +210,7 @@ class AssetManager:
             return None
         try:
             with Image.open(path) as img:
+                img.draft("RGB", (MAX_SIDE, MAX_SIDE))  # big JPEGs: decoded smaller right away
                 return _fit(img.convert("RGBA"))
         except Exception as exc:  # noqa: BLE001 - None is cached, an error would come back on every frame
             log.warning("image %r is damaged (%s)", name, exc)

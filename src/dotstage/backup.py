@@ -10,6 +10,7 @@ import base64
 import logging
 import os
 import re
+import shutil
 import time
 import urllib.error
 import urllib.parse
@@ -18,6 +19,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from . import transfer
+from .assets import KINDS
 
 if TYPE_CHECKING:
     from .app import App
@@ -62,10 +64,21 @@ def _dav(settings: Settings, method: str, name: str, path: Path | None = None) -
             pass
 
 
+def _check_room(app: App) -> None:
+    """A backup that fills the card would also stop settings and scenes from being saved."""
+    folders = [app.assets.root / kind for kind in KINDS]
+    if app.settings.backup_extras:
+        folders += [app.data_dir / "mod-data", *(m.path for m in app.mods.mods.values() if m.removable)]
+    need = sum(p.stat().st_size for d in folders if d.is_dir() for p in d.rglob("*") if p.is_file())
+    if shutil.disk_usage(app.data_dir).free - need < transfer.MIN_FREE:
+        raise OSError(f"not enough free space for a backup ({need // 2**20} MB): keep fewer backups or delete files")
+
+
 def make(app: App) -> str:
     """Write a backup now, delete the old ones and upload; returns the upload error ("" = none).
     Errors writing the backup itself are raised."""
     s = app.settings
+    _check_room(app)
     folder(app.data_dir).mkdir(parents=True, exist_ok=True)
     path = folder(app.data_dir) / f"dotstage-{time.strftime('%Y-%m-%d-%H%M%S')}.zip"
     tmp = path.with_suffix(".tmp")

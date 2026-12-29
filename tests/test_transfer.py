@@ -1,5 +1,7 @@
+import asyncio
 import io
 import json
+import shutil
 import time
 import zipfile
 
@@ -7,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
+from dotstage import transfer
 from dotstage.app import App
 from dotstage.web.api import create_api
 
@@ -290,8 +293,8 @@ def test_huge_zip_directories_are_refused_before_reading_them(tmp_path, monkeypa
 
     monkeypatch.setattr(zipfile.ZipFile, "_RealGetContents", read_all)
     app = App(tmp_path / "data", backend="preview")
-    with pytest.raises(ValueError, match="too many files"):
-        transfer.import_zip(app, tmp_path / "x.zip")
+    with pytest.raises(ValueError, match="too many files"), (tmp_path / "x.zip").open("rb") as fh:
+        transfer.import_zip(app, fh)
     with pytest.raises(ValueError, match="too many files"):
         app.mods.install_zip(buf.getvalue())
 
@@ -322,3 +325,31 @@ def test_import_keeps_places_and_global_names(sender, tmp_path):
     home = app.services.services["home"]
     assert (home.latitude, home.longitude) == (1.5, 2.5)
     assert app.globals == {"my-color": "#00ff00"}
+
+
+def test_a_failed_backup_waits_and_leaves_room(tmp_path, monkeypatch):
+    from dotstage import app as app_module
+    from dotstage import backup
+
+    app = App(tmp_path, backend="preview")
+    app.settings.backup = "daily"
+    free = shutil.disk_usage(tmp_path)._replace(free=transfer.MIN_FREE - 1)
+    monkeypatch.setattr(backup.shutil, "disk_usage", lambda p: free)
+    with pytest.raises(OSError, match="free space"):
+        backup.make(app)
+    assert not backup.folder(tmp_path).exists()
+
+    tries, sleeps = [], []
+    make = backup.make
+
+    async def sleep(seconds):
+        sleeps.append(seconds)
+        if len(sleeps) > 40:
+            raise asyncio.CancelledError
+
+    monkeypatch.setattr(app_module.backup, "make", lambda a: (tries.append(len(sleeps)), make(a)))
+    monkeypatch.setattr(app_module.asyncio, "sleep", sleep)
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(app._backups())
+    assert tries == [1, 37]  # 10 min after the start, then 6 hours later
+    assert "free space" in app.backup_error

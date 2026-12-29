@@ -9,6 +9,7 @@ import getpass
 import json
 import logging
 import sys
+import tempfile
 from pathlib import Path
 
 from . import __version__, config
@@ -79,6 +80,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         app = App(data_dir, getattr(args, "backend", None), getattr(args, "mods", None))
+        tempfile.tempdir = str(data_dir)  # big uploads wait there: /tmp can be RAM on a Pi
         asyncio.run(app.run())
     except KeyboardInterrupt:
         pass

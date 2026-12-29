@@ -4,6 +4,7 @@
   import { Plug, RefreshCw, Trash, Wifi } from '@lucide/svelte'
   import { api } from './api.js'
   import { t } from './i18n.js'
+  import { poll } from './poll.js'
   import { attempt, confirmDialog } from './state.svelte.js'
   import Toggle from './ui/Toggle.svelte'
 
@@ -17,8 +18,7 @@
   const load = async () => { info = await api('/wifi') }
   $effect(() => {
     load()
-    const timer = setInterval(load, 5000)
-    return () => clearInterval(timer)
+    return poll(load, 5000)
   })
 
   async function scan() {

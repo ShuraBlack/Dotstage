@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import weakref
+from functools import lru_cache
 from typing import Literal
 
 from PIL import Image, ImageColor, ImageDraw, ImageOps
@@ -120,6 +121,16 @@ class Polygon(Node):
         draw.polygon(pts, fill=color(self.fill, ctx), outline=color(self.outline, ctx), width=self.width)
 
 
+@lru_cache(maxsize=8)  # the two copies of a scrolling text share it
+def _text_mask(font, text: str, scale: int) -> Image.Image:
+    box = font.getbbox(text or " ")
+    m = Image.new("L", (max(1, box[2]), max(1, box[3], font.getbbox("Ag")[3])))
+    d = ImageDraw.Draw(m)
+    d.fontmode = "1"
+    d.text((0, 0), text, fill=255, font=font)
+    return scale_mask(m, scale)
+
+
 @register("text")
 class Text(Node):
     """Text with data placeholders, e.g. "{weather.temp:.0f}°C". Set update_hz to refresh them."""
@@ -145,13 +156,7 @@ class Text(Node):
         """1-bit shape of the text, enlarged by scale; cached while text and style stay the same."""
         key = (text, self.font, self.scale)
         if not self._mask or self._mask[0] != key:
-            font = ctx.font(self.font)
-            box = font.getbbox(text or " ")
-            m = Image.new("L", (max(1, box[2]), max(1, box[3], font.getbbox("Ag")[3])))
-            d = ImageDraw.Draw(m)
-            d.fontmode = "1"
-            d.text((0, 0), text, fill=255, font=font)
-            self._mask = (key, scale_mask(m, self.scale))
+            self._mask = (key, _text_mask(ctx.font(self.font), text, self.scale))
         return self._mask[1]
 
     def _width(self, text: str, ctx: Context) -> int:

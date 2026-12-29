@@ -75,7 +75,8 @@ Mods are Python code, so only restore them from your own backups or sources you 
 Under System → **Export & import → Automatic backups**, Dotstage writes the same file as **Export**
 daily or weekly to `backups/` in its data folder and keeps the newest ones (7 by default). **Include
 the API keys of the services** and **Include extra data** work here too. The list below it has the backups for download and
-**Back up now** makes one right away. To restore one, download it and **Import** it.
+**Back up now** makes one right away. To restore one, download it and **Import** it. If the SD card is
+too full, no backup is written: the reason is shown under the list, and Dotstage tries again after 6 hours.
 
 A backup on the Pi's SD card is gone if the card fails. To keep a copy somewhere else, fill in a
 **backup server**: a WebDAV folder, e.g. on Nextcloud

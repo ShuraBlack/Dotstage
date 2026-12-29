@@ -134,9 +134,10 @@ def _month_days(year: int, month: int, start_day: int, byday: list[tuple[int, in
     return [start_day] if start_day <= n else []  # e.g. the 31st is skipped in shorter months
 
 
-def occurrences(start: dt.datetime, rule: str, limit: dt.datetime) -> Iterator[dt.datetime]:
-    """Starts of a recurring event in order, up to limit (aware). FREQ DAILY/WEEKLY/MONTHLY/YEARLY
-    with INTERVAL, COUNT, UNTIL, BYDAY, BYMONTHDAY, BYMONTH."""
+def occurrences(start: dt.datetime, rule: str, limit: dt.datetime,
+                since: dt.datetime | None = None) -> Iterator[dt.datetime]:
+    """Starts of a recurring event in order, up to limit (aware); since: earlier ones are not
+    needed and mostly left out. FREQ DAILY/WEEKLY/MONTHLY/YEARLY with INTERVAL, COUNT, UNTIL, BYDAY, BYMONTHDAY, BYMONTH."""
     # shortcut: BYSETPOS, BYWEEKNO, BYYEARDAY, BYHOUR/BYMINUTE, WKST, RDATE and HOURLY or finer
     # rules are ignored (such events show their base pattern or only the first date); add them
     # when a real calendar needs them.
@@ -170,9 +171,13 @@ def occurrences(start: dt.datetime, rule: str, limit: dt.datetime) -> Iterator[d
     if days is None:
         yield start
         return
+    first = 0
+    if since and not count:  # old series: skip the years before it (whole periods, one to spare)
+        longest = {"DAILY": 1, "WEEKLY": 7, "MONTHLY": 31, "YEARLY": 366}[freq]
+        first = max(0, ((since.date() - d0).days - 2) // (step * longest) - 1)
     n = 0
     last = (limit.date() - d0).days + 31  # with room for the rest of a month
-    for i in range(100_000):  # hard stop for broken rules
+    for i in range(first, first + 100_000):  # hard stop for broken rules
         if i * step * days > last:
             return  # e.g. BYMONTHDAY=30 with BYMONTH=2 never happens
         for d in period(i):
@@ -286,7 +291,8 @@ def upcoming(ics: str, now: dt.datetime, days: int, color: str = COLORS[0], lang
                     pass
         title = unescape(ev["SUMMARY"][0][1]) if "SUMMARY" in ev else ""
         try:
-            starts = list(occurrences(start, ev["RRULE"][0][1], horizon)) if "RRULE" in ev else [start]
+            since = now - max(dur, dt.timedelta(0))
+            starts = list(occurrences(start, ev["RRULE"][0][1], horizon, since)) if "RRULE" in ev else [start]
         except (ValueError, TypeError):  # broken rule in someone else's calendar: its first date only
             starts = [start]
         for t in starts:

@@ -13,7 +13,6 @@
   let stamp = $state(Date.now())
   let creating = $state(false)
   let templates = $state({})
-  let previews = $state({})
   let chosen = $state('')
   let newName = $state('')
   let autoName = $state(true) // the name follows the chosen template until you type your own
@@ -41,13 +40,6 @@
     serviceIds = new Set((await api('/services')).map((s) => s.id))
     if (Object.keys(templates).length) return
     templates = await api(`/templates?lang=${lang}`)
-    for (const [name, tpl] of Object.entries(templates)) {
-      // rendered once for the gallery
-      const res = await fetch('/api/render', {
-        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(tpl),
-      })
-      if (res.ok) previews[name] = URL.createObjectURL(await res.blob())
-    }
   }
 
   const mayWrite = (id) => !scenes[id] || confirmDialog({
@@ -181,7 +173,7 @@
     <div class="templates">
       {#each names as name (name)}
         <button class="tpl" class:on={chosen === name} onclick={() => pick(name)}>
-          <Thumb src={previews[name]} />
+          <Thumb src={`/api/templates/thumb.png?name=${encodeURIComponent(name)}&lang=${lang}`} />
           <span>{templates[name].name ?? tplLabel(name)}</span>
           <small class="mono muted">{name.split('/')[0]}</small>
           {#if missingFor(name).length}

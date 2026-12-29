@@ -1,3 +1,3 @@
 """Dotstage: modular scene framework for RGB LED matrices."""
 
-__version__ = "0.15.0"
+__version__ = "0.16.0-rc.1"

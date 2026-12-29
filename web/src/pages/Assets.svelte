@@ -51,7 +51,6 @@
   <div class="page-head">
     <div class="grow">
       <h1>Assets <HelpButton doc="using/web-interface.md#assets" /></h1>
-      <p>{t('Files for scenes. In the editor you pick them by name without the extension.')}</p>
     </div>
     <Segmented bind:value={tab} options={tabs} />
   </div>

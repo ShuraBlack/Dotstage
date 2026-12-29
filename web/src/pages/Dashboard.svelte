@@ -71,7 +71,6 @@
   <div class="page-head">
     <div class="grow">
       <h1>{t('Overview')} <HelpButton doc="using/web-interface.md#overview" /></h1>
-      <p>{t('What is running on the matrix right now. Switch scenes quickly and send messages.')}</p>
     </div>
   </div>
 

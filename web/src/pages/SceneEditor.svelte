@@ -596,9 +596,6 @@
           {/each}
         </div>
         {#if previewError}<p class="tips nopreview" role="status">{t('Preview not updated: {error}', { error: previewError })}</p>{/if}
-        <p class="tips muted">
-          {t('Click selects (Ctrl: several), drag moves and snaps (Alt: freely), the handles resize. Arrow keys: 1 px (Shift: 5 px) · Del deletes · Ctrl+C/V · Ctrl+Z/Y · Ctrl+S saves')}
-        </p>
       </section>
 
       <aside class="panel inspector">

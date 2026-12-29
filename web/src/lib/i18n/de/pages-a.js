@@ -33,7 +33,6 @@ export default {
   'yes': 'ja',
   'no': 'nein',
   'No data sources. Add one under {link}.': 'Keine Datenquellen. Unter {link} anlegen.',
-  'What is running on the matrix right now. Switch scenes quickly and send messages.': 'Was gerade auf der Matrix läuft, schnell wechseln und Nachrichten schicken.',
   'Preview': 'Vorschau',
   'Edit': 'Bearbeiten',
   'Notification': 'Benachrichtigung',
@@ -48,7 +47,6 @@ export default {
   'Not saved': 'Nicht gespeichert',
   'A condition needs a data key': 'Eine Bedingung braucht einen Datenwert',
   'Saving…': 'Speichert…',
-  'Order and duration of the scenes. Drag the handle to reorder.': 'Reihenfolge und Dauer der Szenen. Ziehen am Griff ändert die Reihenfolge.',
   'Cycle {time}': 'Durchlauf {time}',
   'Scene': 'Szene',
   'Save': 'Speichern',
@@ -149,8 +147,6 @@ export default {
   'off after restart': 'aus nach Neustart',
   'on after restart': 'an nach Neustart',
   'off': 'aus',
-  'Extensions add new elements, data sources and templates. Guide: docs/extending/mods.md': 'Erweiterungen bringen neue Elemente, Datenquellen und Vorlagen mit. Anleitung: docs/extending/mods.md',
-  'Mods are Python code and run on the Pi. Only install mods from trusted sources.': 'Mods sind Python-Code und laufen auf dem Pi. Nur Mods aus vertrauenswürdigen Quellen installieren.',
   'Install mod': 'Mod installieren',
   'built-in': 'eingebaut',
   'Active': 'Aktiv',
@@ -170,7 +166,6 @@ export default {
   '{name} uploaded': '{name} hochgeladen',
   'Delete file?': 'Datei löschen?',
   '{name} will be deleted. Scenes that use it will no longer show it.': '{name} wird gelöscht. Szenen, die sie nutzen, zeigen sie dann nicht mehr.',
-  'Files for scenes. In the editor you pick them by name without the extension.': 'Dateien für Szenen. Im Editor werden sie über den Namen ohne Endung gewählt.',
   'Uploading… ({n})': 'Lade hoch… ({n})',
   'bundled': 'mitgeliefert',
   'No files yet.': 'Noch keine Dateien.',
@@ -186,8 +181,6 @@ export default {
   'Schedule off': 'Zeitplan aus',
   'Brightness and playlists by time of day. Off: the normal brightness and playlist, around the clock.':
     'Helligkeit und Playlists nach Uhrzeit. Aus: rund um die Uhr die normale Helligkeit und Playlist.',
-  'The switch also covers playlists with time windows (Playlist page) and applies at once, e.g. off while you are on holiday. It is also in the brightness menu at the top.':
-    'Der Schalter gilt auch für Playlists mit Zeitfenstern (Seite Playlist) und wirkt sofort, z. B. aus im Urlaub. Du findest ihn auch oben im Helligkeitsmenü.',
   'Plays by itself': 'Läuft automatisch',
   'Never. Without a time window it plays when you choose it, and whenever no other playlist has its time.':
     'Nie. Ohne Zeitfenster läuft sie, wenn du sie auswählst und solange keine andere Playlist an der Reihe ist.',

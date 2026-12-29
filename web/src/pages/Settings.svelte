@@ -105,7 +105,6 @@
   <div class="page-head">
     <div class="grow">
       <h1>System <HelpButton doc="using/web-interface.md#system" /></h1>
-      <p>{t('Hardware, server, updates and access.')}</p>
     </div>
     <button class="btn" onclick={async () => (await confirmDialog({ title: t('Restart Dotstage?'), text: t('The display and the web interface are unavailable for a few seconds.'), confirm: t('Restart') })) && restartDotstage(api)}>
       <RotateCw size={15} /> {t('Restart')}
@@ -166,8 +165,7 @@
           <button class="btn sm" onclick={() => settings.schedule.push({ start: '23:00', end: '08:00', days: [], brightness: 0 })}><Plus size={13} /> {t('Time window')}</button>
         </div>
         <div class="panel-body grid">
-          <p class="note">{t('Brightness by time of day, e.g. off at night (0 %). Outside the windows the brightness from the matrix settings applies.')}</p>
-          <p class="note">{t('The switch also covers playlists with time windows (Playlist page) and applies at once, e.g. off while you are on holiday. It is also in the brightness menu at the top.')}</p>
+          <p class="note">{t('Brightness by time of day. The switch also covers playlists with time windows.')}</p>
           {#each settings.schedule as rule, i (i)}
             <div class="win">
               <TimeWindow bind:value={settings.schedule[i]}>

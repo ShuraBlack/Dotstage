@@ -56,13 +56,14 @@ See [Data sources](../integrations/data-sources.md).
 ## Assets
 
 Images, GIFs, videos and fonts for your scenes, uploaded by drag and drop, and how much of the SD card
-they use. See [Images, GIFs, slideshow, video](scenes.md#images-gifs-slideshow-video) and [Fonts](scenes.md#fonts).
+they use. In the editor you pick them by name without the extension. See [Images, GIFs, slideshow, video](scenes.md#images-gifs-slideshow-video) and [Fonts](scenes.md#fonts).
 
 ## Mods
 
 All built-in and installed mods as cards with what they add, their tags and panel sizes. Click a tag
 to see similar mods. Each mod can be turned off; your own mods are
-installed here as a ZIP file with **Install mod**. See [Writing mods](../extending/mods.md).
+installed here as a ZIP file with **Install mod**. Mods are Python code and run on the Pi, so only install
+them from sources you trust. See [Writing mods](../extending/mods.md).
 
 The bar at the top shows how full the SD card is and what the mods take of it.
 

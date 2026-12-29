@@ -120,7 +120,6 @@
   <div class="page-head">
     <div class="grow">
       <h1>{t('Scenes')} <HelpButton doc="using/web-interface.md#scenes-and-the-editor" /></h1>
-      <p>{t('Each scene is a picture made of elements. Click one to open the editor.')}</p>
     </div>
     <button class="btn primary" onclick={openCreate}><Plus size={16} /> {t('New scene')}</button>
   </div>

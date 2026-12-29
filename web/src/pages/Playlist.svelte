@@ -224,7 +224,6 @@
   <div class="page-head">
     <div class="grow">
       <h1>Playlist <HelpButton doc="using/web-interface.md#playlist" /></h1>
-      <p>{t('Order and duration of the scenes. Drag the handle to reorder.')}</p>
     </div>
     <span class="chip"><Timer size={12} /> {t('Cycle {time}', { time: fmtTime(items.length ? total : effective.reduce((s, it) => s + durationOf(it), 0)) })}</span>
     <button class="btn" onclick={() => items.push({ scene: Object.keys(scenes)[0] ?? '', duration: null })}><Plus size={15} /> {t('Scene')}</button>

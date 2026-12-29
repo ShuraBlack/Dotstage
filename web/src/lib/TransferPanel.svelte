@@ -58,7 +58,10 @@
 <section class="panel">
   <div class="panel-head"><span class="label">{t('Export')}</span></div>
   <div class="panel-body grid">
-    <p class="note">{t('Your whole setup as one file to give to someone: scenes, playlists, services, global values, uploaded files and display settings. Panel hardware, server settings, location, account logins (e.g. Spotify) and installed mods only with extra data; never the password, webhook token or Wi-Fi networks.')}</p>
+    <p class="note">
+      {t('Included: scenes, playlists, services, global values, files, display settings.')}<br />
+      {t('Never included: password, webhook token, Wi-Fi networks.')}
+    </p>
     <label class="opt"><Toggle bind:checked={exportKeys} label={t('Include the API keys of the services')} /> {t('Include the API keys of the services')}</label>
     {#if exportKeys}<p class="note warn">{t('Only give this file to people you trust: anyone with it can use your API keys.')}</p>{/if}
     <label class="opt"><Toggle bind:checked={exportExtras} label={t('Include extra data')} /> {t('Include extra data: location, account logins, hardware & server settings, installed mods')}</label>

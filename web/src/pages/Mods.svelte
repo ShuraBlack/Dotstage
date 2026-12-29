@@ -1,6 +1,6 @@
 <script>
   import SdCard from '../lib/SdCard.svelte'
-  import { ExternalLink, Globe, ShieldAlert, Trash, Upload } from '@lucide/svelte'
+  import { ExternalLink, Globe, Trash, Upload } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
   import HelpButton from '../lib/ui/HelpButton.svelte'
@@ -66,16 +66,11 @@
   <div class="page-head">
     <div class="grow">
       <h1>Mods <HelpButton doc="using/web-interface.md#mods" /></h1>
-      <p>{t('Extensions add new elements, data sources and templates. Guide: docs/extending/mods.md')}</p>
     </div>
     <button class="btn primary" onclick={() => picker.click()}><Upload size={15} /> {t('Install mod')}</button>
     <input bind:this={picker} type="file" accept=".zip" hidden onchange={upload} />
   </div>
 
-  <div class="warn panel">
-    <ShieldAlert size={18} />
-    <span>{t('Mods are Python code and run on the Pi. Only install mods from trusted sources.')}</span>
-  </div>
   <SdCard refresh={changed} />
 
   <div class="tools sticky-tools">
@@ -147,6 +142,4 @@
   .state { display: flex; align-items: center; gap: 0.4rem; flex: none; }
   .by { flex: 1; min-width: 0; text-align: right; font-size: 0.74rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .quiet { color: var(--muted); }
-  .warn { display: flex; gap: 0.7rem; align-items: center; margin-bottom: 0.8rem; padding: 0.8rem 1rem; color: var(--text-2); font-size: 0.9rem; }
-  .warn :global(svg) { color: var(--amber); flex: none; }
 </style>

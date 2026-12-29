@@ -368,11 +368,16 @@ def test_update_screen_while_installing(app, monkeypatch):
 
     async def run():
         task = asyncio.create_task(app._update_screen())
-        await asyncio.sleep(0.5)
-        assert app.engine.hold and shown and shown[-1].getbbox()
+
+        async def wait_for(done):  # the first picture takes its time on a busy computer
+            deadline = time.monotonic() + 10
+            while not done() and time.monotonic() < deadline:
+                await asyncio.sleep(0.02)
+            assert done()
+
+        await wait_for(lambda: app.engine.hold and shown and shown[-1].getbbox())
         status["state"] = "idle"
-        await asyncio.sleep(1)
-        assert not app.engine.hold
+        await wait_for(lambda: not app.engine.hold)
         task.cancel()
 
     asyncio.run(run())

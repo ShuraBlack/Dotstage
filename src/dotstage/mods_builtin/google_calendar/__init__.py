@@ -21,23 +21,8 @@ from urllib.parse import quote, urlencode
 from pydantic import Field, SecretStr
 
 from dotstage.auth_oauth import OAuth2PKCE, access_token
-from dotstage.i18n import Lang, strftime, text
-
-
-def when(start: dict, now: dt.datetime, lang: str = "en") -> str:
-    """Short label: "Today 14:00", "Tomorrow", "Fri 01/09 10:30" (de: "Heute 14:00", "Fr 09.01. 10:30")."""
-    if "dateTime" in start:
-        t = dt.datetime.fromisoformat(start["dateTime"]).astimezone()
-        clock = t.strftime(" %H:%M")
-    else:
-        t = dt.datetime.fromisoformat(start["date"]).replace(tzinfo=now.tzinfo)
-        clock = ""
-    days = (t.date() - now.date()).days
-    if days in (0, 1):
-        day = text("today" if days == 0 else "tomorrow", lang)
-    else:
-        day = strftime("%a %d.%m." if lang == "de" else "%a %m/%d", lang, t.timetuple())
-    return day + clock
+from dotstage.i18n import Lang, text
+from dotstage.util import when
 
 
 def _start(start: dict, now: dt.datetime) -> dt.datetime:

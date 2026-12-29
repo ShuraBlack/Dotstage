@@ -199,10 +199,7 @@
     await attempt(() => api(`/services/${id}/oauth/disconnect`, { method: 'POST' }), t('Disconnected'))
     load()
   }
-  async function copyKey(key) {
-    if (await copyText(`{${key}}`)) notify(t('{name} copied', { name: `{${key}}` }))
-    else notify(t('Copy failed'), true)
-  }
+  const copyKey = (key) => copyText(`{${key}}`, `{${key}}`)
 </script>
 
 <div class="page">

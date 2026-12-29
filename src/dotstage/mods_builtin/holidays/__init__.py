@@ -13,7 +13,7 @@ from typing import Any, ClassVar
 from pydantic import Field, PrivateAttr, field_validator
 
 from dotstage.i18n import Lang, text
-from dotstage.mods_builtin.google_calendar import when
+from dotstage.util import when
 
 API = "https://date.nager.at/api/v3/PublicHolidays"
 

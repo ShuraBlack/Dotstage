@@ -12,6 +12,8 @@
   import HelpButton from '../lib/ui/HelpButton.svelte'
   import { NODE_CATEGORIES, fieldsFor, nodeMeta } from '../lib/meta.js'
   import { defaultsFor } from '../lib/schema.js'
+  import * as tree from '../lib/tree.js'
+  import { inside, same, shift } from '../lib/tree.js'
   import { around, snap as snapTo, touching } from '../lib/snap.js'
   import { attempt, catalog, confirmDialog, guardLeave, notify, session } from '../lib/state.svelte.js'
   import { downloadJson, focus } from '../lib/util.js'
@@ -125,27 +127,17 @@
   }
 
   // --- tree helpers --------------------------------------------------------------------
-  function nodeAt(path) {
-    let node = scene
-    for (const i of path) node = node?.children?.[i]
-    return node
-  }
+  const nodeAt = (path) => tree.nodeAt(scene, path)
+  const offsetOf = (path) => tree.offsetOf(scene, path)
   function fixSelection() {
     picks = picks.filter(nodeAt)
   }
   const current = $derived(scene ? nodeAt(selected) : null)
-  const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i])
   const pick = (path) => (picks = path.length ? [path] : [])
   const isPicked = (path) => picks.some((p) => same(p, path))
   const togglePick = (path) => (picks = isPicked(path) ? picks.filter((p) => !same(p, path)) : [...picks, path])
   const pickRow = (e, path) => (e.ctrlKey || e.metaKey || e.shiftKey ? togglePick(path) : pick(path))
-  // the picked elements in drawing order, without those inside a picked group: they go along with it
-  const chosen = $derived(picks
-    .filter((p) => !picks.some((q) => q.length < p.length && same(q, p.slice(0, q.length))))
-    .sort((a, b) => {
-      const k = a.findIndex((v, i) => v !== b[i])
-      return a[k] - b[k]
-    }))
+  const chosen = $derived(tree.outermost(picks))
   const schemaOf = (type) => catalog.types.nodes[type]
   const labelOf = (n) => n.name || (typeof n.text === 'string' && n.text) || nodeMeta(n.type, schemaOf(n.type)).label
 
@@ -182,15 +174,10 @@
     return f < 0.5 ? 'before' : 'after'
   }
   function over(e, path, mode) {
-    if (!dragFrom || (path.length >= dragFrom.length && same(path.slice(0, dragFrom.length), dragFrom))) return // not into itself
+    if (!dragFrom || inside(path, dragFrom)) return // not into itself
     e.preventDefault()
     dropAt = { path, mode }
   }
-  // children are drawn relative to their group's x/y: the sum along a path of containers
-  const offsetOf = (path) => path.reduce((o, _, k) => {
-    const n = nodeAt(path.slice(0, k + 1))
-    return { x: o.x + (n.x ?? 0), y: o.y + (n.y ?? 0) }
-  }, { x: 0, y: 0 })
   function dropLayer() {
     const from = dragFrom
     const at = dropAt
@@ -209,38 +196,10 @@
   function outdent() {
     moveLayer(selected, selected.slice(0, -2), selected.at(-2) + 1)
   }
-  /** Moves the layer at `from` to `index` in the children of `parentPath` (paths before the move). */
-  function moveLayer(from, parentPath, index) {
-    let parent = parentPath
-    const oldOff = offsetOf(from.slice(0, -1))
-    const newOff = offsetOf(parent)
-    const fp = from.slice(0, -1)
-    const fi = from.at(-1)
-    const [node] = nodeAt(fp).children.splice(fi, 1)
-    // the removal shifts later siblings (and the target path through them) up by one
-    if (parent.length > fp.length && same(parent.slice(0, fp.length), fp) && parent[fp.length] > fi) {
-      parent = [...parent]
-      parent[fp.length]--
-    }
-    if (same(parent, fp) && index > fi) index--
-    const dx = oldOff.x - newOff.x
-    const dy = oldOff.y - newOff.y
-    shift(node, dx, dy) // stays where it is on the matrix
-    nodeAt(parent).children.splice(index, 0, node)
-    pick([...parent, index])
-  }
+  const moveLayer = (from, parent, index) => pick(tree.moveNode(scene, from, parent, index))
 
   // --- the picked elements: duplicate, copy, delete, move ----------------------------------------
-  function duplicate() {
-    const from = chosen
-    for (const p of [...from].reverse()) { // from the back: earlier paths stay valid
-      const list = nodeAt(p.slice(0, -1)).children
-      list.splice(p.at(-1) + 1, 0, structuredClone($state.snapshot(list[p.at(-1)])))
-    }
-    // each copy sits behind its original; copies made before it in the same lists push it further
-    picks = from.map((p) => p.map((v, k) => v + (k === p.length - 1 ? 1 : 0)
-      + from.filter((q) => q.length === k + 1 && q[k] < v && same(q.slice(0, k), p.slice(0, k))).length))
-  }
+  const duplicate = () => (picks = tree.duplicateNodes(scene, chosen, (n) => structuredClone($state.snapshot(n))))
   // localStorage, not the system clipboard: that one needs https. Works across scenes and tabs.
   const CLIP = 'dotstage.editor.clipboard'
   let hasClip = $state(!!localStorage.getItem(CLIP))
@@ -270,17 +229,8 @@
   function remove() {
     if (!chosen.length) return
     const next = picks.length === 1 ? selected.slice(0, -1) : []
-    for (const p of [...chosen].reverse()) nodeAt(p.slice(0, -1)).children.splice(p.at(-1), 1)
+    tree.removeNodes(scene, chosen)
     pick(next)
-  }
-  function shift(n, dx, dy) {
-    if (n.x === undefined) return
-    n.x += dx
-    n.y += dy
-    if (n.x2 !== undefined) { // a line's other end
-      n.x2 += dx
-      n.y2 += dy
-    }
   }
   function nudge(dx, dy) {
     for (const p of chosen) shift(nodeAt(p), dx, dy)
@@ -365,7 +315,6 @@
   let guides = $state({ x: [], y: [] }) // lines the dragged elements are aligned with
   const pct = (v, total) => `${(v / total) * 100}%`
   const boxOf = (path) => bounds.find((b) => same(b.path, path))
-  const inside = (path, group) => path.length >= group.length && same(path.slice(0, group.length), group)
 
   function pointerToPixel(e) {
     const r = stage.getBoundingClientRect()
@@ -500,7 +449,7 @@
   const ROOT_SKIP = ['type', 'children', 'x', 'y', 'w', 'h', 'visible', 'when', 'update_hz', 'render_hz', 'name', 'motion']
 </script>
 
-{#snippet tree(nodes, path, depth)}
+{#snippet layers(nodes, path, depth)}
   {#each nodes as node, i}
     {@const p = [...path, i]}
     {@const meta = nodeMeta(node.type, schemaOf(node.type))}
@@ -523,7 +472,7 @@
         {#if node.visible === false}<EyeOff size={13} />{:else}<Eye size={13} />{/if}
       </button>
     </div>
-    {#if node.children}{@render tree(node.children, p, depth + 1)}{/if}
+    {#if node.children}{@render layers(node.children, p, depth + 1)}{/if}
   {/each}
 {/snippet}
 
@@ -586,7 +535,7 @@
             ondragover={(e) => over(e, [], 'into')} ondrop={(e) => { e.preventDefault(); dropLayer() }}>
             <button class="rowmain" onclick={() => (picks = [])}><Grid3x3 size={14} /><span class="rlabel">{t('Scene')}</span></button>
           </div>
-          {@render tree(scene.children, [], 1)}
+          {@render layers(scene.children, [], 1)}
           {#if !scene.children.length}
             <p class="hint">{t('Still empty. Use')} <b>+ Element</b> {t('to add text, clocks, images or shapes.')}</p>
           {/if}

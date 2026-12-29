@@ -13,7 +13,7 @@ from urllib.parse import urlencode
 from pydantic import Field, SecretStr
 
 from dotstage.i18n import Lang
-from dotstage.mods_builtin.google_calendar import when
+from dotstage.util import when
 
 API = "https://api.todoist.com/api/v1/tasks/filter"
 LIMIT = 200  # the API's page maximum

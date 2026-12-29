@@ -199,7 +199,7 @@ def test_builtin_and_example_mods_load(tmp_path):
 def test_calendar_when_labels():
     import datetime as dt
 
-    from dotstage.mods_builtin.google_calendar import when
+    from dotstage.util import when
 
     now = dt.datetime(2026, 12, 4, 10, 0).astimezone()
     assert when({"date": "2026-12-04"}, now, "de") == "Heute"

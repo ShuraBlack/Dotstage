@@ -16,8 +16,8 @@ from typing import Any, ClassVar
 from pydantic import Field
 
 from dotstage.i18n import Lang, strftime
-from dotstage.mods_builtin.ical import countdown
 from dotstage.services import pick
+from dotstage.util import countdown
 
 URL = "https://ll.thespacedevs.com/2.2.0/launch/upcoming/?mode=list&hide_recent_previous=true&limit={n}"
 EMPTY = dict.fromkeys(("name", "rocket", "mission", "provider", "pad", "location", "status", "net",

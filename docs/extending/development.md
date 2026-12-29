@@ -82,7 +82,7 @@ src/dotstage/
 ├── screens.py         the boot/notification/update screens as editable scenes
 ├── transitions.py     scene transitions
 ├── browser_screen.py  pictures streamed from a mod's web page (live, retro, doom)
-├── util.py            small helpers for mods and services (times, prices, basic auth)
+├── util.py            small helpers for mods and services (times, prices, distances, basic auth)
 ├── nodes/             base (Node, Container, Widget, Group, registry, placeholders),
 │                      primitives, decor (gradient, icon, progress, EPX scaling),
 │                      groups (widgets, Scene), media, video, weather, charts, filters, motion
@@ -97,7 +97,8 @@ src/dotstage/
 ├── tls.py             HTTPS: own CA and certificate
 ├── sysinfo.py         SD card and RAM figures
 ├── updater.py         self-update (root)
-├── web/               api.py (FastAPI), auth.py (password, sessions), page.js (shared by the mods' pages), dist/ (built UI)
+├── web/               api.py (FastAPI: login, preview, web pages), routes/ (the REST API by area:
+│                      scenes, services, variables, library, system), auth.py (password, sessions), page.js (shared by the mods' pages), dist/ (built UI)
 ├── templates/         built-in scene templates (name.json, name@64x64.json)
 ├── mods_builtin/      the 51 built-in mods (clocks, effects, weather warnings, Spotify …)
 └── assets_builtin/    bundled BDF fonts, icons, boot animation

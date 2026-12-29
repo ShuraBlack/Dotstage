@@ -12,6 +12,9 @@ export const stem = (file) => file.replace(/\.\w+$/, '')
 /** use:focus - autofocus does not fire inside a modal or a popover (it moves into <body> first). */
 export const focus = (el) => requestAnimationFrame(() => el.focus())
 
+/** Scrolled to the bottom, so new lines should keep it there. */
+export const atEnd = (el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 8
+
 /** Offers data as a JSON file. */
 export function downloadJson(name, data) {
   const a = document.createElement('a')

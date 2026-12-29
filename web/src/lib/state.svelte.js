@@ -16,20 +16,20 @@ export function notify(text, error = false) {
 }
 
 // copy to the clipboard; the Clipboard API only exists on https/localhost, so plain http
-// (the Pi in the LAN) falls back to the old execCommand route
-export async function copyText(text) {
+// (the Pi in the LAN) falls back to the old execCommand route. what: its name in the message.
+export async function copyText(text, what) {
+  let ok = true
   try {
     await navigator.clipboard.writeText(text)
-    return true
   } catch {
     const ta = Object.assign(document.createElement('textarea'), { value: text, readOnly: true })
     ta.style.cssText = 'position:fixed;opacity:0'
     document.body.append(ta)
     ta.select()
-    const ok = document.execCommand('copy')
+    ok = document.execCommand('copy')
     ta.remove()
-    return ok
   }
+  notify(ok ? t('{name} copied', { name: what }) : t('Copy failed'), !ok)
 }
 
 // run an async action and report its result

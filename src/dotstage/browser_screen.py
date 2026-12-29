@@ -12,7 +12,7 @@ from __future__ import annotations
 import time
 from typing import TYPE_CHECKING, ClassVar
 
-from fastapi import WebSocket, WebSocketDisconnect
+from fastapi import HTTPException, Request, WebSocket, WebSocketDisconnect
 from PIL import Image
 from pydantic import Field, PrivateAttr
 
@@ -42,6 +42,18 @@ class BrowserScreen(Node):
     def draw(self, img, draw, ctx):
         if self.frame is not None:
             img.paste(self.frame, (self.x, self.y))
+
+
+async def read_body(request: Request, limit: int) -> bytes:
+    """The raw file a page uploads (ROMs, save games); 413 above limit, 400 when empty."""
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > limit:
+            raise HTTPException(413, "file too large")
+    if not data:
+        raise HTTPException(400, "empty file")
+    return bytes(data)
 
 
 def add_stream(api: ModAPI, node: type[BrowserScreen], title: str) -> None:

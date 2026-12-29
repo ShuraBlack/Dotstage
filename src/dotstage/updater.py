@@ -241,6 +241,7 @@ class Updater:
             if old.resolve() not in keep:
                 shutil.rmtree(old, ignore_errors=True)
         self.current = str(target)
+        self.refresh_units(target)  # the caller restarts Dotstage
 
     def rollback(self) -> None:
         previous = read_state(self.prefix).get("previous", "")
@@ -259,18 +260,22 @@ class Updater:
         if shutil.which("systemctl"):
             subprocess.run(["systemctl", "restart", "--no-block", unit], check=False)
 
-    def refresh_unit(self) -> bool:
-        """Install this release's dotstage.service when it differs from the installed one (only the
+    def refresh_units(self, release: Path) -> set[str]:
+        """Install that release's systemd units where they differ from the installed ones (only the
         installer writes units, so fixes in them would otherwise never reach existing installs)."""
-        new = Path(sys.prefix).parent / "src" / "packaging" / "dotstage.service"
-        unit = UNITS / "dotstage.service"
-        if not new.is_file() or not unit.is_file() or unit.is_symlink() or unit.read_bytes() == new.read_bytes():
-            return False
-        self.say("installing the new dotstage.service")
-        shutil.copyfile(new, unit)
-        if shutil.which("systemctl"):
+        changed = set()
+        for name in ("dotstage.service", "dotstage-update.service", "dotstage-update.path", "dotstage-update.timer"):
+            new, unit = release / "src" / "packaging" / name, UNITS / name
+            if not new.is_file() or not unit.is_file() or unit.is_symlink() or unit.read_bytes() == new.read_bytes():
+                continue
+            self.say(f"installing the new {name}")
+            shutil.copyfile(new, unit)
+            changed.add(name)
+        if changed and shutil.which("systemctl"):
             subprocess.run(["systemctl", "daemon-reload"], check=False)
-        return True
+            for name in sorted(changed & {"dotstage-update.path", "dotstage-update.timer"}):
+                subprocess.run(["systemctl", "restart", name], check=False)  # they keep the old rules otherwise
+        return changed
 
     def migrate(self) -> None:
         """Rename an install from before the rename; the script of this release starts the service."""
@@ -293,7 +298,7 @@ class Updater:
         if needs_migration():
             action = "migrate"
         else:
-            if self.refresh_unit():
+            if "dotstage.service" in self.refresh_units(Path(sys.prefix).parent):
                 self.restart()  # the new unit takes effect now, not at the next reboot
             if action not in ACTIONS:  # the request file belongs to the service user: never call anything else
                 return

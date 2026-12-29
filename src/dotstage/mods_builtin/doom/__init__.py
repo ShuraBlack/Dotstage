@@ -12,9 +12,8 @@ import hashlib
 
 from fastapi import HTTPException, Request, Response
 
-from dotstage.browser_screen import BrowserScreen, add_stream
+from dotstage.browser_screen import BrowserScreen, add_stream, read_body
 from dotstage.config import write_atomic
-from dotstage.mods_builtin.retro import read_body
 
 ENGINE_URL = ("https://raw.githubusercontent.com/jacobenget/doom.wasm/"
               "25ea598859a7dba4e2f86ea0354d583e1b3f5ecd/examples/browser/assets/doom.wasm")  # v0.1.0

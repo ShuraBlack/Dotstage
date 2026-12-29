@@ -13,7 +13,6 @@ import asyncio
 import calendar
 import datetime as dt
 import functools
-import math
 import re
 import time
 import zoneinfo
@@ -25,9 +24,9 @@ from PIL import Image, ImageColor
 from pydantic import Field, PrivateAttr, field_validator
 
 from dotstage.i18n import Lang, strftime, text
-from dotstage.mods_builtin.google_calendar import when
 from dotstage.nodes.decor import rgba
 from dotstage.nodes.primitives import Text
+from dotstage.util import countdown, when
 
 COLORS = ["#5b9bff", "#ff7a59", "#3ddc97", "#c77dff", "#ffd166", "#4dd8e8"]  # calendars without a color
 WEEKDAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
@@ -302,26 +301,6 @@ def upcoming(ics: str, now: dt.datetime, days: int, color: str = COLORS[0], lang
             out.append({"title": title or text("untitled", lang), **labels(s, all_day, now, lang), "start": s.isoformat(),
                         "color": color, "ts": s.timestamp(), "end_ts": e.timestamp(), "all_day": all_day})
     return sorted(out, key=lambda x: (x["ts"], not x["all_day"]))
-
-
-def countdown(events: list[dict], now: float, lang: str = "en") -> str:
-    """'in 2h 15m', 'in 40 min', 'Tomorrow', 'in 3 days', 'now'/'Today' while the first event runs."""
-    ev = next((e for e in events if e.get("end_ts", 0) > now or e.get("ts", 0) >= now), None)
-    if ev is None:
-        return ""
-    de = lang == "de"
-    if ev["ts"] <= now:
-        return text("today", lang) if ev.get("all_day") else ("jetzt" if de else "now")
-    mins = math.ceil((ev["ts"] - now) / 60)
-    days = (dt.date.fromtimestamp(ev["ts"]) - dt.date.fromtimestamp(now)).days
-    if ev.get("all_day") or mins >= 24 * 60:
-        if days <= 1:
-            return text("tomorrow", lang)
-        return f"in {days} Tagen" if de else f"in {days} days"
-    if mins < 60:
-        return f"in {mins} Min." if de else f"in {mins} min"
-    h, m = divmod(mins, 60)
-    return f"in {h}h {m:02d}m" if m else f"in {h}h"
 
 
 def setup(api) -> None:

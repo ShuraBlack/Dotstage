@@ -12,16 +12,10 @@ from typing import Any, ClassVar
 
 from pydantic import Field
 
+from dotstage.util import EARTH_KM, distance_km
+
 URL = "https://api.wheretheiss.at/v1/satellites/25544"
-EARTH_KM = 6371.0
 VISIBLE_KM = 1500
-
-
-def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    """Great-circle distance (haversine)."""
-    p1, p2 = math.radians(lat1), math.radians(lat2)
-    a = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lon2 - lon1) / 2) ** 2
-    return 2 * EARTH_KM * math.asin(math.sqrt(min(1.0, a)))
 
 
 def summarize(pos: dict[str, Any], lat: float, lon: float) -> dict[str, Any]:

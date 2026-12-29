@@ -30,7 +30,7 @@ from .assets import KINDS
 from .nodes import REGISTRY
 from .scenes import Playlist, check_id
 from .services import SERVICE_TYPES, service_from_dict
-from .services.base import dump_with_secrets
+from .services.base import Service, dump_with_secrets
 
 if TYPE_CHECKING:
     from .app import App
@@ -198,6 +198,230 @@ def _copy(zf: zipfile.ZipFile, info: zipfile.ZipInfo, dest: Path, limit: int) ->
             out.write(chunk)
 
 
+class _Import:
+    """One import: each step takes its part of the file, and one bad part must not stop the rest."""
+
+    def __init__(self, app: App, zf: zipfile.ZipFile, extras: frozenset[str] | set[str]):
+        self.app, self.zf = app, zf
+        self.manifest = _json(zf, "manifest.json", {})
+        if not isinstance(self.manifest, dict) or self.manifest.get("dotstage_export") != FORMAT:
+            raise ValueError("not a Dotstage export")
+        if len(zf.infolist()) > MAX_FILES:
+            raise ValueError("too many files")
+        in_file = [e for e in self.manifest.get("extras") or [] if e in EXTRAS]
+        self.extras = {e for e in in_file if e in extras}
+        self.report: dict[str, Any] = {
+            "scenes": [], "playlists": [], "services": [], "assets": [], "skipped": {}, "missing_assets": [],
+            "needed_mods": set(), "restart_required": False, "_services": [], "extras": sorted(self.extras),
+            "extras_not_chosen": [e for e in in_file if e not in self.extras]}
+        location = _json(zf, "extra/location.json", {}) if "location" in self.extras else {}
+        self.location = location if isinstance(location, dict) else {}
+        coords = self.location.get("services")
+        self.coords = coords if isinstance(coords, dict) else {}
+
+    def run(self) -> dict[str, Any]:
+        self.assets()  # first, so scenes that use them show them right away
+        self.scenes()
+        self.services()
+        self.playlists()
+        self.globals()
+        if "logins" in self.extras:
+            self.logins()
+        if "mods" in self.extras:
+            self.mods()
+            self.mod_data()
+        self.settings()
+        self.report["missing_assets"] = self.missing_assets()
+        self.report["needed_mods"] = sorted(self.report["needed_mods"])
+        return self.report
+
+    def skip(self, what: str, reason: str, mod: str = "") -> None:
+        self.report["skipped"][what] = f"needs the mod {mod!r}" if mod else reason
+        if mod:
+            self.report["needed_mods"].add(mod)
+
+    def failed(self, what: str, exc: Exception) -> None:
+        """Reported for this part while the rest goes on; unexpected errors in full in the log."""
+        if not isinstance(exc, ValueError | ValidationError):
+            log.exception("import: %s failed", what)
+        self.skip(what, str(exc).splitlines()[0] if str(exc) else type(exc).__name__)
+
+    def assets(self) -> None:
+        """Uploaded images, videos and fonts."""
+        for info in self.zf.infolist():
+            m = ASSET_FILE.match(info.filename)
+            if not m:
+                continue
+            kind, name = m.groups()
+            try:
+                _room(self.app, info)
+                if kind == "videos":
+                    with self.zf.open(info) as fh:
+                        self.app.assets.save_stream(kind, name, iter(lambda: fh.read(1024 * 1024), b""),
+                                                    MAX_FILE[kind])
+                else:
+                    self.app.assets.save(kind, name, _read(self.zf, info, MAX_FILE[kind]))
+                self.report["assets"].append(f"{kind}/{name}")
+            except Exception as exc:  # noqa: BLE001 - one bad file must not stop the rest
+                self.failed(f"assets/{kind}/{name}", exc)
+
+    def scenes(self) -> None:
+        """Scenes; the ones with elements of a missing mod are skipped."""
+        node_mods = self.manifest.get("node_mods") or {}
+        for info in self.zf.infolist():
+            m = SCENE_FILE.match(info.filename)
+            if not m:
+                continue
+            sid = m.group(1)
+            try:
+                data = json.loads(_read(self.zf, info, MAX_JSON))
+                if missing := _missing_type(data, REGISTRY):
+                    self.skip(f"scene {sid}", f"unknown element {missing!r}", node_mods.get(missing, ""))
+                    continue
+                self.app.scenes.save(sid, self.app.scenes.parse_dict(data))
+                self.report["scenes"].append(sid)
+            except Exception as exc:  # noqa: BLE001 - one bad scene must not stop the rest
+                self.failed(f"scene {sid}", exc)
+
+    def services(self) -> None:
+        """Checked services for the caller to start; see keep_own."""
+        service_mods = self.manifest.get("service_mods") or {}
+        for data in _json(self.zf, "services.json", []):
+            sid = data.get("id", "?") if isinstance(data, dict) else "?"
+            if not isinstance(data, dict) or data.get("type") not in SERVICE_TYPES:
+                typ = data.get("type") if isinstance(data, dict) else None
+                self.skip(f"service {sid}", f"unknown service type {typ!r}", service_mods.get(typ, ""))
+                continue
+            try:
+                c = self.coords.get(sid)
+                if "latitude" in data and isinstance(c, list) and len(c) == 2:
+                    data["latitude"], data["longitude"] = c
+                if old := self.app.services.services.get(sid):
+                    self.keep_own(data, old)
+                self.report["_services"].append(service_from_dict(data))
+                self.report["services"].append(sid)
+            except Exception as exc:  # noqa: BLE001 - one bad service must not stop the rest
+                self.failed(f"service {sid}", exc)
+
+    def keep_own(self, data: dict[str, Any], old: Service) -> None:
+        """An empty key or place in the export keeps the one set up here."""
+        stored = dump_with_secrets(old)
+        if data["id"] not in self.coords and data.get("latitude", 0) is None and stored.get("latitude") is not None:
+            data["latitude"], data["longitude"] = stored["latitude"], stored["longitude"]
+        for name in type(old).model_fields:
+            if isinstance(getattr(old, name), SecretStr) and not data.get(name) and name in stored:
+                data[name] = stored[name]
+        if isinstance(data.get("headers"), dict):
+            data["headers"] = {k: v or stored.get("headers", {}).get(k, "") for k, v in data["headers"].items()}
+
+    def playlists(self) -> None:
+        for info in self.zf.infolist():
+            m = PLAYLIST_FILE.match(info.filename)
+            if not m:
+                continue
+            pid = m.group(1)
+            try:
+                check_id(pid)
+                self.app.scenes.save_playlist(Playlist.model_validate(json.loads(_read(self.zf, info, MAX_JSON))), pid)
+                self.report["playlists"].append(pid)
+            except Exception as exc:  # noqa: BLE001 - one bad playlist must not stop the rest
+                self.failed(f"playlist {pid}", exc)
+
+    def globals(self) -> None:
+        """The active playlist and the global values."""
+        try:
+            if self.manifest.get("active_playlist") in self.report["playlists"]:
+                self.app.scenes.select_playlist(self.manifest["active_playlist"])
+                self.app.scenes.set_normal(self.manifest["active_playlist"])
+            values = _json(self.zf, "globals.json", {})
+            if isinstance(values, dict):
+                self.app.set_globals({**self.app.globals, **{
+                    k: v for k, v in values.items()
+                    if isinstance(v, str | int | float | bool) and config.VAR_NAME.fullmatch(k)}})
+        except Exception as exc:  # noqa: BLE001
+            self.failed("global values", exc)
+
+    def logins(self) -> None:
+        """Account logins (secrets.json)."""
+        try:
+            logins = _json(self.zf, "extra/logins.json", {})
+            if not isinstance(logins, dict):
+                raise ValueError("not an object")  # noqa: TRY004 - reported like the other bad parts
+            for key, value in logins.items():
+                self.app.secrets.set(key, value)
+        except Exception as exc:  # noqa: BLE001
+            self.failed("account logins", exc)
+
+    def mods(self) -> None:
+        """Installed mods, they load after a restart."""
+        state = _json(self.zf, "extra/mods.json", {})
+        disabled = state.get("disabled") or [] if isinstance(state, dict) else []
+        for info in self.zf.infolist():
+            if not (m := MOD_ZIP.match(info.filename)):
+                continue
+            try:  # install_zip checks paths and sizes as for mods installed on the Mods page
+                _room(self.app, info)
+                name = self.app.mods.install_zip(_read(self.zf, info, MAX_MOD_ZIP))
+                self.app.mods.set_enabled(name, name not in disabled)
+                self.report["restart_required"] = True
+            except Exception as exc:  # noqa: BLE001 - one bad mod must not stop the rest
+                self.failed(f"mod {m.group(1)}", exc)
+
+    def mod_data(self) -> None:
+        """The files mods stored in their data folder."""
+        base = (self.app.data_dir / "mod-data").resolve()
+        for info in self.zf.infolist():
+            if not info.filename.startswith(MOD_DATA) or info.is_dir():
+                continue
+            try:
+                dest = (base / info.filename[len(MOD_DATA):]).resolve()
+                if not dest.is_relative_to(base) or dest == base:
+                    raise ValueError("unsafe path")
+                _room(self.app, info)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                _copy(self.zf, info, dest, MAX_FILE["videos"])
+            except Exception as exc:  # noqa: BLE001
+                self.failed(info.filename, exc)
+
+    def settings(self) -> None:
+        """Look and behaviour; with the extras also hardware, server and location."""
+        wanted = _json(self.zf, "settings.json", {})
+        if isinstance(wanted, dict):
+            try:
+                old = self.app.settings.model_dump()
+                allowed = set(SETTINGS)
+                if "hardware" in self.extras:
+                    hardware = _json(self.zf, "extra/hardware.json", {})
+                    wanted = {**wanted, **(hardware if isinstance(hardware, dict) else {})}
+                    allowed |= set(HARDWARE)
+                if "location" in self.extras:
+                    wanted = {**wanted, **{k: self.location[k] for k in ("latitude", "longitude") if k in self.location}}
+                    allowed |= {"latitude", "longitude"}
+                new = {**old, **{k: v for k, v in wanted.items() if k in allowed}}
+                if isinstance(wanted.get("brightness"), int):
+                    new["matrix"] = {**new["matrix"], "brightness": wanted["brightness"]}  # the imported one with hardware
+                settings = config.Settings.model_validate(new)
+                config.save(self.app.data_dir, settings)
+                self.app.settings = settings
+                self.app.display.set_brightness(settings.matrix.brightness)
+                now = settings.model_dump()
+                now["matrix"]["brightness"] = old["matrix"]["brightness"]  # applies without a restart
+                self.report["restart_required"] |= any(now[k] != old[k] for k in ("fps", *HARDWARE) if k != "wifi_hotspot")
+            except Exception as exc:  # noqa: BLE001
+                self.failed("settings", exc)
+
+    def missing_assets(self) -> list[str]:
+        """What the imported scenes use but nobody has."""
+        refs: dict[str, set[str]] = {"media": set(), "fonts": set()}
+        for sid in self.report["scenes"]:
+            if sid in self.app.scenes.scenes:
+                _asset_refs(self.app.scenes.scenes[sid].model_dump(mode="json"), refs)
+        return sorted(
+            [n for n in refs["media"] if not n.endswith("_cover")  # covers come from music services at run time
+             and not self.app.assets.path("images", n) and not self.app.assets.path("videos", n)]
+            + [f"font {n}" for n in refs["fonts"] if not self.app.assets.path("fonts", n)])
+
+
 def import_zip(app: App, file: BinaryIO, extras: frozenset[str] | set[str] = frozenset()) -> dict[str, Any]:
     """Apply an export; returns what was imported, skipped (with the reason) and is missing.
     extras: the parts of EXTRAS to apply when the file has them.
@@ -209,185 +433,4 @@ def import_zip(app: App, file: BinaryIO, extras: frozenset[str] | set[str] = fro
     except zipfile.BadZipFile as exc:
         raise ValueError("not a ZIP file") from exc
     with zf:
-        manifest = _json(zf, "manifest.json", {})
-        if not isinstance(manifest, dict) or manifest.get("dotstage_export") != FORMAT:
-            raise ValueError("not a Dotstage export")
-        if len(zf.infolist()) > MAX_FILES:
-            raise ValueError("too many files")
-        node_mods, service_mods = manifest.get("node_mods") or {}, manifest.get("service_mods") or {}
-        report: dict[str, Any] = {"scenes": [], "playlists": [], "services": [], "assets": [], "skipped": {},
-                                  "missing_assets": [], "needed_mods": set(), "restart_required": False,
-                                  "_services": []}
-        in_file = [e for e in manifest.get("extras") or [] if e in EXTRAS]
-        extras = {e for e in in_file if e in extras}
-        report["extras"] = sorted(extras)
-        report["extras_not_chosen"] = [e for e in in_file if e not in extras]
-        location = _json(zf, "extra/location.json", {}) if "location" in extras else {}
-        location = location if isinstance(location, dict) else {}
-        coords = location.get("services") if isinstance(location.get("services"), dict) else {}
-
-        def skip(what: str, reason: str, mod: str = "") -> None:
-            report["skipped"][what] = f"needs the mod {mod!r}" if mod else reason
-            if mod:
-                report["needed_mods"].add(mod)
-
-        def failed(what: str, exc: Exception) -> None:
-            """Reported for this part while the rest goes on; unexpected errors in full in the log."""
-            if not isinstance(exc, ValueError | ValidationError):
-                log.exception("import: %s failed", what)
-            skip(what, str(exc).splitlines()[0] if str(exc) else type(exc).__name__)
-
-        # assets first, so scenes that use them show them right away
-        for info in zf.infolist():
-            m = ASSET_FILE.match(info.filename)
-            if not m:
-                continue
-            kind, name = m.groups()
-            try:
-                _room(app, info)
-                if kind == "videos":
-                    with zf.open(info) as fh:
-                        app.assets.save_stream(kind, name, iter(lambda: fh.read(1024 * 1024), b""),
-                                               MAX_FILE[kind])
-                else:
-                    app.assets.save(kind, name, _read(zf, info, MAX_FILE[kind]))
-                report["assets"].append(f"{kind}/{name}")
-            except Exception as exc:  # noqa: BLE001 - one bad file must not stop the rest
-                failed(f"assets/{kind}/{name}", exc)
-
-        for info in zf.infolist():
-            m = SCENE_FILE.match(info.filename)
-            if not m:
-                continue
-            sid = m.group(1)
-            try:
-                data = json.loads(_read(zf, info, MAX_JSON))
-                if missing := _missing_type(data, REGISTRY):
-                    skip(f"scene {sid}", f"unknown element {missing!r}", node_mods.get(missing, ""))
-                    continue
-                app.scenes.save(sid, app.scenes.parse_dict(data))
-                report["scenes"].append(sid)
-            except Exception as exc:  # noqa: BLE001 - one bad scene must not stop the rest
-                failed(f"scene {sid}", exc)
-
-        for data in _json(zf, "services.json", []):
-            sid = data.get("id", "?") if isinstance(data, dict) else "?"
-            if not isinstance(data, dict) or data.get("type") not in SERVICE_TYPES:
-                typ = data.get("type") if isinstance(data, dict) else None
-                skip(f"service {sid}", f"unknown service type {typ!r}", service_mods.get(typ, ""))
-                continue
-            try:
-                c = coords.get(sid)
-                if "latitude" in data and isinstance(c, list) and len(c) == 2:
-                    data["latitude"], data["longitude"] = c
-                old = app.services.services.get(sid)
-                if old is not None:  # an empty key or place in the export keeps the one set up here
-                    stored = dump_with_secrets(old)
-                    if sid not in coords and data.get("latitude", 0) is None and stored.get("latitude") is not None:
-                        data["latitude"], data["longitude"] = stored["latitude"], stored["longitude"]
-                    for name in type(old).model_fields:
-                        if isinstance(getattr(old, name), SecretStr) and not data.get(name) and name in stored:
-                            data[name] = stored[name]
-                    if isinstance(data.get("headers"), dict):
-                        data["headers"] = {k: v or stored.get("headers", {}).get(k, "")
-                                           for k, v in data["headers"].items()}
-                report["_services"].append(service_from_dict(data))
-                report["services"].append(sid)
-            except Exception as exc:  # noqa: BLE001 - one bad service must not stop the rest
-                failed(f"service {sid}", exc)
-
-        for info in zf.infolist():
-            m = PLAYLIST_FILE.match(info.filename)
-            if not m:
-                continue
-            pid = m.group(1)
-            try:
-                check_id(pid)
-                app.scenes.save_playlist(Playlist.model_validate(json.loads(_read(zf, info, MAX_JSON))), pid)
-                report["playlists"].append(pid)
-            except Exception as exc:  # noqa: BLE001 - one bad playlist must not stop the rest
-                failed(f"playlist {pid}", exc)
-        try:
-            if manifest.get("active_playlist") in report["playlists"]:
-                app.scenes.select_playlist(manifest["active_playlist"])
-                app.scenes.set_normal(manifest["active_playlist"])
-            values = _json(zf, "globals.json", {})
-            if isinstance(values, dict):
-                app.set_globals({**app.globals, **{k: v for k, v in values.items()
-                                                   if isinstance(v, str | int | float | bool)
-                                                   and config.VAR_NAME.fullmatch(k)}})
-        except Exception as exc:  # noqa: BLE001
-            failed("global values", exc)
-
-        if "logins" in extras:
-            try:
-                logins = _json(zf, "extra/logins.json", {})
-                if not isinstance(logins, dict):
-                    raise ValueError("not an object")  # noqa: TRY004 - reported like the other bad parts
-                for key, value in logins.items():
-                    app.secrets.set(key, value)
-            except Exception as exc:  # noqa: BLE001
-                failed("account logins", exc)
-
-        if "mods" in extras:
-            state = _json(zf, "extra/mods.json", {})
-            disabled = state.get("disabled") or [] if isinstance(state, dict) else []
-            for info in zf.infolist():
-                if not (m := MOD_ZIP.match(info.filename)):
-                    continue
-                try:  # install_zip checks paths and sizes as for mods installed on the Mods page
-                    _room(app, info)
-                    name = app.mods.install_zip(_read(zf, info, MAX_MOD_ZIP))
-                    app.mods.set_enabled(name, name not in disabled)
-                    report["restart_required"] = True
-                except Exception as exc:  # noqa: BLE001 - one bad mod must not stop the rest
-                    failed(f"mod {m.group(1)}", exc)
-            base = (app.data_dir / "mod-data").resolve()
-            for info in zf.infolist():
-                if not info.filename.startswith(MOD_DATA) or info.is_dir():
-                    continue
-                try:
-                    dest = (base / info.filename[len(MOD_DATA):]).resolve()
-                    if not dest.is_relative_to(base) or dest == base:
-                        raise ValueError("unsafe path")
-                    _room(app, info)
-                    dest.parent.mkdir(parents=True, exist_ok=True)
-                    _copy(zf, info, dest, MAX_FILE["videos"])
-                except Exception as exc:  # noqa: BLE001
-                    failed(info.filename, exc)
-
-        wanted = _json(zf, "settings.json", {})
-        if isinstance(wanted, dict):
-            try:
-                old = app.settings.model_dump()
-                allowed = set(SETTINGS)
-                if "hardware" in extras:
-                    hardware = _json(zf, "extra/hardware.json", {})
-                    wanted = {**wanted, **(hardware if isinstance(hardware, dict) else {})}
-                    allowed |= set(HARDWARE)
-                if "location" in extras:
-                    wanted = {**wanted, **{k: location[k] for k in ("latitude", "longitude") if k in location}}
-                    allowed |= {"latitude", "longitude"}
-                new = {**old, **{k: v for k, v in wanted.items() if k in allowed}}
-                if isinstance(wanted.get("brightness"), int):
-                    new["matrix"] = {**new["matrix"], "brightness": wanted["brightness"]}  # the imported one with hardware
-                settings = config.Settings.model_validate(new)
-                config.save(app.data_dir, settings)
-                app.settings = settings
-                app.display.set_brightness(settings.matrix.brightness)
-                now = settings.model_dump()
-                now["matrix"]["brightness"] = old["matrix"]["brightness"]  # applies without a restart
-                report["restart_required"] |= any(now[k] != old[k] for k in ("fps", *HARDWARE) if k != "wifi_hotspot")
-            except Exception as exc:  # noqa: BLE001
-                failed("settings", exc)
-
-    refs: dict[str, set[str]] = {"media": set(), "fonts": set()}
-    for sid in report["scenes"]:
-        if sid in app.scenes.scenes:
-            _asset_refs(app.scenes.scenes[sid].model_dump(mode="json"), refs)
-    report["missing_assets"] = sorted(
-        [n for n in refs["media"] if not n.endswith("_cover")  # covers come from music services at run time
-         and not app.assets.path("images", n) and not app.assets.path("videos", n)]
-        + [f"font {n}" for n in refs["fonts"] if not app.assets.path("fonts", n)])
-    report["needed_mods"] = sorted(report["needed_mods"])
-    return report
+        return _Import(app, zf, extras).run()

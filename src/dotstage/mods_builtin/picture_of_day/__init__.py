@@ -13,7 +13,7 @@ from typing import Any, ClassVar, Literal
 
 from pydantic import Field, PrivateAttr, SecretStr
 
-from dotstage.mods_builtin.widgets import shrink
+from dotstage.util import shrink
 
 APOD = "https://api.nasa.gov/planetary/apod?thumbs=true"
 WIKIMEDIA = "https://api.wikimedia.org/feed/v1/wikipedia/en/featured/{:%Y/%m/%d}"

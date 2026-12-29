@@ -177,7 +177,7 @@ def test_service_types_carry_help(client):
 
 
 def test_vars_webhook(app, client):
-    from dotstage.web.api import var_value
+    from dotstage.web.routes.variables import var_value
 
     assert var_value("+25m", 1000) == 1000 + 1500 and var_value("hello", 0) == "hello"
     anon = TestClient(create_api(app))
@@ -472,17 +472,16 @@ PUBLIC = {("GET", "/ext/page.js"), ("GET", "/api/status"), ("POST", "/api/setup"
 def test_every_api_route_needs_login_except_the_public_ones(app, client):
     from fastapi.routing import APIRoute
 
-    anon = TestClient(create_api(app))
-    checked = 0
-    for route in create_api(app).routes:
-        if not isinstance(route, APIRoute) or not route.path.startswith(("/api/", "/ext/")):
-            continue
-        path = route.path.replace("{", "").replace("}", "").replace(":path", "")  # any value will do
-        for method in route.methods - {"HEAD"}:
-            if (method, route.path) not in PUBLIC:
-                assert anon.request(method, path).status_code == 401, (method, route.path)
-                checked += 1
-    assert checked > 50
+    api = create_api(app)
+    anon = TestClient(api)
+    # the schema also has the routes of the included routers; api.routes the ones hidden from it
+    routes = {(method.upper(), path) for path, methods in api.openapi()["paths"].items() for method in methods}
+    routes |= {(method, r.path) for r in api.routes if isinstance(r, APIRoute) and r.path.startswith(("/api/", "/ext/"))
+               for method in r.methods - {"HEAD"}}
+    for method, path in routes - PUBLIC:
+        url = path.replace("{", "").replace("}", "")  # any value will do
+        assert anon.request(method, url).status_code == 401, (method, path)
+    assert len(routes) > 80 and routes >= PUBLIC
 
 
 def test_sessions_expire_and_need_their_signature(tmp_path):

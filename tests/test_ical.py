@@ -7,6 +7,7 @@ from dotstage.app import App
 from dotstage.mods_builtin import ical
 from dotstage.nodes import Context, Scene, from_dict
 from dotstage.services import SERVICE_TYPES
+from dotstage.util import countdown
 
 UTC = dt.UTC
 NOW = dt.datetime(2026, 12, 5, 12, 0).astimezone()  # Saturday noon, local time
@@ -120,13 +121,13 @@ def test_rrule_variants():
 def test_countdown_labels():
     t0 = NOW.timestamp()
     ev = [{"ts": t0 - 600, "end_ts": t0 - 60}, {"ts": t0 + 2 * 3600 + 15 * 60, "end_ts": t0 + 3 * 3600}]
-    assert ical.countdown(ev, t0) == "in 2h 15m"  # the first one is over
-    assert ical.countdown(ev, t0 + 3600 * 2) == "in 15 min"
-    assert ical.countdown(ev, t0 + 3600 * 2, "de") == "in 15 Min."
-    assert ical.countdown(ev, t0 + 3600 * 2.5) == "now"
-    assert ical.countdown([{"ts": t0 + 3 * 86400, "end_ts": t0 + 4 * 86400, "all_day": True}], t0, "de") == "in 3 Tagen"
-    assert ical.countdown([{"ts": t0 + 86400, "end_ts": t0 + 86400}], t0) == "Tomorrow"
-    assert ical.countdown([], t0) == ""
+    assert countdown(ev, t0) == "in 2h 15m"  # the first one is over
+    assert countdown(ev, t0 + 3600 * 2) == "in 15 min"
+    assert countdown(ev, t0 + 3600 * 2, "de") == "in 15 Min."
+    assert countdown(ev, t0 + 3600 * 2.5) == "now"
+    assert countdown([{"ts": t0 + 3 * 86400, "end_ts": t0 + 4 * 86400, "all_day": True}], t0, "de") == "in 3 Tagen"
+    assert countdown([{"ts": t0 + 86400, "end_ts": t0 + 86400}], t0) == "Tomorrow"
+    assert countdown([], t0) == ""
 
 
 def test_service_fetch_and_validation(tmp_path, monkeypatch):

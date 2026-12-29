@@ -16,7 +16,7 @@ from typing import Any, ClassVar
 from pydantic import Field
 
 from dotstage.i18n import Lang, strftime
-from dotstage.mods_builtin.iss import distance_km
+from dotstage.util import distance_km
 
 URL = "https://earthquake.usgs.gov/fdsnws/event/1/query"
 # shortcut: only the newest 500 quakes count (about 120 KB); enough above magnitude 2.5 for a week

@@ -17,7 +17,7 @@ import time
 from fastapi import HTTPException, Request, Response
 from fastapi.responses import FileResponse
 
-from dotstage.browser_screen import BrowserScreen, add_stream
+from dotstage.browser_screen import BrowserScreen, add_stream, read_body
 from dotstage.config import write_atomic
 
 ROM_ID = re.compile(r"^[0-9a-f]{8,64}$")  # hash of the ROM, computed by the page
@@ -36,17 +36,6 @@ def system_of(rom: bytes) -> str | None:
     if len(rom) >= 0x150 and rom[0x104:0x106] == b"\xce\xed":  # start of the Nintendo logo
         return "gbc" if rom[0x143] & 0x80 else "gb"
     return None
-
-
-async def read_body(request: Request, limit: int) -> bytes:
-    data = bytearray()
-    async for chunk in request.stream():
-        data += chunk
-        if len(data) > limit:
-            raise HTTPException(413, "file too large")
-    if not data:
-        raise HTTPException(400, "empty file")
-    return bytes(data)
 
 
 def setup(api) -> None:

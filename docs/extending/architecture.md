@@ -143,6 +143,7 @@ UI "install update" → POST /api/update/apply → file /var/lib/dotstage/update
         → extract safely (no links, no paths outside) → releases/X.Y.Z/src
         → new venv: install the rgbmatrix wheel + Dotstage
         → switch the current symlink atomically, remember the old version as "previous", delete older ones
+        → bring the systemd units up to date
         → systemctl restart dotstage → status in update-status.json (shown in the UI)
 ```
 

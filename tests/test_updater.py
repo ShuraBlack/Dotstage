@@ -247,6 +247,28 @@ def test_a_changed_service_unit_reaches_existing_installs(tmp_path, monkeypatch)
     Updater(data, tmp_path / "opt").run()
     assert len(calls) == 2  # unchanged: nothing to do
 
+    (release / "src" / "packaging" / "dotstage-update.timer").write_text("new")
+    (release / "src" / "packaging" / "dotstage-update.path").write_text("new")
+    (units / "dotstage-update.timer").write_text("old")  # .path is not installed: stays that way
+    calls.clear()
+    Updater(data, tmp_path / "opt").run()
+    assert (units / "dotstage-update.timer").read_text() == "new" and not (units / "dotstage-update.path").exists()
+    assert calls == [["systemctl", "daemon-reload"], ["systemctl", "restart", "dotstage-update.timer"]]  # not Dotstage
+
+
+def test_an_update_installs_the_units_of_the_new_release(tmp_path, monkeypatch):
+    prefix, units = tmp_path / "opt", tmp_path / "units"
+    target = prefix / "releases" / "2.0"
+    (target / "src" / "packaging").mkdir(parents=True)
+    (target / "src" / "packaging" / "dotstage-update.service").write_text("new")
+    units.mkdir()
+    (units / "dotstage-update.service").write_text("old")
+    monkeypatch.setattr(updater, "UNITS", units)
+    monkeypatch.setattr(updater.shutil, "which", lambda cmd: None)
+    monkeypatch.setattr(updater.os, "symlink", lambda src, dst: dst.touch())  # Windows needs rights for links
+    Updater(tmp_path / "data", prefix).switch(target)
+    assert (units / "dotstage-update.service").read_text() == "new"
+
 
 def fake_release(monkeypatch, version="0.2.0"):
     archive = tarball({f"dotstage-{version}/pyproject.toml": b"x"})

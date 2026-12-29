@@ -9,6 +9,7 @@ from dotstage.app import App
 from dotstage.mods_builtin import widgets
 from dotstage.nodes import Context, Scene, from_dict
 from dotstage.services import SERVICE_TYPES
+from dotstage.util import shrink
 
 RED_X = (0xFF, 0x30, 0x30)
 
@@ -99,9 +100,9 @@ def test_camera_shrinks_and_draws(app, monkeypatch):
     big = Image.new("RGB", (1280, 720), (200, 30, 30))
     buf = io.BytesIO()
     big.save(buf, "JPEG")
-    small = widgets.shrink(buf.getvalue(), (64, 32))
+    small = shrink(buf.getvalue(), (64, 32))
     assert small.size == (64, 36)  # just covers the matrix, aspect kept
-    assert widgets.shrink(buf.getvalue(), (2000, 2000)).size == (1280, 720)  # never enlarged
+    assert shrink(buf.getvalue(), (2000, 2000)).size == (1280, 720)  # never enlarged
 
     calls = []
 

@@ -8,8 +8,6 @@ The camera service keeps only a downscaled copy of the latest snapshot in RAM, a
 from __future__ import annotations
 
 import asyncio
-import io
-import math
 from typing import Any, ClassVar, Literal
 
 import segno
@@ -19,7 +17,7 @@ from pydantic import Field, PrivateAttr, SecretStr
 from dotstage.nodes.base import Node, bind
 from dotstage.nodes.decor import Progress, rgba, scale_mask
 from dotstage.nodes.primitives import Fit, fit_image
-from dotstage.util import basic_auth
+from dotstage.util import basic_auth, shrink
 
 # ---- qr_code ---------------------------------------------------------------------------------
 
@@ -327,19 +325,6 @@ class Sprite(Node):
 
 
 # ---- camera ----------------------------------------------------------------------------------
-
-
-def shrink(data: bytes, size: tuple[int, int]) -> Image.Image:
-    """Decode a snapshot just big enough to cover size (JPEG: scaled while decoding, so a big frame
-    never sits in RAM at full size)."""
-    img = Image.open(io.BytesIO(data))
-    img.draft("RGB", size)
-    k = max(size[0] / img.width, size[1] / img.height)
-    img = img.convert("RGB")
-    if k < 1:
-        img = img.resize((max(1, math.ceil(img.width * k)), max(1, math.ceil(img.height * k))),
-                         Image.Resampling.LANCZOS)
-    return img
 
 
 class Camera(Node):

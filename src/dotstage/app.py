@@ -12,6 +12,7 @@ import time
 from collections import deque
 from importlib.resources import files
 from pathlib import Path
+from typing import Any
 
 from . import backup, config, display, fit, screens, sysinfo, updater
 from .assets import AssetManager
@@ -88,6 +89,8 @@ class App:
         self.backup_error = ""  # why the last automatic backup or its upload failed
         self.web_seen = -WEB_IDLE  # monotonic time of the last status poll of a logged-in, visible tab
         self.ram_history: deque[tuple[float, float]] = deque(maxlen=90)  # (time, % used), 15 min
+        # the Pi's own supply: too low now (None: unknown), when last, how often since the start
+        self.undervoltage: dict[str, Any] = {"now": None, "last": None, "count": 0}
         self.cpu_history: deque[tuple[float, list[float], float | None]] = deque(maxlen=90)  # (time, % per core, °C)
 
     def templates_for(self, size: tuple[int, int], lang: str = "en", only: str = "") -> dict[str, dict]:
@@ -127,6 +130,7 @@ class App:
                         self.cpu_history.append((time.time(), sysinfo.core_load(last_cores, cores), sysinfo.cpu_temp()))
                     last_cores = cores
                 ticks += 1
+                self._check_voltage()
                 self.scenes.follow_plan(self.settings.schedule_on)
                 target = self.settings.brightness_at(time.localtime(), time.monotonic() - self.web_seen < WEB_IDLE)
                 if target != applied:
@@ -146,6 +150,16 @@ class App:
                     log.exception("schedule step failed")
                 failed = True
             await asyncio.sleep(2)
+
+    def _check_voltage(self) -> None:
+        low, seen = sysinfo.undervoltage(), self.undervoltage
+        if low:
+            if not seen["now"]:
+                seen["count"] += 1
+                if seen["count"] == 1:  # once: it can come and go every few seconds
+                    log.warning("undervoltage: the Pi's power supply drops too low, the matrix may flicker")
+            seen["last"] = time.time()
+        seen["now"] = low
 
     async def _watchdog(self) -> None:
         """Tells systemd that the render thread and this event loop still run. Switched on from here, not

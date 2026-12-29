@@ -101,7 +101,7 @@ The page has four tabs.
 | Section | What it holds | More |
 |---|---|---|
 | Updates | Installed and latest version, install, roll back | [Updates and maintenance](updates-and-maintenance.md) |
-| RAM and CPU | On the Pi: RAM, the load of each CPU core and the chip temperature over the last 15 minutes. A core reserved with `isolcpus` for the matrix refresh is marked *Matrix*: a high load there is normal | |
+| RAM and CPU | On the Pi: RAM, the load of each CPU core and the chip temperature over the last 15 minutes. A core reserved with `isolcpus` for the matrix refresh is marked *Matrix*: a high load there is normal. Below: whether the Pi's power supply dropped too low | [Flicker](../reference/troubleshooting.md#flicker) |
 | Python runtime | Python version and how Dotstage's process behaves: running time, CPU use (100 % = one full core), threads, async tasks, event loop delay, garbage collector | |
 | Log | The last 1000 lines since Dotstage started | [Troubleshooting](../reference/troubleshooting.md) |
 | Security | Change the admin password | |

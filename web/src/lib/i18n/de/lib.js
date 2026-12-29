@@ -149,6 +149,11 @@ export default {
   'CPU load per core over the last 15 minutes': 'CPU-Auslastung pro Kern der letzten 15 Minuten',
   'The first values come after 10 seconds.': 'Die ersten Werte kommen nach 10 Sekunden.',
   'Reserved for the matrix refresh (isolcpus); a high load here is normal': 'Reserviert für den Matrix-Refresh (isolcpus); hohe Auslastung ist hier normal',
+  'Undervoltage right now': 'Gerade Unterspannung',
+  'Undervoltage, last at {time}': 'Unterspannung, zuletzt am {time}',
+  '{n}× since Dotstage started. Use a stronger power supply or a shorter cable; this can make the matrix flicker.':
+    '{n}× seit dem Start von Dotstage. Nimm ein stärkeres Netzteil oder ein kürzeres Kabel; die Matrix kann dadurch flackern.',
+  "The Pi's power supply is fine: no undervoltage since Dotstage started.": 'Stromversorgung des Pi in Ordnung: keine Unterspannung seit dem Start von Dotstage.',
   free: 'frei',
   'of {total}': 'von {total}',
   // Python details on the System page

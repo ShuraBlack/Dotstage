@@ -139,6 +139,18 @@ def cpu_temp(sys: Path = Path("/sys")) -> float | None:
         return None
 
 
+def undervoltage(sys: Path = Path("/sys")) -> bool | None:
+    """Did the Pi's own 5 V supply drop too low in the last 2 s (as often as the kernel driver asks the
+    firmware)? None where unknown."""
+    for name in (sys / "class/hwmon").glob("hwmon*/name"):
+        try:
+            if name.read_text().strip() == "rpi_volt":
+                return (name.parent / "in0_lcrit_alarm").read_text().strip() == "1"
+        except OSError:
+            pass  # another sensor, or the driver was just unloaded
+    return None
+
+
 def isolated_cores(sys: Path = Path("/sys")) -> list[int]:
     """Cores kept free of other processes with isolcpus (the installer reserves core 3 for the
     matrix refresh), e.g. "3" or "2-3"."""

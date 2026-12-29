@@ -10,7 +10,8 @@ details listed in [CONTRIBUTING.md](../../CONTRIBUTING.md#reporting-bugs). The r
 
 | Problem | Fix |
 |---|---|
-| Flicker, ghost pixels | Increase `matrix.gpio_slowdown` (Pi 3: 1–2, Pi 4: 2–4); enable `isolcpus` |
+| Flicker | See [Flicker](#flicker) below |
+| Ghost pixels | Increase `matrix.gpio_slowdown` (Pi 3: 1–2, Pi 4: 2–4) |
 | Colors swapped | `matrix.led_rgb_sequence`, e.g. `RBG` or `GBR` |
 | Only every other row / wrong areas | Try `matrix.multiplexing`, `matrix.row_address_type`, `matrix.panel_type` (`FM6126A`) |
 | Chained panels in the wrong order | `matrix.pixel_mapper_config`, e.g. `U-mapper`, `Rotate:180` |
@@ -18,6 +19,27 @@ details listed in [CONTRIBUTING.md](../../CONTRIBUTING.md#reporting-bugs). The r
 | The matrix stays dark, the web interface works | Check the brightness in the top bar and **System → Schedule**: at 0 % Dotstage stops drawing. Hardware settings (size, mapping) only apply after **Restart** |
 | The picture froze, then Dotstage restarted by itself | The watchdog restarts it about 2 minutes after the picture or the web server hangs. `journalctl -u dotstage` shows what every thread was doing (`Fatal Python error: Aborted`); often a mod. Please report it with these lines |
 | Picture is shifted or doubled on a 64×64 panel | Check rows/columns (64/64) and the GPIO mapping, then try `matrix.row_address_type` and `matrix.multiplexing` |
+
+## Flicker
+
+Work through these in order and change one thing at a time. The settings are under
+**System → Display → Matrix hardware** and need a restart of Dotstage.
+
+1. **Power.** **System → Maintenance → RAM and CPU** says whether the Pi's supply dropped too low since
+   Dotstage started. If it did, use a stronger supply or a shorter, thicker cable. The Pi can't see the
+   panel's supply: if bright scenes flicker more than dark ones, check that one and its cables
+   ([Power](../getting-started/hardware.md#power)).
+2. **OS tuning.** One core should be marked *Matrix* in the same place. If none is, run the installer again
+   and tick `isolcpus` and `governor`
+   ([OS tuning](../getting-started/install-on-raspberry-pi-os.md#os-tuning)).
+3. **GPIO slowdown.** Raise it by one (Pi 3: 1–2, Pi 4: 2–4).
+4. **Refresh limit.** If it flickers more while the Pi is busy, the refresh rate is varying. A limit it can
+   always reach keeps it even: start with 100 Hz, and go higher if the whole picture shimmers. Fewer **PWM bits**
+   (e.g. 9 instead of 11) make each refresh faster but show fewer color shades.
+5. **Optimized kernel, for experts.** The matrix library has a
+   [guide](https://github.com/hzeller/rpi-rgb-led-matrix/tree/master/optimized-kernel) for a kernel that
+   disturbs the refresh less. Dotstage neither installs nor tests it: it comes from a third party, a system
+   update can replace it, and Wi-Fi may stop working. Back up the SD card first.
 
 ## Web interface and network
 

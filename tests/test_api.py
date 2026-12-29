@@ -399,7 +399,7 @@ def test_status_poll_marks_web_open(app, client):
 def test_cpu_per_core(client, tmp_path):
     from dotstage import sysinfo
 
-    assert set(client.get("/api/system/cpu").json()) == {"isolated", "history"}
+    assert set(client.get("/api/system/cpu").json()) == {"isolated", "history", "undervoltage"}
     stat = "cpu  9 0 9 9 0 0 0 0\ncpu0 {} 0 0 {} 0 0 0 0\ncpu1 0 0 0 {} 0 0 0 0\nintr 1 2\n"
     (tmp_path / "stat").write_text(stat.format(10, 90, 100))
     before = sysinfo.core_jiffies(tmp_path)
@@ -414,6 +414,24 @@ def test_cpu_per_core(client, tmp_path):
     assert sysinfo.cpu_temp(tmp_path) == 52.3 and sysinfo.isolated_cores(tmp_path) == [1, 3, 4]
     (tmp_path / "devices/system/cpu/isolated").write_text("\n")  # isolcpus off
     assert sysinfo.isolated_cores(tmp_path) == [] and sysinfo.cpu_temp(tmp_path / "nope") is None
+
+
+def test_undervoltage_is_counted_per_drop(app, tmp_path, monkeypatch):
+    from dotstage import sysinfo
+
+    assert sysinfo.undervoltage(tmp_path / "nope") is None
+    for i, name in enumerate(("cpu_thermal", "rpi_volt")):
+        (tmp_path / f"class/hwmon/hwmon{i}").mkdir(parents=True)
+        (tmp_path / f"class/hwmon/hwmon{i}/name").write_text(name + "\n")
+    alarm = tmp_path / "class/hwmon/hwmon1/in0_lcrit_alarm"
+    read = sysinfo.undervoltage
+    monkeypatch.setattr(sysinfo, "undervoltage", lambda: read(tmp_path))
+    app._check_voltage()  # no alarm file
+    assert app.undervoltage == {"now": None, "last": None, "count": 0}
+    for value in "0110100":
+        alarm.write_text(value + "\n")
+        app._check_voltage()
+    assert app.undervoltage["count"] == 2 and app.undervoltage["now"] is False and app.undervoltage["last"]
 
 
 def test_lucide_icons(client):

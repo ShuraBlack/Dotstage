@@ -1,18 +1,19 @@
 <script>
   // System → Maintenance: the Pi's RAM over the last 15 minutes (one line; Dotstage keeps a value
   // every 10 s) with what Dotstage itself uses, the load of each CPU core and the SoC temperature.
-  import { Cpu, MemoryStick } from '@lucide/svelte'
+  import { Cpu, MemoryStick, Zap } from '@lucide/svelte'
   import { api } from './api.js'
   import { fmtBytes } from './bytes.js'
   import { t } from './i18n.js'
   import { poll } from './poll.js'
+  import HelpButton from './ui/HelpButton.svelte'
   import PythonRuntime from './PythonRuntime.svelte'
 
   const SAMPLES = 90, EVERY = 10000 // 15 minutes, as kept by the server
   let ram = $state([]) // [{ at, pct }]
   let mem = $state(null)
   let hover = $state(null) // index into ram
-  let cpu = $state(null) // { isolated: [core], history: [[unix time, [% per core], °C]] }
+  let cpu = $state(null) // { isolated: [core], undervoltage: { now, last, count }, history: [[unix time, [% per core], °C]] }
   let cpuHover = $state(null) // index into cpuH
 
   $effect(() => {
@@ -131,6 +132,22 @@
     {/if}
   </div>
 
+  {#if cpu && cpu.undervoltage.now !== null}
+    {const uv = $derived(cpu.undervoltage)}
+    <p class={['volt', { low: uv.count }]}>
+      <Zap size={17} />
+      {#if uv.count}
+        <span>
+          <strong>{uv.now ? t('Undervoltage right now') : t('Undervoltage, last at {time}', { time: new Date(uv.last * 1000).toLocaleString() })}</strong>
+          · {t('{n}× since Dotstage started. Use a stronger power supply or a shorter cable; this can make the matrix flicker.', { n: uv.count })}
+        </span>
+        <HelpButton doc="reference/troubleshooting.md#flicker" />
+      {:else}
+        <span>{t("The Pi's power supply is fine: no undervoltage since Dotstage started.")}</span>
+      {/if}
+    </p>
+  {/if}
+
   <PythonRuntime />
 </section>
 
@@ -159,6 +176,10 @@
   .cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
   .dot { fill: #3987e5; stroke: var(--panel); stroke-width: 2; }
   .foot { margin: 0; font-size: 0.8rem; }
+  .volt { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.6rem; margin: 0; padding: 0.7rem 1.1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; }
+  .volt :global(svg) { flex: none; }
+  .volt.low { color: var(--text-2); }
+  .volt.low strong, .volt.low > :global(svg) { color: var(--amber); }
   .empty { margin: 0.5rem 0 0; font-size: 0.85rem; }
   @media (max-width: 760px) {
     .res { grid-template-columns: 1fr; }

@@ -70,9 +70,9 @@ def router(app: App, auth: list[Any]) -> APIRouter:
 
     @api.get("/api/system/cpu")
     async def cpu() -> dict[str, Any]:
-        """Load per core every 10 s over the last 15 minutes ([[unix time, [% per core], °C or None], …])
-        and the cores reserved with isolcpus."""
-        return {"isolated": sysinfo.isolated_cores(), "history": list(app.cpu_history)}
+        """Load per core every 10 s over the last 15 minutes ([[unix time, [% per core], °C or None], …]),
+        the cores reserved with isolcpus and undervoltage since the start."""
+        return {"isolated": sysinfo.isolated_cores(), "undervoltage": app.undervoltage, "history": list(app.cpu_history)}
 
     @api.get("/api/system/python")
     async def python() -> dict[str, Any]:

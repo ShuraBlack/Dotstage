@@ -236,11 +236,12 @@
   {/snippet}
 </Modal>
 
-<div class="toasts">
+<div class="toasts" role="status">
   {#each toasts as toast (toast.id)}
     <div class={['toast', { error: toast.error }]} transition:fly={{ x: 30, duration: 180 }}>
       <span class={['led-dot', { on: !toast.error, err: toast.error }]}></span>
       <span>{toast.text}</span>
+      {#if toast.action}<button class="btn sm ghost act" onclick={toast.action.run}>{toast.action.label}</button>{/if}
     </div>
   {/each}
 </div>
@@ -308,6 +309,7 @@
     background: var(--panel-2); border: 1px solid var(--line-2); border-radius: var(--radius-sm);
     box-shadow: 0 14px 30px -10px #000; white-space: pre-line; font-size: 0.9rem;
   }
+  .toast .act { margin-left: auto; color: var(--amber); }
   .toast.error { border-color: rgba(255, 93, 82, 0.5); }
 
   @media (max-width: 860px) {

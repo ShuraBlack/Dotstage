@@ -42,6 +42,7 @@ export default {
   'Back to scenes': 'Zurück zu den Szenen',
   'Scene name': 'Name der Szene',
   'unsaved': 'ungespeichert',
+  'Unsaved changes': 'Ungespeicherte Änderungen',
   'Undo (Ctrl+Z)': 'Rückgängig (Strg+Z)',
   'Into the group above': 'In die Gruppe darüber',
   'Out of the group': 'Aus der Gruppe heraus',

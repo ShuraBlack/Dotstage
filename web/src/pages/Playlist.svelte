@@ -1,5 +1,6 @@
 <script>
-  import { Clock, Download, Funnel, GripVertical, Pencil, Play, SquarePen, Plus, Timer, Trash, Upload, X } from '@lucide/svelte'
+  import { tick } from 'svelte'
+  import { ChevronDown, ChevronUp, Clock, Download, Funnel, GripVertical, Pencil, Play, SquarePen, Plus, Timer, Trash, Upload, X } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
   import HelpButton from '../lib/ui/HelpButton.svelte'
@@ -32,6 +33,7 @@
   }
   async function open(id) {
     const p = await api(`/playlists/${encodeURIComponent(id)}`)
+    closeUndo()
     editId = id
     name = p.name || id
     items = p.items
@@ -148,6 +150,23 @@
     dragIndex = overIndex = null
   }
 
+  async function move(i, by) {
+    const [it] = items.splice(i, 1)
+    items.splice(i + by, 0, it)
+    await tick() // the row is new: keep the focus on its button, at the end of the list on the other one
+    const row = document.getElementById(`entry-${i + by}`)
+    ;(row?.querySelector(`[data-move="${by}"]:enabled`) ?? row?.querySelector('[data-move]:enabled'))?.focus()
+  }
+
+  let undos = [] // closes the open "removed" messages: they only fit the playlist shown
+  const closeUndo = () => { undos.forEach((close) => close()); undos = [] }
+  function removeItem(i) {
+    const [it] = items.splice(i, 1)
+    undos.push(notify(t('"{name}" removed', { name: scenes[it.scene]?.name || it.scene }), false, {
+      label: t('Undo'), run: () => items.splice(i, 0, it),
+    }))
+  }
+
   // every change is saved by itself, a moment after the last one
   let saveTimer
   let saving = $state(false)
@@ -178,7 +197,7 @@
     clearTimeout(saveTimer)
     saveTimer = setTimeout(save, 600)
   })
-  $effect(() => () => { if (dirty && !incomplete) save() }) // leaving the page: save what is still pending
+  $effect(() => () => { closeUndo(); if (dirty && !incomplete) save() }) // leaving the page: save what is still pending
   guardLeave(() => dirty && (incomplete || saveError)) // only what cannot be saved
   async function openScene(id) {
     if (!scenes[id]) return
@@ -280,8 +299,12 @@
         ondragstart={() => (dragIndex = i)} ondragend={() => (dragIndex = overIndex = armed = null)}
         ondragover={(e) => { e.preventDefault(); overIndex = i }} ondrop={() => drop(i)}
       >
-        <!-- svelte-ignore a11y_no_static_element_interactions (only arms mouse/touch dragging; no keyboard reordering yet) -->
-        <span class="grip" title={t('Drag to reorder')} onpointerdown={() => (armed = i)}><GripVertical size={18} /></span>
+        <div class="order">
+          <button class="btn icon sm ghost" data-move="-1" title={t('Move up')} disabled={i === 0} onclick={() => move(i, -1)}><ChevronUp size={15} /></button>
+          <!-- svelte-ignore a11y_no_static_element_interactions (only arms mouse/touch dragging; the buttons do the same) -->
+          <span class="grip" title={t('Drag to reorder')} onpointerdown={() => (armed = i)}><GripVertical size={18} /></span>
+          <button class="btn icon sm ghost" data-move="1" title={t('Move down')} disabled={i === items.length - 1} onclick={() => move(i, 1)}><ChevronDown size={15} /></button>
+        </div>
         <span class="pos mono" title={isLive(item) ? t('On the matrix now') : null}>{String(i + 1).padStart(2, '0')}</span>
         <button class="thumb" title={t('Open in the editor')} disabled={!scenes[item.scene]} onclick={() => openScene(item.scene)}>
           <Thumb src={item.scene ? `/api/scenes/${encodeURIComponent(item.scene)}/thumb.png?v=${stamp}` : ''} />
@@ -329,7 +352,7 @@
             onclick={() => (item.window = { start: '06:00', end: '09:00', days: [] })}><Clock size={15} /></button>
           <button class={['btn icon ghost', { on: item.when }]} title={item.when ? t('Another condition') : t('Condition')}
             onclick={() => addCondition(item)}><Funnel size={15} /></button>
-          <button class="btn icon ghost" title={t('Remove')} onclick={() => items.splice(i, 1)}><Trash size={15} /></button>
+          <button class="btn icon ghost" title={t('Remove')} onclick={() => removeItem(i)}><Trash size={15} /></button>
         </div>
       </div>
     {/each}
@@ -370,7 +393,8 @@
   .seg.live { background: rgba(62, 229, 142, 0.25); color: var(--green); }
   .item.over { border-color: var(--amber); box-shadow: var(--glow); }
   .item.dragging { opacity: 0.4; }
-  .grip { grid-area: grip; color: var(--muted); cursor: grab; display: grid; touch-action: none; }
+  .order { grid-area: grip; display: grid; justify-items: center; }
+  .grip { color: var(--muted); cursor: grab; display: grid; touch-action: none; }
   .pos { grid-area: pos; color: var(--amber); font-size: 0.85rem; }
   .thumb { grid-area: thumb; }
   .body { grid-area: body; min-width: 0; display: grid; gap: 0.5rem; }

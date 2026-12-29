@@ -94,7 +94,7 @@
 
 {#snippet sceneCard(id, scene)}
   <article class={['card panel', { live: st?.current === id }]}>
-    <a class="shot" href={`#/scenes/${encodeURIComponent(id)}`}>
+    <a class="shot" href={`#/scenes/${encodeURIComponent(id)}`} aria-label={scene.name || id}>
       <Thumb src={`/api/scenes/${encodeURIComponent(id)}/thumb.png?v=${stamp}`} />
     </a>
     <div class="info">

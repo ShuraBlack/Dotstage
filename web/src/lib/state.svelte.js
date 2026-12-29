@@ -6,13 +6,16 @@ export const session = $state({ loggedIn: false, setupNeeded: false, status: nul
 export const toasts = $state([])
 
 let toastId = 0
-export function notify(text, error = false) {
+/** action: { label, run } – a button in the message, e.g. Undo. Returns a function that closes the message. */
+export function notify(text, error = false, action = null) {
   const id = ++toastId
-  toasts.push({ id, text, error })
-  setTimeout(() => {
+  const close = () => {
     const i = toasts.findIndex((x) => x.id === id)
     if (i >= 0) toasts.splice(i, 1)
-  }, error ? 6000 : 2600)
+  }
+  toasts.push({ id, text, error, action: action && { label: action.label, run: () => { close(); action.run() } } })
+  setTimeout(close, action ? 8000 : error ? 6000 : 2600)
+  return close
 }
 
 // copy to the clipboard; the Clipboard API only exists on https/localhost, so plain http

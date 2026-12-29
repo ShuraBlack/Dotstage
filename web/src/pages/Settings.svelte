@@ -111,7 +111,6 @@
     {#if update?.installed}
       <button class="btn" onclick={shutDown}><Power size={15} /> {t('Shut down')}</button>
     {/if}
-    <button class="btn primary" disabled={!dirty} onclick={save}><Save size={15} /> {t('Save')}</button>
   </div>
 
   <div class="layout">
@@ -258,9 +257,20 @@
       {/if}
     </div>
   </div>
+
+  {#if dirty}
+    <div class="banner savebar" role="status">
+      <span class="grow">{t('Unsaved changes')}</span>
+      <button class="btn primary" onclick={save}><Save size={15} /> {t('Save')}</button>
+    </div>
+  {/if}
 </div>
 
 <style>
+  .savebar {
+    position: sticky; bottom: 1rem; z-index: 30; max-width: 52rem; margin: 1.2rem 0 0 13.5rem; /* below the sections */
+    background: var(--panel-2); box-shadow: 0 14px 30px -10px #000;
+  }
   .layout { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 1.5rem; align-items: start; }
   .toc { position: sticky; top: 4.5rem; display: grid; gap: 0.15rem; }
   .toc a { padding: 0.45rem 0.7rem; border-radius: 6px; color: var(--text-2); font: 500 0.88rem var(--font-display); letter-spacing: 0.03em; }
@@ -297,6 +307,7 @@
   .phone { display: none; }
   @media (max-width: 860px) {
     .phone { display: block; }
+    .savebar { bottom: 4.8rem; margin-left: 0; } /* above the navigation */
     .layout { grid-template-columns: minmax(0, 1fr); }
     .sections { grid-template-columns: minmax(0, 1fr); }
     .toc { display: none; }

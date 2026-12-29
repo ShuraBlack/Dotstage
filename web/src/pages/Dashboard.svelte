@@ -82,7 +82,7 @@
         <span class="chip">{st?.display.width}×{st?.display.height}</span>
         {#if st?.display.backend === 'preview'}<span class="chip">{t('Preview')}</span>{/if}
         <span class="spacer"></span>
-        {#if st?.current}<a class="btn sm ghost" href={`#/scenes/${encodeURIComponent(st.current)}`}><Pencil size={14} /> {t('Edit')}</a>{/if}
+        {#if st?.current}<a class="btn sm ghost" href={`#/scenes/${encodeURIComponent(st.current)}`} title={t('Edit')} aria-label={t('Edit')}><Pencil size={14} /> <span class="word">{t('Edit')}</span></a>{/if}
       </div>
       <div class="panel-body"><Matrix /></div>
 
@@ -206,6 +206,7 @@
   .app strong { display: block; font: 600 0.92rem var(--font-display); letter-spacing: 0.03em; }
   .app small { display: block; color: var(--muted); font-size: 0.8rem; line-height: 1.3; }
   .hero .panel-body { padding: 1.2rem; }
+  @media (max-width: 480px) { .hero .word { display: none; } }
   .switcher {
     display: flex; gap: 0.7rem; overflow-x: auto; padding: 0 1.2rem 1.2rem;
     scroll-snap-type: x proximity; scroll-padding-inline: 1.2rem; /* snap next to the padding, not onto the edge */

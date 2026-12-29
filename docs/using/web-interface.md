@@ -37,6 +37,8 @@ The order in which scenes play, each with a duration, a time window and a condit
 playlists (for example "Day" and "Night") can be kept, exported and imported.
 The bar above the list shows one cycle, each scene as wide as its duration (striped: with a time
 window or condition); the scene on the matrix right now is green. A thumbnail opens its scene in the editor.
+Drag an entry by its handle or use the arrows to reorder. A removed entry can be brought back with
+**Undo** in the message for a few seconds.
 Every change is saved by itself; the scene on the matrix keeps playing and the edited list applies
 from the next switch.
 See [Playlist, schedule and screens](playlist.md).
@@ -84,6 +86,8 @@ time, CPU use (100 % = one full core), threads, async tasks, event loop delay an
 | Export & import | Your whole setup as one file to give to someone | [Sharing your setup](updates-and-maintenance.md#sharing-your-setup) |
 | Updates | Installed and latest version, install, roll back | [Updates and maintenance](updates-and-maintenance.md) |
 | Security | Change the admin password | |
+
+After a change, a bar with **Save** stays at the bottom until you save.
 
 **Restart** at the top restarts Dotstage. **Shut down** powers the Pi off cleanly, so you can unplug
 it without risking the SD card. To start it again, unplug the power and plug it back in. The button

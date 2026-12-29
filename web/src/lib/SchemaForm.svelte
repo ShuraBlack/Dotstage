@@ -32,7 +32,7 @@
   const COLOR = /(color|fill|outline|background|border|shadow|track|marker)2?$/
   const FORMAT_PRESETS = ['%H:%M', '%H:%M:%S', '%d.%m.%Y', '%a %d.%m.', '%A', '%d. %B']
   const ENUM_LABELS = {
-    left: t('Left'), center: t('Center'), right: t('Right'), none: t('Original'), stretch: t('Stretch'), cover: t('Cover'),
+    left: t('Left'), center: t('Center'), right: t('Right'), none: t('None'), stretch: t('Stretch'), cover: t('Cover'),
     contain: t('Contain'), vertical: t('Vertical'), horizontal: t('Horizontal'), diagonal: t('Diagonal'), de: t('German'), en: t('English'), off: t('Off'), check: t('Check only'), install: t('Install'), auto: t('Auto'),
     up: t('Up'), down: t('Down'), fade: t('Fade'), always: t('Always'),
     rgbmatrix: t('Matrix'), preview: t('Preview only'), area: t('Area'), line: t('Line'), bars: t('Bars'),
@@ -74,7 +74,7 @@
     else if (s.type === 'object' && s.properties) kind = 'object'
     else if (s.type === 'object' && s.additionalProperties?.type === 'string') kind = 'kv'
     const meta = fields[key] ?? {}
-    const min = s.minimum ?? s.exclusiveMinimum
+    const min = s.minimum
     const max = s.maximum ?? s.exclusiveMaximum
     return {
       key, s, kind, optional, min, max,
@@ -123,7 +123,7 @@
   }
   const enumOptions = (f) => [
     ...(f.optional ? [{ value: null, label: t('Default') }] : []),
-    ...f.s.enum.map((v) => ({ value: v, label: ENUM_LABELS[v] ?? String(v) })),
+    ...f.s.enum.map((v) => ({ value: v, label: f.key === 'fit' && v === 'none' ? t('Original') : ENUM_LABELS[v] ?? String(v) })),
   ]
   const TRANSITION_LABELS = {
     none: t('Cut (none)'), fade: t('Fade'), 'slide-left': t('Slide left'), 'slide-right': t('Slide right'),
@@ -159,7 +159,7 @@
     />
   {:else if f.kind === 'number'}
     <NumberInput
-      value={value[f.key]} min={f.min} max={f.max} step={f.s.type === 'integer' ? 1 : 0.5}
+      value={value[f.key]} min={f.min} above={f.s.exclusiveMinimum} max={f.max} step={f.s.type === 'integer' ? 1 : 0.5}
       nullable={f.optional} onchange={(v) => set(f.key, v)}
     />
   {:else if f.kind === 'color'}

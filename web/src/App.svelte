@@ -65,7 +65,7 @@
     const target = () => location.hash.slice(1) || '/'
     const onHash = async () => {
       if (target() !== route && leave.dirty?.() && !(await confirmDialog({
-        title: t('Discard changes?'), text: t('This scene has unsaved changes.'), confirm: t('Discard'), danger: true,
+        title: t('Discard changes?'), text: t('There are unsaved changes on this page.'), confirm: t('Discard'), danger: true,
       }))) history.replaceState(null, '', `#${route}`) // stay; fires no hashchange
       route = target()
     }
@@ -212,7 +212,7 @@
         {:else if route === '/mods'}
           <Mods />
         {:else if route === '/settings'}
-          <Settings_ />
+          <Settings_ onlogout={logout} />
         {:else if route === '/help' || route.startsWith('/help/')}
           <Help path={route.slice(6)} />
         {:else}

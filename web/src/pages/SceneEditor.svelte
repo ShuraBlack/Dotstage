@@ -8,11 +8,12 @@
   import SchemaForm from '../lib/SchemaForm.svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
+  import { layerOpen } from '../lib/layers.js'
   import HelpButton from '../lib/ui/HelpButton.svelte'
   import { NODE_CATEGORIES, fieldsFor, nodeMeta } from '../lib/meta.js'
   import { defaultsFor } from '../lib/schema.js'
   import { around, snap as snapTo, touching } from '../lib/snap.js'
-  import { attempt, catalog, confirmDialog, leave, notify, session } from '../lib/state.svelte.js'
+  import { attempt, catalog, confirmDialog, guardLeave, notify, session } from '../lib/state.svelte.js'
   import Matrix from '../lib/ui/Matrix.svelte'
   import Modal from '../lib/ui/Modal.svelte'
 
@@ -27,6 +28,7 @@
   let boxes = $state(true)
   let jsonMode = $state(false)
   let jsonText = $state('')
+  let jsonStart = $state('') // the text as it was opened or last applied
   let palette = $state(false)
   let paletteQuery = $state('')
   const focus = (el) => requestAnimationFrame(() => el.focus()) // autofocus does not fire inside the modal
@@ -51,7 +53,7 @@
     location.hash = '#/services'
   }
   const snap = $derived(scene ? JSON.stringify(scene) : '')
-  const dirty = $derived(scene && snap !== saved)
+  const dirty = $derived(scene && (snap !== saved || (jsonMode && jsonText !== jsonStart)))
 
   $effect(() => {
     api(url).then((data) => {
@@ -73,6 +75,7 @@
 
   // every change: render it live (editor stream) and refresh the element boxes
   let pushTimer
+  let previewError = $state('')
   $effect(() => {
     if (!snap) return
     const body = snap
@@ -81,8 +84,9 @@
     pushTimer = setTimeout(async () => {
       try {
         bounds = (await api(`/editor/scene${live ? '?live=true' : ''}`, { method: 'PUT', body: JSON.parse(body) })).bounds
-      } catch {
-        /* invalid intermediate state while typing; the inspector shows the problem on save */
+        previewError = ''
+      } catch (e) {
+        previewError = e.message // also an invalid intermediate state while typing
       }
     }, 60)
   })
@@ -93,16 +97,18 @@
     if (!snap) return
     const s = snap
     clearTimeout(histTimer)
-    histTimer = setTimeout(() => {
-      if (s !== lastSnap) {
-        undoStack.push(lastSnap)
-        if (undoStack.length > 100) undoStack.shift()
-        redoStack = []
-        lastSnap = s
-      }
-    }, 350)
+    histTimer = setTimeout(() => addStep(s), 350)
   })
+  function addStep(s) {
+    clearTimeout(histTimer)
+    if (s === lastSnap) return
+    undoStack.push(lastSnap)
+    if (undoStack.length > 100) undoStack.shift()
+    redoStack = []
+    lastSnap = s
+  }
   function undo() {
+    addStep(snap) // an edit just before is a step of its own
     if (!undoStack.length) return
     redoStack.push(snap)
     lastSnap = undoStack.pop()
@@ -110,6 +116,7 @@
     fixSelection()
   }
   function redo() {
+    addStep(snap)
     if (!redoStack.length) return
     undoStack.push(snap)
     lastSnap = redoStack.pop()
@@ -293,6 +300,7 @@
 
   // --- saving ------------------------------------------------------------------------------
   async function save(show = false) {
+    if (jsonMode && !applyJson()) return
     const body = $state.snapshot(scene)
     if (!(await attempt(() => api(url, { method: 'PUT', body }), show ? undefined : t('Saved')))) return
     saved = JSON.stringify(body)
@@ -304,12 +312,15 @@
   // --- export / import: the scene as a file (images and fonts it uses are not included) ---------
   let importer = $state()
   function exportScene() {
+    if (jsonMode && !applyJson()) return
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([JSON.stringify({ dotstage_scene: 1, ...$state.snapshot(scene) }, null, 2)], { type: 'application/json' }))
     a.download = `${id}.dotstage-scene.json`
     a.click()
     URL.revokeObjectURL(a.href)
   }
+  const isNode = (n) => typeof n?.type === 'string' && (n.children === undefined || isScene(n))
+  const isScene = (s) => Array.isArray(s?.children) && s.children.every(isNode)
   async function importScene(file) {
     if (!file) return
     let data
@@ -318,7 +329,7 @@
     } catch {
       data = null
     }
-    if (!data || typeof data !== 'object' || !Array.isArray(data.children)) {
+    if (!isScene(data)) {
       return notify(t('Not a scene file'), true)
     }
     delete data.dotstage_scene
@@ -329,17 +340,27 @@
   }
   function toggleJson() {
     if (!jsonMode) {
-      jsonText = JSON.stringify($state.snapshot(scene), null, 2)
+      jsonText = jsonStart = JSON.stringify($state.snapshot(scene), null, 2)
       jsonMode = true
-      return
-    }
+    } else if (applyJson()) jsonMode = false
+  }
+  function applyJson() {
+    if (jsonText === jsonStart) return true
+    let data
     try {
-      scene = JSON.parse(jsonText)
-      picks = []
-      jsonMode = false
+      data = JSON.parse(jsonText)
     } catch (e) {
-      attempt(async () => { throw new Error(t('Invalid JSON: {error}', { error: e.message })) })
+      notify(t('Invalid JSON: {error}', { error: e.message }), true)
+      return false
     }
+    if (!isScene(data)) {
+      notify(t('Not a scene: it needs a list "children" of elements with a "type"'), true)
+      return false
+    }
+    scene = data
+    picks = []
+    jsonStart = jsonText
+    return true
   }
 
   // --- stage: click to select, drag to move, handles to resize --------------------------------
@@ -435,8 +456,17 @@
   }
 
   function onKey(e) {
-    if (jsonMode || palette || e.target.closest?.('input, textarea, [contenteditable]')) return
     const mod = e.ctrlKey || e.metaKey
+    if (mod && e.key.toLowerCase() === 's') {
+      e.preventDefault()
+      if (!scene || layerOpen()) return
+      const field = document.activeElement
+      field?.blur() // numbers and lists take over their text on leaving the field
+      field?.focus()
+      return save()
+    }
+    // the key belongs to a control, or to a menu or dialog in front
+    if (e.defaultPrevented || layerOpen() || jsonMode || !scene || e.target.closest?.('input, textarea, [contenteditable]')) return
     const step = e.shiftKey ? 5 : 1
     const keys = {
       ArrowLeft: () => nudge(-step, 0), ArrowRight: () => nudge(step, 0),
@@ -445,27 +475,16 @@
     }
     if (mod && e.key.toLowerCase() === 'z') { e.shiftKey ? redo() : undo(); e.preventDefault() }
     else if (mod && e.key.toLowerCase() === 'y') { redo(); e.preventDefault() }
-    else if (mod && e.key.toLowerCase() === 's') { save(); e.preventDefault() }
     else if (mod && e.key.toLowerCase() === 'd') { duplicate(); e.preventDefault() }
     else if (mod && e.key.toLowerCase() === 'c' && chosen.length && !getSelection().toString()) { copy(); e.preventDefault() }
     else if (mod && e.key.toLowerCase() === 'v') { paste(); e.preventDefault() }
     else if (!mod && keys[e.key]) { keys[e.key](); e.preventDefault() }
   }
   $effect(() => {
-    const warn = (e) => { if (dirty) e.preventDefault() }
     addEventListener('keydown', onKey)
-    addEventListener('beforeunload', warn)
-    return () => {
-      removeEventListener('keydown', onKey)
-      removeEventListener('beforeunload', warn)
-    }
+    return () => removeEventListener('keydown', onKey)
   })
-
-  $effect(() => {
-    const unsaved = () => dirty
-    leave.dirty = unsaved
-    return () => { if (leave.dirty === unsaved) leave.dirty = null } // the next editor may have set its own
-  })
+  guardLeave(() => dirty)
 
   $effect(() => { if (palette) paletteQuery = '' })
   const paletteGroups = $derived(
@@ -516,14 +535,14 @@
   <header class="ehead">
     <a class="btn icon ghost" href="#/scenes" title={t('Back to scenes')}><ArrowLeft size={18} /></a>
     {#if scene}
-      <input class="title" bind:value={scene.name} placeholder={id} aria-label={t('Scene name')} />
+      <input class="title" bind:value={scene.name} disabled={jsonMode} placeholder={id} aria-label={t('Scene name')} />
       <span class="chip">{id}</span>
       {#if dirty}<span class="chip amber">{t('unsaved')}</span>{/if}
     {/if}
     <span class="spacer"></span>
     <HelpButton doc="using/scenes.md" />
-    <button class="btn icon ghost" title={t('Undo (Ctrl+Z)')} disabled={!undoStack.length} onclick={undo}><Undo2 size={17} /></button>
-    <button class="btn icon ghost" title={t('Redo (Ctrl+Y)')} disabled={!redoStack.length} onclick={redo}><Redo2 size={17} /></button>
+    <button class="btn icon ghost" title={t('Undo (Ctrl+Z)')} disabled={jsonMode || !undoStack.length} onclick={undo}><Undo2 size={17} /></button>
+    <button class="btn icon ghost" title={t('Redo (Ctrl+Y)')} disabled={jsonMode || !redoStack.length} onclick={redo}><Redo2 size={17} /></button>
     <button class="btn icon ghost" title={t('Export scene')} disabled={!scene} onclick={exportScene}><Download size={17} /></button>
     <button class="btn icon ghost" title={t('Import scene (replaces this one until you save)')} disabled={!scene} onclick={() => importer.click()}><Upload size={17} /></button>
     <input bind:this={importer} type="file" accept=".json,application/json" hidden
@@ -626,6 +645,7 @@
             <button class="btn icon sm ghost" {title} disabled={!selected.length} onclick={() => align(axis, at)}><Icon size={15} /></button>
           {/each}
         </div>
+        {#if previewError}<p class="tips nopreview" role="status">{t('Preview not updated: {error}', { error: previewError })}</p>{/if}
         <p class="tips muted">
           {t('Click selects (Ctrl: several), drag moves and snaps (Alt: freely), the handles resize. Arrow keys: 1 px (Shift: 5 px) · Del deletes · Ctrl+C/V · Ctrl+Z/Y · Ctrl+S saves')}
         </p>
@@ -689,6 +709,7 @@
 
 <style>
   .editor { display: flex; flex-direction: column; gap: 0.9rem; height: calc(100vh - 5.5rem); min-height: 34rem; }
+  .nopreview { color: var(--amber); }
   .ehead { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
   .needs { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin-top: -0.3rem; }
   .needs .label { margin-right: 0.2rem; }

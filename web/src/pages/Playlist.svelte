@@ -3,7 +3,7 @@
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
   import HelpButton from '../lib/ui/HelpButton.svelte'
-  import { attempt, confirmDialog, notify, promptDialog, session } from '../lib/state.svelte.js'
+  import { attempt, confirmDialog, guardLeave, notify, promptDialog, session } from '../lib/state.svelte.js'
   import NumberInput from '../lib/ui/NumberInput.svelte'
   import Select from '../lib/ui/Select.svelte'
   import Thumb from '../lib/ui/Thumb.svelte'
@@ -187,8 +187,11 @@
     saveTimer = setTimeout(save, 600)
   })
   $effect(() => () => { if (dirty && !incomplete) save() }) // leaving the page: save what is still pending
+  guardLeave(() => dirty && (incomplete || saveError)) // only what cannot be saved
   async function openScene(id) {
-    if (scenes[id] && (await keepChanges())) location.hash = `#/scenes/${encodeURIComponent(id)}`
+    if (!scenes[id]) return
+    if (dirty && !incomplete) await save()
+    location.hash = `#/scenes/${encodeURIComponent(id)}`
   }
   const isLive = (it) => editId === active && session.status?.current === it.scene
   const fmtTime = (s) => (s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`)

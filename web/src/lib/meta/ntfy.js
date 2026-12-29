@@ -15,6 +15,6 @@ export default {
     notify: ['Pop-up', 'Content', 'New messages also as Dotstage notifications (overlay and message list)'],
     popup: ['Pop-up seconds', 'Content', '0 = only in the message list'],
     keep: ['Keep (minutes)', 'Content', 'How long a message stays on the card'],
-    tint: ['Glow', 'Appearance', "Background glow in the app's color"],
+    tint: ['Background glow', 'Appearance', "Background glow in the app's color"],
   },
 }

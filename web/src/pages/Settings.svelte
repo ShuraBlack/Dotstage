@@ -1,5 +1,5 @@
 <script>
-  import { Bell, Copy, Download, Hourglass, KeyRound, Network, Pencil, Plus, Power, RefreshCw, RotateCcw, RotateCw, Save, Send, Trash, TriangleAlert, Upload, Wifi } from '@lucide/svelte'
+  import { Bell, Copy, Download, Hourglass, KeyRound, LogOut, Network, Pencil, Plus, Power, RefreshCw, RotateCcw, RotateCw, Save, Send, Trash, TriangleAlert, Upload, Wifi } from '@lucide/svelte'
   import SchemaForm from '../lib/SchemaForm.svelte'
   import WifiPanel from '../lib/WifiPanel.svelte'
   import NumberInput from '../lib/ui/NumberInput.svelte'
@@ -8,11 +8,13 @@
   import Toggle from '../lib/ui/Toggle.svelte'
   import { api } from '../lib/api.js'
   import { fmtBytes } from '../lib/bytes.js'
-  import { t } from '../lib/i18n.js'
+  import { lang, setLang, t } from '../lib/i18n.js'
   import HelpButton from '../lib/ui/HelpButton.svelte'
   import { SETTINGS_FIELDS } from '../lib/meta.js'
-  import { attempt, confirmDialog, copyText, notify, restartDotstage, session, setSchedule } from '../lib/state.svelte.js'
+  import { rebase } from '../lib/rebase.js'
+  import { attempt, confirmDialog, copyText, guardLeave, loadCatalog, notify, restartDotstage, session, setSchedule } from '../lib/state.svelte.js'
 
+  let { onlogout } = $props()
   let settings = $state(null)
   let schema = $state(null)
   let saved = $state('')
@@ -63,6 +65,7 @@
   let logLines = $state([])
   let logLevel = $state('INFO')
   let logLast = 0 // plain, not $state: the effect below must not rerun on every poll
+  const atEnd = (el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 8
   let logPinned = true // scrolled to the bottom: follow new lines
   const RANK = { DEBUG: 0, INFO: 1, WARNING: 2, ERROR: 3, CRITICAL: 4 }
   const shownLog = $derived(logLines.filter((l) => (RANK[l.level] ?? 1) >= RANK[logLevel]))
@@ -81,17 +84,27 @@
   })
 
   const dirty = $derived(settings && JSON.stringify(settings) !== saved)
+  guardLeave(() => dirty)
   const matrixSchema = $derived(schema?.$defs?.MatrixConfig)
 
   async function save() {
-    const r = await attempt(() => api('/settings', { method: 'PUT', body: { ...$state.snapshot(settings), schedule_on: session.status.schedule_on } }), t('Saved'))
-    if (!r) return
-    saved = JSON.stringify(settings)
+    const mine = $state.snapshot(settings)
+    // only what was edited here: brightness, schedule and more can change elsewhere meanwhile
+    const body = await attempt(async () => {
+      const next = rebase(JSON.parse(saved), mine, (await api('/settings')).settings)
+      await api('/settings', { method: 'PUT', body: next })
+      return next
+    }, t('Saved'))
+    if (!body) return
+    settings = rebase(mine, $state.snapshot(settings), body) // plus what was typed while saving
+    saved = JSON.stringify(body)
     session.status = await api('/status')
   }
 
+  let updatePinned = true // like logPinned, for the update console
   async function updateAction(action, text) {
     if (text && !(await confirmDialog({ title: 'Update', text, confirm: t('Continue'), danger: action === 'rollback' }))) return
+    updatePinned = true
     await attempt(() => api(`/update/${action}`, { method: 'POST' }), t('Requested'))
     loadUpdate()
   }
@@ -130,6 +143,7 @@
   async function importFile(e) {
     const file = e.target.files[0]
     e.target.value = '' // the same file can be picked again
+    if (dirty) return notify(t('Save or undo your changes first: the import replaces the settings'), true)
     const chosen = Object.keys(EXTRAS).filter((k) => importExtras[k])
     const mods = chosen.includes('mods')
     let text = t('Scenes, services and playlists with the same ID are replaced; everything else stays.')
@@ -138,7 +152,9 @@
     const form = new FormData()
     form.append('file', file)
     const r = await attempt(() => api(`/import?extras=${chosen.join(',')}`, { method: 'POST', form }), t('Imported'))
-    if (r) imported = r
+    if (!r) return
+    imported = r
+    for (const refresh of [load, loadScreens, () => loadCatalog(api)]) attempt(refresh)
   }
   // automatic backups (settings.backup*, api /backups)
   let backups = $state(null)
@@ -375,7 +391,8 @@
                 </div>
                 {#if update.log && (busy || update.state !== 'idle')}
                   <span class="label">{t('Console')}</span>
-                  <pre class="notes console" {@attach (el) => { update.log; el.scrollTop = el.scrollHeight }}>{update.log}</pre>
+                  <pre class="notes console" {@attach (el) => { update.log; if (updatePinned) el.scrollTop = el.scrollHeight }}
+                    onscroll={(e) => { updatePinned = atEnd(e.currentTarget) }}>{update.log}</pre>
                 {/if}
                 {#if update.available && update.notes}<pre class="notes">{update.notes}</pre>{/if}
               {/if}
@@ -394,7 +411,7 @@
           </div>
           <div class="panel-body grid">
             <div class="log" {@attach (el) => { shownLog; if (logPinned) el.scrollTop = el.scrollHeight }}
-              onscroll={(e) => { const el = e.currentTarget; logPinned = el.scrollTop + el.clientHeight >= el.scrollHeight - 8 }}>
+              onscroll={(e) => { logPinned = atEnd(e.currentTarget) }}>
               {#each shownLog as l (l.n)}
                 <div class={l.level.toLowerCase()} title={logText(l)}><span class="when">{new Date(l.time * 1000).toLocaleTimeString()}</span> <span class="who">{l.name}</span> {l.text}</div>
               {:else}
@@ -411,9 +428,19 @@
             <input class="input" type="password" placeholder={t('Current password')} bind:value={pw.old} autocomplete="current-password" />
             <input class="input" type="password" placeholder={t('New password (min. 6 characters)')} bind:value={pw.new} autocomplete="new-password" />
             <input class="input" type="password" placeholder={t('Repeat')} bind:value={pw.repeat} autocomplete="new-password" />
-            <button class="btn" disabled={!pw.old || pw.new.length < 6}><KeyRound size={14} /> {t('Change')}</button>
+            <button class="btn" disabled={!pw.old || pw.new.length < 6}><KeyRound size={14} /> {t('Change password')}</button>
             <p class="note">{t('Signs out all other browsers.')}</p>
           </form>
+        </section>
+
+        <!-- on phones the navigation has no room for these -->
+        <section class="panel phone">
+          <div class="panel-head"><span class="label">{t('This browser')}</span></div>
+          <div class="panel-body actions">
+            <Segmented size="sm" value={lang} onchange={setLang}
+              options={[{ value: 'en', label: 'EN', title: 'English' }, { value: 'de', label: 'DE', title: 'Deutsch' }]} />
+            <button class="btn sm" onclick={onlogout}><LogOut size={14} /> {t('Log out')}</button>
+          </div>
         </section>
       {/if}
     </div>
@@ -479,7 +506,9 @@
   .pw { display: grid; gap: 0.5rem; max-width: 24rem; }
   .pw .btn { justify-self: start; }
   .pw .note { margin: 0; }
+  .phone { display: none; }
   @media (max-width: 860px) {
+    .phone { display: block; }
     .layout { grid-template-columns: minmax(0, 1fr); }
     .sections { grid-template-columns: minmax(0, 1fr); }
     #logs .panel-head { flex-wrap: wrap; height: auto; }

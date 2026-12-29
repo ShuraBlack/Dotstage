@@ -1,6 +1,7 @@
 <script>
   import { X } from '@lucide/svelte'
   import { t } from '../i18n.js'
+  import { layer } from '../layers.js'
   import { fade, scale } from 'svelte/transition'
 
   let { open = $bindable(false), title = '', width = '34rem', onclose, children, footer } = $props()
@@ -9,12 +10,7 @@
     open = false
     onclose?.()
   }
-  $effect(() => {
-    if (!open) return
-    const key = (e) => e.key === 'Escape' && close()
-    addEventListener('keydown', key)
-    return () => removeEventListener('keydown', key)
-  })
+  $effect(() => { if (open) return layer(close) })
 </script>
 
 {#if open}

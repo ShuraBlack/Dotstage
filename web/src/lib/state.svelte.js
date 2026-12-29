@@ -75,6 +75,19 @@ export function promptDialog({ title, text = '', value = '', placeholder = '', c
 // the open page sets dirty() while it has unsaved changes; App asks before leaving it
 export const leave = { dirty: null }
 
+/** Call while a page is set up: asks before unsaved changes are lost, in the app and when the tab closes. */
+export function guardLeave(dirty) {
+  $effect(() => {
+    const warn = (e) => { if (dirty()) e.preventDefault() }
+    leave.dirty = dirty
+    addEventListener('beforeunload', warn)
+    return () => {
+      if (leave.dirty === dirty) leave.dirty = null // the next page may have set its own
+      removeEventListener('beforeunload', warn)
+    }
+  })
+}
+
 // api passed in like loadCatalog (api.js imports this module)
 export async function restartDotstage(api) {
   if (!(await attempt(() => api('/restart', { method: 'POST' })))) return

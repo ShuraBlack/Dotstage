@@ -6,7 +6,7 @@ details of each area are linked from its section.
 The web interface runs on the Pi itself: open `http://dotstage.local` (or the Pi's address) in any
 browser on your network and log in with the admin password. It follows your browser's language
 (English or German); the toggle at the bottom of the navigation switches it. On a phone the navigation
-moves to the bottom, and you can [add it to the home screen](network-and-access.md#on-the-phone-as-an-app).
+moves to the bottom (language and log out are then at the end of the System page), and you can [add it to the home screen](network-and-access.md#on-the-phone-as-an-app).
 
 The bar at the top shows what is on the matrix right now, what comes next and when, and the brightness.
 The **?** next to a page's title shows its part of this documentation; **Help** in the navigation holds

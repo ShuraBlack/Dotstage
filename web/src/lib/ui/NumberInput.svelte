@@ -1,9 +1,10 @@
 <script>
   // Number field with steppers (Shift = x10); nullable fields accept empty (= default value).
+  // min is allowed itself, above is not (e.g. above 0: a speed).
   import { Minus, Plus } from '@lucide/svelte'
   import { t } from '../i18n.js'
 
-  let { value = $bindable(), min, max, step = 1, nullable = false, placeholder = '', onchange } = $props()
+  let { value = $bindable(), min, above, max, step = 1, nullable = false, placeholder = '', onchange } = $props()
 
   function clamp(v) {
     if (min !== undefined && min !== null && v < min) v = min
@@ -14,16 +15,18 @@
     value = v
     onchange?.(v)
   }
+  const allowed = (v) => above === undefined || v > above
   function bump(dir, e) {
     const s = e?.shiftKey ? step * 10 : step
-    set(clamp(Number(value ?? min ?? 0) + dir * s))
+    const v = clamp(Number(value ?? min ?? 0) + dir * s)
+    if (allowed(v)) set(v)
   }
   function typed(e) {
     const raw = e.target.value.trim().replace(',', '.')
     if (raw === '' && nullable) return set(null)
     const n = Number(raw)
-    if (raw !== '' && !Number.isNaN(n)) set(clamp(n))
-    else e.target.value = value ?? ''
+    if (raw !== '' && !Number.isNaN(n) && allowed(clamp(n))) set(clamp(n))
+    e.target.value = value ?? '' // also when the limit gave the same value as before
   }
   function key(e) {
     if (e.key === 'ArrowUp') { bump(1, e); e.preventDefault() }

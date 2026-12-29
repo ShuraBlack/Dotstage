@@ -9,7 +9,7 @@
   import { byCategory, fieldsFor, serviceCat, serviceMeta } from '../lib/meta.js'
   import { neededServices } from '../lib/needs.js'
   import { defaultsFor } from '../lib/schema.js'
-  import { attempt, catalog, confirmDialog, copyText, notify, session } from '../lib/state.svelte.js'
+  import { attempt, catalog, confirmDialog, copyText, guardLeave, notify, session } from '../lib/state.svelte.js'
   import ColorInput from '../lib/ui/ColorInput.svelte'
   import Modal from '../lib/ui/Modal.svelte'
   import Segmented from '../lib/ui/Segmented.svelte'
@@ -39,7 +39,8 @@
   let globals = $state([])
   let globalsSaved = $state('')
   $effect(() => { api('/globals').then((g) => { globals = toRows(g); globalsSaved = JSON.stringify(globals) }) })
-  const globalsDirty = $derived(JSON.stringify(globals) !== globalsSaved)
+  const globalsDirty = $derived(globalsSaved && JSON.stringify(globals) !== globalsSaved)
+  guardLeave(() => globalsDirty)
   function addGlobal(color) {
     const used = new Set(globals.map((g) => g.name))
     let name = color ? 'color' : 'value'
@@ -50,7 +51,7 @@
     const names = globals.map((g) => g.name.trim())
     if (names.some((n) => !/^[A-Za-z0-9_-]{1,40}$/.test(n))) return notify(t('Names: letters, digits, - and _ only'), true)
     if (new Set(names).size !== names.length) return notify(t('Every name only once'), true)
-    const body = Object.fromEntries(globals.map((g) => [g.name.trim(), /^-?\d+(\.\d+)?$/.test(g.value.trim()) ? Number(g.value) : g.value]))
+    const body = Object.fromEntries(globals.map((g) => [g.name.trim(), /^-?(0|[1-9]\d*)(\.\d+)?$/.test(g.value.trim()) ? Number(g.value) : g.value]))
     const saved = await attempt(() => api('/globals', { method: 'PUT', body }), t('Saved'))
     if (saved) {
       catalog.globals = saved

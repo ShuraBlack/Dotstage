@@ -88,7 +88,7 @@
         <span class="chip">{st?.display.width}×{st?.display.height}</span>
         {#if st?.display.backend === 'preview'}<span class="chip">{t('Preview')}</span>{/if}
         <span class="spacer"></span>
-        <a class="btn sm ghost" href={`#/scenes/${encodeURIComponent(st?.current ?? '')}`}><Pencil size={14} /> {t('Edit')}</a>
+        {#if st?.current}<a class="btn sm ghost" href={`#/scenes/${encodeURIComponent(st.current)}`}><Pencil size={14} /> {t('Edit')}</a>{/if}
       </div>
       <div class="panel-body"><Matrix /></div>
 

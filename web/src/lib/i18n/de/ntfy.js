@@ -13,6 +13,6 @@ export default {
   '0 = only in the message list': '0 = nur in der Nachrichtenliste',
   'Keep (minutes)': 'Behalten (Minuten)',
   'How long a message stays on the card': 'Wie lange eine Meldung auf der Karte bleibt',
-  Glow: 'Schein',
+  'Background glow': 'Hintergrundschein',
   "Background glow in the app's color": 'Hintergrundschein in der Farbe der App',
 }

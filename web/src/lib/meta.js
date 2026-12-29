@@ -89,7 +89,6 @@ export const FIELDS = {
   verify_tls: F('Verify TLS', 'Sign-in', 'Turn off only for a device on your network with a self-signed certificate (https)'),
   field: F('Field', 'Content', 'For lists of objects: which value, e.g. temp'),
   every: F('Sample every', 'Content', 'Seconds between two points'),
-  points: F('Points', 'Content', 'How many of the newest values are shown'),
   style: F('Style', 'Appearance'),
   name: F('Name', 'General', 'Only for you, shown in the layer list'),
   visible: F('Visible', 'General'),
@@ -205,6 +204,7 @@ const TYPE_FIELDS = { // node/service type -> its own field labels (mods: from t
     background: F('Background', 'Appearance', 'Empty = sky color by time of day; a color = always this color'),
     service: F('Service ID', 'Content', 'Weather service: its weather for auto, sunrise and sunset for the sky color'),
   },
+  graph: { points: F('Points', 'Content', 'How many of the newest values are shown') },
   time: {
     windows: F('Time windows', 'Time windows', 'Each one is true inside, false outside; to before from runs over midnight'),
     name: F('Name', 'Time windows', 'Data key, e.g. night gives {time.night}'),

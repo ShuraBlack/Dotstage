@@ -2,6 +2,7 @@
   // Floating panel anchored to its trigger. Fixed positioning so scrolling containers
   // (inspector, modals) never clip it; flips upwards near the bottom of the window.
   import { fly } from 'svelte/transition'
+  import { layer } from '../layers.js'
 
   // the menu lives in <body>: no ancestor transform, overflow or stacking context can move or hide it
   function portal(node) {
@@ -35,14 +36,13 @@
     const outside = (e) => {
       if (!root.contains(e.target) && !e.target.closest?.('.pop-menu')) open = false
     }
-    const key = (e) => e.key === 'Escape' && (open = false)
+    const unlayer = layer(() => (open = false))
     addEventListener('pointerdown', outside, true)
-    addEventListener('keydown', key)
     addEventListener('resize', place)
     addEventListener('scroll', place, true)
     return () => {
       removeEventListener('pointerdown', outside, true)
-      removeEventListener('keydown', key)
+      unlayer()
       removeEventListener('resize', place)
       removeEventListener('scroll', place, true)
     }

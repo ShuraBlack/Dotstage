@@ -24,11 +24,12 @@
   const builtinFonts = $derived(catalog.fontNames.filter((f) => !catalog.fonts.includes(f) && match(f)))
 
   async function upload(files) {
+    const kind = tab // the tab can change while files upload
     for (const file of files) {
       uploading++
       const form = new FormData()
       form.append('file', file)
-      await attempt(() => api(`/assets/${tab}`, { method: 'POST', form }), t('{name} uploaded', { name: file.name }))
+      await attempt(() => api(`/assets/${kind}`, { method: 'POST', form }), t('{name} uploaded', { name: file.name }))
       uploading--
     }
     changed++

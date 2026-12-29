@@ -50,7 +50,7 @@
     <!-- svelte-ignore a11y_autofocus -->
     <div class="pop-search"><input class="input search" placeholder={t('Search…')} bind:value={query} onkeydown={key} autofocus /></div>
   {/if}
-  {#each filtered as o, i (o.value)}
+  {#each filtered as o, i}<!-- no key: logo.png and logo.jpg have the same value -->
     <button
       type="button" class="opt" class:on={o.value === value} class:active={i === active}
       onclick={() => pick(o)} onmouseenter={() => (active = i)}

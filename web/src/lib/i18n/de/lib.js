@@ -379,6 +379,7 @@ export default {
   Custom: 'Eigene',
   None: 'Keine',
   none: 'keine',
+  None: 'Keine',
   'Drag files here or click': 'Dateien hierher ziehen oder klicken',
   tiny: 'winzig',
   small: 'klein',

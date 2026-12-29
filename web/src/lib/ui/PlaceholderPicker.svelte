@@ -17,7 +17,7 @@
   const keys = $derived(
     Object.entries(data)
       .filter(([k]) => !k.split('.').pop().startsWith('_'))
-      .filter(([k]) => !query || k.includes(query.toLowerCase())),
+      .filter(([k]) => !query || k.toLowerCase().includes(query.toLowerCase())),
   )
   const fmt = (v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : String(v).slice(0, 24))
 

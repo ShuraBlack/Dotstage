@@ -18,7 +18,7 @@ first below; everything else is marked *should work*. If you run Dotstage on oth
 | Raspberry Pi | Raspberry Pi 3 (1 GB) | Pi 3 B+, Zero 2 W, Pi 4, Pi 5 (the Pi 5 uses the library's RP1 backend, which is still new) |
 | Operating system | Raspberry Pi OS Lite 64-bit | Bookworm or Trixie, 64-bit only. 32-bit is not supported; the installer stops on it |
 | Panel | [Seengreat RGB Matrix P3.0 64×64](https://seengreat.com/product/192/matrix-panel-3mm) (HUB75, 1/32 scan) | HUB75 panels the library supports: directly addressed, ABC shift register, FM6126A/FM6127 (`panel_type`). Chained and parallel setups |
-| Adapter | [Seengreat RGB Matrix Adapter Board](https://seengreat.com/product/194/rgb-matrix-adapter-board) | Adafruit RGB Matrix HAT/Bonnet (`adafruit-hat`, or `adafruit-hat-pwm` with the PWM solder bridge), passive/active adapter boards, direct wiring (`regular`) |
+| Adapter | [Seengreat RGB Matrix Adapter Board](https://seengreat.com/product/194/rgb-matrix-adapter-board) | Adafruit RGB Matrix HAT/Bonnet (`adafruit-hat`, or `adafruit-hat-pwm` with the PWM solder bridge), passive/active adapter boards, direct wiring (`regular`). Be careful with offers on Amazon. They most likely come with an older hardware revision that lacks the jumper for powering the Pi and one or two panels. |
 | Power supply | 5 V 8 A (40 W) desktop supply with a 5.5 × 2.1/2.5 mm barrel plug, into the adapter's DC jack | Any 5 V supply with enough current for your panels (see below) |
 
 Templates come in two sizes, **64×32** and **64×64**. On other matrices a new scene from a template

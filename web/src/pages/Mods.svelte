@@ -1,18 +1,19 @@
 <script>
   import SdCard from '../lib/SdCard.svelte'
-  import { ExternalLink, Globe, Trash, Upload } from '@lucide/svelte'
+  import { ExternalLink, Globe, Trash } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
   import HelpButton from '../lib/ui/HelpButton.svelte'
   import { byCategory, modMeta } from '../lib/meta.js'
   import { attempt, catalog, confirmDialog, session } from '../lib/state.svelte.js'
+  import Dropzone from '../lib/ui/Dropzone.svelte'
   import Segmented from '../lib/ui/Segmented.svelte'
   import Toggle from '../lib/ui/Toggle.svelte'
 
   let mods = $state([])
   let query = $state('')
   let show = $state('all')
-  let picker = $state()
+  let uploading = $state(0)
   let changed = $state(0) // counts installs and deletes, to refresh the SD card bar
 
   async function load() {
@@ -22,13 +23,16 @@
   }
   $effect(() => { load() })
 
-  async function upload(e) {
-    const file = e.target.files[0]
-    e.target.value = '' // the same file can be picked again
-    if (!file || !(await confirmDialog({ title: t('Install mod?'), text: t('"{name}" is Python code. It runs on the Pi with the same rights as Dotstage: your settings, API keys, files and network. Only install it if you trust where it comes from.', { name: file.name }), confirm: t('Install'), danger: true }))) return
+  async function upload(files) {
+    for (const file of files) await install(file) // one after another: each asks first
+  }
+  async function install(file) {
+    if (!(await confirmDialog({ title: t('Install mod?'), text: t('"{name}" is Python code. It runs on the Pi with the same rights as Dotstage: your settings, API keys, files and network. Only install it if you trust where it comes from.', { name: file.name }), confirm: t('Install'), danger: true }))) return
     const form = new FormData()
     form.append('file', file)
+    uploading++
     await attempt(() => api('/mods', { method: 'POST', form }), t('{name} installed', { name: file.name }))
+    uploading--
     changed++
     load()
   }
@@ -67,11 +71,13 @@
     <div class="grow">
       <h1>Mods <HelpButton doc="using/web-interface.md#mods" /></h1>
     </div>
-    <button class="btn primary" onclick={() => picker.click()}><Upload size={15} /> {t('Install mod')}</button>
-    <input bind:this={picker} type="file" accept=".zip" hidden onchange={upload} />
   </div>
 
   <SdCard refresh={changed} />
+  <div class="install">
+    <Dropzone accept=".zip" onfiles={upload} text={uploading ? t('Uploading… ({n})', { n: uploading }) : t('Drop a mod here or click')}
+      hint={t('ZIP file, max. 10 MB. Runs after a restart.')} />
+  </div>
 
   <div class="tools sticky-tools">
     <input class="input search" type="search" bind:value={query} placeholder={t('Search…')} aria-label={t('Search…')} />
@@ -120,6 +126,7 @@
 </div>
 
 <style>
+  .install { margin-bottom: 0.6rem; }
   .tools { display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; margin-bottom: 0.4rem; }
   .search { width: 16rem; max-width: 100%; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 0.8rem; }

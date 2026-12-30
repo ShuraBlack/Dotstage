@@ -305,7 +305,7 @@ Complete examples: `src/dotstage/mods_builtin/spotify` and `google_calendar`.
 cd examples/mods && zip -r hello.zip hello        # mod.json at the root or in exactly one folder
 ```
 
-**Mods → install mod** uploads the ZIP, then **System → restart**.
+Drop the ZIP on the area at the top of the **Mods** page (or click there), then **System → Restart**.
 Mods can also be disabled and deleted there (built-in ones can only be disabled).
 
 > **Security:** mods are Python code and run with the privileges of the user `dotstage`.

@@ -65,7 +65,7 @@ they use. In the editor you pick them by name without the extension. See [Images
 
 All built-in and installed mods as cards with what they add, their tags and panel sizes. Click a tag
 to see similar mods. Each mod can be turned off; your own mods are
-installed here as a ZIP file with **Install mod**. Mods are Python code and run on the Pi, so only install
+installed here as a ZIP file: drop it on the area at the top or click there. Mods are Python code and run on the Pi, so only install
 them from sources you trust. See [Writing mods](../extending/mods.md).
 
 The bar at the top shows how full the SD card is and what the mods take of it.

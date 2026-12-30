@@ -303,7 +303,7 @@ class StopView(LiveNode):
         ground = h - 3
         skyline(draw, w, ground)
         stop = w - 11
-        sprite(draw, SHELTER, stop + 1, ground - 11, {"#": "#5f6b80", "h": "#ffd42a", "s": "#8a96ad", "p": "#f0c8a0", "b": "#4da3ff"})
+        sprite(draw, SHELTER, stop + 1, ground - len(SHELTER), {"#": "#5f6b80", "h": "#ffd42a", "s": "#8a96ad", "p": "#f0c8a0", "b": "#4da3ff"})
         draw.rectangle((0, ground, w, h), fill=(48, 52, 62, 255))
         clock = time.time()
         rows = [d for d in data.get("_departures") or [] if not d.get("cancelled")]

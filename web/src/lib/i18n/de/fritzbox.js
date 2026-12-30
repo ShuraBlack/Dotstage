@@ -17,4 +17,8 @@ export default {
   'Language of the call texts on the matrix': 'Sprache der Anruftexte auf der Matrix',
   'External IP': 'Externe IP',
   'Also fetch the public IPv4 address (anyone in the room can read it)': 'Auch die öffentliche IPv4-Adresse holen (jeder im Raum kann sie lesen)',
+  'Data flow': 'Datenfluss',
+  'Packets run between internet and router, faster the more the line is in use': 'Pakete laufen zwischen Internet und Router, je mehr Auslastung, desto schneller',
+  'Download color': 'Download-Farbe',
+  'Upload color': 'Upload-Farbe',
 }

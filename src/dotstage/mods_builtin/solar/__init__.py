@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw
 from pydantic import Field, PrivateAttr, SecretStr
 
 from dotstage.nodes.decor import to_rgb
-from dotstage.nodes.live import LiveNode
+from dotstage.nodes.live import LiveNode, sprite
 from dotstage.services import pick
 from dotstage.util import basic_auth
 
@@ -122,7 +122,7 @@ class SolarFlow(LiveNode):
             # surplus is solar power, what comes in is grid power
             self._flow(draw, (w - ICON - 2, cy), (mid + ICON + 1, cy), grid, now,
                        self.grid_color if grid > 0 else self.sun_color)
-            self._icon(draw, PYLON, w - ICON, low, self.grid_color)
+            sprite(draw, PYLON, w - ICON, low, {"#": self.grid_color})
         if battery is not None:
             # the devices only tell the charge; what is missing in the balance flows out of the battery
             out = load - (power or 0) - (grid or 0) if load is not None else 0
@@ -133,17 +133,9 @@ class SolarFlow(LiveNode):
             draw.rectangle((0, low + 1, 7, h - 1), outline=color)
             if level := round((ICON - 3) * battery / 100):
                 draw.rectangle((1, h - 1 - level, 6, h - 2), fill=color)
-        self._icon(draw, SUN, mid, 0, self.sun_color if power else "#4a4f5c")
-        self._icon(draw, HOUSE, mid, low, self.house_color)
+        sprite(draw, SUN, mid, 0, {"#": self.sun_color if power else "#4a4f5c"})
+        sprite(draw, HOUSE, mid, low, {"#": self.house_color, "o": "#ffe082"})
         return img
-
-    @staticmethod
-    def _icon(draw, rows: tuple[str, ...], x: int, y: int, color: str) -> None:
-        fill = {"#": (*to_rgb(color), 255), "o": (255, 224, 130, 255)}
-        for dy, row in enumerate(rows):
-            for dx, ch in enumerate(row):
-                if ch in fill:
-                    draw.point((x + dx, y + dy), fill=fill[ch])
 
     @staticmethod
     def _flow(draw, a: tuple[int, int], b: tuple[int, int], watts: float, now: float, color: str) -> None:

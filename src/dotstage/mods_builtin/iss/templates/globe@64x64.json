@@ -1,0 +1,15 @@
+{
+  "type": "scene",
+  "name": "ISS around the globe",
+  "duration": 30,
+  "children": [
+    {"type": "iss_globe", "name": "Globe", "x": 0, "y": 0, "w": 64, "h": 56},
+    {"type": "text", "name": "Distance", "text": "{iss.distance} km", "font": "4x6", "x": 1, "y": 58, "color": "#ffd27a", "update_hz": 0.2},
+    {"type": "text", "text": "ISS", "font": "4x6", "x": 63, "y": 58, "align": "right", "color": "#ffffff"}
+  ],
+  "i18n": {"de": {
+    "ISS around the globe": "ISS um den Globus",
+    "Globe": "Globus",
+    "Distance": "Entfernung"
+  }}
+}

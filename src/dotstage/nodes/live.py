@@ -114,3 +114,22 @@ def pulse(draw: ImageDraw.ImageDraw, x: float, y: float, phase: float, radius: f
     k = phase % 1
     r = 1 + k * (radius - 1)
     draw.ellipse((x - r, y - r, x + r, y + r), outline=(*color, round(220 * (1 - k))))
+
+
+def sprite(draw: ImageDraw.ImageDraw, rows: tuple[str, ...], x: float, y: float, colors: dict[str, str]) -> None:
+    """Pixel art: one letter per pixel, `colors` gives the letters their color; others stay free."""
+    fill = {ch: (*to_rgb(c), 255) for ch, c in colors.items()}
+    for dy, row in enumerate(rows):
+        for dx, ch in enumerate(row):
+            if ch in fill:
+                draw.point((round(x) + dx, round(y) + dy), fill=fill[ch])
+
+
+def skyline(draw: ImageDraw.ImageDraw, w: int, ground: int) -> None:
+    """Dim houses with a few lit windows as a backdrop, the same ones every time."""
+    for i in range(w // 7 + 1):
+        x, top = i * 7, ground - round(ground * (0.25 + (i * 37 % 11) / 25))
+        draw.rectangle((x, top, x + 5, ground), fill=(26, 31, 48, 255))
+        for n, y in enumerate(range(top + 2, ground - 2, 3)):
+            if (i * 5 + n * 3) % 4 == 0:
+                draw.point((x + 1 + (i + n) % 2 * 2, y), fill=(120, 100, 50, 255))

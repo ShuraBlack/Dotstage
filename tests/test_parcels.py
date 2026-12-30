@@ -100,7 +100,7 @@ def test_templates_render(app):
     for size in ((64, 32), (64, 64)):
         for lang in ("en", "de"):
             tpls = {k: v for k, v in app.templates_for(size, lang).items() if k.startswith("parcels/")}
-            assert set(tpls) == {"parcels/parcels"}
+            assert set(tpls) == {"parcels/delivery", "parcels/parcels"}
             for d in (data, {}):
                 scene = app.scenes.parse_dict(tpls["parcels/parcels"])
                 scene.tick(0, Context(data=d), size)

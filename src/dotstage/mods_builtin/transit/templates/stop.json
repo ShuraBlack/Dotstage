@@ -1,0 +1,14 @@
+{
+  "type": "scene",
+  "name": "At the stop",
+  "duration": 20,
+  "children": [
+    {"type": "stop_view", "name": "Stop", "x": 0, "y": 0, "w": 64, "h": 23},
+    {"type": "departure_board", "name": "Departure board", "rows": 1, "y": 24, "h": 8}
+  ],
+  "i18n": {"de": {
+    "At the stop": "An der Haltestelle",
+    "Stop": "Haltestelle",
+    "Departure board": "Abfahrtstafel"
+  }}
+}

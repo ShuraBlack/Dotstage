@@ -16,15 +16,19 @@ DSL: sync rate), down_pct/up_pct and, if switched on, ip (external IPv4).
 from __future__ import annotations
 
 import asyncio
+import math
 import re
 import socket
 import time
 import xml.etree.ElementTree as ET
 from typing import Any, ClassVar
 
+from PIL import Image, ImageDraw
 from pydantic import Field, PrivateAttr, field_validator
 
 from dotstage.i18n import Lang
+from dotstage.nodes.decor import to_rgb
+from dotstage.nodes.live import LiveNode, sprite
 
 HOST = r"^[A-Za-z0-9.-]*$"  # host name or IPv4: goes into a URL or a socket
 CALL_PORT = 1012
@@ -122,7 +126,54 @@ def _keepalive(sock: socket.socket | None) -> None:
             sock.setsockopt(socket.IPPROTO_TCP, getattr(socket, opt), value)
 
 
+GLOBE = ("...#####...", "..#..#..#..", ".#..#.#..#.", "#...#.#...#", "###########", "#...#.#...#", "###########",
+         "#...#.#...#", ".#..#.#..#.", "..#..#..#..", "...#####...")
+ROUTER = (".#.......#.", ".#.......#.", ".#.......#.", ".#.......#.", "###########", "#rrrrrrrrr#", "#rrrrrrrrr#",
+          "###########")
+
+
+class DataFlow(LiveNode):
+    """Data between the internet (left) and your router (right): packets run faster and closer
+    together the more of the line is in use; above download, below upload. Offline the line is cut.
+    w/h of 0 = to the parent's edge."""
+
+    service: str = "fritzbox"
+    down_color: str = "#4da3ff"
+    up_color: str = "#3ddc97"
+
+    def render(self, size, now, data):
+        w, h = size
+        img = Image.new("RGBA", size)
+        draw = ImageDraw.Draw(img)
+        mid = h // 2
+        online = data.get("online")
+        a, b = 13, w - 14  # the line between both
+        for key, color, y, way in (("down_pct", self.down_color, mid - 3, 1), ("up_pct", self.up_color, mid + 2, -1)):
+            rgb, used = to_rgb(color), data.get(key) or 0
+            draw.line((a, y, b, y), fill=(*rgb, 50))
+            if not online or b - a < 6:
+                continue
+            gap, speed = 16 - round(min(used, 100) / 10), 6 + used * 0.4  # an idle line still shows a sign of life
+            for i in range((b - a) // gap + 1):
+                x = (i * gap + now * speed) % (b - a - 1)
+                x = a + round(x if way > 0 else b - a - 2 - x)
+                draw.rectangle((x, y - 1, x + 2, y + 1), fill=(*rgb, 255))
+        sprite(draw, GLOBE, 0, mid - 6, {"#": "#6fa8dc" if online else "#4a4f5c"})
+        sprite(draw, ROUTER, w - 11, mid - 5, {"#": "#c8d0dc", "r": "#c0392b"})
+        for i in range(3):  # its lights
+            lit = online and (i == 0 or math.sin(now * (7 + 4 * i)) > 0)
+            draw.point((w - 9 + 2 * i, mid + 1), fill=(120, 255, 160, 255) if lit else (90, 20, 20, 255))
+        if online is False:
+            x = (a + b) // 2
+            if now % 1.4 < 1:
+                for d in (-1, 1):
+                    draw.line((x - 3, mid - 3 * d, x + 3, mid + 3 * d), fill=(255, 77, 77, 255), width=2)
+        return img
+
+
 def setup(api) -> None:
+    api.register_node("data_flow")(DataFlow)
+
     @api.register_service("fritzbox_calls")
     class FritzCallsService(api.Service):
         """Incoming calls from the Fritz!Box call monitor, see the module docstring for the keys."""
@@ -246,7 +297,7 @@ def setup(api) -> None:
               'Values: `{fritzbox.online}`, `{fritzbox.color}` (green/red), `{fritzbox.down}` and '
               '`{fritzbox.up}` (Mbit/s right now), `{fritzbox.down_max}` and `{fritzbox.up_max}` (link '
               'rate in Mbit/s, with DSL the sync rate), `{fritzbox.down_pct}` and `{fritzbox.up_pct}` '
-              '(use of the link in %) and `{fritzbox.ip}`. Template: **Internet**.',
+              '(use of the link in %) and `{fritzbox.ip}`. Templates: **Internet** and **Data flow**.',
             "de": 'Zeigt, ob deine [FRITZ!Box](https://avm.de) **online** ist und wie viel sie gerade '
               '**herunter- und hochlädt**, ohne Passwort.\n\n- **Einmal einschalten:** in der FRITZ!Box '
               'unter **Heimnetz → Netzwerk → Netzwerkeinstellungen** **Statusinformationen über UPnP '
@@ -255,7 +306,7 @@ def setup(api) -> None:
               'lesen).\n\nWerte: `{fritzbox.online}`, `{fritzbox.color}` (grün/rot), `{fritzbox.down}` '
               'und `{fritzbox.up}` (Mbit/s gerade), `{fritzbox.down_max}` und `{fritzbox.up_max}` '
               '(Leitungsrate in Mbit/s, bei DSL die Sync-Rate), `{fritzbox.down_pct}` und '
-              '`{fritzbox.up_pct}` (Auslastung in %) und `{fritzbox.ip}`. Vorlage: **Internet**.',
+              '`{fritzbox.up_pct}` (Auslastung in %) und `{fritzbox.ip}`. Vorlagen: **Internet** und **Datenfluss**.',
         }
 
         host: str = Field("fritz.box", pattern=HOST, description="fritz.box or the box's IP address")

@@ -1,0 +1,17 @@
+{
+  "type": "scene",
+  "name": "Parcel on its way",
+  "duration": 20,
+  "children": [
+    {"type": "delivery_view", "name": "Street", "x": 0, "y": 0, "w": 64, "h": 42},
+    {"type": "scrolling_text", "name": "Next parcel", "text": "{parcels.next}", "font": "4x6", "x": 1, "y": 46, "w": 62, "h": 6, "color": "#ffffff", "speed": 12},
+    {"type": "text", "name": "Active parcels", "text": "{parcels.count} on the way", "font": "4x6", "x": 1, "y": 56, "color": "#8a96ad", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "Parcel on its way": "Paket unterwegs",
+    "Street": "Straße",
+    "Next parcel": "Nächstes Paket",
+    "Active parcels": "Offene Pakete",
+    "{parcels.count} on the way": "{parcels.count} unterwegs"
+  }}
+}

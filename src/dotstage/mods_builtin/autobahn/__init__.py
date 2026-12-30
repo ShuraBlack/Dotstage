@@ -12,10 +12,14 @@ _items: list of {road, location, direction, event, delay, jam, text}, most relev
 from __future__ import annotations
 
 import asyncio
+import math
 import re
 from typing import Any, ClassVar
 
+from PIL import Image, ImageDraw
 from pydantic import Field, field_validator
+
+from dotstage.nodes.live import LiveNode
 
 URL = "https://verkehr.autobahn.de/o/autobahn"
 SEPARATOR = "  +++  "
@@ -77,7 +81,62 @@ def summarize(answers: dict[str, tuple[Any, Any]], needle: str = "") -> dict[str
     }
 
 
+CAR_COLORS = ((226, 232, 240), (77, 163, 255), (224, 72, 62), (255, 209, 102), (120, 130, 148), (61, 220, 151))
+
+
+class RoadView(LiveNode):
+    """A motorway from above. The lower side shows your roads: free traffic without a jam, with one it
+    gets denser and slower the longer the delay, up to stop-and-go with brake lights. The upper side
+    always flows. w/h of 0 = to the parent's edge."""
+
+    service: str = "autobahn"
+
+    def render(self, size, now, data):
+        w, h = size
+        img = Image.new("RGBA", size, (22, 58, 34, 255))
+        draw = ImageDraw.Draw(img)
+        lane = max(4, min(9, (h - 6) // 4))  # two lanes each way
+        half = 2 * lane
+        up, down = h // 2 - 1 - half, h // 2 + 2
+        for y in (up, down):
+            draw.rectangle((0, y, w, y + half - 1), fill=(44, 48, 56, 255))
+            for x in range(0, w, 8):
+                draw.line((x, y + lane, x + 3, y + lane), fill=(150, 156, 168, 255))
+        draw.line((0, h // 2, w, h // 2), fill=(140, 146, 158, 255))  # crash barrier
+        for i in range(w * h // 90):  # bushes
+            x, y = (i * 31 + 5) % w, (i * 17) % h
+            if not up - 2 < y < down + half + 1:
+                draw.rectangle((x, y, x + 1, y + 1), fill=(34, 92, 50, 255))
+        jam = bool(data.get("jams"))
+        delay = max([i.get("delay") or 0 for i in data.get("_items") or [] if i.get("jam")], default=0) if jam else 0
+        speed = 26.0 if not jam else max(2.5, 12 - delay / 5)  # pixels per second
+        for n in range(4):
+            slow = jam and n >= 2
+            y = (up if n < 2 else down) + n % 2 * lane + (lane - 3) // 2
+            v = (speed if slow else 26.0) * (1 + 0.15 * (n in (1, 2)))  # faster on the inner lane
+            # stop-and-go: the same average speed, but never backwards
+            go = now + 0.95 * math.sin(now * 0.9 + n) / 0.9 if slow else now
+            braking = slow and math.cos(now * 0.9 + n) < 0
+            gap = 9 if slow else 22
+            cars = max(1, (w + 12) // gap)
+            for i in range(cars):
+                x = (i * gap + (0 if slow else i * 7 % 5) + n * 5 + v * go) % (cars * gap) - 8
+                self._car(draw, round(x if n >= 2 else w - 6 - x), y, CAR_COLORS[(i * 3 + n) % 6], n >= 2, braking)
+        return img
+
+    @staticmethod
+    def _car(draw: ImageDraw.ImageDraw, x: int, y: int, color: tuple, right: bool, braking: bool) -> None:
+        draw.rectangle((x, y, x + 5, y + 2), fill=(*color, 255))
+        front, back = (x + 5, x) if right else (x, x + 5)
+        draw.line((x + (3 if right else 2), y, x + (3 if right else 2), y + 2), fill=(30, 40, 60, 255))  # windscreen
+        for dy in (0, 2):
+            draw.point((front, y + dy), fill=(255, 250, 210, 255))
+            draw.point((back, y + dy), fill=(255, 20, 10, 255) if braking else (130, 20, 20, 255))
+
+
 def setup(api) -> None:
+    api.register_node("road_view")(RoadView)
+
     @api.register_service("autobahn")
     class AutobahnService(api.Service):
         """Warnings, jams and closures on chosen German motorways, see the module docstring for the
@@ -94,7 +153,7 @@ def setup(api) -> None:
               '`{autobahn.road}`, `{autobahn.location}`, `{autobahn.direction}`, '
               '`{autobahn.event}`, `{autobahn.delay}` (minutes) and `{autobahn.text}`, plus '
               '`{autobahn.ticker}` (all warnings for a ticker) and the list `autobahn._items`. '
-              'Give the service the ID `autobahn` to use the template **Motorway traffic**; to show '
+              'Give the service the ID `autobahn` to use the templates **Motorway traffic** and **On the motorway**; to show '
               'it only when there is a jam, use the playlist condition `autobahn.jams` **set**.',
             "de": 'Staus, Warnungen und Sperrungen auf deutschen Autobahnen von der offiziellen '
               '[Autobahn-API](https://autobahn.api.bund.dev) der Autobahn GmbH, kostenlos und ohne '
@@ -106,7 +165,7 @@ def setup(api) -> None:
               '`{autobahn.location}`, `{autobahn.direction}`, `{autobahn.event}`, '
               '`{autobahn.delay}` (Minuten) und `{autobahn.text}`, dazu `{autobahn.ticker}` (alle '
               'Warnungen für einen Ticker) und die Liste `autobahn._items`. Mit der ID `autobahn` '
-              'passt die Vorlage **Autobahnverkehr**; damit sie nur bei Stau erscheint, die '
+              'passen die Vorlagen **Autobahnverkehr** und **Auf der Autobahn**; damit sie nur bei Stau erscheint, die '
               'Playlist-Bedingung `autobahn.jams` **gesetzt** nutzen.',
         }
 

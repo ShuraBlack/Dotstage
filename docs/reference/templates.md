@@ -28,7 +28,7 @@ Every template under **Scenes → New scene**, rendered as it looks on a 64x64 p
 
 | | | | |
 |---|---|---|---|
-| <img src="../img/scenes/autobahn_traffic_64x64.png" width="180" alt="Motorway traffic template on a 64x64 panel"><br>Motorway traffic<br>`autobahn/traffic` |  |  |  |
+| <img src="../img/scenes/autobahn_road_64x64.png" width="180" alt="On the motorway template on a 64x64 panel"><br>On the motorway<br>`autobahn/road` | <img src="../img/scenes/autobahn_traffic_64x64.png" width="180" alt="Motorway traffic template on a 64x64 panel"><br>Motorway traffic<br>`autobahn/traffic` |  |  |
 
 ## `bundesliga`
 
@@ -85,7 +85,7 @@ Every template under **Scenes → New scene**, rendered as it looks on a 64x64 p
 
 | | | | |
 |---|---|---|---|
-| <img src="../img/scenes/fritzbox_call_64x64.png" width="180" alt="Phone call template on a 64x64 panel"><br>Phone call<br>`fritzbox/call` | <img src="../img/scenes/fritzbox_internet_64x64.png" width="180" alt="Internet template on a 64x64 panel"><br>Internet<br>`fritzbox/internet` |  |  |
+| <img src="../img/scenes/fritzbox_call_64x64.png" width="180" alt="Phone call template on a 64x64 panel"><br>Phone call<br>`fritzbox/call` | <img src="../img/scenes/fritzbox_data-flow_64x64.png" width="180" alt="Data flow template on a 64x64 panel"><br>Data flow<br>`fritzbox/data-flow` | <img src="../img/scenes/fritzbox_internet_64x64.png" width="180" alt="Internet template on a 64x64 panel"><br>Internet<br>`fritzbox/internet` |  |
 
 ## `fuel`
 
@@ -109,7 +109,7 @@ Every template under **Scenes → New scene**, rendered as it looks on a 64x64 p
 
 | | | | |
 |---|---|---|---|
-| <img src="../img/scenes/gridmix_gridmix_64x64.png" width="180" alt="Green power template on a 64x64 panel"><br>Green power<br>`gridmix/gridmix` |  |  |  |
+| <img src="../img/scenes/gridmix_gridmix_64x64.png" width="180" alt="Green power template on a 64x64 panel"><br>Green power<br>`gridmix/gridmix` | <img src="../img/scenes/gridmix_landscape_64x64.png" width="180" alt="Power landscape template on a 64x64 panel"><br>Power landscape<br>`gridmix/landscape` |  |  |
 
 ## `hello` (the example mod in `examples/mods`, not built in)
 
@@ -145,13 +145,13 @@ Every template under **Scenes → New scene**, rendered as it looks on a 64x64 p
 
 | | | | |
 |---|---|---|---|
-| <img src="../img/scenes/iss_iss_64x64.png" width="180" alt="ISS template on a 64x64 panel"><br>ISS<br>`iss/iss` | <img src="../img/scenes/iss_world-map_64x64.png" width="180" alt="ISS on the world map template on a 64x64 panel"><br>ISS on the world map<br>`iss/world-map` |  |  |
+| <img src="../img/scenes/iss_globe_64x64.png" width="180" alt="ISS around the globe template on a 64x64 panel"><br>ISS around the globe<br>`iss/globe` | <img src="../img/scenes/iss_iss_64x64.png" width="180" alt="ISS template on a 64x64 panel"><br>ISS<br>`iss/iss` | <img src="../img/scenes/iss_world-map_64x64.png" width="180" alt="ISS on the world map template on a 64x64 panel"><br>ISS on the world map<br>`iss/world-map` |  |
 
 ## `launches`
 
 | | | | |
 |---|---|---|---|
-| <img src="../img/scenes/launches_next-launch_64x64.png" width="180" alt="Next launch template on a 64x64 panel"><br>Next launch<br>`launches/next-launch` |  |  |  |
+| <img src="../img/scenes/launches_launch-pad_64x64.png" width="180" alt="Launch pad template on a 64x64 panel"><br>Launch pad<br>`launches/launch-pad` | <img src="../img/scenes/launches_next-launch_64x64.png" width="180" alt="Next launch template on a 64x64 panel"><br>Next launch<br>`launches/next-launch` |  |  |
 
 ## `mail`
 
@@ -199,7 +199,7 @@ Every template under **Scenes → New scene**, rendered as it looks on a 64x64 p
 
 | | | | |
 |---|---|---|---|
-| <img src="../img/scenes/parcels_parcels_64x64.png" width="180" alt="Parcels template on a 64x64 panel"><br>Parcels<br>`parcels/parcels` |  |  |  |
+| <img src="../img/scenes/parcels_delivery_64x64.png" width="180" alt="Parcel on its way template on a 64x64 panel"><br>Parcel on its way<br>`parcels/delivery` | <img src="../img/scenes/parcels_parcels_64x64.png" width="180" alt="Parcels template on a 64x64 panel"><br>Parcels<br>`parcels/parcels` |  |  |
 
 ## `pegel`
 
@@ -296,7 +296,7 @@ Every template under **Scenes → New scene**, rendered as it looks on a 64x64 p
 
 | | | | |
 |---|---|---|---|
-| <img src="../img/scenes/transit_commute_64x64.png" width="180" alt="Commute template on a 64x64 panel"><br>Commute<br>`transit/commute` | <img src="../img/scenes/transit_departures_64x64.png" width="180" alt="Departures template on a 64x64 panel"><br>Departures<br>`transit/departures` |  |  |
+| <img src="../img/scenes/transit_commute_64x64.png" width="180" alt="Commute template on a 64x64 panel"><br>Commute<br>`transit/commute` | <img src="../img/scenes/transit_departures_64x64.png" width="180" alt="Departures template on a 64x64 panel"><br>Departures<br>`transit/departures` | <img src="../img/scenes/transit_stop_64x64.png" width="180" alt="At the stop template on a 64x64 panel"><br>At the stop<br>`transit/stop` |  |
 
 ## `uptime`
 

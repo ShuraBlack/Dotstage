@@ -217,7 +217,8 @@ down by itself in between. **Server** can also be a transport.rest address such 
 `transit.next_minutes`, and `transit._departures` with
 `{line, direction, minutes, delay, product, platform, cancelled, when, color, text_color}`
 (`minutes` includes the delay; `color` is the official line color if the data has one). Element
-`departure_board`, template **Departures**.
+`departure_board`, template **Departures**; `stop_view`, template **At the stop**: the next buses and
+trains drive up to the stop during their last 10 minutes.
 
 **Destination** (optional, a stop ID found the same way): instead of everything leaving the
 station, the board lists the next connections from the station to there. Each row shows the first
@@ -230,13 +231,13 @@ minutes until it leaves. Connections using a switched-off product are left out. 
 Aircraft near a place from [adsb.lol](https://adsb.lol), free and without an API key. The data is under the [ODbL](https://opendatacommons.org/licenses/odbl/) (© adsb.lol contributors). Set `latitude`, `longitude` and `radius_km`; planes on the ground are not counted. Values: `count` and the nearest aircraft's `callsign`, `type` (ICAO code, e.g. A320), `altitude` (m), `speed` (km/h over ground), `distance` (km) and `heading` (degrees, 0 = north). They are empty while nothing is in range. Interval: 15 s by default, at least 10 s. Templates: **Plane overhead** and **Sky with planes**, drawn by the element `flight_sky`: north is at the top, you are the pulsing dot in the middle, the ring is the radius, the nearest plane is yellow. Between two fetches the planes fly on with their last speed and heading. In the playlist, give both the condition `flights.count > 0` so they only show when something is flying over.
 
 ### ISS tracker (`iss`, built-in mod)
-Current ISS position from [wheretheiss.at](https://wheretheiss.at); free, no API key. Values: `latitude`, `longitude`, `altitude` (km), `speed` (km/h), `distance` (km from your place), `night`, `sunlit` and `visible` (within 1500 km, dark at your place, ISS in sunlight; a rough hint, not a pass prediction). Templates: **ISS** (show it with the playlist condition `iss.visible` **set**) and **ISS on the world map**, drawn by the element `iss_map`: day and night, your place, the ISS and the track of its next orbit. The track is calculated and appears after the second fetch; it needs an interval of 10 minutes or less.
+Current ISS position from [wheretheiss.at](https://wheretheiss.at); free, no API key. Values: `latitude`, `longitude`, `altitude` (km), `speed` (km/h), `distance` (km from your place), `night`, `sunlit` and `visible` (within 1500 km, dark at your place, ISS in sunlight; a rough hint, not a pass prediction). Templates: **ISS** (show it with the playlist condition `iss.visible` **set**), **ISS on the world map** (element `iss_map`: day and night, your place, the ISS and the track of its next orbit) and **ISS around the globe** (element `iss_globe`: the same on a turning earth). The track is calculated and appears after the second fetch; it needs an interval of 10 minutes or less.
 
 ### Aurora alert (`spaceweather`, built-in mod)
 Planetary Kp index from the [NOAA Space Weather Prediction Center](https://www.swpc.noaa.gov/products/planetary-k-index); free, no API key. **Threshold** is the Kp from which aurora is likely at your place; empty = estimated from the latitude in the settings (about 6 in northern Germany, 7 in the south). Values: `kp` (now), `kp_max` (highest value of the next 24 hours, forecast included), `level` (quiet, active, storm G1-G5), `storm` (G1-G5 of `kp_max`, empty below), `threshold` and `aurora_likely` (`kp_max` reaches the threshold). Template: **Aurora alert**, on the aurora effect; show it with the playlist condition `spaceweather.aurora_likely` **set**.
 
 ### Rocket launches (`launches`, built-in mod)
-The next launches worldwide from [The Space Devs Launch Library 2](https://thespacedevs.com/llapi); free, no API key, but only 15 requests an hour, so the interval is one hour by default (at least 10 minutes). Values of the next launch: `name`, `rocket`, `mission`, `provider`, `pad`, `location`, `status` (Go, TBD, TBC, Hold …), `net` (local start time), `net_ts` (Unix time for the countdown element), `countdown` (text as of the last fetch), `count` and the list `_launches` with the same fields. Template: **Next launch** with a live countdown.
+The next launches worldwide from [The Space Devs Launch Library 2](https://thespacedevs.com/llapi); free, no API key, but only 15 requests an hour, so the interval is one hour by default (at least 10 minutes). Values of the next launch: `name`, `rocket`, `mission`, `provider`, `pad`, `location`, `status` (Go, TBD, TBC, Hold …), `net` (local start time), `net_ts` (Unix time for the countdown element), `countdown` (text as of the last fetch), `count` and the list `_launches` with the same fields. Templates: **Next launch** with a live countdown and **Launch pad** (element `launch_pad`: the rocket steams on its pad and lifts off at T-0 if the status is Go).
 
 ### Earthquakes (`quakes`, built-in mod)
 Recent earthquakes from the [USGS](https://earthquake.usgs.gov/earthquakes/map/) catalog; free, no API key. Set a minimum magnitude (default 4.5), a radius in km around your place (0 = worldwide) and how many days back to look. Values of the strongest quake: `mag`, `place` (English, from the USGS), `time`, `depth` (km), `distance` (km from your place); of the newest: `latest_mag`, `latest_place`, `latest_time`; `count` and the list `_quakes` (newest first). The values are empty while there is none. Templates: **Earthquake** and **Earthquake map** (element `quake_map`: every quake as a dot, waves around the strongest one); show them with the playlist condition `quakes.count > 0`.
@@ -245,14 +246,16 @@ Recent earthquakes from the [USGS](https://earthquake.usgs.gov/earthquakes/map/)
 Prices of German petrol stations from [Tankerkönig](https://creativecommons.tankerkoenig.de) (data from the MTS-K, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). You need a free API key from creativecommons.tankerkoenig.de. Enter the coordinates of your place, a search radius in km (max. 25) and the fuel type (`e5`, `e10` or `diesel`); the minimum interval is 5 minutes, as Tankerkönig asks. Values: `price` (EUR/l at the cheapest open station), `brand`, `name`, `street`, `place`, `dist` (km), `open`, `count`, `level`/`color`, and the list `_stations` (cheapest first; each with `level` cheap, normal or expensive and a `color`, compared with the other stations). Template: **Fuel price**.
 
 ### Motorway traffic (`autobahn`, built-in mod)
-Jams, warnings and closures on German motorways from the official [Autobahn API](https://autobahn.api.bund.dev) of Die Autobahn GmbH; free, no API key, messages in German. Enter the motorways (e.g. `A3`, `A5`) and optionally a filter: only messages whose section or direction contains it (e.g. `Frankfurt`). Values: `count` (warnings), `jams`, `closures` (current ones, also of exits and entries); of the warning with the longest delay: `road`, `location`, `direction`, `event` (e.g. "Im Stillstand"), `delay` (minutes) and `text`; `ticker` (all warnings in one line) and the list `_items`. Template: **Motorway traffic**; show it only on jams with the playlist condition `autobahn.jams` **set**.
+Jams, warnings and closures on German motorways from the official [Autobahn API](https://autobahn.api.bund.dev) of Die Autobahn GmbH; free, no API key, messages in German. Enter the motorways (e.g. `A3`, `A5`) and optionally a filter: only messages whose section or direction contains it (e.g. `Frankfurt`). Values: `count` (warnings), `jams`, `closures` (current ones, also of exits and entries); of the warning with the longest delay: `road`, `location`, `direction`, `event` (e.g. "Im Stillstand"), `delay` (minutes) and `text`; `ticker` (all warnings in one line) and the list `_items`. Templates: **Motorway traffic** and **On the motorway** (element `road_view`: the lower side shows your roads, dense and slow in a jam, slower the longer the delay); show them only on jams with the playlist condition `autobahn.jams` **set**.
 
 ### DHL parcels (`parcels`, built-in mod)
 Tracks DHL shipments with the "Shipment Tracking - Unified" API; the free API key comes from
 [developer.dhl.com](https://developer.dhl.com) (My Apps → create app). One tracking number per row
 with an optional name. The free plan allows 250 requests a day, i.e. up to 5 parcels at the default
 interval of 30 minutes. Values: `count`, `delivered_count`, `next` and the list `_items` with
-`{label, status, status_code, eta, color}`. Template: **Parcels**.
+`{label, status, status_code, eta, color}`. Templates: **Parcels** and
+**Parcel on its way** (element `delivery_view`: a van drives from the depot to your house; it shows the
+status, not the real position, DHL doesn't tell that).
 
 ## Smart home and homelab
 
@@ -272,7 +275,7 @@ Subscribes to topics on an MQTT broker (host, port, optional user/password and T
 ### FRITZ!Box (`fritzbox_calls`, `fritzbox`, built-in mod `fritzbox`)
 **Calls** (`fritzbox_calls`): the call monitor of an AVM FRITZ!Box (TCP port 1012; switch it on once by dialing `#96*5*` on a phone at the box, `#96*4*` switches it off). Dotstage keeps the connection open, reconnects with a growing pause (up to 5 minutes) and stays connected while the display is off, so no call is lost. Each incoming call can pop up as a notification. **Names** maps phone numbers to names (`+49…` and `0…` both match). Values: `ringing`, `who` (name, number or *withheld*), `caller`, `name`, `callee` (your number that was called), `time` (HH:MM of the last call) and `missed` (today; calls the answering machine took count as missed). With the playlist condition `fritzbox_calls.ringing` **set** the template shows while the phone rings.
 
-**Internet** (`fritzbox`): the box's UPnP status on port 49000, no password; tick **Home Network → Network → Network Settings → Transmit status information over UPnP**. Values: `online`, `color` (green/red), `down`/`up` (Mbit/s right now), `down_max`/`up_max` (link rate, with DSL the sync rate), `down_pct`/`up_pct` (use of the link in %) and, with **External IP** on, `ip`. Interval: 5 s by default. Templates: **Phone call** and **Internet**.
+**Internet** (`fritzbox`): the box's UPnP status on port 49000, no password; tick **Home Network → Network → Network Settings → Transmit status information over UPnP**. Values: `online`, `color` (green/red), `down`/`up` (Mbit/s right now), `down_max`/`up_max` (link rate, with DSL the sync rate), `down_pct`/`up_pct` (use of the link in %) and, with **External IP** on, `ip`. Interval: 5 s by default. Templates: **Phone call**, **Internet** and **Data flow** (element `data_flow`: packets run faster the more of the line is in use).
 
 ### Camera snapshot (`camera_snapshot`, built-in mod `widgets`)
 A still picture from a snapshot URL every `interval` seconds (at least 3), with basic auth or a bearer token. Home Assistant: `http://homeassistant.local:8123/api/camera_proxy/camera.front_door` with a long-lived token. Only a copy downscaled to the matrix size stays in RAM (image `<id>_image`); nothing is fetched while the display is off. Shown with the `camera` element.
@@ -317,7 +320,9 @@ by Fraunhofer ISE; free, no API key, Germany only. Values: `share` (renewable sh
 %), `signal` (Energy-Charts traffic light: 2 green, 1 yellow, 0 red, -1 red for grid congestion),
 `level` (green/yellow/red), `color`, `best_hour` and `best_share` (the hour with the highest share in
 the forecast, e.g. for the washing machine), `solar`, `wind` (% of the load), `co2` (g CO2 per kWh)
-and the list `_hours` for a bar chart. Template: **Green power**; show it only on green power with
+and the list `_hours` for a bar chart. Templates: **Green power** and **Power
+landscape** (element `power_landscape`: wind turbines, sun and a smoking power station follow the
+shares of wind, solar and non-renewable power); show them only on green power with
 the playlist condition `gridmix.level` **=** `green`.
 
 ### Solar power (`solar`, built-in mod)

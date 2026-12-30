@@ -77,7 +77,7 @@ def test_templates_render(app):
     for size in ((64, 32), (64, 64)):
         for lang in ("en", "de"):
             tpls = {k: v for k, v in app.templates_for(size, lang).items() if k.startswith("iss/")}
-            assert set(tpls) == {"iss/iss", "iss/world-map"}
+            assert set(tpls) == {"iss/globe", "iss/iss", "iss/world-map"}
             for tpl in tpls.values():
                 scene = app.scenes.parse_dict(tpl)
                 scene.tick(0, Context(data=demo), size)

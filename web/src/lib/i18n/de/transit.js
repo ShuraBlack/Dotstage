@@ -33,4 +33,6 @@ export default {
   'Line badge of vehicle types without their own color': 'Linienfeld von Verkehrsmitteln ohne eigene Farbe',
   'Line colors': 'Linienfarben',
   'Official line colors when the data has them, else by product': 'Offizielle Linienfarben, wenn die Daten sie enthalten, sonst nach Verkehrsmittel',
+  'At the stop': 'An der Haltestelle',
+  'Buses and trains drive up to your stop as their minutes run down': 'Busse und Bahnen fahren auf deine Haltestelle zu, während ihre Minuten ablaufen',
 }

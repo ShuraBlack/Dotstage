@@ -3,7 +3,7 @@
 For anyone who wants a good-looking display without designing from scratch. At the end you know
 which templates exist, what the clock, effect and text elements can do, and how to adapt a template.
 
-Dotstage comes with 123 scene templates. A few of them on a 64×64 panel (rendered from the software;
+Dotstage comes with 130 scene templates. A few of them on a 64×64 panel (rendered from the software;
 data scenes show sample values):
 
 | | | | |
@@ -155,8 +155,10 @@ screen.
   departures are red and cancelled ones are struck through. `rows` 0 = as many as fit.
 - `event_countdown` (mod `ical`): time until the next calendar event ("in 2h 15m", "now").
 - `aqi_gauge` and `pollen_bars` (mod `air`): air quality on the official color scale, pollen levels.
-- `iss_map`, `flight_sky`, `quake_map`, `solar_flow`, `water_level` and `print_view` (mods `iss`,
-  `flights`, `quakes`, `solar`, `pegel` and `printer3d`): moving pictures of live data, see
+- `iss_map`, `iss_globe`, `flight_sky`, `quake_map`, `solar_flow`, `water_level`, `print_view`,
+  `launch_pad`, `stop_view`, `road_view`, `power_landscape`, `delivery_view` and `data_flow` (mods
+  `iss`, `flights`, `quakes`, `solar`, `pegel`, `printer3d`, `launches`, `transit`, `autobahn`,
+  `gridmix`, `parcels` and `fritzbox`): moving pictures of live data, see
   [Data sources](../integrations/data-sources.md).
 - The `dotstage/system` template shows CPU, temperature, RAM and SD card with `graph` and `progress`.
 

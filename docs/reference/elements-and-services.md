@@ -641,6 +641,33 @@ Line art from parametric curves: a spirograph that draws itself, a morphing Liss
 | `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `rainbow` |  |
 | `speed` | float | `1` | 1 = normal |
 
+### `data_flow`
+
+Data between the internet (left) and your router (right): packets run faster and closer together the more of the line is in use; above download, below upload. Offline the line is cut. w/h of 0 = to the parent's edge.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `service` | str | `fritzbox` |  |
+| `down_color` | str | `#4da3ff` |  |
+| `up_color` | str | `#3ddc97` |  |
+
+### `delivery_view`
+
+The parcel of {parcels.next} on its way: it is loaded at the depot (announced), the van drives to your house again and again (on the way), stands with hazard lights (problem), or the parcel lies at the door (delivered). DHL tells no position. w/h of 0 = to the parent's edge.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `service` | str | `parcels` |  |
+| `van_color` | str | `#ffcc00` |  |
+
 ### `departure_board`
 
 Departure board for the transit service: colored line badge, destination (long ones scroll gently), minutes until departure on the right (red when delayed), cancelled trips struck through. Counts down between fetches. w/h of 0 = parent size.
@@ -789,6 +816,24 @@ An hourglass: the sand in the top chamber sinks with a funnel in the middle, a t
 | `color` | str | `#ffb43c` | sand |
 | `glass_color` | str | `#5a7fb0` |  |
 
+### `iss_globe`
+
+The turning earth with day and night, your place and the ISS on its orbit around it. w/h of 0 = to the parent's edge.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `service` | str | `iss` |  |
+| `land_color` | str | `#2f7d4a` |  |
+| `ocean_color` | str | `#0a2348` |  |
+| `home_color` | str | `#3ddc97` |  |
+| `iss_color` | str | `#ffffff` |  |
+| `track_color` | str | `#ffd27a` |  |
+| `speed` | float | `12` | degrees per second |
+
 ### `iss_map`
 
 World map with day and night, the ISS on its track (lights run ahead of it over the next orbit) and your place. w/h of 0 = to the parent's edge.
@@ -805,6 +850,20 @@ World map with day and night, the ISS on its track (lights run ahead of it over 
 | `home_color` | str | `#3ddc97` |  |
 | `iss_color` | str | `#ffffff` |  |
 | `track_color` | str | `#ffd27a` |  |
+
+### `launch_pad`
+
+The next rocket on its pad at night: steam and a blinking tower while it waits, more steam in the last minute, and at T-0 it lifts off. w/h of 0 = to the parent's edge.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `service` | str | `launches` |  |
+| `rocket_color` | str | `#e8eef8` |  |
+| `stripe_color` | str | `#e0483e` |  |
 
 ### `lava_lamp`
 
@@ -1041,6 +1100,18 @@ Pong as a clock: two paddles play by themselves, the score shows the hours (left
 | `score_color` | str | `#5f8dff` |  |
 | `net_color` | str | `#33333d` |  |
 
+### `power_landscape`
+
+The German power mix as a landscape: the wind turbines turn faster with more wind power, the sun grows with the solar share, the power station smokes for what is not renewable. w/h of 0 = to the parent's edge.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `service` | str | `gridmix` |  |
+
 ### `print_view`
 
 A little boat grows layer by layer with the print's progress; the nozzle runs over the current layer while it prints, the rest shows as a shadow. w/h of 0 = to the parent's edge.
@@ -1121,6 +1192,18 @@ Raindrops on water: rings spread out and fade.
 | `h` | int | `0` |  |
 | `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `ocean` |  |
 | `rate` | float | `3` | drops per second |
+
+### `road_view`
+
+A motorway from above. The lower side shows your roads: free traffic without a jam, with one it gets denser and slower the longer the delay, up to stop-and-go with brake lights. The upper side always flows. w/h of 0 = to the parent's edge.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `service` | str | `autobahn` |  |
 
 ### `sand`
 
@@ -1207,6 +1290,18 @@ Flying through stars; at high speed they stretch into warp streaks.
 | `color` | str | `#ffffff` |  |
 | `speed` | float | `1` | 1 = cruise, 5+ = warp |
 | `stars` | int | `110` |  |
+
+### `stop_view`
+
+Your stop: the next vehicles come closer from the left as their minutes run down, stop and drive on. Buses on wheels, everything else as a train in its line color. w/h of 0 = to the parent's edge.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `service` | str | `transit` |  |
 
 ### `sunrise`
 

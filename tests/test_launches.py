@@ -61,7 +61,7 @@ def test_templates_render(app):
     for size in ((64, 32), (64, 64)):
         for lang in ("en", "de"):
             tpls = {k: v for k, v in app.templates_for(size, lang).items() if k.startswith("launches/")}
-            assert set(tpls) == {"launches/next-launch"}
+            assert set(tpls) == {"launches/launch-pad", "launches/next-launch"}
             for tpl in tpls.values():
                 scene = app.scenes.parse_dict(tpl)
                 scene.tick(0, Context(data=demo), size)

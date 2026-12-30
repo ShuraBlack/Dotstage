@@ -1,0 +1,21 @@
+{
+  "type": "scene",
+  "name": "On the motorway",
+  "duration": 20,
+  "children": [
+    {"type": "road_view", "name": "Road", "x": 0, "y": 0, "w": 64, "h": 46},
+    {"type": "text", "name": "Road number", "text": "{autobahn.road}", "font": "4x6", "x": 1, "y": 49, "color": "#7ec8ff", "update_hz": 0.2},
+    {"type": "text", "name": "Delay", "text": "+{autobahn.delay} min", "font": "4x6", "x": 63, "y": 49, "align": "right", "color": "#ff6b5e", "update_hz": 0.2, "when": {"key": "autobahn.jams"}},
+    {"type": "text", "name": "Free", "text": "free", "font": "4x6", "x": 63, "y": 49, "align": "right", "color": "#3ddc97", "when": {"key": "autobahn.jams", "op": "unset"}},
+    {"type": "scrolling_text", "name": "Messages", "text": "{autobahn.ticker}", "font": "4x6", "x": 1, "y": 57, "w": 62, "h": 6, "color": "#b8c2d6", "speed": 16}
+  ],
+  "i18n": {"de": {
+    "On the motorway": "Auf der Autobahn",
+    "Road": "Straße",
+    "Road number": "Autobahn",
+    "Delay": "Verzögerung",
+    "Free": "Frei",
+    "free": "frei",
+    "Messages": "Meldungen"
+  }}
+}

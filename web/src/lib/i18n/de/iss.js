@@ -9,4 +9,8 @@ export default {
   'Color of your place': 'Farbe deines Orts',
   'Land color': 'Landfarbe',
   'Ocean color': 'Meerfarbe',
+  'ISS globe': 'ISS-Globus',
+  'The turning earth with day and night, the ISS on its orbit and your place': 'Die drehende Erde mit Tag und Nacht, der ISS auf ihrer Bahn und deinem Ort',
+  'Turning speed': 'Drehtempo',
+  'Degrees per second; 0 = stands still': 'Grad pro Sekunde; 0 = steht still',
 }

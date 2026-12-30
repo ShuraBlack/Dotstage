@@ -1,9 +1,10 @@
 // UI metadata for the built-in "transit" mod (format: see the end of lib/meta.js)
-import { TrainFront, TramFront } from '@lucide/svelte'
+import { BusFront, TrainFront, TramFront } from '@lucide/svelte'
 
 export default {
   cat: 'Travel & deliveries',
   nodes: {
+    stop_view: { label: 'At the stop', icon: BusFront, cat: 'Time & data', desc: 'Buses and trains drive up to your stop as their minutes run down' },
     departure_board: { label: 'Departure board', icon: TramFront, cat: 'Time & data', desc: 'Next buses and trains with line, destination and minutes' },
   },
   services: {

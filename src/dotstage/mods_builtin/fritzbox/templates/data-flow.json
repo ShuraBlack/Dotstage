@@ -1,0 +1,15 @@
+{
+  "type": "scene",
+  "name": "Data flow",
+  "duration": 15,
+  "children": [
+    {"type": "data_flow", "name": "Data flow", "x": 0, "y": 0, "w": 64, "h": 18},
+    {"type": "text", "name": "Download", "text": "{fritzbox.down}", "font": "4x6", "x": 1, "y": 24, "color": "#4da3ff", "update_hz": 0.5},
+    {"type": "text", "name": "Unit", "text": "Mbit", "font": "4x6", "x": 32, "y": 24, "align": "center", "color": "#8a96ad"},
+    {"type": "text", "name": "Upload", "text": "{fritzbox.up}", "font": "4x6", "x": 63, "y": 24, "align": "right", "color": "#3ddc97", "update_hz": 0.5}
+  ],
+  "i18n": {"de": {
+    "Data flow": "Datenfluss",
+    "Unit": "Einheit"
+  }}
+}

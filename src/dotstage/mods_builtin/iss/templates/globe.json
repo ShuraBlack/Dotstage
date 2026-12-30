@@ -1,0 +1,17 @@
+{
+  "type": "scene",
+  "name": "ISS around the globe",
+  "duration": 30,
+  "children": [
+    {"type": "iss_globe", "name": "Globe", "x": 0, "y": 0, "w": 32, "h": 32},
+    {"type": "text", "text": "ISS", "font": "4x6", "x": 34, "y": 3, "color": "#ffffff"},
+    {"type": "text", "name": "Distance", "text": "{iss.distance}km", "font": "4x6", "x": 34, "y": 13, "color": "#ffd27a", "update_hz": 0.2},
+    {"type": "text", "name": "Altitude", "text": "{iss.altitude}km", "font": "4x6", "x": 34, "y": 23, "color": "#8a96ad", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "ISS around the globe": "ISS um den Globus",
+    "Globe": "Globus",
+    "Distance": "Entfernung",
+    "Altitude": "Höhe"
+  }}
+}

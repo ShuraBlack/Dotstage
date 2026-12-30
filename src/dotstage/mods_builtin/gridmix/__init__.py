@@ -12,10 +12,14 @@ from __future__ import annotations
 
 import asyncio
 import datetime as dt
+import math
 import time
 from typing import Any, ClassVar
 
+from PIL import Image, ImageDraw
 from pydantic import Field
+
+from dotstage.nodes.live import LiveNode
 
 URL = "https://api.energy-charts.info"
 LEVELS = {2: "green", 1: "yellow"}  # 0 and -1 are red
@@ -70,7 +74,63 @@ def summarize(signal: Any, ren: Any, co2: Any, now: float) -> dict[str, Any]:
     return out
 
 
+SS = 4  # rotors are drawn at 4x and scaled down, so they turn smoothly
+
+
+class PowerLandscape(LiveNode):
+    """The German power mix as a landscape: the wind turbines turn faster with more wind power, the
+    sun grows with the solar share, the power station smokes for what is not renewable.
+    w/h of 0 = to the parent's edge."""
+
+    service: str = "gridmix"
+
+    def render(self, size, now, data):
+        w, h = size
+        share, solar, wind = (v if isinstance(v := data.get(k), int | float) else 0 for k in ("share", "solar", "wind"))
+        img = Image.new("RGBA", size)
+        draw = ImageDraw.Draw(img)
+        ground = h - max(3, h // 8)
+        if solar > 0:
+            r = h * (0.08 + min(solar, 60) / 60 * 0.14)
+            x, y = w * 0.13 + 1, h * 0.24
+            for i in range(8):  # rays
+                a = i * math.pi / 4 + now * 0.2
+                out = r + 2 + math.sin(now * 2 + i)
+                draw.line((x + (r + 1) * math.cos(a), y + (r + 1) * math.sin(a), x + out * math.cos(a), y + out * math.sin(a)),
+                          fill=(255, 190, 60, 170))
+            draw.ellipse((x - r, y - r, x + r, y + r), fill=(255, 209, 102, 255))
+        # power station at the right
+        px = w - 13
+        dirty = max(0, min(100, 100 - share)) if "share" in data else 0
+        for i in range(round(dirty / 5)):
+            age = (now * 0.18 + i * 0.618) % 1
+            x, r = px + 3 + (i % 2) * 5 - age * 7, 0.7 + age * 2.4
+            y = ground - 10 - age * h * 0.45
+            draw.ellipse((x - r, y - r, x + r, y + r), fill=(130, 134, 144, round(200 * (1 - age))))
+        for x in (px + 2, px + 7):
+            draw.rectangle((x, ground - 9, x + 2, ground), fill=(112, 118, 132, 255))
+            draw.line((x, ground - 8, x + 2, ground - 8), fill=(200, 70, 60, 255))
+        draw.rectangle((px, ground - 4, px + 12, ground), fill=(84, 90, 104, 255))
+        draw.ellipse((-w * 0.2, ground - 2, w * 0.75, h + h * 0.3), fill=(30, 104, 58, 255))
+        draw.rectangle((0, ground + 1, w, h), fill=(36, 120, 66, 255))
+        blades = Image.new("L", (w * SS, h * SS))
+        pen = ImageDraw.Draw(blades)
+        turns = wind / 60  # turns per second: 60 % wind power = one
+        for i, (at, tall) in enumerate(((0.3, 0.48), (0.48, 0.6), (0.65, 0.42))):
+            x, top, r = w * at, ground - h * tall, h * tall * 0.42
+            pen.line((x * SS, top * SS, x * SS, (ground + 1) * SS), fill=150, width=SS)
+            for k in range(3):
+                a = 2 * math.pi * (now * turns + k / 3 + i * 0.13)
+                pen.line((x * SS, top * SS, (x + r * math.sin(a)) * SS, (top - r * math.cos(a)) * SS), fill=255, width=SS)
+        layer = Image.new("RGBA", size, (232, 238, 246, 0))
+        layer.putalpha(blades.reduce(SS).point(lambda v: min(255, v * 3 // 2)))
+        img.alpha_composite(layer)
+        return img
+
+
 def setup(api) -> None:
+    api.register_node("power_landscape")(PowerLandscape)
+
     @api.register_service("gridmix")
     class GridmixService(api.Service):
         """Renewable share, traffic light and greenest hour of the German power grid, see the module
@@ -89,7 +149,7 @@ def setup(api) -> None:
               '`{gridmix.best_hour}`, `{gridmix.best_share}`, `{gridmix.solar}` and '
               '`{gridmix.wind}` (% of the load), `{gridmix.co2}` (g CO2 per kWh; `--` if '
               'Energy-Charts has no value) and the list `gridmix._hours` for a `graph` (field '
-              '`share`). Give the service the ID `gridmix` to use the template **Green power**; to show it only when '
+              '`share`). Give the service the ID `gridmix` to use the templates **Green power** and **Power landscape** (element `power_landscape`); to show it only when '
               'the power is green, use the playlist condition `gridmix.level` **=** `green`.',
             "de": 'Wie grün der Strom in Deutschland gerade ist, von '
               '[Energy-Charts](https://www.energy-charts.info) des Fraunhofer ISE, kostenlos und '
@@ -103,7 +163,7 @@ def setup(api) -> None:
               '`{gridmix.color}`, `{gridmix.best_hour}`, `{gridmix.best_share}`, '
               '`{gridmix.solar}` und `{gridmix.wind}` (% des Verbrauchs), `{gridmix.co2}` (g CO2 '
               'pro kWh; `--`, wenn Energy-Charts keinen Wert hat) und die Liste `gridmix._hours` '
-              'für einen `graph` (Feld `share`). Mit der ID `gridmix` passt die Vorlage **Grüner Strom**; '
+              'für einen `graph` (Feld `share`). Mit der ID `gridmix` passen die Vorlagen **Grüner Strom** und **Stromlandschaft** (Element `power_landscape`); '
               'damit sie nur bei grünem Strom erscheint, die Playlist-Bedingung `gridmix.level` '
               '**=** `green` nutzen.',
         }

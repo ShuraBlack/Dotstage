@@ -15,6 +15,7 @@ transfers and arrival; extra values destination, next_duration, next_arrival, ne
 from __future__ import annotations
 
 import datetime as dt
+import math
 import re
 import time
 from collections import Counter
@@ -27,6 +28,8 @@ from pydantic import Field, PrivateAttr
 from dotstage import __version__
 from dotstage.i18n import Lang
 from dotstage.nodes import Container
+from dotstage.nodes.decor import to_rgb
+from dotstage.nodes.live import LiveNode, skyline, sprite
 from dotstage.util import epoch
 
 TRANSITOUS = "https://api.transitous.org"
@@ -281,7 +284,70 @@ def scroll_offset(text_w: int, room: int, now: float, speed: float) -> int:
     return 0 if t < PAUSE else int((t - PAUSE) * speed)
 
 
+SHELTER = ("######...", "#....#.hh", "#....#.hh", "#.pp.#..s", "#.pp.#..s", "#.bb.#..s", "#.bb.#..s", "#.bb.#..s")
+AHEAD = 600  # seconds a vehicle needs through the picture
+STOPS = 8  # seconds it stands at the stop
+
+
+class StopView(LiveNode):
+    """Your stop: the next vehicles come closer from the left as their minutes run down, stop and
+    drive on. Buses on wheels, everything else as a train in its line color. w/h of 0 = to the
+    parent's edge."""
+
+    service: str = "transit"
+
+    def render(self, size, now, data):
+        w, h = size
+        img = Image.new("RGBA", size)
+        draw = ImageDraw.Draw(img)
+        ground = h - 3
+        skyline(draw, w, ground)
+        stop = w - 11
+        sprite(draw, SHELTER, stop + 1, ground - 11, {"#": "#5f6b80", "h": "#ffd42a", "s": "#8a96ad", "p": "#f0c8a0", "b": "#4da3ff"})
+        draw.rectangle((0, ground, w, h), fill=(48, 52, 62, 255))
+        clock = time.time()
+        rows = [d for d in data.get("_departures") or [] if not d.get("cancelled")]
+        free = 2 * w  # the picture is empty up to here; who would drive into the one ahead waits outside
+        for d in rows:
+            # sample data has minutes only
+            left = d["when"] - clock if d.get("when") else d.get("minutes", 0) * 60
+            if left > AHEAD:
+                continue
+            if left >= 0:  # front edge: slow far away, faster close by, so near ones are easy to tell apart
+                front = stop - (stop + 4) * (left / AHEAD) ** 0.7
+            else:
+                front = stop + 1.5 * max(0.0, -left - STOPS) ** 2
+            front, bus = round(front), d.get("product") == "bus"
+            if front > free:
+                continue
+            free = front - (15 if bus else 25) - 2
+            badge = d.get("color") or BADGE.get(d.get("product"), ("#5b6475",))[0]
+            self._vehicle(draw, front, ground, to_rgb(badge), bus, now)
+        return img
+
+    @staticmethod
+    def _vehicle(draw: ImageDraw.ImageDraw, front: int, ground: int, color: tuple, bus: bool, now: float) -> None:
+        long = 15 if bus else 25
+        back, top = front - long + 1, ground - 9
+        draw.rectangle((back, top, front, ground - 2), fill=(*color, 255))
+        draw.line((back, top, front, top), fill=(*(min(255, c + 60) for c in color), 255))  # roof
+        for x in range(back + 1, front - 1, 4):
+            draw.rectangle((x, top + 2, x + 2, top + 4), fill=(255, 236, 170, 255))
+        draw.rectangle((front - 1, top + 2, front, top + 4), fill=(170, 215, 255, 255))  # windscreen
+        draw.point((front, ground - 3), fill=(255, 255, 220, 255))
+        for i in range(1, 4):  # headlight
+            draw.point((front + i, ground - 3), fill=(255, 255, 200, 130 - 35 * i + round(8 * math.sin(now * 9))))
+        if bus:
+            for x in (back + 2, front - 4):
+                draw.rectangle((x, ground - 2, x + 2, ground - 1), fill=(20, 20, 24, 255), outline=(130, 136, 148, 255))
+        else:
+            draw.line((back + long // 2, top, back + long // 2, ground - 2), fill=(12, 14, 20, 255))  # two cars
+            draw.line((back + 1, ground - 1, front - 1, ground - 1), fill=(110, 116, 128, 255))
+
+
 def setup(api) -> None:
+    api.register_node("stop_view")(StopView)
+
     @api.register_service("transit")
     class TransitService(api.Service):
         """Next departures of one stop: station, count, next_line, next_direction, next_minutes
@@ -304,7 +370,7 @@ def setup(api) -> None:
               '[transport.rest](https://transport.rest) address works too, e.g. '
               '`https://v6.vbb.transport.rest` for Berlin/Brandenburg; its IDs (like `900100003`) '
               'come from `https://v6.vbb.transport.rest/locations?query=Alexanderplatz`. Then '
-              'create a scene from the template **Departures**.\n\n**Only trips to one place:** '
+              'create a scene from the template **Departures** or **At the stop** (vehicles drive up).\n\n**Only trips to one place:** '
               'put the ID of the destination stop (found the same way) into **Destination**. The '
               'board then lists the next connections from your station to there, with travel time '
               'and the lines you change to.',
@@ -325,7 +391,7 @@ def setup(api) -> None:
               '[transport.rest](https://transport.rest)-Adresse geht auch, z. B. '
               '`https://v6.vbb.transport.rest` für Berlin/Brandenburg; deren IDs (wie `900100003`) '
               'liefert `https://v6.vbb.transport.rest/locations?query=Alexanderplatz`. Danach eine '
-              'Szene aus der Vorlage **Abfahrten** anlegen.\n\n**Nur Fahrten zu einem Ziel:** die '
+              'Szene aus der Vorlage **Abfahrten** oder **An der Haltestelle** (Fahrzeuge fahren vor) anlegen.\n\n**Nur Fahrten zu einem Ziel:** die '
               'ID der Ziel-Haltestelle (genauso gefunden) bei **Ziel** eintragen. Die Tafel zeigt '
               'dann die nächsten Verbindungen von deiner Station dorthin, mit Fahrzeit und den '
               'Linien, in die du umsteigst.',

@@ -1,0 +1,14 @@
+{
+  "type": "scene",
+  "name": "Parcel on its way",
+  "duration": 20,
+  "children": [
+    {"type": "delivery_view", "name": "Street", "x": 0, "y": 0, "w": 64, "h": 24},
+    {"type": "scrolling_text", "name": "Next parcel", "text": "{parcels.next}", "font": "4x6", "x": 1, "y": 26, "w": 62, "h": 6, "color": "#ffffff", "speed": 12}
+  ],
+  "i18n": {"de": {
+    "Parcel on its way": "Paket unterwegs",
+    "Street": "Straße",
+    "Next parcel": "Nächstes Paket"
+  }}
+}

@@ -13,9 +13,11 @@ import re
 import urllib.error
 from typing import Any, ClassVar
 
+from PIL import Image, ImageDraw
 from pydantic import Field, SecretStr, field_validator, model_validator
 
 from dotstage.i18n import Lang, strftime
+from dotstage.nodes.live import LiveNode, skyline, sprite
 
 URL = "https://api-eu.dhl.com/track/shipments?trackingNumber="
 CALLS_PER_DAY = 250  # free plan; it also allows only one call every 5 seconds
@@ -46,7 +48,63 @@ def parse_shipment(payload: Any, label: str, lang: str = "en") -> dict[str, Any]
             "eta": "" if code == "delivered" else eta, "color": color}
 
 
+VAN = ("#########....", "#########oo..", "#########ooo.", "#############", "#############", ".ww#####ww##.", ".ww.....ww...")
+DEPOT = ("....####....", "..########..", "############", "############", "#dddddddddd#", "#dddddddddd#", "#dddddddddd#",
+         "#dddddddddd#", "#dddddddddd#")
+HOME = (".....#.....", "...#####...", ".#########.", "###########", ".wwwwwwwww.", ".wyywwwddw.", ".wyywwwddw.",
+        ".wwwwwwddw.", ".wwwwwwddw.")
+TRIP = 12  # seconds from the depot to the house
+
+
+class DeliveryView(LiveNode):
+    """The parcel of {parcels.next} on its way: it is loaded at the depot (announced), the van drives
+    to your house again and again (on the way), stands with hazard lights (problem), or the parcel
+    lies at the door (delivered). DHL tells no position. w/h of 0 = to the parent's edge."""
+
+    service: str = "parcels"
+    van_color: str = "#ffcc00"
+
+    def render(self, size, now, data):
+        w, h = size
+        img = Image.new("RGBA", size)
+        draw = ImageDraw.Draw(img)
+        ground = h - 3
+        skyline(draw, w, ground)
+        sprite(draw, DEPOT, 0, ground - 9, {"#": "#c0392b", "d": "#5a6070"})
+        sprite(draw, HOME, w - 11, ground - 9, {"#": "#b5533c", "w": "#d8c8a8", "y": "#ffe082", "d": "#6b4a2f"})
+        draw.rectangle((0, ground, w, h), fill=(48, 52, 62, 255))
+        items = data.get("_items") or []
+        if not items:
+            return img
+        start, end = 2, max(2, w - 26)
+        code, t, parcel = items[0].get("status_code"), now % TRIP, None
+        if code == "transit":
+            k = min(1.0, t / (TRIP - 2))
+            x = start + (end - start) * k * k * (3 - 2 * k)  # sets off and brakes softly
+        elif code == "failure":
+            x = (start + end) / 2
+        elif code == "delivered":
+            x, parcel = end - 3, (w - 13, ground - 3)
+        else:  # announced: parcels go into the van
+            x = start + 12
+            parcel = (round(2 + min(1.0, now % 3 / 2) * 10), ground - 4)
+        if parcel:
+            draw.rectangle((*parcel, parcel[0] + 2, parcel[1] + 2), fill=(196, 146, 92, 255))
+            draw.point((parcel[0] + 1, parcel[1]), fill=(240, 210, 160, 255))
+        bump = 1 if code == "transit" and 0 < t < TRIP - 2 and int(now * 5) % 5 == 0 else 0
+        sprite(draw, VAN, x, ground - 7 - bump, {"#": self.van_color, "o": "#aad7ff", "w": "#8a919e"})
+        if code == "failure" and now % 1 < 0.5:
+            for px in (0, 12):
+                draw.point((round(x) + px, ground - 3), fill=(255, 60, 20, 255))
+            mid = round(x) + 6
+            draw.line((mid, ground - 15, mid, ground - 12), fill=(255, 80, 70, 255))
+            draw.point((mid, ground - 10), fill=(255, 80, 70, 255))
+        return img
+
+
 def setup(api) -> None:
+    api.register_node("delivery_view")(DeliveryView)
+
     @api.register_service("parcels")
     class ParcelsService(api.Service):
         """Status of DHL parcels: count, delivered_count, next, _items."""
@@ -59,7 +117,7 @@ def setup(api) -> None:
               'Under **Parcels**, enter one tracking number per row, optionally with a name such as '
               '*Shoes*. The free plan allows 250 requests a day; each parcel costs one request per '
               'interval, so with the default 30 minutes up to 5 parcels fit. Delete delivered parcels '
-              'to save requests. Then create a scene from the template **Parcels**.',
+              'to save requests. Then create a scene from the template **Parcels** or **Parcel on its way**.',
             "de": 'Verfolgt **DHL**-Sendungen (DHL Paket, Express, eCommerce). Dafür brauchst du einen '
               'kostenlosen API-Key:\n\n'
               '- Auf [developer.dhl.com](https://developer.dhl.com) registrieren und unter *My Apps* '
@@ -69,7 +127,7 @@ def setup(api) -> None:
               'wie *Schuhe*. Der kostenlose Zugang erlaubt 250 Abfragen am Tag; jede Sendung kostet '
               'eine Abfrage pro Intervall, beim Standard von 30 Minuten passen also bis zu 5 Sendungen. '
               'Zugestellte Sendungen löschen spart Abfragen. Danach eine Szene aus der Vorlage '
-              '**Pakete** anlegen.',
+              '**Pakete** oder **Paket unterwegs** anlegen.',
         }
 
         api_key: SecretStr = Field(SecretStr(""), description="from developer.dhl.com (see help)")

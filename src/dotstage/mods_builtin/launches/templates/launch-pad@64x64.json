@@ -1,0 +1,15 @@
+{
+  "type": "scene",
+  "name": "Launch pad",
+  "duration": 15,
+  "children": [
+    {"type": "launch_pad", "name": "Launch pad", "x": 0, "y": 0, "w": 64, "h": 44},
+    {"type": "scrolling_text", "name": "Rocket", "text": "{launches.rocket}", "font": "4x6", "x": 1, "y": 46, "w": 62, "h": 6, "color": "#ffffff", "speed": 12},
+    {"type": "countdown", "name": "Countdown", "target": "{launches.net_ts}", "done_text": "Liftoff!", "x": 0, "y": 53, "w": 64, "h": 11, "color": "#ffd166", "color2": "#8a96ad"}
+  ],
+  "i18n": {"de": {
+    "Launch pad": "Startrampe",
+    "Rocket": "Rakete",
+    "Liftoff!": "START"
+  }}
+}

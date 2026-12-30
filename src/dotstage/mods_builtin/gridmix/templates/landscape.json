@@ -1,0 +1,15 @@
+{
+  "type": "scene",
+  "name": "Power landscape",
+  "duration": 15,
+  "children": [
+    {"type": "gradient", "name": "Sky", "colors": ["#0b2a55", "#16508a"]},
+    {"type": "power_landscape", "name": "Power landscape", "x": 0, "y": 0, "w": 64, "h": 32},
+    {"type": "text", "name": "Green share", "text": "{gridmix.share}%", "font": "4x6", "x": 63, "y": 1, "align": "right", "color": "{gridmix.color}", "update_hz": 0.2, "shadow": "#000000"}
+  ],
+  "i18n": {"de": {
+    "Power landscape": "Stromlandschaft",
+    "Sky": "Himmel",
+    "Green share": "Ökostrom-Anteil"
+  }}
+}

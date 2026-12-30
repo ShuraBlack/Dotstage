@@ -1,0 +1,19 @@
+{
+  "type": "scene",
+  "name": "Data flow",
+  "duration": 15,
+  "children": [
+    {"type": "data_flow", "name": "Data flow", "x": 0, "y": 2, "w": 64, "h": 30},
+    {"type": "text", "name": "Download label", "text": "down", "font": "4x6", "x": 1, "y": 37, "color": "#8a96ad"},
+    {"type": "text", "name": "Download", "text": "{fritzbox.down} Mbit", "font": "4x6", "x": 63, "y": 37, "align": "right", "color": "#4da3ff", "update_hz": 0.5},
+    {"type": "text", "name": "Upload label", "text": "up", "font": "4x6", "x": 1, "y": 47, "color": "#8a96ad"},
+    {"type": "text", "name": "Upload", "text": "{fritzbox.up} Mbit", "font": "4x6", "x": 63, "y": 47, "align": "right", "color": "#3ddc97", "update_hz": 0.5},
+    {"type": "text", "name": "Line in use", "text": "{fritzbox.down_pct}% / {fritzbox.up_pct}%", "font": "4x6", "x": 32, "y": 57, "align": "center", "color": "#8a96ad", "update_hz": 0.5}
+  ],
+  "i18n": {"de": {
+    "Data flow": "Datenfluss",
+    "Download label": "Download-Beschriftung",
+    "Upload label": "Upload-Beschriftung",
+    "Line in use": "Auslastung"
+  }}
+}

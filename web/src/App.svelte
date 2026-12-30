@@ -222,8 +222,8 @@
           <Scenes />
         {:else if route === '/playlist'}
           <Playlist />
-        {:else if route === '/services'}
-          <Services />
+        {:else if route === '/services' || route.startsWith('/services/')}
+          <Services path={route} />
         {:else if route === '/assets'}
           <Assets />
         {:else if route === '/mods'}

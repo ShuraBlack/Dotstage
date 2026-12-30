@@ -18,6 +18,7 @@
   import Segmented from '../lib/ui/Segmented.svelte'
   import Toggle from '../lib/ui/Toggle.svelte'
 
+  let { path } = $props() // /services or /services/problems
   let services = $state([])
   let data = $state({})
   let editing = $state(null) // working copy
@@ -33,7 +34,7 @@
   let wanted = $state(null) // { id, type, back } from another page (e.g. the scene editor)
   let scenes = $state({})
   let query = $state('')
-  let show = $state('all')
+  let show = $derived(path === '/services/problems' ? 'problem' : 'all') // the buttons change it too
   let open = $state(new Set())
 
   // global values: {global.<name>} in every scene; colors also in every color field

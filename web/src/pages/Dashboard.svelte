@@ -49,7 +49,7 @@
     const on = services.filter((s) => s.enabled)
     const bad = on.filter((s) => data[`${s.id}._error`] || (s._oauth && !s._oauth.connected)).map((s) => s.id)
     out.push([Zap, 'Services', t('{n} active', { n: on.length }), bad.length ? t('Problem: {names}', { names: bad.join(', ') }) : t('no problems'),
-      '#/services', bad.length ? 'err' : ''])
+      bad.length ? '#/services/problems' : '#/services', bad.length ? 'err' : ''])
     const now = cpu?.history.at(-1)
     if (now && mem?.total) { // only on the Pi
       const load = Math.round(now[1].reduce((a, v) => a + v, 0) / now[1].length)

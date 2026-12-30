@@ -83,6 +83,10 @@
     session.status = await api('/status')
   }
 
+  async function discard() {
+    if (await confirmDialog({ title: t('Discard changes?'), text: t('There are unsaved changes on this page.'), confirm: t('Discard'), danger: true })) settings = JSON.parse(saved)
+  }
+
   async function shutDown() {
     if (!(await confirmDialog({ title: t('Shut down the Pi?'), text: t('Dotstage stops and the Pi powers off. To start it again, unplug the power and plug it back in.'), confirm: t('Shut down'), danger: true }))) return
     await attempt(() => api('/poweroff', { method: 'POST' }), t('Shutting down…'))
@@ -292,6 +296,7 @@
   {#if dirty}
     <div class="banner savebar" role="status">
       <span class="grow">{t('Unsaved changes')}</span>
+      <button class="btn" onclick={discard}>{t('Discard')}</button>
       <button class="btn primary" onclick={save}><Save size={15} /> {t('Save')}</button>
     </div>
   {/if}
@@ -339,6 +344,8 @@
   .phone { display: none; }
   @media (max-width: 860px) {
     .phone { display: block; }
-    .savebar { bottom: 4.8rem; } /* above the navigation */
+    .savebar { bottom: 4.8rem; flex-wrap: wrap; } /* above the navigation */
+    .savebar .grow { flex-basis: 100%; }
+    .savebar .btn { flex: 1; justify-content: center; }
   }
 </style>

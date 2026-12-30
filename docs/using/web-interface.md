@@ -16,7 +16,7 @@ all of it. It comes with the installed version and works offline (only the pictu
 ## Overview
 
 The live matrix (the same picture the panel shows) and next to it the state of the playlist, the services,
-the Pi (load, temperature, RAM) and an update that is ready, each linked to its page. Below that the
+the Pi (load, temperature, RAM) and an update that is ready, each linked to its page (Services with a problem: to just those). Below that the
 notifications that came in and the apps (on phones; otherwise they are in the sidebar).
 **Live data** has a card per service with its first values; click it to see all of them.
 Send a notification yourself under **System → Network → Notifications**.
@@ -112,7 +112,7 @@ The page has four tabs.
 | Log | The last 1000 lines since Dotstage started | [Troubleshooting](../reference/troubleshooting.md) |
 | Security | Change the admin password | |
 
-After a change, a bar with **Save** stays at the bottom until you save.
+After a change, a bar with **Save** and **Discard** stays at the bottom until you use one of them.
 
 **Restart** at the top restarts Dotstage. **Shut down** powers the Pi off cleanly, so you can unplug
 it without risking the SD card. To start it again, unplug the power and plug it back in. The button

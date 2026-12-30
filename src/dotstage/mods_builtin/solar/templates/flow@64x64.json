@@ -1,0 +1,19 @@
+{
+  "type": "scene",
+  "name": "Energy flow",
+  "duration": 15,
+  "children": [
+    {"type": "solar_flow", "name": "Energy flow", "x": 0, "y": 2, "w": 64, "h": 44},
+    {"type": "text", "name": "Power now", "text": "{solar.power} W", "font": "4x6", "x": 63, "y": 3, "align": "right", "color": "#ffd166", "update_hz": 0.5},
+    {"type": "text", "name": "Battery", "text": "{solar.battery}%", "font": "4x6", "x": 0, "y": 49, "color": "#3ddc97", "update_hz": 0.5, "when": {"key": "solar.battery"}},
+    {"type": "text", "name": "House", "text": "{solar.load}W", "font": "4x6", "x": 32, "y": 57, "align": "center", "color": "#8fb3d9", "update_hz": 0.5, "when": {"key": "solar.load"}},
+    {"type": "text", "name": "Grid", "text": "{solar.grid}W", "font": "4x6", "x": 63, "y": 49, "align": "right", "color": "#ff7b6b", "update_hz": 0.5, "when": {"key": "solar.grid"}}
+  ],
+  "i18n": {"de": {
+    "Energy flow": "Energiefluss",
+    "Power now": "Leistung jetzt",
+    "Battery": "Batterie",
+    "Grid": "Netz",
+    "House": "Haus"
+  }}
+}

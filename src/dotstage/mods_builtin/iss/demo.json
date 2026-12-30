@@ -1,4 +1,5 @@
 {
-  "iss.latitude": 48.71, "iss.longitude": 2.35, "iss.altitude": 418, "iss.speed": 27598, "iss.distance": 1012,
-  "iss.sunlit": true, "iss.night": true, "iss.visible": true
+  "iss.latitude": 8.4, "iss.longitude": -45.2, "iss.altitude": 418, "iss.speed": 27598, "iss.distance": 7179,
+  "iss.sunlit": true, "iss.night": false, "iss.visible": false, "iss._home": [52.52, 13.41], "iss._sun": [23.2, -36.3],
+  "iss._north": true
 }

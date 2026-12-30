@@ -11,8 +11,11 @@ import asyncio
 from typing import Any, ClassVar, Literal
 from urllib.error import HTTPError
 
-from pydantic import Field, SecretStr
+from PIL import Image, ImageDraw
+from pydantic import Field, PrivateAttr, SecretStr
 
+from dotstage.nodes.decor import to_rgb
+from dotstage.nodes.live import LiveNode
 from dotstage.services import pick
 
 MOONRAKER_STATES = {"standby": "idle", "printing": "printing", "paused": "paused", "complete": "done",
@@ -73,7 +76,80 @@ def moonraker(answer: Any) -> dict[str, Any]:
                   pick(status, "extruder.temperature"), pick(status, "heater_bed.temperature"))
 
 
+# the test print everybody knows, a little boat; o = window
+BOAT = (
+    ".......##...............",
+    ".......##...............",
+    ".....##########.........",
+    "......########..........",
+    "......#oo##oo#..........",
+    "......#oo##oo#..........",
+    "......#oo##oo#..........",
+    "......########.........#",
+    "......########.......###",
+    "#.....########.....#####",
+    "########################",
+    "#######################.",
+    ".#####################..",
+    ".####################...",
+    "..##################....",
+    "..#################.....",
+)
+
+
+class PrintView(LiveNode):
+    """A little boat grows layer by layer with the print's progress; the nozzle runs over the current
+    layer while it prints, the rest shows as a shadow. w/h of 0 = to the parent's edge."""
+
+    service: str = "printer3d"
+    color: str = "#ff8a3d"
+    nozzle_color: str = "#c8d0dc"
+
+    _boat: tuple = PrivateAttr((None, None))  # (key, what _print() returned)
+
+    def _print(self, size: tuple[int, int], progress: float) -> tuple[Image.Image, list[int], int]:
+        """The boat so far, x of the pixels in the current layer and the row of the nozzle's tip."""
+        w, h = size
+        img = Image.new("RGBA", size)
+        draw = ImageDraw.Draw(img)
+        cols, rows = len(BOAT[0]), len(BOAT)
+        k = max(1, min(w // (cols + 2), (h - 6) // rows))  # pixels per cell; 6 rows for nozzle and bed
+        left, bottom, tall = (w - cols * k) // 2, h - 2, rows * k
+        done = round(tall * max(0, min(100, progress)) / 100)
+        color = to_rgb(self.color)
+        layer: list[int] = []  # x of the printed pixels in the current layer
+        for n in range(tall):  # from the bed up
+            for x in range(cols * k):
+                if BOAT[rows - 1 - n // k][x // k] != "#":
+                    continue
+                shade = 1 if n % 2 else 0.8  # layer lines
+                draw.point((left + x, bottom - 1 - n), fill=(*(round(c * shade) for c in color), 255 if n < done else 40))
+                if n == min(done, tall - 1):
+                    layer.append(left + x)
+        draw.line((left - 2, bottom, left + cols * k + 1, bottom), fill=(90, 98, 112, 255))
+        return img, layer, bottom - 2 - done
+
+    def render(self, size, now, data):
+        key = (size, data.get("progress") or 0, self.color)
+        if self._boat[0] != key:
+            self._boat = (key, self._print(*key[:2]))
+        boat, layer, y = self._boat[1]
+        img = boat.copy()
+        draw = ImageDraw.Draw(img)
+        if data.get("state") in ("printing", "paused") and layer:
+            a, b = layer[0], layer[-1]
+            way = now * 14 % max(1, 2 * (b - a)) if data["state"] == "printing" else 0
+            x = a + round(min(way, 2 * (b - a) - way))
+            steel = (*to_rgb(self.nozzle_color), 255)
+            draw.rectangle((x - 1, y - 3, x + 1, y - 1), fill=steel)
+            draw.point((x, y), fill=steel)
+            draw.point((x, y + 1), fill=(255, 240, 180, 255))  # hot plastic
+        return img
+
+
 def setup(api) -> None:
+    api.register_node("print_view")(PrintView)
+
     @api.register_service("printer3d")
     class Printer3dService(api.Service):
         """OctoPrint or Moonraker: state, printing, progress, file, time_left, hotend, bed."""

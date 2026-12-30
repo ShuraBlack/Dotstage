@@ -1,0 +1,24 @@
+{
+  "type": "scene",
+  "name": "Sky with planes",
+  "duration": 15,
+  "children": [
+    {"type": "sky", "name": "Sky", "kind": "clear", "service": "flights"},
+    {"type": "flight_sky", "name": "Planes", "x": 0, "y": 0, "w": 32, "h": 32},
+    {"type": "rect", "name": "Text background", "x": 32, "y": 0, "w": 32, "h": 32, "fill": "#000000", "outline": null},
+    {"type": "text", "name": "Callsign", "text": "{flights.callsign}", "font": "4x6", "x": 34, "y": 1, "color": "#ffd27a", "update_hz": 0.5},
+    {"type": "text", "name": "Aircraft type", "text": "{flights.type}", "font": "4x6", "x": 34, "y": 9, "color": "#ffffff", "update_hz": 0.5},
+    {"type": "text", "name": "Altitude", "text": "{flights.altitude}m", "font": "4x6", "x": 34, "y": 17, "color": "#7ec8ff", "update_hz": 0.5},
+    {"type": "text", "name": "Distance", "text": "{flights.distance}km", "font": "4x6", "x": 34, "y": 25, "color": "#8a96ad", "update_hz": 0.5}
+  ],
+  "i18n": {"de": {
+    "Sky with planes": "Himmel mit Flugzeugen",
+    "Sky": "Himmel",
+    "Planes": "Flugzeuge",
+    "Text background": "Texthintergrund",
+    "Callsign": "Rufzeichen",
+    "Aircraft type": "Flugzeugtyp",
+    "Altitude": "Höhe",
+    "Distance": "Entfernung"
+  }}
+}

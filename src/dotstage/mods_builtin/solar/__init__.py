@@ -11,8 +11,11 @@ import time
 from datetime import date
 from typing import Any, ClassVar, Literal
 
+from PIL import Image, ImageDraw
 from pydantic import Field, PrivateAttr, SecretStr
 
+from dotstage.nodes.decor import to_rgb
+from dotstage.nodes.live import LiveNode
 from dotstage.services import pick
 from dotstage.util import basic_auth
 
@@ -23,6 +26,13 @@ SHELLY_METERS = (("switch:0.apower", "switch:0.aenergy.total", "switch:0.ret_aen
                  ("pm1:0.apower", "pm1:0.aenergy.total", "pm1:0.ret_aenergy.total"),
                  ("em1:0.act_power", "em1data:0.total_act_energy", "em1data:0.total_act_ret_energy"),
                  ("em:0.total_act_power", "emdata:0.total_act", "emdata:0.total_act_ret"))
+SUN = ("....#.#....", ".#.......#.", "....###....", "#..#####..#", "...#####...", "#..#####..#",
+       "....###....", ".#.......#.", "....#.#....")
+HOUSE = (".....#.....", "....###....", "...#####...", "..#######..", ".#########.", "###########",
+         ".#########.", ".##oo###oo.", ".##oo###oo.", ".#########.", ".#########.")
+PYLON = (".....#.....", "....#.#....", ".#########.", ".#..#.#..#.", "....###....", "..#######..",
+         "..#.#.#.#..", "...##.##...", "...#.#.#...", "..##...##..", "..#.....#..")
+ICON = 11
 HISTORY_STEP, HISTORY_POINTS = 600, 72  # 12 hours in 10-minute steps
 
 
@@ -89,7 +99,68 @@ def shelly_gen1(status: Any) -> dict[str, Any]:
 PARSERS = {"opendtu": opendtu, "fronius": fronius, "shelly": shelly, "shelly_gen1": shelly_gen1}
 
 
+class SolarFlow(LiveNode):
+    """Where the solar power goes: lights run from the sun to the house, to or from the grid and the
+    battery, faster with more watts. Grid and battery show up if the service knows them (Fronius).
+    w/h of 0 = to the parent's edge."""
+
+    service: str = "solar"
+    sun_color: str = "#ffd166"
+    house_color: str = "#8fb3d9"
+    grid_color: str = "#ff7b6b"
+    battery_color: str = "#3ddc97"
+
+    def render(self, size, now, data):
+        w, h = size
+        img = Image.new("RGBA", size)
+        draw = ImageDraw.Draw(img)
+        power, grid, load, battery = (num(data.get(k)) for k in ("power", "grid", "load", "battery"))
+        mid, low = (w - ICON) // 2, h - ICON  # the sun above the house, battery left, grid right
+        cx, cy = w // 2, low + ICON // 2
+        self._flow(draw, (cx, len(SUN) + 1), (cx, low - 2), power or 0, now, self.sun_color)
+        if grid is not None:
+            # surplus is solar power, what comes in is grid power
+            self._flow(draw, (w - ICON - 2, cy), (mid + ICON + 1, cy), grid, now,
+                       self.grid_color if grid > 0 else self.sun_color)
+            self._icon(draw, PYLON, w - ICON, low, self.grid_color)
+        if battery is not None:
+            # the devices only tell the charge; what is missing in the balance flows out of the battery
+            out = load - (power or 0) - (grid or 0) if load is not None else 0
+            self._flow(draw, (ICON - 1, cy), (mid - 2, cy), out if abs(out) > 20 else 0, now,
+                       self.battery_color if out > 0 else self.sun_color)
+            color = (*to_rgb(self.battery_color), 255)
+            draw.rectangle((3, low, 4, low), fill=color)
+            draw.rectangle((0, low + 1, 7, h - 1), outline=color)
+            if level := round((ICON - 3) * battery / 100):
+                draw.rectangle((1, h - 1 - level, 6, h - 2), fill=color)
+        self._icon(draw, SUN, mid, 0, self.sun_color if power else "#4a4f5c")
+        self._icon(draw, HOUSE, mid, low, self.house_color)
+        return img
+
+    @staticmethod
+    def _icon(draw, rows: tuple[str, ...], x: int, y: int, color: str) -> None:
+        fill = {"#": (*to_rgb(color), 255), "o": (255, 224, 130, 255)}
+        for dy, row in enumerate(rows):
+            for dx, ch in enumerate(row):
+                if ch in fill:
+                    draw.point((x + dx, y + dy), fill=fill[ch])
+
+    @staticmethod
+    def _flow(draw, a: tuple[int, int], b: tuple[int, int], watts: float, now: float, color: str) -> None:
+        """Lights from a to b, the other way for negative watts; only a dim line for 0."""
+        n = max(abs(b[0] - a[0]), abs(b[1] - a[1]))
+        if watts < 0:
+            a, b = b, a
+        rgb, speed = to_rgb(color), 4 + min(12, abs(watts) / 150)  # pixels per second
+        for i in range(n + 1):
+            p = (a[0] + round((b[0] - a[0]) * i / max(1, n)), a[1] + round((b[1] - a[1]) * i / max(1, n)))
+            tail = (now * speed - i) % 6  # a light every 6 pixels with a short tail
+            draw.point(p, fill=(*rgb, max(45, 255 - round(tail * 80)) if watts else 45))
+
+
 def setup(api) -> None:
+    api.register_node("solar_flow")(SolarFlow)
+
     @api.register_service("solar")
     class SolarService(api.Service):
         """OpenDTU, Fronius or Shelly: power, energy_today, energy_total, grid, load, battery, see the module docstring."""

@@ -73,7 +73,7 @@ def test_templates_render(app):
     for size in ((64, 32), (64, 64)):
         for lang in ("en", "de"):
             tpls = {k: v for k, v in app.templates_for(size, lang).items() if k.startswith("pegel/")}
-            assert set(tpls) == {"pegel/level"}
+            assert set(tpls) == {"pegel/level", "pegel/waves"}
             for tpl in tpls.values():
                 scene = app.scenes.parse_dict(tpl)
                 scene.tick(0, Context(data=demo), size)

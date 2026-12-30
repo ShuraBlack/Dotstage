@@ -1,0 +1,21 @@
+{
+  "type": "scene",
+  "name": "Earthquake map",
+  "duration": 15,
+  "children": [
+    {"type": "quake_map", "name": "World map", "x": 0, "y": 0, "w": 64, "h": 38},
+    {"type": "text", "name": "Magnitude", "text": "M{quakes.mag}", "font": "5x7", "x": 2, "y": 41, "color": "#ffb347", "update_hz": 0.2},
+    {"type": "text", "name": "Time", "text": "{quakes.time}", "font": "4x6", "x": 62, "y": 42, "align": "right", "color": "#8a96ad", "update_hz": 0.2},
+    {"type": "scrolling_text", "name": "Place", "text": "{quakes.place}", "font": "4x6", "x": 2, "y": 50, "w": 60, "h": 6, "color": "#ffffff", "speed": 12},
+    {"type": "text", "name": "Count", "text": "{quakes.count} quakes", "font": "4x6", "x": 2, "y": 57, "color": "#8a96ad", "update_hz": 0.2}
+  ],
+  "i18n": {"de": {
+    "Earthquake map": "Erdbebenkarte",
+    "World map": "Weltkarte",
+    "Magnitude": "Magnitude",
+    "Place": "Ort",
+    "Time": "Zeit",
+    "Count": "Anzahl",
+    "{quakes.count} quakes": "{quakes.count} Beben"
+  }}
+}

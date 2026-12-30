@@ -3,7 +3,8 @@
   "quakes.depth": 42, "quakes.distance": 8962, "quakes.latest_mag": 4.7, "quakes.latest_place": "17 km S of Neochorion, Greece",
   "quakes.latest_time": "Sat 13:40", "quakes.count": 2,
   "quakes._quakes": [
-    {"mag": 4.7, "place": "17 km S of Neochorion, Greece", "time": "Sat 13:40", "ts": 1781358000.0, "depth": 10, "distance": 1802},
-    {"mag": 6.1, "place": "53 km E of Onagawa, Japan", "time": "Sat 09:12", "ts": 1781341920.0, "depth": 42, "distance": 8962}
-  ]
+    {"mag": 4.7, "place": "17 km S of Neochorion, Greece", "time": "Sat 13:40", "ts": 1781358000.0, "depth": 10, "distance": 1802, "latitude": 36.5, "longitude": 22.9},
+    {"mag": 6.1, "place": "53 km E of Onagawa, Japan", "time": "Sat 09:12", "ts": 1781341920.0, "depth": 42, "distance": 8962, "latitude": 38.4, "longitude": 142.1}
+  ],
+  "quakes._home": [52.52, 13.41]
 }

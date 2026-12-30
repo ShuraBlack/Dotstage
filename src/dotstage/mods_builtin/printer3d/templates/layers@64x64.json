@@ -1,0 +1,18 @@
+{
+  "type": "scene",
+  "name": "Print in progress",
+  "duration": 15,
+  "children": [
+    {"type": "print_view", "name": "Print", "x": 0, "y": 0, "w": 64, "h": 42},
+    {"type": "text", "name": "Progress", "text": "{printer3d.progress}%", "font": "5x7", "x": 2, "y": 45, "color": "#ffffff", "update_hz": 0.2},
+    {"type": "text", "name": "Time left", "text": "{printer3d.time_left}", "font": "4x6", "x": 62, "y": 46, "align": "right", "color": "#ff8a3d", "update_hz": 0.2},
+    {"type": "scrolling_text", "name": "File", "text": "{printer3d.file}", "font": "4x6", "x": 2, "y": 56, "w": 60, "h": 6, "color": "#8a96ad", "speed": 10}
+  ],
+  "i18n": {"de": {
+    "Print in progress": "Druck läuft",
+    "Print": "Druck",
+    "Progress": "Fortschritt",
+    "Time left": "Restzeit",
+    "File": "Datei"
+  }}
+}

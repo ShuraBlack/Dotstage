@@ -10,4 +10,10 @@ export default {
   Password: 'Passwort',
   Peak: 'Spitze',
   'Watts your system delivers at most, e.g. 800 for a balcony power plant; for the gauge': 'Watt, die deine Anlage höchstens liefert, z. B. 800 für ein Balkonkraftwerk; für die Anzeige',
+  'Energy flow': 'Energiefluss',
+  'Lights run between sun, house, grid and battery, faster with more watts': 'Lichter laufen zwischen Sonne, Haus, Netz und Batterie, bei mehr Watt schneller',
+  'Sun color': 'Sonnenfarbe',
+  'House color': 'Hausfarbe',
+  'Grid color': 'Netzfarbe',
+  'Battery color': 'Batteriefarbe',
 }

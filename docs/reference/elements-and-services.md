@@ -734,6 +734,22 @@ Rockets rise and burst into falling sparks that fade out.
 | `rate` | float | `1.2` | rockets per second |
 | `trail` | float | `0.5` | how long sparks keep glowing |
 
+### `flight_sky`
+
+The sky above you, north at the top: you in the middle, the aircraft around you fly on between two fetches, the nearest one in its own color; the ring is the service's radius. Transparent, put e.g. a `sky` element behind it. w/h of 0 = to the parent's edge.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `service` | str | `flights` |  |
+| `plane_color` | str | `#e8eef8` |  |
+| `nearest_color` | str | `#ffd27a` |  |
+| `home_color` | str | `#3ddc97` |  |
+| `ring_color` | str | `#ffffff30` |  |
+
 ### `gauge`
 
 Ring/dial for a value between min and max (placeholder or time format like the progress bar), centered in w x h (0 = parent size). Angles: 0 = top, clockwise. thresholds + colors switch the color from a value on; color2 is a gradient along the ring.
@@ -772,6 +788,23 @@ An hourglass: the sand in the top chamber sinks with a funnel in the middle, a t
 | `duration` | float | `60` | seconds until the sand has run through |
 | `color` | str | `#ffb43c` | sand |
 | `glass_color` | str | `#5a7fb0` |  |
+
+### `iss_map`
+
+World map with day and night, the ISS on its track (lights run ahead of it over the next orbit) and your place. w/h of 0 = to the parent's edge.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `service` | str | `iss` |  |
+| `land_color` | str | `#2f7d4a` |  |
+| `ocean_color` | str | `#0a2348` |  |
+| `home_color` | str | `#3ddc97` |  |
+| `iss_color` | str | `#ffffff` |  |
+| `track_color` | str | `#ffd27a` |  |
 
 ### `lava_lamp`
 
@@ -1008,6 +1041,20 @@ Pong as a clock: two paddles play by themselves, the score shows the hours (left
 | `score_color` | str | `#5f8dff` |  |
 | `net_color` | str | `#33333d` |  |
 
+### `print_view`
+
+A little boat grows layer by layer with the print's progress; the nozzle runs over the current layer while it prints, the rest shows as a shadow. w/h of 0 = to the parent's edge.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `service` | str | `printer3d` |  |
+| `color` | str | `#ff8a3d` |  |
+| `nozzle_color` | str | `#c8d0dc` |  |
+
 ### `qr_code`
 
 QR code of a text with placeholders (URL, "WIFI:T:WPA;S:<name>;P:<password>;;" â€¦), one LED per module, centered in w x h (0 = to the parent's edge). A red X shows when it doesn't fit.
@@ -1022,6 +1069,23 @@ QR code of a text with placeholders (URL, "WIFI:T:WPA;S:<name>;P:<password>;;" â
 | `quiet_zone` | int | `1` | light border in modules; the standard asks for 4, 1-2 usually scan |
 | `w` | int | `0` |  |
 | `h` | int | `0` |  |
+
+### `quake_map`
+
+World map with the recent earthquakes: a dot each, waves around the strongest (big) and the newest one (small), and your place. w/h of 0 = to the parent's edge.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `service` | str | `quakes` |  |
+| `land_color` | str | `#2f7d4a` |  |
+| `ocean_color` | str | `#0a2348` |  |
+| `home_color` | str | `#3ddc97` |  |
+| `quake_color` | str | `#ff8a3d` |  |
+| `strongest_color` | str | `#ff3b30` |  |
 
 ### `reaction`
 
@@ -1071,6 +1135,22 @@ Falling sand: grains rain from a wandering spout in slowly shifting colors and p
 | `palette` | `rainbow` \| `sunset` \| `ocean` \| `neon` \| `ember` \| `aurora` \| `vu` | `rainbow` |  |
 | `speed` | float | `1` | 1 = normal: a full pile in about a minute |
 | `grain` | int | `1` | pixels per grain |
+
+### `solar_flow`
+
+Where the solar power goes: lights run from the sun to the house, to or from the grid and the battery, faster with more watts. Grid and battery show up if the service knows them (Fronius). w/h of 0 = to the parent's edge.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `service` | str | `solar` |  |
+| `sun_color` | str | `#ffd166` |  |
+| `house_color` | str | `#8fb3d9` |  |
+| `grid_color` | str | `#ff7b6b` |  |
+| `battery_color` | str | `#3ddc97` |  |
 
 ### `sorting`
 
@@ -1192,6 +1272,20 @@ Next waste collections from an iCal service with the town's pickup calendar: a b
 | `highlight_color` | str | `#ffc34d` |  |
 | `empty_text` | str | `No pickups` |  |
 | `lang` | `en` \| `de` | `en` |  |
+
+### `water_level`
+
+Moving water as high as the level lies between the lowest and highest one of the last 24 hours (marked on the staff at the right); bubbles rise while the water does. w/h of 0 = to the parent's edge.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `when` | Condition \| None | `None` | only drawn while this data condition holds |
+| `motion` | list[Motion] | `[]` | simple animations, combined |
+| `w` | int | `0` |  |
+| `h` | int | `0` |  |
+| `service` | str | `pegel` |  |
+| `water_color` | str | `#1656a8` |  |
+| `mark_color` | str | `#ffd166` |  |
 
 ### `wireframe`
 

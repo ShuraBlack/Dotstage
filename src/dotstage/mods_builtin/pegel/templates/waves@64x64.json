@@ -1,0 +1,17 @@
+{
+  "type": "scene",
+  "name": "Water in motion",
+  "duration": 15,
+  "children": [
+    {"type": "water_level", "name": "Water level", "x": 0, "y": 0, "w": 64, "h": 64},
+    {"type": "scrolling_text", "name": "Water", "text": "{pegel.water}", "font": "4x6", "x": 2, "y": 2, "w": 54, "h": 6, "color": "#8a96ad", "speed": 10},
+    {"type": "text", "name": "Level", "text": "{pegel.level:.0f} cm", "font": "7x13", "x": 2, "y": 10, "color": "#ffffff", "update_hz": 0.2, "shadow": "#0a1a30"},
+    {"type": "text", "name": "Trend", "text": "{pegel.trend_text}", "font": "4x6", "x": 2, "y": 56, "color": "#ffffff", "update_hz": 0.2, "shadow": "#0a1a30"}
+  ],
+  "i18n": {"de": {
+    "Water in motion": "Wasser in Bewegung",
+    "Water level": "Wasserstand",
+    "Level": "Stand",
+    "Water": "Gewässer"
+  }}
+}

@@ -1,4 +1,5 @@
 {
-  "flights.count": 3, "flights.callsign": "DLH7LL", "flights.type": "A320", "flights.altitude": 2675,
-  "flights.speed": 491, "flights.distance": 4.2, "flights.heading": 249
+  "flights.count": 3, "flights.callsign": "DLH7LL", "flights.type": "A320", "flights.altitude": 2675, "flights.speed": 491,
+  "flights.distance": 4.2, "flights.heading": 249, "flights.radius": 15, "flights.sunrise_h": 4.7, "flights.sunset_h": 21.5,
+  "flights._aircraft": [{"east": -2.6, "north": 3.3, "heading": 249, "speed": 491}, {"east": 7.5, "north": -5.5, "heading": 40, "speed": 730}, {"east": -8.5, "north": -7, "heading": 105, "speed": 820}]
 }

@@ -6,7 +6,7 @@ import pytest
 
 from dotstage.mods import ModAPI
 from dotstage.mods_builtin import iss
-from dotstage.mods_builtin.iss import summarize
+from dotstage.mods_builtin.iss import IssMap, ground_track, summarize
 from dotstage.nodes import Context
 from dotstage.services import SERVICE_TYPES
 from dotstage.util import distance_km
@@ -39,6 +39,27 @@ def test_summarize():
         summarize({"error": "not found"}, 0, 0)
 
 
+def test_direction_of_flight():
+    before = {**POS, "latitude": 39.0, "timestamp": POS["timestamp"] - 30}
+    assert summarize(POS, 0, 0)["_north"] is None  # one position has no direction
+    assert summarize(POS, 0, 0, before)["_north"] is True
+    assert summarize(POS, 0, 0, {**before, "latitude": 41.0})["_north"] is False
+    assert summarize(POS, 0, 0, {**before, "timestamp": POS["timestamp"] - 3600})["_north"] is None
+
+
+def test_ground_track():
+    # real positions of api.wheretheiss.at, 0, 10, 25, 47 and 93 minutes apart
+    for seconds, lat, lon in ((0, 16.5, 76.8), (600, -13.9, 99.0), (1500, -49.7, 151.9), (2800, -15.8, -114.5), (5574, 16.3, 53.4)):
+        assert distance_km(*ground_track(16.5, 76.8, False, seconds), lat, lon) < 60
+
+
+def test_map_spots():
+    size = (64, 26)
+    assert IssMap.spot(size, 52.5, 13.4) == (34, 5)  # Berlin
+    assert IssMap.spot(size, 0, 180) == IssMap.spot(size, 0, -180) == (0, 15)
+    assert IssMap.spot(size, 90, 0)[1] == 0 and IssMap.spot(size, -90, 0)[1] == 25  # stays on the map
+
+
 def test_service_fetch(app, monkeypatch):
     calls = []
 
@@ -56,7 +77,7 @@ def test_templates_render(app):
     for size in ((64, 32), (64, 64)):
         for lang in ("en", "de"):
             tpls = {k: v for k, v in app.templates_for(size, lang).items() if k.startswith("iss/")}
-            assert set(tpls) == {"iss/iss"}
+            assert set(tpls) == {"iss/iss", "iss/world-map"}
             for tpl in tpls.values():
                 scene = app.scenes.parse_dict(tpl)
                 scene.tick(0, Context(data=demo), size)

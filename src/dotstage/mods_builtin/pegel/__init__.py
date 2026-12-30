@@ -8,14 +8,18 @@ else "05.12. 19:00") and _history (levels of the last 24 hours, oldest first, fo
 
 from __future__ import annotations
 
+import math
 import time
 import urllib.error
 from typing import Any, ClassVar
 from urllib.parse import quote
 
+from PIL import Image, ImageDraw
 from pydantic import Field
 
 from dotstage.i18n import Lang
+from dotstage.nodes.decor import to_rgb
+from dotstage.nodes.live import LiveNode
 from dotstage.util import clock, epoch
 
 URL = "https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations"
@@ -45,7 +49,53 @@ def summarize(station: Any, series: Any, now: float, lang: str = "en") -> dict[s
     }
 
 
+class WaterLevel(LiveNode):
+    """Moving water as high as the level lies between the lowest and highest one of the last 24 hours
+    (marked on the staff at the right); bubbles rise while the water does. w/h of 0 = to the parent's edge."""
+
+    service: str = "pegel"
+    water_color: str = "#1656a8"
+    mark_color: str = "#ffd166"
+
+    def render(self, size, now, data):
+        w, h = size
+        img = Image.new("RGBA", size)
+        level = data.get("level")
+        if not isinstance(level, int | float):
+            return img
+        seen = [*(data.get("_history") or []), level]
+        lo, hi = min(seen), max(seen)
+        span = max(hi - lo, 20)  # cm; a calm river must not look like a flood
+        mid = (lo + hi) / 2
+
+        def row(cm: float) -> float:
+            return h * (0.5 - 0.6 * (cm - mid) / span)
+
+        top, color = row(level), to_rgb(self.water_color)
+        draw = ImageDraw.Draw(img)
+        waves = ((0.55, 2.1, 0.21, -1.0), (1.0, 1.4, 0.16, 1.6))  # brightness, height, length, speed: back, front
+        for light, amp, k, speed in waves:
+            fill = (*(round(c * light) for c in color), 255)
+            crest = tuple(min(255, round(c * light + 70)) for c in color)
+            for x in range(w):
+                y = round(top + amp * math.sin(x * k + now * speed) - (light < 1))
+                draw.line((x, y, x, h), fill=fill)
+                draw.point((x, y), fill=(*crest, 255))
+        if data.get("trend") == "rising":
+            deep = max(1.0, h - top - 3)
+            for i in range(w // 10):
+                y = h - (now * (3 + i % 3) + i * 7.3) % deep
+                draw.point((round((i * 37 + 5) % w + math.sin(now + i)), round(y)), fill=(200, 230, 255, 200))
+        for y in range(0, h, 4):  # staff
+            draw.line((w - (3 if y % 8 else 5), y, w - 1, y), fill=(255, 255, 255, 110))
+        for cm in (lo, hi):
+            draw.line((w - 6, round(row(cm)), w - 1, round(row(cm))), fill=(*to_rgb(self.mark_color), 255))
+        return img
+
+
 def setup(api) -> None:
+    api.register_node("water_level")(WaterLevel)
+
     @api.register_service("pegel")
     class PegelService(api.Service):
         """Water level of a German gauge, see the module docstring for the keys."""

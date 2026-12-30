@@ -4,7 +4,8 @@ a radius around your place.
 Data of the strongest quake in the period: mag, place ("53 km E of Onagawa, Japan"), time (local,
 "Thu 14:03"), ts (Unix time), depth (km) and distance (km from your place); latest_mag,
 latest_place and latest_time for the newest one; count and _quakes (newest first, list of {mag,
-place, time, ts, depth, distance}). Without a quake the values are empty and count is 0.
+place, time, ts, depth, distance, latitude, longitude}). Without a quake the values are empty and
+count is 0. _home is [latitude, longitude] of your place, for the `quake_map` element.
 """
 
 from __future__ import annotations
@@ -16,13 +17,38 @@ from typing import Any, ClassVar
 from pydantic import Field
 
 from dotstage.i18n import Lang, strftime
+from dotstage.nodes.decor import to_rgb
+from dotstage.nodes.live import WorldMap, pulse
 from dotstage.util import distance_km
 
 URL = "https://earthquake.usgs.gov/fdsnws/event/1/query"
 # shortcut: only the newest 500 quakes count (about 120 KB); enough above magnitude 2.5 for a week
 # worldwide. Page through the answer if users want small quakes over long periods.
 LIMIT = 500
-EMPTY = dict.fromkeys(("mag", "place", "time", "ts", "depth", "distance"), "")
+EMPTY = dict.fromkeys(("mag", "place", "time", "ts", "depth", "distance", "latitude", "longitude"), "")
+
+
+class QuakeMap(WorldMap):
+    """World map with the recent earthquakes: a dot each, waves around the strongest (big) and the
+    newest one (small), and your place. w/h of 0 = to the parent's edge."""
+
+    service: str = "quakes"
+    quake_color: str = "#ff8a3d"
+    strongest_color: str = "#ff3b30"
+
+    def overlay(self, draw, size, now, data):
+        rows = [q for q in data.get("_quakes") or [] if q.get("latitude") is not None]
+        if not rows:
+            return
+        color, top = to_rgb(self.quake_color), max(rows, key=lambda q: q["mag"])
+        for q in rows:
+            draw.point(self.spot(size, q["latitude"], q["longitude"]), fill=(*color, 255))
+        pulse(draw, *self.spot(size, rows[0]["latitude"], rows[0]["longitude"]), now / 1.5, 4, color)
+        x, y = self.spot(size, top["latitude"], top["longitude"])
+        color = to_rgb(self.strongest_color)
+        for shift in (0, 0.5):  # two waves; a magnitude more = 2 pixels wider
+            pulse(draw, x, y, now / 2 + shift, max(3, 2 * top["mag"] - 3), color)
+        draw.rectangle((x - 1, y - 1, x + 1, y + 1), fill=(*color, 255))
 
 
 def quake(feature: Any, lat: float, lon: float, lang: str) -> dict[str, Any] | None:
@@ -34,7 +60,8 @@ def quake(feature: Any, lat: float, lon: float, lang: str) -> dict[str, Any] | N
         return None
     return {"mag": round(mag, 1), "place": p.get("place") or "", "ts": ts,
             "time": strftime("%a %H:%M", lang, time.localtime(ts)), "depth": round(depth or 0),
-            "distance": round(distance_km(lat, lon, qlat, qlon))}
+            "distance": round(distance_km(lat, lon, qlat, qlon)),
+            "latitude": round(qlat, 2), "longitude": round(qlon, 2)}
 
 
 def summarize(answer: Any, lat: float, lon: float, lang: str = "en") -> dict[str, Any]:
@@ -44,10 +71,12 @@ def summarize(answer: Any, lat: float, lon: float, lang: str = "en") -> dict[str
     top = max(rows, key=lambda q: q["mag"]) if rows else EMPTY
     latest = rows[0] if rows else EMPTY
     return {**top, "latest_mag": latest["mag"], "latest_place": latest["place"], "latest_time": latest["time"],
-            "count": len(rows), "_quakes": rows}
+            "count": len(rows), "_quakes": rows, "_home": [lat, lon]}
 
 
 def setup(api) -> None:
+    api.register_node("quake_map")(QuakeMap)
+
     @api.register_service("quakes")
     class QuakesService(api.Service):
         """Recent earthquakes, see the module docstring for the keys."""

@@ -1,0 +1,18 @@
+{
+  "type": "scene",
+  "name": "ISS on the world map",
+  "duration": 15,
+  "children": [
+    {"type": "iss_map", "name": "World map", "x": 0, "y": 0, "w": 64, "h": 26},
+    {"type": "text", "text": "ISS", "font": "4x6", "x": 1, "y": 26, "color": "#ffffff"},
+    {"type": "text", "name": "Distance", "text": "{iss.distance} km", "font": "4x6", "x": 63, "y": 26, "align": "right", "color": "#ffd27a", "update_hz": 0.5, "when": {"key": "iss.visible", "op": "unset"}},
+    {"type": "text", "name": "Visible hint", "text": "Look up now!", "font": "4x6", "x": 63, "y": 26, "align": "right", "color": "#3ddc97", "when": {"key": "iss.visible"}}
+  ],
+  "i18n": {"de": {
+    "ISS on the world map": "ISS auf der Weltkarte",
+    "World map": "Weltkarte",
+    "Distance": "Entfernung",
+    "Visible hint": "Sichtbar-Hinweis",
+    "Look up now!": "Schau hoch!"
+  }}
+}

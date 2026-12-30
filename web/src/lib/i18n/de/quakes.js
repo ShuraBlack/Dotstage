@@ -8,4 +8,11 @@ export default {
   'Only quakes within this distance of the place; 0 = worldwide': 'Nur Beben höchstens so weit vom Ort entfernt; 0 = weltweit',
   Days: 'Tage',
   'How far back to look': 'Wie weit zurück',
+  'Earthquake map': 'Erdbebenkarte',
+  'World map with the recent quakes, waves around the strongest one': 'Weltkarte mit den letzten Beben und Wellen um das stärkste',
+  'Quake color': 'Farbe der Beben',
+  'Strongest quake': 'Stärkstes Beben',
+  'Color of your place': 'Farbe deines Orts',
+  'Land color': 'Landfarbe',
+  'Ocean color': 'Meerfarbe',
 }

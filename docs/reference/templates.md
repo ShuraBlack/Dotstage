@@ -73,7 +73,7 @@ Every template under **Scenes → New scene**, rendered as it looks on a 64x64 p
 
 | | | | |
 |---|---|---|---|
-| <img src="../img/scenes/flights_plane_64x64.png" width="180" alt="Plane overhead template on a 64x64 panel"><br>Plane overhead<br>`flights/plane` |  |  |  |
+| <img src="../img/scenes/flights_plane_64x64.png" width="180" alt="Plane overhead template on a 64x64 panel"><br>Plane overhead<br>`flights/plane` | <img src="../img/scenes/flights_sky_64x64.png" width="180" alt="Sky with planes template on a 64x64 panel"><br>Sky with planes<br>`flights/sky` |  |  |
 
 ## `formula`
 
@@ -145,7 +145,7 @@ Every template under **Scenes → New scene**, rendered as it looks on a 64x64 p
 
 | | | | |
 |---|---|---|---|
-| <img src="../img/scenes/iss_iss_64x64.png" width="180" alt="ISS template on a 64x64 panel"><br>ISS<br>`iss/iss` |  |  |  |
+| <img src="../img/scenes/iss_iss_64x64.png" width="180" alt="ISS template on a 64x64 panel"><br>ISS<br>`iss/iss` | <img src="../img/scenes/iss_world-map_64x64.png" width="180" alt="ISS on the world map template on a 64x64 panel"><br>ISS on the world map<br>`iss/world-map` |  |  |
 
 ## `launches`
 
@@ -205,7 +205,7 @@ Every template under **Scenes → New scene**, rendered as it looks on a 64x64 p
 
 | | | | |
 |---|---|---|---|
-| <img src="../img/scenes/pegel_level_64x64.png" width="180" alt="Water level template on a 64x64 panel"><br>Water level<br>`pegel/level` |  |  |  |
+| <img src="../img/scenes/pegel_level_64x64.png" width="180" alt="Water level template on a 64x64 panel"><br>Water level<br>`pegel/level` | <img src="../img/scenes/pegel_waves_64x64.png" width="180" alt="Water in motion template on a 64x64 panel"><br>Water in motion<br>`pegel/waves` |  |  |
 
 ## `picture_of_day`
 
@@ -217,13 +217,13 @@ Every template under **Scenes → New scene**, rendered as it looks on a 64x64 p
 
 | | | | |
 |---|---|---|---|
-| <img src="../img/scenes/printer3d_printer3d_64x64.png" width="180" alt="3D printer template on a 64x64 panel"><br>3D printer<br>`printer3d/printer3d` |  |  |  |
+| <img src="../img/scenes/printer3d_layers_64x64.png" width="180" alt="Print in progress template on a 64x64 panel"><br>Print in progress<br>`printer3d/layers` | <img src="../img/scenes/printer3d_printer3d_64x64.png" width="180" alt="3D printer template on a 64x64 panel"><br>3D printer<br>`printer3d/printer3d` |  |  |
 
 ## `quakes`
 
 | | | | |
 |---|---|---|---|
-| <img src="../img/scenes/quakes_earthquake_64x64.png" width="180" alt="Earthquake template on a 64x64 panel"><br>Earthquake<br>`quakes/earthquake` |  |  |  |
+| <img src="../img/scenes/quakes_earthquake_64x64.png" width="180" alt="Earthquake template on a 64x64 panel"><br>Earthquake<br>`quakes/earthquake` | <img src="../img/scenes/quakes_world-map_64x64.png" width="180" alt="Earthquake map template on a 64x64 panel"><br>Earthquake map<br>`quakes/world-map` |  |  |
 
 ## `rss`
 
@@ -259,7 +259,7 @@ Every template under **Scenes → New scene**, rendered as it looks on a 64x64 p
 
 | | | | |
 |---|---|---|---|
-| <img src="../img/scenes/solar_solar_64x64.png" width="180" alt="Solar power template on a 64x64 panel"><br>Solar power<br>`solar/solar` | <img src="../img/scenes/solar_solar-now_64x64.png" width="180" alt="Sun power now template on a 64x64 panel"><br>Sun power now<br>`solar/solar-now` |  |  |
+| <img src="../img/scenes/solar_flow_64x64.png" width="180" alt="Energy flow template on a 64x64 panel"><br>Energy flow<br>`solar/flow` | <img src="../img/scenes/solar_solar_64x64.png" width="180" alt="Solar power template on a 64x64 panel"><br>Solar power<br>`solar/solar` | <img src="../img/scenes/solar_solar-now_64x64.png" width="180" alt="Sun power now template on a 64x64 panel"><br>Sun power now<br>`solar/solar-now` |  |
 
 ## `spaceweather`
 

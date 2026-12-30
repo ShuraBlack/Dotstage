@@ -2,7 +2,8 @@
 import { t } from './i18n.js'
 
 // addService: { id, type, back } – a page asks the Services page to open its create dialog
-export const session = $state({ loggedIn: false, setupNeeded: false, status: null, addService: null })
+// offline: the server does not answer; restarting: '' | 'busy' | 'failed', shown over the whole app
+export const session = $state({ loggedIn: false, setupNeeded: false, status: null, addService: null, offline: false, restarting: '' })
 export const toasts = $state([])
 
 let toastId = 0
@@ -101,14 +102,22 @@ export function guardLeave(dirty) {
 export async function restartDotstage(api) {
   if (!(await attempt(() => api('/restart', { method: 'POST' })))) return
   session.status = { ...session.status, restart_required: false }
-  for (let i = 0; i < 40; i++) {
+  await waitForRestart()
+}
+
+/** Reloads the page once the server answers again; gives up after about 80 seconds. */
+export async function waitForRestart() {
+  session.restarting = 'busy'
+  const end = Date.now() + 80000
+  while (Date.now() < end) {
     await new Promise((r) => setTimeout(r, 2000))
     try {
-      if ((await fetch('/api/status')).ok) return location.reload()
+      if ((await fetch('/api/status', { signal: AbortSignal.timeout(5000) })).ok) return location.reload()
     } catch {
       /* still down */
     }
   }
+  session.restarting = 'failed'
 }
 
 /** Follow the schedule (brightness and playlists by time of day) or not; saved right away. */

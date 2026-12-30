@@ -4,7 +4,7 @@
   } from '@lucide/svelte'
   import { fly } from 'svelte/transition'
   import { api } from './lib/api.js'
-  import { attempt, catalog, confirmDialog, dialog, leave, loadCatalog, restartDotstage, session, setSchedule, toasts } from './lib/state.svelte.js'
+  import { attempt, catalog, confirmDialog, dialog, leave, loadCatalog, restartDotstage, session, setSchedule, toasts, waitForRestart } from './lib/state.svelte.js'
   import { focus } from './lib/util.js'
   import Modal from './lib/ui/Modal.svelte'
 
@@ -47,9 +47,12 @@
     ['/help', t('Help'), BookOpen],
   ]
 
+  let misses = 0 // status requests in a row without an answer; one alone is no outage
   async function refreshStatus(full = false) {
     try {
-      const s = await api('/status')
+      const s = await api('/status', { signal: AbortSignal.timeout(5000) })
+      misses = 0
+      session.offline = false
       session.status = s
       session.setupNeeded = s.setup_needed
       session.loggedIn = s.logged_in
@@ -57,15 +60,16 @@
       countdown = s.remaining
       if (s.logged_in && full) await loadCatalog(api)
     } catch {
-      /* server restarting; keep the last state */
+      session.offline = ++misses > 1 // keep the last state
     }
     ready = true
   }
 
   $effect(() => {
     const target = () => location.hash.slice(1) || '/'
+    const system = (r) => r.startsWith('/settings') // its tabs share one form: nothing is lost between them
     const onHash = async () => {
-      if (target() !== route && leave.dirty?.() && !(await confirmDialog({
+      if (target() !== route && !(system(target()) && system(route)) && leave.dirty?.() && !(await confirmDialog({
         title: t('Discard changes?'), text: t('There are unsaved changes on this page.'), confirm: t('Discard'), danger: true,
       }))) history.replaceState(null, '', `#${route}`) // stay; fires no hashchange
       route = target()
@@ -113,7 +117,7 @@
   {#if !session.loggedIn}
     <div class="relogin"><Login onDone={() => refreshStatus()} /></div>
   {/if}
-  <div class={['shell', { editing }]}>
+  <div class={['shell', { editing }]} inert={!!session.restarting}>
     <aside class="side">
       <a class="brand" href="#/">
         <span class="logo" aria-hidden="true">{#each Array(9) as _, i}<i style:--d="{(i * 137) % 900}ms"></i>{/each}</span>
@@ -151,7 +155,9 @@
 
     <div class="main">
       <header class="bar" bind:clientHeight={barH}>
-        <span class="live"><span class="led-dot on pulse"></span><span class="label">Live</span></span>
+        <span class={['live', { offline: session.offline }]} role="status">
+          <span class={['led-dot', session.offline ? 'err' : 'on pulse']}></span><span class="label">{session.offline ? t('No connection') : 'Live'}</span>
+        </span>
         <span class="now">
           <span class="label">{t('Now')}</span>
           {#if !st?.live_edit}<span class="mono sname">{st?.current_name ?? st?.current ?? '–'}</span>{/if}
@@ -165,7 +171,7 @@
           {#if st?.overlay}<span class="chip amber">Overlay</span>{/if}
           {#if st?.live_edit}<span class="chip live-chip">{t('Live edit')}</span>{/if}
         </span>
-        {#if st?.next && !st?.pinned && !st?.live_edit}
+        {#if st?.next && !st?.pinned && !st?.live_edit && !session.offline}
           <span class="next">
             <SkipForward size={13} />
             <span class="mono dim sname">{st.next_name ?? st.next}</span>
@@ -212,7 +218,7 @@
         {:else if route === '/mods'}
           <Mods />
         {:else if route === '/settings' || route.startsWith('/settings/')}
-          <Settings_ onlogout={logout} />
+          <Settings_ path={route} onlogout={logout} />
         {:else if route === '/help' || route.startsWith('/help/')}
           <Help path={route.slice(6)} />
         {:else}
@@ -220,6 +226,24 @@
         {/if}
       </main>
     </div>
+  </div>
+{/if}
+
+{#if session.restarting}
+  <div class="relogin restarting" role="alert">
+    {#if session.restarting === 'busy'}
+      <span class="led-dot warn pulse"></span>
+      <strong>{t('Dotstage is restarting…')}</strong>
+      <span class="muted">{t('The page reloads by itself as soon as it is back.')}</span>
+    {:else}
+      <span class="led-dot err"></span>
+      <strong>{t('Dotstage does not answer')}</strong>
+      <span class="muted">{t('The restart takes longer than usual. Check the power and network of the Pi.')}</span>
+      <span class="row">
+        <button class="btn ghost" onclick={() => (session.restarting = '')}>{t('Close')}</button>
+        <button class="btn primary" onclick={waitForRestart}>{t('Try again')}</button>
+      </span>
+    {/if}
   </div>
 {/if}
 
@@ -247,6 +271,8 @@
 
 <style>
   .relogin { position: fixed; inset: 0; z-index: 90; overflow: auto; background: rgba(10, 11, 13, 0.94); }
+  .restarting { display: grid; place-content: center; justify-items: center; gap: 0.7rem; padding: 1rem; text-align: center; }
+  .restarting .row { display: flex; gap: 0.5rem; }
   .boot { height: 100vh; display: grid; place-content: center; justify-items: center; gap: 0.8rem; }
   .shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
 
@@ -291,6 +317,7 @@
   }
   .live, .now, .next { display: flex; align-items: center; gap: 0.5rem; }
   .live .label { color: var(--green); }
+  .live.offline .label { color: var(--red); }
   .now .mono { color: var(--text); }
   .sname { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .spacer { flex: 1; }

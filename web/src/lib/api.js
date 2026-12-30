@@ -2,8 +2,8 @@
 import { t } from './i18n.js'
 import { session } from './state.svelte.js'
 
-export async function api(path, { method = 'GET', body, form } = {}) {
-  const opts = { method, headers: {} }
+export async function api(path, { method = 'GET', body, form, signal } = {}) {
+  const opts = { method, headers: {}, signal }
   if (form) opts.body = form
   else if (body !== undefined) {
     opts.headers['content-type'] = 'application/json'

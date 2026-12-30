@@ -57,7 +57,7 @@
       out.push([Cpu, 'System', `CPU ${load} %${now[2] != null ? ` · ${Math.round(now[2])} °C` : ''}`,
         low ? t('Undervoltage right now') : `${t('RAM')} ${Math.round(mem.history.at(-1)?.[1] ?? 0)} %`, '#/settings/maintenance', low ? 'err' : ''])
     }
-    if (st?.sun) out.push([Sunrise, t('Sun'), `${st.sun.sunrise} – ${st.sun.sunset}`, t('at your place'), '#/settings/display/display'])
+    if (st?.sun) out.push([Sunrise, t('Sun times'), `${st.sun.sunrise} – ${st.sun.sunset}`, t('at your place'), '#/settings/display/display'])
     if (update?.available) out.push([Download, 'Update', `v${update.latest}`, t('ready to install'), '#/settings/maintenance', 'new'])
     return out
   })
@@ -118,7 +118,7 @@
           <span class="label">{t('Notifications')}</span>
           {#if notes.length}<span class="chip">{notes.length}</span>{/if}
           <span class="spacer"></span>
-          <a class="btn sm ghost" href="#/settings/network/notify"><Send size={14} /> {t('Send')}</a>
+          <a class="btn sm ghost" href="#/settings/network/notify" title={t('Send')} aria-label={t('Send')}><Send size={14} /> <span class="word">{t('Send')}</span></a>
           {#if notes.length}
             <button class="btn icon sm ghost" title={t('Clear all')} aria-label={t('Clear all')}
               onclick={() => attempt(async () => { await api('/notifications', { method: 'DELETE' }); notes = [] })}><Trash size={14} /></button>
@@ -224,7 +224,8 @@
   @media (max-width: 480px) { .hero .word { display: none; } }
   @media (max-width: 600px) { .svc:not(.open) .kv { display: none; } } /* phones: closed cards are one line */
   /* fills the height next to the matrix; more messages scroll */
-  .messages { flex: 1 1 0; min-height: 12rem; display: flex; flex-direction: column; }
+  .messages { flex: 1 1 0; min-height: 12rem; display: flex; flex-direction: column; container-type: inline-size; }
+  @container (max-width: 25rem) { .messages .word { display: none; } } /* beside a wide matrix */
   .notes { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .note {
     display: grid; grid-template-columns: auto 1fr; gap: 0.7rem; padding: 0.6rem 1rem; border-bottom: 1px solid var(--line);

@@ -13,6 +13,12 @@ export default {
   'Brightness': 'Helligkeit',
   'Some changes (hardware, server, mods) only take effect after a restart.': 'Einige Änderungen (Hardware, Server, Mods) gelten erst nach einem Neustart.',
   'Restart now': 'Jetzt neu starten',
+  'No connection': 'Keine Verbindung',
+  'Dotstage is restarting…': 'Dotstage startet neu…',
+  'The page reloads by itself as soon as it is back.': 'Die Seite lädt von selbst neu, sobald es wieder da ist.',
+  'Dotstage does not answer': 'Dotstage antwortet nicht',
+  'The restart takes longer than usual. Check the power and network of the Pi.': 'Der Neustart dauert länger als üblich. Prüfe Strom und Netzwerk des Pi.',
+  'Try again': 'Erneut versuchen',
   'Cancel': 'Abbrechen',
 
   // Login
@@ -47,7 +53,7 @@ export default {
   '{n} active': '{n} aktiv',
   'Problem: {names}': 'Problem: {names}',
   'no problems': 'keine Probleme',
-  'Sun': 'Sonne',
+  'Sun times': 'Sonnenzeiten',
   'at your place': 'an deinem Ort',
   'ready to install': 'bereit zur Installation',
   'Live data': 'Live-Daten',

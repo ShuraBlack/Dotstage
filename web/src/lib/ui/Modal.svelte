@@ -4,9 +4,10 @@
   import { layer } from '../layers.js'
   import { fade, scale } from 'svelte/transition'
 
-  let { open = $bindable(false), title = '', width = '34rem', onclose, children, footer } = $props()
+  let { open = $bindable(false), title = '', width = '34rem', mayClose, onclose, children, footer } = $props() // mayClose: async, false keeps it open
 
-  function close() {
+  async function close() {
+    if (mayClose && !(await mayClose())) return
     open = false
     onclose?.()
   }

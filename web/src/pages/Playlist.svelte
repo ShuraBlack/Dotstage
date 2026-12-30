@@ -308,7 +308,7 @@
 
         <div class="body">
           <div class="top">
-            <div class="scene"><Select bind:value={item.scene} options={sceneOptions} /></div>
+            <div class="scene"><Select bind:value={item.scene} options={sceneOptions} placeholder={item.scene ? t('"{id}" no longer exists', { id: item.scene }) : undefined} /></div>
             <div class="dur" title={t('Seconds')}>
               <NumberInput bind:value={item.duration} min={1} nullable placeholder={`${scenes[item.scene]?.duration ?? '?'}`} />
               <span class="unit">s</span>

@@ -60,8 +60,14 @@
   }
 
   async function remove(id) {
+    const lists = await attempt(() => api('/playlists'))
+    if (!lists) return
+    const used = lists.playlists.filter((p) => p.scenes.includes(id)).map((p) => p.name)
     const ok = await confirmDialog({
-      title: t('Delete scene?'), text: t('"{name}" will be permanently deleted.', { name: scenes[id].name || id }), confirm: t('Delete'), danger: true,
+      title: t('Delete scene?'),
+      text: [t('"{name}" will be permanently deleted.', { name: scenes[id].name || id }),
+        used.length && t('It is also removed from these playlists: {names}.', { names: used.join(', ') })].filter(Boolean).join(' '),
+      confirm: t('Delete'), danger: true,
     })
     if (!ok) return
     await attempt(() => api(`/scenes/${id}`, { method: 'DELETE' }), t('Deleted'))

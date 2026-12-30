@@ -21,6 +21,7 @@
   let services = $state([])
   let data = $state({})
   let editing = $state(null) // working copy
+  let editStart = '' // the working copy as it was opened
   let isNew = $state(false)
   let origId = '' // ID of the service being edited; a different one renames it
   let adding = $state(false)
@@ -49,7 +50,8 @@
     return new Set(names).size === names.length ? '' : t('Every name only once')
   })
   let globalsError = $state('')
-  guardLeave(() => globalsDirty && (globalsProblem || globalsError)) // only what cannot be saved
+  const editDirty = () => !!editing && JSON.stringify(editing) !== editStart
+  guardLeave(() => editDirty() || (globalsDirty && (globalsProblem || globalsError))) // globals: only what cannot be saved
   function addGlobal(color) {
     const used = new Set(globals.map((g) => g.name))
     let name = color ? 'color' : 'value'
@@ -154,11 +156,26 @@
     if (await attempt(() => api(`/services/${encodeURIComponent(svc.id)}`, { method: 'PUT', body }), on ? t('Switched on') : t('Switched off'))) load()
   }
 
+  function openEditor(svc) {
+    editing = svc
+    editStart = JSON.stringify(svc)
+  }
+  async function mayCloseEditor() {
+    document.activeElement?.blur() // numbers and lists take over their text on leaving the field
+    return !editDirty() || confirmDialog({
+      title: t('Discard changes?'), text: t('The changes to this service are not saved.'), confirm: t('Discard'), danger: true,
+    })
+  }
+  function closeEditor() {
+    editing = null
+    wanted = null
+  }
+
   function startAdd(type) {
     const used = new Set(services.map((s) => s.id))
     let id = wanted?.id ?? (type === 'google_calendar' ? 'calendar' : type) // the ID the scene uses
     for (let n = 2; used.has(id); n++) id = `${type}${n}`
-    editing = { ...defaultsFor(schemaOf(type)), type, id }
+    openEditor({ ...defaultsFor(schemaOf(type)), type, id })
     isNew = true
     adding = false
   }
@@ -300,7 +317,7 @@
                   <button class="btn icon sm ghost" title={t('Disconnect account')} onclick={() => disconnect(svc.id)}><LinkOff size={15} /></button>
                 {/if}
                 <button class="btn icon sm ghost" title={t('Fetch now')} disabled={!svc.enabled} onclick={() => refresh(svc.id)}><RefreshCw size={15} /></button>
-                <button class="btn icon sm ghost" title={t('Edit')} onclick={() => { editing = structuredClone($state.snapshot(svc)); isNew = false; origId = svc.id }}><Pencil size={15} /></button>
+                <button class="btn icon sm ghost" title={t('Edit')} onclick={() => { openEditor(structuredClone($state.snapshot(svc))); isNew = false; origId = svc.id }}><Pencil size={15} /></button>
                 <button class="btn icon sm ghost" title={t('Delete')} onclick={() => remove(svc)}><Trash size={15} /></button>
                 <Toggle checked={svc.enabled} onchange={(on) => setEnabled(svc, on)} label={t('Active')} />
                 <button class={['btn icon sm ghost chev', { up: open.has(svc.id) }]} title={t('All values')} onclick={() => toggleOpen(svc.id)}><ChevronDown size={16} /></button>
@@ -358,7 +375,7 @@ ${t('Copy placeholder')}`}>
   {/each}
 </Modal>
 
-<Modal open={!!editing} title={editing ? t(isNew ? 'Create {name}' : 'Edit {name}', { name: serviceMeta(editing.type).label }) : ''} width="36rem" onclose={() => { editing = null; wanted = null }}>
+<Modal open={!!editing} title={editing ? t(isNew ? 'Create {name}' : 'Edit {name}', { name: serviceMeta(editing.type).label }) : ''} width="36rem" mayClose={mayCloseEditor} onclose={closeEditor}>
   {#if editing}
     {#if helpOf(editing.type)}
       <details class="help" open={isNew}>
@@ -374,7 +391,7 @@ ${t('Copy placeholder')}`}>
     <SchemaForm schema={schemaOf(editing.type)} value={editing} fields={fieldsFor(editing.type)} skip={['type', 'id', '_oauth']} />
   {/if}
   {#snippet footer()}
-    <button class="btn ghost" onclick={() => { editing = null; wanted = null }}>{t('Cancel')}</button>
+    <button class="btn ghost" onclick={async () => (await mayCloseEditor()) && closeEditor()}>{t('Cancel')}</button>
     <button class="btn primary" onclick={save}>{t('Save')}</button>
   {/snippet}
 </Modal>

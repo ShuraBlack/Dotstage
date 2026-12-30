@@ -19,7 +19,7 @@
   import { rebase } from '../lib/rebase.js'
   import { attempt, confirmDialog, copyText, guardLeave, notify, restartDotstage, session, setSchedule } from '../lib/state.svelte.js'
 
-  let { onlogout } = $props()
+  let { path, onlogout } = $props() // path: /settings/<tab>/<panel id>
   let settings = $state(null)
   let schema = $state(null)
   let saved = $state('')
@@ -60,13 +60,8 @@
     if (await attempt(() => api('/notify', { method: 'POST', body: $state.snapshot(note) }), t('Sent'))) note.title = note.text = ''
   }
 
-  // #/settings/<tab>/<panel id>: links from other pages open a tab and go to a panel
-  const [, , startTab, startPanel] = location.hash.split('/')
   $effect(() => {
-    attempt(load).then(async () => {
-      await tick()
-      if (startPanel) document.getElementById(startPanel)?.scrollIntoView()
-    })
+    attempt(load)
     attempt(loadScreens)
   })
 
@@ -105,7 +100,14 @@
     { value: 'display', label: t('Display') }, { value: 'network', label: t('Network') },
     { value: 'data', label: t('Data & backup') }, { value: 'maintenance', label: t('Maintenance') },
   ]
-  let tab = $state(tabs.some((x) => x.value === startTab) ? startTab : 'display')
+  // the tab is part of the address: reload, back and links keep it
+  const [, , wantedTab, panel] = $derived(path.split('/'))
+  const tab = $derived(tabs.some((x) => x.value === wantedTab) ? wantedTab : 'display')
+  const loaded = $derived(!!settings)
+  $effect(() => {
+    const to = tab && panel // both: another tab starts at its top
+    if (loaded) tick().then(() => (to ? document.getElementById(to)?.scrollIntoView() : scrollTo(0, 0)))
+  })
   let os = $state(/Win/.test(navigator.userAgent) ? 'windows' : 'linux')
   const body = $derived(`{"title": "${t('Front door')}", "text": "${t('Someone rang the bell')}"}`)
   const webhook = $derived(!settings ? '' : os === 'windows'
@@ -127,7 +129,7 @@
     {/if}
   </div>
 
-  <div class="sticky-tools tabs"><Segmented bind:value={tab} options={tabs} onchange={() => scrollTo(0, 0)} /></div>
+  <div class="sticky-tools tabs"><Segmented value={tab} options={tabs} onchange={(v) => (location.hash = `#/settings/${v}`)} /></div>
 
   {#if settings && schema}
     <!-- hidden, not removed: half-filled forms and a running update stay when the tab changes -->

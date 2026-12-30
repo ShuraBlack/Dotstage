@@ -181,7 +181,12 @@ class SceneManager:
         return scenes, playlists
 
     def delete(self, scene_id: str) -> None:
+        """Deletes the scene and its entries in every playlist."""
         check_id(scene_id)
+        for pid, playlist in self.playlists.items():
+            items = [i for i in playlist.items if i.scene != scene_id]
+            if len(items) < len(playlist.items):
+                self.save_playlist(playlist.model_copy(update={"items": items}), pid)
         (self.dir / f"{scene_id}.json").unlink(missing_ok=True)
         self.scenes = {k: v for k, v in self.scenes.items() if k != scene_id}
         if self.pinned == scene_id:

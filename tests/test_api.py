@@ -274,6 +274,22 @@ def test_https_redirect_and_ca_download(tmp_path):
     assert r.status_code == 200 and b"BEGIN CERTIFICATE" in r.content
 
 
+def test_deleting_a_scene_removes_it_from_all_playlists(app, client):
+    for sid in ("a", "b"):
+        assert client.put(f"/api/scenes/{sid}", json={"type": "scene", "children": []}).json()["ok"]
+    window = {"start": "20:00", "end": "23:00", "days": []}
+    for pid in ("default", "night"):
+        body = {"name": pid, "items": [{"scene": "a"}, {"scene": "b", "duration": 7}, {"scene": "a"}], "windows": [window]}
+        assert client.put(f"/api/playlists/{pid}", json=body).json()["ok"]
+    assert {p["id"]: p["scenes"] for p in client.get("/api/playlists").json()["playlists"]}["night"] == ["a", "b"]
+    assert client.delete("/api/scenes/a").json()["ok"]
+    for pid in ("default", "night"):
+        saved = client.get(f"/api/playlists/{pid}").json()
+        assert [(i["scene"], i["duration"]) for i in saved["items"]] == [("b", 7)]
+        assert saved["windows"][0]["start"] == "20:00"
+        assert '"a"' not in (app.data_dir / "playlists" / f"{pid}.json").read_text()
+
+
 def test_rename_service_rewrites_scenes_and_playlists(tmp_path):
     from fastapi.testclient import TestClient
 

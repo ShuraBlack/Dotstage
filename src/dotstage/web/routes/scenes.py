@@ -160,7 +160,8 @@ def router(app: App, auth: list[Any]) -> APIRouter:
     @api.get("/api/playlists")
     async def list_playlists() -> dict[str, Any]:
         return {"active": app.scenes.active, "playlists": [
-            {"id": pid, "name": p.name or pid, "count": len(p.items), "timed": bool(p.windows)} for pid, p in app.scenes.playlists.items()]}
+            {"id": pid, "name": p.name or pid, "count": len(p.items), "timed": bool(p.windows),
+             "scenes": sorted({i.scene for i in p.items})} for pid, p in app.scenes.playlists.items()]}
 
     @api.get("/api/playlists/{pid}")
     async def get_playlist_by_id(pid: str) -> Playlist:

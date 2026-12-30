@@ -2,7 +2,7 @@
   import {
     AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignStartHorizontal, AlignStartVertical,
     ArrowLeft, ChevronDown, ChevronUp, ClipboardCopy, ClipboardPaste, Code, Copy, Download, Eye, EyeOff, Funnel, Grid3x3, MonitorPlay, Plus, Radio, Redo2, Save,
-    ListIndentDecrease, ListIndentIncrease, SquareDashed, Trash, Undo2, Upload,
+    ListIndentDecrease, ListIndentIncrease, ListPlus, SquareDashed, Trash, Undo2, Upload,
   } from '@lucide/svelte'
   import { neededServices, typeForId } from '../lib/needs.js'
   import SchemaForm from '../lib/SchemaForm.svelte'
@@ -16,7 +16,9 @@
   import { inside, same, shift } from '../lib/tree.js'
   import { around, snap as snapTo, touching } from '../lib/snap.js'
   import { attempt, catalog, confirmDialog, guardLeave, notify, session } from '../lib/state.svelte.js'
-  import { downloadJson, focus } from '../lib/util.js'
+  import { downloadJson, focus, SYSTEM_SCENES } from '../lib/util.js'
+  import AddToPlaylist from '../lib/AddToPlaylist.svelte'
+  import PlaylistChip from '../lib/PlaylistChip.svelte'
   import Menu from '../lib/ui/Menu.svelte'
   import Matrix from '../lib/ui/Matrix.svelte'
   import Modal from '../lib/ui/Modal.svelte'
@@ -43,6 +45,9 @@
   const url = $derived(`/scenes/${encodeURIComponent(id)}`)
   let services = $state([])
   $effect(() => { api('/services').then((s) => (services = s)) })
+  let lists = $state(null) // GET /api/playlists
+  let addId = $state(null) // this scene while the playlist dialog is open
+  $effect(() => { api('/playlists').then((l) => (lists = l)) })
   const needs = $derived(scene ? neededServices(scene, catalog.types.nodes) : [])
   const svcById = $derived(Object.fromEntries(services.map((s) => [s.id, s])))
 
@@ -484,6 +489,7 @@
     {#if scene}
       <input class="title" bind:value={scene.name} disabled={jsonMode} placeholder={id} aria-label={t('Scene name')} />
       <span class="chip">{id}</span>
+      {#if !SYSTEM_SCENES.includes(id)}<PlaylistChip {id} {lists} onclick={() => (addId = id)} />{/if}
       {#if dirty}<span class="chip amber">{t('unsaved')}</span>{/if}
     {/if}
     <span class="spacer"></span>
@@ -494,6 +500,7 @@
       onchange={(e) => { importScene(e.target.files[0]); e.target.value = '' }} />
     {#if jsonMode}<button class="btn ghost on" onclick={toggleJson}><Code size={15} /> Editor</button>{/if}
     <Menu items={[
+      ...(SYSTEM_SCENES.includes(id) ? [] : [{ label: t('Add to playlist'), icon: ListPlus, onclick: () => (addId = id), disabled: !lists }]),
       { label: t('Export scene'), icon: Download, onclick: exportScene, disabled: !scene },
       { label: t('Import scene'), icon: Upload, onclick: () => importer.click(), disabled: !scene, title: t('Replaces this one until you save') },
       { label: t('Edit as JSON'), icon: Code, onclick: toggleJson, disabled: !scene || jsonMode },
@@ -631,6 +638,8 @@
     </div>
   {/if}
 </div>
+
+<AddToPlaylist bind:id={addId} bind:lists name={scene?.name || id} />
 
 <Modal bind:open={palette} title={t('Add element')} width="46rem">
   <div class="psearch">

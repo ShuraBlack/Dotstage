@@ -7,11 +7,15 @@
   import { neededServices } from '../lib/needs.js'
   import { attempt, catalog, confirmDialog, promptDialog, session } from '../lib/state.svelte.js'
   import { slug, SYSTEM_SCENES } from '../lib/util.js'
+  import AddToPlaylist from '../lib/AddToPlaylist.svelte'
+  import PlaylistChip from '../lib/PlaylistChip.svelte'
   import Modal from '../lib/ui/Modal.svelte'
   import Thumb from '../lib/ui/Thumb.svelte'
 
   let scenes = $state({})
   let stamp = $state(Date.now())
+  let lists = $state(null) // GET /api/playlists
+  let addId = $state(null) // scene to put into a playlist
   let creating = $state(false)
   let templates = $state({})
   let chosen = $state('')
@@ -24,7 +28,7 @@
   const ID_OK = /^[A-Za-z0-9_-]{1,64}$/
 
   const load = async () => {
-    scenes = await api('/scenes')
+    ;[scenes, lists] = await Promise.all([api('/scenes'), api('/playlists')])
     stamp = Date.now()
   }
   $effect(() => { load() })
@@ -60,9 +64,9 @@
   }
 
   async function remove(id) {
-    const lists = await attempt(() => api('/playlists'))
-    if (!lists) return
-    const used = lists.playlists.filter((p) => p.scenes.includes(id)).map((p) => p.name)
+    const now = await attempt(() => api('/playlists'))
+    if (!now) return
+    const used = now.playlists.filter((p) => p.scenes.includes(id)).map((p) => p.name)
     const ok = await confirmDialog({
       title: t('Delete scene?'),
       text: [t('"{name}" will be permanently deleted.', { name: scenes[id].name || id }),
@@ -106,6 +110,7 @@
       <a class="name" href={`#/scenes/${encodeURIComponent(id)}`}>{scene.name || id}</a>
       <div class="meta">
         <span class="mono muted">{id}</span>
+        {#if !SYSTEM_SCENES.includes(id)}<PlaylistChip {id} {lists} onclick={() => (addId = id)} />{/if}
         {#if st?.current === id}<span class="chip green">live</span>{/if}
         {#if st?.pinned === id}<span class="chip amber"><Lock size={10} /> {t('locked')}</span>{/if}
       </div>
@@ -151,6 +156,8 @@
     </div>
   {/if}
 </div>
+
+<AddToPlaylist bind:id={addId} bind:lists name={scenes[addId]?.name || addId} />
 
 <Modal bind:open={creating} title={t('New scene')} width="52rem">
   <label class="namefield">

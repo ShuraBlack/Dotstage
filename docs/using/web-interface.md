@@ -25,7 +25,8 @@ Send a notification yourself under **System → Network → Notifications**.
 ## Scenes and the editor
 
 **Scenes** lists every scene with a live thumbnail. **New scene** starts from one of the templates;
-each card can be shown on the matrix, copied or deleted; a deleted scene also leaves the playlists. Your own versions of the
+each card can be shown on the matrix, copied or deleted; a deleted scene also leaves the playlists.
+The playlist chip on a card, also in the editor, shows which playlists the scene is in; click it to add the scene to one. Your own versions of the
 [screens](playlist.md#screens-boot-notification-update-wi-fi-idle) (boot, idle …) are listed apart under
 *System screens*. Clicking a scene opens the **editor**: layers
 on the left, the canvas in the middle, the properties of the selected element on the right.

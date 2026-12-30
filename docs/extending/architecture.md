@@ -123,7 +123,7 @@ SameSite=Strict, HMAC-signed, 30 days). Interactive docs: `http://<pi>/api/docs`
 |---|---|
 | Auth | `GET /api/status`, `POST /api/setup`, `/login`, `/logout`, `/password` |
 | Scenes | `GET /api/scenes`, `GET/PUT/DELETE /api/scenes/{id}`, `POST /api/scenes/{id}/pin`, `POST /api/unpin`, `GET /api/templates`, `GET /api/screens`, `POST /api/screens/{screen}` |
-| Playlists | `GET/PUT /api/playlist` (the active one), `GET /api/playlists`, `GET/PUT/DELETE /api/playlists/{id}`, `POST …/activate`, `GET …/export`, `POST /api/playlists/import` |
+| Playlists | `GET/PUT /api/playlist` (the active one), `GET /api/playlists`, `GET/PUT/DELETE /api/playlists/{id}`, `POST /api/next`, `POST /api/previous`, `POST …/activate`, `GET …/export`, `POST /api/playlists/import` |
 | Editor | `PUT /api/editor/scene` (live canvas, returns element boxes; `?live=true` puts it on the matrix), `DELETE /api/editor/live`, `POST /api/render` (PNG of any scene), `GET /api/scenes/{id}/thumb.png` |
 | Types & data | `GET /api/types`, `GET /api/data`, `GET/PUT /api/globals`, `GET /api/vars`, `POST /api/vars` (session or token), `GET /api/icons`, `GET /api/icons/{name}.png` |
 | Services | `GET /api/services`, `PUT/DELETE /api/services/{id}`, `POST …/refresh`, `POST …/rename`, `POST …/oauth/{start,finish,disconnect}` |

@@ -274,6 +274,20 @@ def test_https_redirect_and_ca_download(tmp_path):
     assert r.status_code == 200 and b"BEGIN CERTIFICATE" in r.content
 
 
+def test_next_and_previous(app, client):
+    for sid in ("a", "b", "c"):
+        client.put(f"/api/scenes/{sid}", json={"type": "scene", "children": []})
+    client.put("/api/playlist", json={"items": [{"scene": s, "duration": 60} for s in ("a", "b", "c")]})
+    app.scenes.current(0)
+    for path, expected in (("next", "b"), ("previous", "a"), ("previous", "c")):
+        assert client.post(f"/api/{path}").json()["ok"]
+        app.scenes.current(1)
+        assert app.scenes.current_id() == expected
+    client.post("/api/scenes/a/pin")
+    assert client.post("/api/next").status_code == 409
+    assert TestClient(create_api(app)).post("/api/next").status_code == 401
+
+
 def test_deleting_a_scene_removes_it_from_all_playlists(app, client):
     for sid in ("a", "b"):
         assert client.put(f"/api/scenes/{sid}", json={"type": "scene", "children": []}).json()["ok"]

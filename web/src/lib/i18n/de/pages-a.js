@@ -14,6 +14,8 @@ export default {
   'Some changes (hardware, server, mods) only take effect after a restart.': 'Einige Änderungen (Hardware, Server, Mods) gelten erst nach einem Neustart.',
   'Restart now': 'Jetzt neu starten',
   'No connection': 'Keine Verbindung',
+  'Previous scene': 'Vorherige Szene',
+  'Next scene: {name}': 'Nächste Szene: {name}',
   'Dotstage is restarting…': 'Dotstage startet neu…',
   'The page reloads by itself as soon as it is back.': 'Die Seite lädt von selbst neu, sobald es wieder da ist.',
   'Dotstage does not answer': 'Dotstage antwortet nicht',

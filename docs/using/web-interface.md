@@ -9,6 +9,7 @@ browser on your network and log in with the admin password. It follows your brow
 moves to the bottom (language and log out are then at the end of System → Maintenance), and you can [add it to the home screen](network-and-access.md#on-the-phone-as-an-app).
 
 The bar at the top shows what is on the matrix right now, what comes next and when, and the brightness.
+The two arrows skip to the next or the previous scene of the playlist.
 The **?** next to a page's title shows its part of this documentation; **Help** in the navigation holds
 all of it. It comes with the installed version and works offline (only the pictures load from GitHub).
 

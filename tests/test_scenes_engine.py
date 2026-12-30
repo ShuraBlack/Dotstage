@@ -49,6 +49,38 @@ def test_saving_the_playlist_keeps_the_current_scene(tmp_path):
     assert mgr.current(10) is mgr.scenes["c"]  # the edited list from the next switch
 
 
+def test_skip_goes_to_the_next_or_previous_entry_that_may_play(tmp_path):
+    from dotstage.scenes import Condition
+
+    data = {}
+    mgr = SceneManager(tmp_path, data)
+    for sid in ("a", "b", "c", "d"):
+        mgr.save(sid, Scene(duration=10))
+    mgr.save_playlist(Playlist(items=[PlaylistItem(scene="a"), PlaylistItem(scene="b", when=Condition(key="nope")),
+                                      PlaylistItem(scene="c"), PlaylistItem(scene="d")]))
+    playing = lambda now: (mgr.current(now), mgr.current_id())[1]
+    assert playing(0) == "a"
+    mgr.skip()
+    assert playing(1) == "c"  # "b" may not play
+    assert playing(10.9) == "c" and playing(11) == "d"  # its full time, then on as usual
+    mgr.skip(back=True)
+    assert playing(12) == "c"
+    mgr.skip(back=True)
+    assert playing(13) == "a"
+    mgr.skip(back=True)
+    assert playing(14) == "d"  # around the end
+    assert playing(24) == "a"  # back counts once
+    # while "only this while" entries hold, only between them
+    mgr.save_playlist(Playlist(items=[PlaylistItem(scene="a"), *(
+        PlaylistItem(scene=s, when=Condition(key="on"), trigger="while") for s in ("b", "c", "d"))]))
+    data["on"] = True
+    assert playing(25) == "b"
+    mgr.skip(back=True)
+    assert playing(26) == "d"
+    mgr.skip()
+    assert playing(27) == "b"
+
+
 def test_scene_id_is_validated(tmp_path):
     with pytest.raises(ValueError):
         SceneManager(tmp_path).save("../evil", Scene())

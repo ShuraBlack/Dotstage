@@ -1,6 +1,6 @@
 <script>
   import {
-    BookOpen, Image, Layers, LayoutDashboard, ListOrdered, LogOut, Play, Puzzle, RotateCw, Settings, SkipForward, Sun, Zap,
+    BookOpen, Image, Layers, LayoutDashboard, ListOrdered, LogOut, Play, Puzzle, RotateCw, Settings, SkipBack, SkipForward, Sun, Zap,
   } from '@lucide/svelte'
   import { fly } from 'svelte/transition'
   import { api } from './lib/api.js'
@@ -91,6 +91,12 @@
     session.loggedIn = false
   }
 
+  async function skip(to) { // 'next' or 'previous'
+    if (!(await attempt(() => api(`/${to}`, { method: 'POST' })))) return
+    await new Promise((r) => setTimeout(r, 150)) // the matrix switches with its next frame
+    refreshStatus()
+  }
+
   let pending
   function setBrightness(v) {
     clearTimeout(pending)
@@ -172,10 +178,15 @@
           {#if st?.live_edit}<span class="chip live-chip">{t('Live edit')}</span>{/if}
         </span>
         {#if st?.next && !st?.pinned && !st?.live_edit && !session.offline}
-          <span class="next">
-            <SkipForward size={13} />
-            <span class="mono dim sname">{st.next_name ?? st.next}</span>
-            {#if countdown !== null}<span class="mono muted">{Math.ceil(countdown)}s</span>{/if}
+          <span class="skip">
+            <button class="btn icon sm ghost" title={t('Previous scene')} aria-label={t('Previous scene')} disabled={st.overlay}
+              onclick={() => skip('previous')}><SkipBack size={14} /></button>
+            <button class="btn sm ghost next" title={t('Next scene: {name}', { name: st.next_name ?? st.next })}
+              aria-label={t('Next scene: {name}', { name: st.next_name ?? st.next })} disabled={st.overlay} onclick={() => skip('next')}>
+              <SkipForward size={14} />
+              <span class="mono dim sname">{st.next_name ?? st.next}</span>
+              {#if countdown !== null}<span class="mono muted secs">{Math.ceil(countdown)}s</span>{/if}
+            </button>
           </span>
         {/if}
         <span class="spacer"></span>
@@ -315,7 +326,10 @@
     padding: 0.55rem 1.6rem; border-bottom: 1px solid var(--line);
     background: rgba(12, 13, 16, 0.85); backdrop-filter: blur(8px);
   }
-  .live, .now, .next { display: flex; align-items: center; gap: 0.5rem; }
+  .live, .now, .skip { display: flex; align-items: center; gap: 0.5rem; }
+  .skip { gap: 0.1rem; }
+  .next { font-size: 1rem; font-weight: 400; letter-spacing: normal; text-transform: none; }
+  .secs { min-width: 1.6rem; text-align: left; }
   .live .label { color: var(--green); }
   .live.offline .label { color: var(--red); }
   .now .mono { color: var(--text); }
@@ -349,8 +363,10 @@
     nav { display: flex; width: 100%; justify-content: space-around; }
     nav a { flex-direction: column; gap: 0.15rem; padding: 0.4rem 0.1rem; min-width: 0; font-size: 0.62rem; } /* 8 entries on a 360 px phone */
     nav a.active::before { display: none; }
-    .bar { padding: 0.5rem 1rem; gap: 0.7rem; }
-    .next { display: none; }
+    .bar { padding: 0.5rem 1rem; gap: 0.4rem; } /* one line on a 360 px phone */
+    .next .mono { display: none; }
+    .now .label { display: none; }
+    .now .sname { max-width: 6.5rem; }
     main, main.full { padding: 1.2rem 1rem 6rem; }
     .restart { margin: 0.8rem 1rem 0; }
     .toasts { bottom: 4.8rem; }

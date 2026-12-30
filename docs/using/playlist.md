@@ -39,6 +39,8 @@ notification and update screens look the way you want.
     rotation continues. A *Jump in* entry still gets its turn in between.
   The funnel button adds more conditions; they are joined with *and* (all must hold) or *or* (one is
   enough), the same for all of an entry.
+- **Skipping:** the arrows in the top bar go to the next or previous entry that may play now; it gets its full
+  time, then the playlist continues. Not while a scene is pinned. API: `POST /api/next`, `POST /api/previous`.
 - **Pinning:** from the **Scenes** page or with the editor's "show on matrix" button a scene runs
   permanently until **Resume playlist** in the top bar is clicked.
 - **Overlays** take priority for a certain time, e.g. notifications. Afterwards the playlist

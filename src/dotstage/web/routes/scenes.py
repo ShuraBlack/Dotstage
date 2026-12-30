@@ -142,6 +142,20 @@ def router(app: App, auth: list[Any]) -> APIRouter:
         app.scenes.pin(None)
         return {"ok": True}
 
+    def _skip(back: bool) -> dict[str, bool]:
+        if app.scenes.pinned in app.scenes.scenes:
+            raise HTTPException(409, "a scene is pinned; resume the playlist first")
+        app.scenes.skip(back)
+        return {"ok": True}
+
+    @api.post("/api/next")
+    async def next_scene() -> dict[str, bool]:
+        return _skip(back=False)
+
+    @api.post("/api/previous")
+    async def previous_scene() -> dict[str, bool]:
+        return _skip(back=True)
+
     @api.get("/api/playlist")
     async def get_playlist() -> Playlist:
         return app.scenes.playlist

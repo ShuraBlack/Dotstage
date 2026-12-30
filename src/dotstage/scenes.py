@@ -125,6 +125,7 @@ class SceneManager:
         self._waiting: deque[tuple[Scene, float, float, Callable[[], None]]] = deque(maxlen=MAX_WAITING)
         self._note: tuple[Scene, float] | None = None  # the notification shown last and its start
         self._index = -1
+        self._back = False  # the next switch goes to the entry before instead (skip)
         self._switch_at = 0.0
         self._current_id: str | None = None
         self._met: set[tuple] = set()  # "once" triggers whose condition held at the last check
@@ -259,6 +260,11 @@ class SceneManager:
         self.pinned = scene_id
         self._switch_at = 0.0
 
+    def skip(self, back: bool = False) -> None:
+        """End the turn of the current entry: on to the next one that may play, or the one before."""
+        self._back = back
+        self._switch_at = 0.0
+
     def show_overlay(self, scene: Scene, seconds: float, now: float) -> None:
         """Show a scene with priority (doorbell, timer...) and return to normal afterwards."""
         self._overlay = (scene, now + seconds)
@@ -293,17 +299,18 @@ class SceneManager:
         items = [i for i in self.playlist.items if i.scene in self.scenes]
         return items or [PlaylistItem(scene=sid) for sid in self.scenes if sid not in SCREENS]
 
-    def _next(self, rotation: list[PlaylistItem]) -> int | None:
-        """Index of the next item whose time window and condition hold, None if none does."""
+    def _next(self, rotation: list[PlaylistItem], back: bool = False) -> int | None:
+        """Index of the next item (back: the one before) whose time window and condition hold, None if none does."""
         t = time.localtime()
         for step in range(1, len(rotation) + 1):
-            i = (self._index + step) % len(rotation)
+            i = (self._index + (-step if back else step)) % len(rotation)
             if rotation[i].plays(self.data, t):
                 return i
         return None
 
     def _play(self, rotation: list[PlaylistItem], i: int, now: float) -> None:
         self._index = i
+        self._back = False
         self._current_id = rotation[i].scene
         self._switch_at = now + (rotation[i].duration or self.scenes[self._current_id].duration)
 
@@ -383,11 +390,16 @@ class SceneManager:
             self._oneshot = False
             if held:  # only these, in turn, while their conditions hold
                 if self._index not in held or now >= self._switch_at or self._current_id not in scenes:
-                    self._play(rotation, next((i for i in held if i > self._index), held[0]), now)
+                    if self._back:
+                        i = next((i for i in reversed(held) if i < self._index), held[-1])
+                    else:
+                        i = next((i for i in held if i > self._index), held[0])
+                    self._play(rotation, i, now)
                 return scenes[self._current_id]
         if now >= self._switch_at or self._current_id not in scenes:
-            i = self._next(rotation)
+            i = self._next(rotation, self._back)
             if i is None:  # every condition fails: keep the current scene, look again in a second
+                self._back = False
                 self._switch_at = now + 1
                 return scenes.get(self._current_id) or self.idle()
             self._play(rotation, i, now)

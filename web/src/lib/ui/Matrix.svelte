@@ -83,7 +83,7 @@
     padding: 14px; border-radius: 14px;
     background: linear-gradient(160deg, #24272d, #121417 60%);
     border: 1px solid #2c3038;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -2px 0 rgba(0, 0, 0, 0.5), 0 30px 60px -30px #000;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -2px 0 rgba(0, 0, 0, 0.5), 0 6px 14px -6px rgba(0, 0, 0, 0.6); /* ends inside the panel around it */
   }
   .screen {
     position: relative; width: 100%; margin: auto; background: #000; border-radius: 4px; overflow: hidden;

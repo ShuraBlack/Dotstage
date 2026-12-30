@@ -59,6 +59,10 @@ export default {
   'Live data': 'Live-Daten',
 
   // Playlist
+  'Add scenes': 'Szenen hinzufügen',
+  'Add': 'Hinzufügen',
+  'Add {n}': '{n} hinzufügen',
+  'in the playlist': 'in der Playlist',
   'Not saved': 'Nicht gespeichert',
   'A condition needs a data key': 'Eine Bedingung braucht einen Datenwert',
   'Saving…': 'Speichert…',

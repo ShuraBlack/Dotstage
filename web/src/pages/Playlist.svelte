@@ -6,6 +6,7 @@
   import HelpButton from '../lib/ui/HelpButton.svelte'
   import { attempt, confirmDialog, guardLeave, notify, promptDialog, session } from '../lib/state.svelte.js'
   import { downloadJson, OPS, slug } from '../lib/util.js'
+  import ScenePicker from '../lib/ScenePicker.svelte'
   import Menu from '../lib/ui/Menu.svelte'
   import NumberInput from '../lib/ui/NumberInput.svelte'
   import SaveInfo from '../lib/ui/SaveInfo.svelte'
@@ -20,6 +21,7 @@
   let active = $state('')
   let editId = $state('') // the playlist shown here; the active one plays
   let importer = $state()
+  let adding = $state(false)
   let scenes = $state({})
   let dataKeys = $state([])
   let saved = $state('')
@@ -160,6 +162,13 @@
     ;(row?.querySelector(`[data-move="${by}"]:enabled`) ?? row?.querySelector('[data-move]:enabled'))?.focus()
   }
 
+  async function addScenes(ids) {
+    const first = items.length
+    items.push(...ids.map((scene) => ({ scene, duration: null })))
+    await tick()
+    document.getElementById(`entry-${first}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+
   let undos = [] // closes the open "removed" messages: they only fit the playlist shown
   const closeUndo = () => { undos.forEach((close) => close()); undos = [] }
   function removeItem(i) {
@@ -227,7 +236,7 @@
       <h1>Playlist <HelpButton doc="using/web-interface.md#playlist" /></h1>
     </div>
     <span class="chip"><Timer size={12} /> {t('Cycle {time}', { time: fmtTime(items.length ? total : effective.reduce((s, it) => s + durationOf(it), 0)) })}</span>
-    <button class="btn" onclick={() => items.push({ scene: Object.keys(scenes)[0] ?? '', duration: null })}><Plus size={15} /> {t('Scene')}</button>
+    <button class="btn" onclick={() => (adding = true)}><Plus size={15} /> {t('Scene')}</button>
     <SaveInfo problem={incomplete ? t('A condition needs a data key') : ''} error={saveError} busy={dirty || saving} />
   </div>
 
@@ -351,6 +360,7 @@
       </div>
     {/each}
   </div>
+  <ScenePicker bind:open={adding} {scenes} used={items.map((it) => it.scene)} {stamp} onadd={addScenes} />
   <datalist id="data-keys">{#each dataKeys as k (k)}<option value={k}></option>{/each}</datalist>
 </div>
 

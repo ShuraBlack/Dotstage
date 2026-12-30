@@ -38,6 +38,7 @@ on the left, the canvas in the middle, the properties of the selected element on
 
 The order in which scenes play, each with a duration, a time window and a condition. Several
 playlists (for example "Day" and "Night") can be kept, exported and imported.
+**+ Scene** shows your scenes as thumbnails: pick one or more, they are added at the end in the order you click them.
 The bar above the list shows one cycle, each scene as wide as its duration (striped: with a time
 window or condition); the scene on the matrix right now is green. A thumbnail opens its scene in the editor.
 Drag an entry by its handle or use the arrows to reorder. A removed entry can be brought back with

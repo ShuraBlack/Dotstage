@@ -6,7 +6,7 @@
   import { byCategory, templateCat } from '../lib/meta.js'
   import { neededServices } from '../lib/needs.js'
   import { attempt, catalog, confirmDialog, promptDialog, session } from '../lib/state.svelte.js'
-  import { slug } from '../lib/util.js'
+  import { slug, SYSTEM_SCENES } from '../lib/util.js'
   import Modal from '../lib/ui/Modal.svelte'
   import Thumb from '../lib/ui/Thumb.svelte'
 
@@ -89,11 +89,10 @@
   const st = $derived(session.status)
   const tplLabel = (n) => n.split('/').pop().replace(/[-_]/g, ' ')
   const missingFor = (name) => neededServices(templates[name], catalog.types.nodes).filter((id) => !serviceIds.has(id))
-  const SYSTEM = ['boot', 'notification', 'update', 'wifi-setup', 'ip-address', 'idle'] // = scenes.SCREENS
   const shownScenes = $derived(Object.entries(scenes).filter(([id, sc]) =>
     `${sc.name ?? ''} ${id}`.toLowerCase().includes(sceneQuery.trim().toLowerCase())))
-  const ownScenes = $derived(shownScenes.filter(([id]) => !SYSTEM.includes(id)))
-  const systemScenes = $derived(shownScenes.filter(([id]) => SYSTEM.includes(id)))
+  const ownScenes = $derived(shownScenes.filter(([id]) => !SYSTEM_SCENES.includes(id)))
+  const systemScenes = $derived(shownScenes.filter(([id]) => SYSTEM_SCENES.includes(id)))
   const shownTemplates = $derived(Object.keys(templates).filter((n) =>
     `${templates[n].name ?? ''} ${n}`.toLowerCase().includes(query.trim().toLowerCase())))
 </script>

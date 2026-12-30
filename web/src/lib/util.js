@@ -12,6 +12,9 @@ export const stem = (file) => file.replace(/\.\w+$/, '')
 /** {@attach focus} - autofocus does not fire inside a modal or a popover (it moves into <body> first). */
 export const focus = (el) => { requestAnimationFrame(() => el.focus()) }
 
+/** Ids of the built-in screens (= scenes.SCREENS), shown at their own occasions. */
+export const SYSTEM_SCENES = ['boot', 'notification', 'update', 'wifi-setup', 'ip-address', 'idle']
+
 /** Scrolled to the bottom, so new lines should keep it there. */
 export const atEnd = (el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 8
 

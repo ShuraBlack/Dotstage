@@ -77,11 +77,17 @@ def test_vehicles_come_closer_and_leave(app, monkeypatch):
         return max((x for x, _ in pixels(draw("stop_view", 0, {"_departures": rows}), (255, 0, 255))), default=None)
 
     seen = []
-    for now in (1000.0, 1200.0, 1290.0, 1304.0):  # noqa: B007 - time.time reads it
+    for now in (1000.0, 1200.0, 1230.0, 1241.0, 1299.0, 1303.0):  # noqa: B007 - time.time reads it
         seen.append(front())
-    assert seen == sorted(seen) and seen[0] < seen[1] < seen[2] <= seen[3]
+    # far, close, driving in, stands from a minute before until it leaves
+    assert seen[0] < seen[1] < seen[2] < seen[3] == seen[4] < seen[5]
     now = 1330.0
     assert front() is None
+    now, rows[0]["when"] = 1290.0, 1300.0
+    rows.append({"when": 1310.0, "product": "bus", "color": "#00ff00"})
+    second = pixels(draw("stop_view", 0, {"_departures": rows}), (0, 255, 0))
+    assert second and max(x for x, _ in second) < front() - 12  # queues behind the first
+    del rows[1]
     rows[0]["cancelled"], now = True, 1290.0
     assert front() is None
 

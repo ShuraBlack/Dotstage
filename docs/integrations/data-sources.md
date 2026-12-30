@@ -218,7 +218,8 @@ down by itself in between. **Server** can also be a transport.rest address such 
 `{line, direction, minutes, delay, product, platform, cancelled, when, color, text_color}`
 (`minutes` includes the delay; `color` is the official line color if the data has one). Element
 `departure_board`, template **Departures**; `stop_view`, template **At the stop**: the next buses and
-trains drive up to the stop during their last 10 minutes.
+trains come closer during their last 10 minutes, wait at the stop while the board says "now" and leave
+on time.
 
 **Destination** (optional, a stop ID found the same way): instead of everything leaving the
 station, the board lists the next connections from the station to there. Each row shows the first

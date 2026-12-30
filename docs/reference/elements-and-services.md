@@ -1293,7 +1293,7 @@ Flying through stars; at high speed they stretch into warp streaks.
 
 ### `stop_view`
 
-Your stop: the next vehicles come closer from the left as their minutes run down, stop and drive on. Buses on wheels, everything else as a train in its line color. w/h of 0 = to the parent's edge.
+Your stop: the next vehicles come closer from the left as their minutes run down, drive in before the board says "now", wait and leave on time. Buses on wheels, everything else as a train in its line color. w/h of 0 = to the parent's edge.
 
 | Field | Type | Default | Description |
 |---|---|---|---|

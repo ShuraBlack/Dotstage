@@ -309,3 +309,44 @@ def test_board_cancelled_colors(app):
     scene.tick(0, ctx, (64, 32))
     colors = {c for _, c in scene._layer.convert("RGB").getcolors()}
     assert {(0, 255, 0), (0, 0, 255), (255, 0, 0)} <= colors
+
+
+def test_near_departures_stay_until_they_have_left(app, monkeypatch):
+    now, answer = 0.0, []
+
+    async def fake_get_json(url, headers=None, timeout=10):
+        return {"stopTimes": [{"routeShortName": line, "mode": "BUS", "headsign": "Zoo", "place": {
+            "name": "Stop", "scheduledDeparture": _iso(when - 60 * delay), "departure": _iso(when)}}
+            for line, when, delay in answer]}
+
+    def _iso(ts):
+        return dt.datetime.fromtimestamp(ts, dt.UTC).isoformat()
+
+    monkeypatch.setattr(ModAPI, "get_json", staticmethod(fake_get_json))
+    monkeypatch.setattr("time.time", lambda: now)
+
+    def fetch(svc):
+        out = asyncio.run(svc.fetch())
+        return [[(r["line"], r["minutes"]) for r in out[k]] for k in ("_departures", "_leaving")]
+
+    now = t0 = 1_700_000_040.0
+    svc = SERVICE_TYPES["transit"](id="transit")
+    answer = [("4", t0 + 180, 0), ("7", t0 + 1200, 0)]
+    assert fetch(svc) == [[("4", 3), ("7", 20)], []]
+    now, answer = t0 + 120, [("7", t0 + 1200, 0)]  # the API drops it a minute early
+    assert fetch(svc) == [[("4", 1), ("7", 18)], []]
+    now = t0 + 185  # it is just leaving: no longer on the board
+    assert fetch(svc) == [[("7", 16)], [("4", -1)]]
+    now = t0 + 300
+    assert fetch(svc) == [[("7", 15)], []]
+
+    now, answer = t0, [("4", t0 + 180, 0)]
+    fetch(svc)
+    now, answer = t0 + 60, [("4", t0 + 300, 2)]  # late: the same bus, not a second one
+    assert fetch(svc) == [[("4", 4)], []]
+
+    walker = SERVICE_TYPES["transit"](id="transit", walk=5)
+    now, answer = t0, [("4", t0 + 360, 0)]
+    fetch(walker)
+    now = t0 + 120  # too late to walk there, but the picture still shows it coming
+    assert fetch(walker) == [[], [("4", 4)]]

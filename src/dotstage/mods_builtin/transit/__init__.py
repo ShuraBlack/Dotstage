@@ -65,6 +65,7 @@ BADGE = {
 }
 NOW = {"en": "now", "de": "jetzt"}
 GAP = 12  # pixels between the end and the start of a scrolling destination
+DRIVE_OFF = 10  # seconds after its departure a vehicle can still be seen in stop_view
 PAUSE = 2.5  # seconds a long destination rests at its start
 
 
@@ -123,6 +124,17 @@ def _keep(rows: list[dict], now: float, walk: int, hidden: frozenset[str]) -> li
             out.append(row)
     out.sort(key=lambda r: r["when"])
     return out
+
+
+def still_due(old: list[dict], rows: list[dict], now: float, walk: int) -> list[dict]:
+    """Departures of the last fetch that the new answer leaves out although they are about to go (or
+    just went): APIs drop them early, and `walk` hides them while they are still on their way."""
+    def planned(r: dict) -> float:  # stays the same when the delay changes
+        return r["when"] - r["delay"] * 60
+
+    return [{**r, "minutes": int((r["when"] - now) // 60)} for r in old
+            if not r["cancelled"] and -DRIVE_OFF <= r["when"] - now <= (walk + 3) * 60
+            and not any(n["line"] == r["line"] and abs(planned(n) - planned(r)) < 60 for n in rows)]
 
 
 def parse_departures(payload: Any, now: float, walk: int = 0,
@@ -286,12 +298,13 @@ def scroll_offset(text_w: int, room: int, now: float, speed: float) -> int:
 
 SHELTER = ("######...", "#....#.hh", "#....#.hh", "#.pp.#..s", "#.pp.#..s", "#.bb.#..s", "#.bb.#..s", "#.bb.#..s")
 AHEAD = 600  # seconds a vehicle needs through the picture
-STOPS = 8  # seconds it stands at the stop
+STANDS = 60  # seconds it stands at the stop: as long as the board says "now"
+DRIVES_IN = 15  # seconds for the last bit
 
 
 class StopView(LiveNode):
-    """Your stop: the next vehicles come closer from the left as their minutes run down, stop and
-    drive on. Buses on wheels, everything else as a train in its line color. w/h of 0 = to the
+    """Your stop: the next vehicles come closer from the left as their minutes run down, drive in
+    before the board says "now", wait and leave on time. Buses on wheels, everything else as a train in its line color. w/h of 0 = to the
     parent's edge."""
 
     service: str = "transit"
@@ -306,20 +319,22 @@ class StopView(LiveNode):
         sprite(draw, SHELTER, stop + 1, ground - len(SHELTER), {"#": "#5f6b80", "h": "#ffd42a", "s": "#8a96ad", "p": "#f0c8a0", "b": "#4da3ff"})
         draw.rectangle((0, ground, w, h), fill=(48, 52, 62, 255))
         clock = time.time()
-        rows = [d for d in data.get("_departures") or [] if not d.get("cancelled")]
-        free = 2 * w  # the picture is empty up to here; who would drive into the one ahead waits outside
+        rows = [d for d in [*(data.get("_leaving") or []), *(data.get("_departures") or [])] if not d.get("cancelled")]
+        near = min(16, stop // 3)  # pixels it drives in at the end
+        free = 2 * w  # the picture is empty up to here; the others queue behind the one ahead
         for d in rows:
             # sample data has minutes only
             left = d["when"] - clock if d.get("when") else d.get("minutes", 0) * 60
             if left > AHEAD:
                 continue
-            if left >= 0:  # front edge: slow far away, faster close by, so near ones are easy to tell apart
-                front = stop - (stop + 4) * (left / AHEAD) ** 0.7
+            wait = left - STANDS
+            if wait > DRIVES_IN:  # front edge
+                front = stop - near - (stop - near) * (wait - DRIVES_IN) / (AHEAD - STANDS - DRIVES_IN)
+            elif wait > 0:  # brakes softly
+                front = stop - near * (wait / DRIVES_IN) ** 2
             else:
-                front = stop + 1.5 * max(0.0, -left - STOPS) ** 2
-            front, bus = round(front), d.get("product") == "bus"
-            if front > free:
-                continue
+                front = stop + 1.5 * max(0.0, -left) ** 2
+            front, bus = min(round(front), free), d.get("product") == "bus"
             free = front - (15 if bus else 25) - 2
             badge = d.get("color") or BADGE.get(d.get("product"), ("#5b6475",))[0]
             self._vehicle(draw, front, ground, to_rgb(badge), bus, now)
@@ -412,6 +427,17 @@ def setup(api) -> None:
         lang: Lang = Field("en", description="language of the API texts")
         interval: float = Field(120, ge=120)  # Transitous: >720 requests/day count as heavy use
 
+        _last: list[dict] = PrivateAttr(default_factory=list)
+
+        def _carry(self, rows: list[dict], now: float) -> tuple[list[dict], list[dict]]:
+            """Rows for the board, and those only stop_view shows: too near to walk to, or just gone."""
+            due = still_due(self._last, rows, now, self.walk)
+            leaving = [r for r in due if r["minutes"] < self.walk]
+            rows = sorted([*rows, *(r for r in due if r["minutes"] >= self.walk)], key=lambda r: r["when"])
+            rows = rows[: self.results]
+            self._last = [*leaving, *rows]
+            return rows, leaving
+
         async def fetch(self):
             hidden = frozenset(p for p in PRODUCTS if not getattr(self, p))
             station, now = self.station.strip(), time.time()
@@ -438,7 +464,7 @@ def setup(api) -> None:
                 data = await api.get_json(f"{self.server.rstrip('/')}/stops/{quote(station, safe='')}"
                                           f"/departures?{urlencode(query)}", headers)
                 rows = parse_departures(data, now, self.walk, hidden)
-            rows = rows[: self.results]
+            rows, leaving = self._carry(rows, now)
             first = next((r for r in rows if not r["cancelled"]), None)
             return {
                 "station": station_name(data),
@@ -446,7 +472,7 @@ def setup(api) -> None:
                 "next_line": first["line"] if first else "",
                 "next_direction": first["direction"] if first else "",
                 "next_minutes": first["minutes"] if first else None,
-                "_departures": rows,
+                "_departures": rows, "_leaving": leaving,
             }
 
         async def _trips(self, station, to, now, hidden, headers) -> dict:
@@ -463,7 +489,7 @@ def setup(api) -> None:
                          "stopovers": "false", "remarks": "false", "language": self.lang}
                 data = await api.get_json(f"{self.server.rstrip('/')}/journeys?{urlencode(query)}", headers)
                 rows = parse_journeys(data, now, self.walk, hidden)
-            rows = rows[: self.results]
+            rows, leaving = self._carry(rows, now)
             first = next((r for r in rows if not r["cancelled"]), None)
             return {
                 "station": station_name(data),
@@ -475,7 +501,7 @@ def setup(api) -> None:
                 "next_duration": first["duration"] if first else None,
                 "next_transfers": first["transfers"] if first else None,
                 "next_arrival": dt.datetime.fromtimestamp(first["arrival"]).strftime("%H:%M") if first else "",
-                "_departures": rows,
+                "_departures": rows, "_leaving": leaving,
             }
 
     @api.register_node("departure_board")

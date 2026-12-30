@@ -211,7 +211,7 @@
           <Assets />
         {:else if route === '/mods'}
           <Mods />
-        {:else if route === '/settings'}
+        {:else if route === '/settings' || route.startsWith('/settings/')}
           <Settings_ onlogout={logout} />
         {:else if route === '/help' || route.startsWith('/help/')}
           <Help path={route.slice(6)} />

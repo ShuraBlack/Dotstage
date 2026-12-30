@@ -14,10 +14,13 @@ all of it. It comes with the installed version and works offline (only the pictu
 
 ## Overview
 
-The live matrix (the same picture the panel shows), a row of all scenes to pin one with a tap, the
-apps (on phones; otherwise they are in the sidebar), a form to send a notification, and every live data value.
+The live matrix (the same picture the panel shows) and next to it the state of the playlist, the services,
+the Pi (load, temperature, RAM) and an update that is ready, each linked to its page. Below that the
+notifications that came in and the apps (on phones; otherwise they are in the sidebar).
+**Live data** has a card per service with its first values; click it to see all of them.
+Send a notification yourself under **System → Network → Notifications**.
 
-![The Overview page: live matrix, notifications and live data](../img/ui/overview.png)
+![The Overview page: live matrix, state, notifications and live data](../img/ui/overview.png)
 
 ## Scenes and the editor
 
@@ -87,7 +90,7 @@ The page has four tabs.
 | Section | What it holds | More |
 |---|---|---|
 | Wi-Fi | Connection, saved networks, setup hotspot | [Wi-Fi away from home](network-and-access.md#wi-fi-away-from-home) |
-| Notifications | The webhook token and an example call | [Notifications and webhooks](../integrations/webhooks.md) |
+| Notifications | Send one yourself, the webhook token and an example call | [Notifications and webhooks](../integrations/webhooks.md) |
 
 **Data & backup**
 

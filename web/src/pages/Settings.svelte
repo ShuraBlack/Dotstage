@@ -1,4 +1,5 @@
 <script>
+  import { tick } from 'svelte'
   import { Bell, Copy, Download, Hourglass, KeyRound, LogOut, Network, Pencil, Plus, Power, RotateCcw, RotateCw, Save, Send, Trash, Wifi } from '@lucide/svelte'
   import SchemaForm from '../lib/SchemaForm.svelte'
   import LogPanel from '../lib/LogPanel.svelte'
@@ -6,6 +7,7 @@
   import TransferPanel from '../lib/TransferPanel.svelte'
   import UpdatePanel from '../lib/UpdatePanel.svelte'
   import WifiPanel from '../lib/WifiPanel.svelte'
+  import ColorInput from '../lib/ui/ColorInput.svelte'
   import NumberInput from '../lib/ui/NumberInput.svelte'
   import Segmented from '../lib/ui/Segmented.svelte'
   import TimeWindow from '../lib/ui/TimeWindow.svelte'
@@ -52,8 +54,19 @@
   }
   const testNotification = () => attempt(() => api('/notify', { method: 'POST', body: { title: t('Front door'), text: t('Someone rang the bell') } }), t('Sent'))
 
+  let note = $state({ title: '', text: '', color: '#ffb224', duration: 10 })
+  async function sendNote(e) {
+    e.preventDefault()
+    if (await attempt(() => api('/notify', { method: 'POST', body: $state.snapshot(note) }), t('Sent'))) note.title = note.text = ''
+  }
+
+  // #/settings/<tab>/<panel id>: links from other pages open a tab and go to a panel
+  const [, , startTab, startPanel] = location.hash.split('/')
   $effect(() => {
-    attempt(load)
+    attempt(load).then(async () => {
+      await tick()
+      if (startPanel) document.getElementById(startPanel)?.scrollIntoView()
+    })
     attempt(loadScreens)
   })
 
@@ -88,11 +101,11 @@
     }
   }
 
-  let tab = $state('display')
   const tabs = [
     { value: 'display', label: t('Display') }, { value: 'network', label: t('Network') },
     { value: 'data', label: t('Data & backup') }, { value: 'maintenance', label: t('Maintenance') },
   ]
+  let tab = $state(tabs.some((x) => x.value === startTab) ? startTab : 'display')
   let os = $state(/Win/.test(navigator.userAgent) ? 'windows' : 'linux')
   const body = $derived(`{"title": "${t('Front door')}", "text": "${t('Someone rang the bell')}"}`)
   const webhook = $derived(!settings ? '' : os === 'windows'
@@ -212,8 +225,19 @@
       </section>
 
       <section class="panel" id="notify">
-        <div class="panel-head"><span class="label">{t('Notifications via webhook')}</span></div>
+        <div class="panel-head"><span class="label">{t('Notifications')}</span></div>
         <div class="panel-body grid">
+          <form class="grid" onsubmit={sendNote}>
+            <input class="input" placeholder={t('Title, e.g. Front door')} aria-label={t('Title')} bind:value={note.title} maxlength="200" />
+            <input class="input" placeholder={t('Text (optional)')} aria-label="Text" bind:value={note.text} maxlength="1000" />
+            <div class="row send">
+              <ColorInput bind:value={note.color} />
+              <Segmented size="sm" bind:value={note.duration}
+                options={[{ value: 0, label: t('List only') }, { value: 5, label: '5 s' }, { value: 10, label: '10 s' }, { value: 30, label: '30 s' }]} />
+              <button class="btn primary" disabled={!note.title.trim()}><Send size={14} /> {t('Send')}</button>
+            </div>
+          </form>
+          <span class="label webhook">{t('Via webhook')}</span>
           <p class="note">{t('Other systems (e.g. Home Assistant) use this token to send messages to Dotstage.')}</p>
           <div class="token">
             <input class="input mono" readonly value={settings.notify_token} />
@@ -290,6 +314,10 @@
   .code { position: relative; }
   pre { margin: 0; padding: 0.8rem; white-space: pre-wrap; word-break: break-all; background: var(--inset); border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--text-2); }
   .copy { position: absolute; top: 0.4rem; right: 0.4rem; }
+  .panel { scroll-margin-top: calc(var(--bar-h, 0px) + 4rem); } /* below the sticky tabs */
+  .send { align-items: center; }
+  .send .btn { margin-left: auto; }
+  .webhook { padding-top: 0.8rem; border-top: 1px solid var(--line); }
   .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   /* messages can hold URLs without spaces, which would otherwise widen the page on phones */
   .err { color: var(--red); margin: 0; overflow-wrap: anywhere; }

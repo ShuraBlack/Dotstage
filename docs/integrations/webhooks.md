@@ -12,7 +12,7 @@ Pi's name or address.
 Notifications appear as an overlay (10 s by default) and in the list
 (`notification_list`, dashboard template). Ways to send one:
 
-- The **overview** page in the UI (form)
+- The form under **System → Network → Notifications**
 - A **webhook** with the `notify_token` from the settings:
 
 ```sh

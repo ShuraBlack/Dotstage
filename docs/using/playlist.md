@@ -39,8 +39,8 @@ notification and update screens look the way you want.
     rotation continues. A *Jump in* entry still gets its turn in between.
   The funnel button adds more conditions; they are joined with *and* (all must hold) or *or* (one is
   enough), the same for all of an entry.
-- **Pinning:** from the overview page or with the editor's "show on matrix" button a scene runs
-  permanently until "Playlist" is selected again.
+- **Pinning:** from the **Scenes** page or with the editor's "show on matrix" button a scene runs
+  permanently until **Resume playlist** in the top bar is clicked.
 - **Overlays** take priority for a certain time, e.g. notifications. Afterwards the playlist
   continues. The look of a notification is a regular scene with the id `notification`
   (see [Screens](#screens-boot-notification-update-wi-fi-idle)).

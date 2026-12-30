@@ -151,7 +151,7 @@ export default {
   'applies after restart': 'wirkt nach Neustart',
   "Matches the library's": 'Entspricht den',
   ' options. Only brightness applies immediately.': '-Optionen der Bibliothek. Nur Helligkeit gilt sofort.',
-  'Notifications via webhook': 'Benachrichtigungen per Webhook',
+  'Via webhook': 'Per Webhook',
   'Other systems (e.g. Home Assistant) use this token to send messages to Dotstage.':
     'Andere Systeme (z. B. Home Assistant) schicken mit diesem Token Nachrichten an Dotstage.',
   'Copy token': 'Token kopieren',

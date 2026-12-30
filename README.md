@@ -50,7 +50,7 @@ the 117 built-in templates, rendered from the software on a 64×64 and a 64×32 
 <td><h3>The right scene at the right time</h3>Scenes rotate in a playlist. Entries can be limited to a time of day or to a condition (the music scene only while something plays, the doorbell camera the moment someone rings). A schedule dims the panel or turns it off at night.</td>
 </tr>
 <tr>
-<td><img src="docs/img/ui/phone.png" width="260" alt="The Overview page on a phone: live matrix picture and scene switcher"></td>
+<td><img src="docs/img/ui/phone.png" width="260" alt="The Overview page on a phone: live matrix picture and the state of playlist and services"></td>
 <td><h3>Control it from your phone</h3>The web interface works on a phone and installs to the home screen. Apps put games, a drawing board, a mirrored screen or camera and a Pomodoro timer on the panel.</td>
 </tr>
 </table>

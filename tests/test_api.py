@@ -107,6 +107,14 @@ def test_assets(client):
     assert client.get("/api/assets/secrets").status_code == 404
 
 
+def test_font_sample(client):
+    r = client.get("/api/fonts/6x10.png")
+    img = Image.open(io.BytesIO(r.content))
+    assert r.status_code == 200 and img.height == 10 and img.getbbox()  # one line, something drawn
+    assert client.get("/api/fonts/nope.png").status_code == 404
+    assert client.get("/api/fonts/6x10.png?size=9999").status_code == 422
+
+
 def test_settings_restart_flag(client, app):
     s = client.get("/api/settings").json()
     assert "password_hash" not in s["settings"]

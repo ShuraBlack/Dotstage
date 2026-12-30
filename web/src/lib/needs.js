@@ -23,6 +23,22 @@ export function neededServices(scene, nodeSchemas = {}) {
   return [...ids].filter((id) => !BUILTIN.has(id)).sort()
 }
 
+/** Does the scene show this uploaded file? kind: images, videos or fonts; names may lack the extension. */
+export function usesAsset(scene, kind, file) {
+  const names = [file, file.replace(/\.\w+$/, '')]
+  const walk = (v) => {
+    if (Array.isArray(v)) return v.some(walk)
+    if (!v || typeof v !== 'object') return false
+    if (kind === 'images' && v.type === 'slideshow' && !v.assets?.length) return true // empty = every image
+    return Object.entries(v).some(([k, x]) => {
+      if (kind === 'fonts') { if (/font$/.test(k) && typeof x === 'string') return names.includes(x.split(':')[0]) } // "name:size"
+      else if ((k === 'asset' || k === 'assets') && (v.type === 'video') === (kind === 'videos')) return [x].flat().some((n) => names.includes(n))
+      return walk(x)
+    })
+  }
+  return walk(scene)
+}
+
 /** Service type to create for a missing ID; '' = unknown, the type picker opens with the ID preset. */
 export function typeForId(id, serviceTypes) {
   if (serviceTypes[id]) return id

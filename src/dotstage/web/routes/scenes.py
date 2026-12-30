@@ -10,7 +10,7 @@ from functools import cache
 from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, HTTPException, Query, Response
-from PIL import Image
+from PIL import Image, ImageDraw
 from pydantic import ValidationError
 
 from ... import screens
@@ -120,6 +120,25 @@ def router(app: App, auth: list[Any]) -> APIRouter:
         buf = io.BytesIO()
         img.save(buf, "PNG")
         return Response(buf.getvalue(), media_type="image/png", headers={"Cache-Control": "max-age=86400"})
+
+    @api.get("/api/fonts/{name}.png")
+    async def font_png(name: str, size: int = Query(10, ge=4, le=64)) -> Response:
+        """Sample text in white on transparent, drawn like on the matrix; size only counts for TrueType."""
+        if app.assets.path("fonts", name) is None:
+            raise HTTPException(404, "no such font")
+
+        def png() -> bytes:
+            font, text = app.assets.font(f"{name}:{size}"), "AaBbCc 0123 äöü"
+            x, y, right, bottom = (int(v) for v in font.getbbox(text))
+            img = Image.new("RGBA", (max(right - x, 1), max(bottom - y, 1)))
+            draw = ImageDraw.Draw(img)
+            draw.fontmode = "1"
+            draw.text((-x, -y), text, font=font)
+            buf = io.BytesIO()
+            img.save(buf, "PNG")
+            return buf.getvalue()
+
+        return Response(await asyncio.to_thread(png), media_type="image/png", headers={"Cache-Control": "no-store"})
 
     @api.get("/api/scenes/{scene_id}/thumb.png")
     async def scene_thumb(scene_id: str) -> Response:

@@ -3,6 +3,7 @@
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
   import HelpButton from '../lib/ui/HelpButton.svelte'
+  import { usesAsset } from '../lib/needs.js'
   import { attempt, catalog, confirmDialog, loadAssets } from '../lib/state.svelte.js'
   import { stem } from '../lib/util.js'
   import SdCard from '../lib/SdCard.svelte'
@@ -38,14 +39,27 @@
   }
 
   async function remove(name) {
-    if (!(await confirmDialog({ title: t('Delete file?'), text: t('{name} will be deleted. Scenes that use it will no longer show it.', { name }), confirm: t('Delete'), danger: true }))) return
-    await attempt(() => api(`/assets/${tab}/${encodeURIComponent(name)}`, { method: 'DELETE' }))
+    const kind = tab
+    const all = await attempt(() => api('/scenes'))
+    if (!all) return
+    const scenes = Object.entries(all).filter(([, s]) => usesAsset(s, kind, name)).map(([id, s]) => s.name || id).join(', ')
+    const text = !scenes ? t('{name} will be deleted. No scene uses it.', { name })
+      : kind === 'fonts' ? t('{name} will be deleted. These scenes then use another font: {scenes}', { name, scenes })
+        : t('{name} will be deleted. These scenes then no longer show it: {scenes}', { name, scenes })
+    if (!(await confirmDialog({ title: t('Delete file?'), text, confirm: t('Delete'), danger: true }))) return
+    await attempt(() => api(`/assets/${kind}/${encodeURIComponent(name)}`, { method: 'DELETE' }))
     changed++
-    loadAssets(api, tab)
+    loadAssets(api, kind)
   }
   const files = $derived((catalog[tab] ?? []).filter(match))
+  const fontPng = (f) => `/api/fonts/${encodeURIComponent(stem(f))}.png?size=16&v=${changed}`
   const ext = (f) => f.split('.').pop().toUpperCase()
 </script>
+
+{#snippet sample(f)}
+  <!-- 0.5x: every font pixel is two screen pixels wide -->
+  <span class="sample"><img class="pixelated" srcset={`${fontPng(f)} 0.5x`} alt="" loading="lazy" /></span>
+{/snippet}
 
 <div class="page">
   <div class="page-head">
@@ -86,6 +100,7 @@
             {#if tab === 'videos'}<Film size={16} />{:else}<Type size={16} />{/if}
             <span class="name">{stem(f)}</span><span class="chip">{ext(f)}</span>
             <span class="spacer"></span>
+            {#if tab === 'fonts'}{@render sample(f)}{/if}
             <button class="btn icon sm ghost" title={t('Delete')} onclick={() => remove(f)}><Trash size={14} /></button>
           </div>
         {/each}
@@ -94,6 +109,8 @@
             <div class="row builtin">
               <Lock size={14} /><span class="name">{stem(f)}</span><span class="chip">{ext(f)}</span>
               <span class="muted small">{t('bundled')}</span>
+              <span class="spacer"></span>
+              {@render sample(f)}
             </div>
           {/each}
         {/if}
@@ -121,5 +138,11 @@
   .row .name { flex: none; color: var(--text); font-family: var(--font-mono); font-size: 0.8rem; }
   .builtin { color: var(--muted); }
   .spacer { flex: 1; }
+  .sample { overflow: hidden; }
+  .sample img { display: block; }
+  @media (max-width: 860px) {
+    .row { flex-wrap: wrap; }
+    .sample { order: 1; flex-basis: 100%; } /* below the name */
+  }
   .small { font-size: 0.78rem; }
 </style>

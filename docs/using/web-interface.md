@@ -62,7 +62,7 @@ See [Data sources](../integrations/data-sources.md).
 ## Assets
 
 Images, GIFs, videos and fonts for your scenes, uploaded by drag and drop, and how much of the SD card
-they use. In the editor you pick them by name without the extension. See [Images, GIFs, slideshow, video](scenes.md#images-gifs-slideshow-video) and [Fonts](scenes.md#fonts).
+they use. Fonts show a sample text; before a file is deleted you see which scenes use it. In the editor you pick them by name without the extension. See [Images, GIFs, slideshow, video](scenes.md#images-gifs-slideshow-video) and [Fonts](scenes.md#fonts).
 
 ## Mods
 

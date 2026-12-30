@@ -128,7 +128,7 @@ SameSite=Strict, HMAC-signed, 30 days). Interactive docs: `http://<pi>/api/docs`
 | Types & data | `GET /api/types`, `GET /api/data`, `GET/PUT /api/globals`, `GET /api/vars`, `POST /api/vars` (session or token), `GET /api/icons`, `GET /api/icons/{name}.png` |
 | Services | `GET /api/services`, `PUT/DELETE /api/services/{id}`, `POST …/refresh`, `POST …/rename`, `POST …/oauth/{start,finish,disconnect}` |
 | Notifications | `POST /api/notify` (session or token), `GET/DELETE /api/notifications` |
-| Assets | `GET/POST /api/assets/{fonts,images,videos}`, `GET/DELETE /api/assets/{kind}/{name}` |
+| Assets | `GET/POST /api/assets/{fonts,images,videos}`, `GET/DELETE /api/assets/{kind}/{name}`, `GET /api/fonts/{name}.png` (sample text) |
 | Mods | `GET/POST /api/mods`, `POST /api/mods/{name}/{enable,disable}`, `DELETE /api/mods/{name}` |
 | System | `GET/PUT /api/settings`, `POST /api/brightness`, `POST /api/restart`, `GET /api/update`, `POST /api/update/{check,apply,rollback}`, `GET /api/system/{storage,memory}`, `GET /api/tls/ca.crt` |
 | Wi-Fi | `GET/POST /api/wifi`, `GET /api/wifi/scan`, `POST /api/wifi/{name}/connect`, `DELETE /api/wifi/{name}` |

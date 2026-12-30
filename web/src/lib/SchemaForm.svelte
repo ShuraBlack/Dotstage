@@ -1,7 +1,7 @@
 <script>
   // Form generated from a pydantic JSON schema, grouped and labeled via meta.js.
   // Mods get a usable editor for their own types without writing UI code.
-  import { ChevronRight, CircleHelp, X } from '@lucide/svelte'
+  import { ChevronRight, X } from '@lucide/svelte'
   import Self from './SchemaForm.svelte'
   import { t } from './i18n.js'
   import { COLLAPSED_GROUPS, FIELDS, GROUP_ORDER } from './meta.js'
@@ -11,6 +11,7 @@
   import FilterList from './ui/FilterList.svelte'
   import MotionList from './ui/MotionList.svelte'
   import DayPicker from './ui/DayPicker.svelte'
+  import FieldHelp from './ui/FieldHelp.svelte'
   import FontInput from './ui/FontInput.svelte'
   import ConditionInput from './ui/ConditionInput.svelte'
   import TimePoint from './ui/TimePoint.svelte'
@@ -286,7 +287,7 @@
               <div class={['field', { wide: ['text', 'format', 'kv', 'json', 'assets', 'colors', 'condition', 'objects', 'lines'].includes(f.kind) }]}>
                 <span class="flabel">
                   {f.label}
-                  {#if f.help}<span class="help" title={f.help}><CircleHelp size={12} /></span>{/if}
+                  {#if f.help}<FieldHelp label={f.label} text={f.help} />{/if}
                 </span>
                 <div class="fctl">{@render control(f)}</div>
               </div>
@@ -320,7 +321,6 @@
   .field.wide { grid-template-columns: 1fr; gap: 0.3rem; }
   .color-stop { display: inline-flex; align-items: center; gap: 0.15rem; }
   .flabel { display: flex; align-items: center; gap: 0.3rem; font-size: 0.82rem; color: var(--text-2); }
-  .help { display: inline-flex; color: var(--muted); cursor: help; }
   .fctl { min-width: 0; display: flex; }
   .fctl > :global(*) { flex: 1; }
   .fctl > :global(.toggle), .fctl > :global(.seg) { flex: none; }

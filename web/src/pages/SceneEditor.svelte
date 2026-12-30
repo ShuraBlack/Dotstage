@@ -708,7 +708,8 @@
   .cond { display: inline-flex; margin-left: auto; color: var(--amber); }
   .live-on { border-color: var(--green); color: var(--green); box-shadow: 0 0 10px rgba(62, 229, 142, 0.25); }
   .eye { opacity: 0; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0.3rem; display: grid; }
-  .row:hover .eye, .row.off .eye { opacity: 1; }
+  .row:hover .eye, .row.off .eye, .eye:focus-visible { opacity: 1; }
+  @media (hover: none) { .eye { opacity: 1; padding: 0.5rem; } } /* touch: nothing to hover with */
   .hint { color: var(--muted); font-size: 0.85rem; padding: 0.5rem; }
   .tools { display: flex; gap: 0.2rem; padding: 0.4rem; border-top: 1px solid var(--line); }
 

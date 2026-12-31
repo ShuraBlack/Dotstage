@@ -21,10 +21,13 @@ Services fetch data in the background and put it into the **data store** as flat
   fields, list keys): green = set up; a missing one has **set up**, which saves the scene, opens the
   create dialog with the right type and id and comes back to the scene afterwards. The template
   picker shows what a template still needs.
-- `interval`: seconds between two fetches. "Fetch now" fetches immediately.
+- `interval`: seconds between two fetches. "Fetch now" fetches immediately. While the display is off
+  (brightness 0), services don't fetch; MQTT and the FRITZ!Box calls stay connected.
 - Errors are shown on the service (`<id>._error`). The display keeps running with the last values.
   A failed fetch is repeated after 30 seconds, then after 1, 2, 4 … minutes, at most after the
   `interval` and never faster than the source allows.
+- Services that ask several sources (`homeassistant`, `markets`, `rss`, `ical`) name the ones that did not
+  answer in `failed`; the value only exists while something is missing.
 - `<id>._stale` becomes true when fetching keeps failing and the values are older than two intervals
   (at least a minute). Use it in a [condition](../using/scenes.md#conditions-on-elements), e.g. show
   the temperature only while `weather._stale` *is not set*, or a small warning icon while it *is set*.
@@ -34,7 +37,7 @@ Services fetch data in the background and put it into the **data store** as flat
 ## Your place
 
 Set it once under **System → Display & server → Location**. Every service with `latitude`/`longitude`
-(weather, air quality, rain, aircraft, fuel prices, weather warnings, ISS) uses it while those
+(weather, air quality, rain, aircraft, earthquakes, fuel prices, weather warnings, ISS) uses it while those
 fields are empty; fill them in only for a service that should look somewhere else. Below the
 coordinates, **Search address or place** looks the place up on OpenStreetMap (from your browser,
 not the Pi) and fills in both numbers; a small map shows the point.
@@ -127,8 +130,8 @@ Besides `sunrise` and `sunset`, the weather service publishes the moon phase, co
 ### Air quality & pollen (`air`, built-in mod)
 Air quality from [open-meteo.com](https://open-meteo.com/en/docs/air-quality-api), no API key: `aqi`
 with `aqi_text` and `aqi_color` on the European (0–100+) or US (0–500) scale, `pm2_5`, `pm10`,
-`no2`, `ozone`, `uv`, and pollen (alder, birch, grass, mugwort, olive, ragweed; Europe only):
-`pollen` (strongest type), `pollen_text`, `pollen_color` and the list `_pollen`. Data changes
+`no2`, `ozone`, `uv`, `aqi_level` (0-5), `aqi_index` (the scale), `european_aqi` and `us_aqi`, and pollen (alder, birch, grass, mugwort, olive, ragweed; Europe only):
+`pollen` (strongest type), `pollen_text`, `pollen_color`, `pollen_level` (0-4), `pollen_value` and the list `_pollen`. Data changes
 hourly; an interval of 30–60 minutes is enough. Elements: `aqi_gauge`, `pollen_bars`. Templates:
 **Air quality**, **Pollen**.
 
@@ -160,7 +163,7 @@ per row, optionally with a marker color such as `#ff7a59`. Recurring events (dai
 weekdays, monthly incl. "2nd Tuesday" or "last day", yearly), all-day events, time zones and excluded
 dates are supported. With the ID `calendar` the keys match the Google Calendar service
 (`next_title`, `next_when`, `count`, `_events`), so the templates **Upcoming**, **Next event** and
-**Events** all work. `today` counts the events of today; a birthdays-only calendar with the ID
+**Events** all work. `next_color` is the calendar's color, `_later` the list without the next event. `today` counts the events of today; a birthdays-only calendar with the ID
 `birthdays` drives the template **Birthday** (mod `seasonal`).
 
 ### Bin day (`ical`, built-in mod)
@@ -171,10 +174,10 @@ words like "Rest", "Bio", "Papier", "Gelber Sack", "Glas") and "today", "tomorro
 date. A pickup tomorrow is highlighted. Own words and colors go into **Bin types**.
 
 ### Public holidays (`holidays`, built-in mod)
-Next holidays from [Nager.Date](https://date.nager.at), no key. **Region** `DE` (nationwide only) or `DE-BY`. Values: `name`, `date`, `when`, `days`, `countdown`, `is_today`, list `_items`. Template: **Holiday**.
+Next holidays from [Nager.Date](https://date.nager.at), no key. **Region** `DE` (nationwide only) or `DE-BY`. Values: `name`, `date`, `when`, `days`, `countdown`, `is_today`, `count`, lists `_items` and `_later` (without the next one). Template: **Next holiday**.
 
 ### On this day (`onthisday`, built-in mod)
-Historic events of today's date from Wikipedia (de/en), no key. Each fetch shows the next one. Values: `year`, `text`, `years_ago`, list `_items`. Template: **On this day**.
+Historic events of today's date from Wikipedia (de/en), no key. Each fetch shows the next one. Values: `year`, `text`, `years_ago`, `count`, list `_items`. Template: **On this day**.
 
 ### Todoist (`todo`, built-in mod)
 Open tasks matching a Todoist filter (default `today | overdue`); token from Settings → Integrations → Developer. Values: `count`, `title`, list `_items` (`{title, due, priority}`). Template: **Tasks**.
@@ -241,7 +244,7 @@ Planetary Kp index from the [NOAA Space Weather Prediction Center](https://www.s
 The next launches worldwide from [The Space Devs Launch Library 2](https://thespacedevs.com/llapi); free, no API key, but only 15 requests an hour, so the interval is one hour by default (at least 10 minutes). Values of the next launch: `name`, `rocket`, `mission`, `provider`, `pad`, `location`, `status` (Go, TBD, TBC, Hold …), `net` (local start time), `net_ts` (Unix time for the countdown element), `countdown` (text as of the last fetch), `count` and the list `_launches` with the same fields. Templates: **Next launch** with a live countdown and **Launch pad** (element `launch_pad`: the rocket steams on its pad and lifts off at T-0 if the status is Go).
 
 ### Earthquakes (`quakes`, built-in mod)
-Recent earthquakes from the [USGS](https://earthquake.usgs.gov/earthquakes/map/) catalog; free, no API key. Set a minimum magnitude (default 4.5), a radius in km around your place (0 = worldwide) and how many days back to look. Values of the strongest quake: `mag`, `place` (English, from the USGS), `time`, `depth` (km), `distance` (km from your place); of the newest: `latest_mag`, `latest_place`, `latest_time`; `count` and the list `_quakes` (newest first). The values are empty while there is none. Templates: **Earthquake** and **Earthquake map** (element `quake_map`: every quake as a dot, waves around the strongest one); show them with the playlist condition `quakes.count > 0`.
+Recent earthquakes from the [USGS](https://earthquake.usgs.gov/earthquakes/map/) catalog; free, no API key. Set a minimum magnitude (default 4.5), a radius in km around your place (0 = worldwide) and how many days back to look. Values of the strongest quake: `mag`, `place` (English, from the USGS), `time`, `ts` (Unix time), `depth` (km), `distance` (km from your place), `latitude`, `longitude`; of the newest: `latest_mag`, `latest_place`, `latest_time`; `count` and the list `_quakes` (newest first). The values are empty while there is none. Templates: **Earthquake** and **Earthquake map** (element `quake_map`: every quake as a dot, waves around the strongest one); show them with the playlist condition `quakes.count > 0`.
 
 ### Fuel prices (`fuel`, built-in mod)
 Prices of German petrol stations from [Tankerkönig](https://creativecommons.tankerkoenig.de) (data from the MTS-K, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). You need a free API key from creativecommons.tankerkoenig.de. Enter the coordinates of your place, a search radius in km (max. 25) and the fuel type (`e5`, `e10` or `diesel`); the minimum interval is 5 minutes, as Tankerkönig asks. Values: `price` (EUR/l at the cheapest open station), `brand`, `name`, `street`, `place`, `dist` (km), `open`, `count`, `level`/`color`, and the list `_stations` (cheapest first; each with `level` cheap, normal or expensive and a `color`, compared with the other stations). Template: **Fuel price**.
@@ -271,7 +274,7 @@ as text), plus `….unit` and `….name`. For `https://` with a self-signed cert
 **Verify TLS**. The template **Home Assistant** uses example ids that you adjust in the editor.
 
 ### MQTT (`mqtt`, built-in mod)
-Subscribes to topics on an MQTT broker (host, port, optional user/password and TLS). Each **Topics** entry maps a name to a topic, optionally followed by a space and a JSON path: `temp` → `zigbee2mqtt/living temperature` gives `{mqtt.temp}`; wildcards work. A **notification topic** turns messages (plain text or JSON `{"title", "text", "color"}`) into notifications. **Home Assistant** publishes the matrix via MQTT discovery: a light (on/off, brightness), a scene select (`playlist` = none pinned) and a sensor with the current scene. The connection stays open while the display is off, so Home Assistant can switch it back on. Turning discovery off later leaves the retained configs on the broker; delete them there. Template: **MQTT value**.
+Subscribes to topics on an MQTT broker (host, port, optional user/password and TLS). Each **Topics** entry maps a name to a topic, optionally followed by a space and a JSON path: `temp` → `zigbee2mqtt/living temperature` gives `{mqtt.temp}`; wildcards work. A **notification topic** turns messages (plain text or JSON `{"title", "text", "color"}`) into notifications. **Home Assistant** publishes the matrix via MQTT discovery: a light (on/off, brightness), a scene select (`playlist` = none pinned), a playlist select and a sensor with the current scene. The connection stays open while the display is off, so Home Assistant can switch it back on. Turning discovery off later leaves the retained configs on the broker; delete them there. Template: **MQTT value**.
 
 ### FRITZ!Box (`fritzbox_calls`, `fritzbox`, built-in mod `fritzbox`)
 **Calls** (`fritzbox_calls`): the call monitor of an AVM FRITZ!Box (TCP port 1012; switch it on once by dialing `#96*5*` on a phone at the box, `#96*4*` switches it off). Dotstage keeps the connection open, reconnects with a growing pause (up to 5 minutes) and stays connected while the display is off, so no call is lost. Each incoming call can pop up as a notification. **Names** maps phone numbers to names (`+49…` and `0…` both match). Values: `ringing`, `who` (name, number or *withheld*), `caller`, `name`, `callee` (your number that was called), `time` (HH:MM of the last call) and `missed` (today; calls the answering machine took count as missed). With the playlist condition `fritzbox_calls.ringing` **set** the template shows while the phone rings.
@@ -291,12 +294,12 @@ Stats from Pi-hole v6 (sign in with the web password or an app password; empty i
 Print progress from OctoPrint (API key from Settings → Application Keys) or Klipper via Moonraker (Mainsail/Fluidd; key only if Moonraker requires sign-in). Values: `state` (`idle`, `printing`, `paused`, `done`, `error`), `printing` (true while printing), `progress` (0-100), `file`, `time_left` (e.g. `1h05m`, empty when unknown), `hotend` and `bed` (°C, `--` when the printer is offline). For `https://` with a self-signed certificate (e.g. OctoPi), turn off **Verify TLS**. Templates: **3D printer** (progress bar and time left) and **Print in progress** (element `print_view`: a little boat grows with the progress, whatever you print); with the playlist condition `printer3d.printing` *is set* they only show while printing.
 
 ### Homelab (`proxmox`, `docker`, `speedtest_tracker`, built-in mod `homelab`)
-Proxmox VE (API token with PVEAuditor; turn off **Verify TLS** for the self-signed certificate): `cpu`, `mem`, `vms_running`/`vms`, `lxcs_running`/`lxcs`, `status`, `color`, lists `_guests`, `_nodes`. Docker (`unix:///var/run/docker.sock`, or a read-only socket proxy over http): `running`, `stopped`, `unhealthy`, `status`, `color`, list `_containers`. Speedtest Tracker (API token with results:read; Dotstage runs no tests itself): `download`, `upload` (Mbit/s), `ping`, `time`. Template: **Homelab** (service ids `proxmox`, `docker`, `speedtest`).
+Proxmox VE (API token with PVEAuditor; **Verify TLS** is off by default because of Proxmox' self-signed certificate, turn it on if yours is valid): `cpu`, `mem` (%), `mem_used`/`mem_total` (GB), `nodes_online`/`nodes`, `vms_running`/`vms`, `lxcs_running`/`lxcs`, `running`/`guests` (both together), `status`, `color`, lists `_guests`, `_nodes`. Docker (`unix:///var/run/docker.sock`, or a read-only socket proxy over http): `total`, `running`, `stopped`, `unhealthy`, `status`, `color`, list `_containers`. Speedtest Tracker (API token with results:read; Dotstage runs no tests itself): `download`, `upload` (Mbit/s), `ping`, `time`, `healthy`. Template: **Homelab** (service ids `proxmox`, `docker`, `speedtest`).
 
 ### GitHub (`github`, built-in mod)
 Status of a repository (`owner/name`): the latest Actions run on the default branch as `ci`
 (`success`, `failure`, `running`) with `ci_color` and the workflow name `ci_name`, plus `open_prs`,
-`open_issues` (without pull requests) and `stars`. Public repositories work without a token.
+`open_issues` (without pull requests), `stars` and `repo`. Public repositories work without a token.
 Without a token GitHub allows 60 requests per hour and one fetch needs three, so the interval
 defaults to 5 minutes. Template: **GitHub**.
 
@@ -306,8 +309,10 @@ defaults to 5 minutes. Template: **GitHub**.
 Prices of cryptocurrencies from CoinGecko or of stocks, ETFs and indices from Yahoo Finance, free
 and without an API key. Per service choose the `source` (`crypto` or `stock`) and comma-separated
 symbols, e.g. `bitcoin,ethereum` or `AAPL,SAP.DE,^GDAXI`; for both, create two services. Each
-symbol gives the price, the change in percent, a color (green/red) and a history list for a
-`graph`. The template **Ticker** shows the first two symbols.
+symbol gives `<symbol>_name`, `<symbol>_price`, `<symbol>_change_pct`, `<symbol>_color` (green/red) and
+the list `_<symbol>` (field `price`) for a `graph`. The symbol is written in lowercase with `_` for
+other characters: `SAP.DE` → `{markets.sap_de_price}`. The same values by position: `s1_name`,
+`s1_price` … `_s1`, `s2_name` …; plus `count`. The template **Ticker** shows the first two symbols.
 
 ### Electricity price (`energy`, built-in mod)
 Hourly day-ahead electricity prices for Germany or Austria from aWATTar, free and without an API
@@ -343,7 +348,7 @@ run between sun, house, grid and battery; without a Fronius only from the sun to
 ## Music, video and news
 
 ### Now playing from other players (`media`, built-in mod)
-`jellyfin` (server URL + API key), `plex` (server URL + token), `lastfm` (user + API key), `mpd` (host, port, password) and `sonos` (speaker IP, no account) publish the same values as `spotify` (`title`, `artist`, `album`, `is_playing`, `progress_ms`, `duration_ms`, `track_id`) and the cover as image `<id>_cover`, so the **Now playing** element works with any of them. Give the service the id `media` for the template **media/now-playing**. Last.fm has no progress, MPD no cover; for grouped Sonos speakers use the group coordinator.
+`jellyfin` (server URL + API key), `plex` (server URL + token), `lastfm` (user + API key), `mpd` (host, port, password) and `sonos` (speaker IP, no account) publish the same values as `spotify` (`title`, `artist`, `album`, `is_playing`, `progress_ms`, `duration_ms`, `track_id`, `position`, `length`, `progress`, `tint`, `accent`; see [Spotify](accounts.md#spotify)) and the cover as image `<id>_cover`, so the **Now playing** element works with any of them. Give the service the id `media` for the template **media/now-playing**. Last.fm has no progress, MPD no cover; for grouped Sonos speakers use the group coordinator.
 
 ### Twitch & YouTube (`twitch`, `youtube`, built-in mod `streams`)
 **`twitch`:** whether a channel is live. It needs the client ID and client secret of a free app from the [Twitch developer console](https://dev.twitch.tv/console/apps) (client type *Confidential*) and the channel's login name. The app access token is cached until it expires. Values: `live`, `viewers`, `title`, `game`, `name`. Template: **Live on Twitch**; show it with the playlist condition `twitch.live` is set.
@@ -367,7 +372,7 @@ the list `_items` with `{title, source, time}`. Template: **News ticker**.
 Scores and fixtures from [OpenLigaDB](https://www.openligadb.de), a free community database; no API key needed. **League** is the OpenLigaDB shortcut: `bl1` Bundesliga, `bl2` 2. Bundesliga, `bl3` 3. Liga, `dfb` DFB-Pokal. **Team** is part of a team name, e.g. `Bayern` or `St. Pauli`. The service then shows that team's running match, otherwise its last result for one day, otherwise its next match, plus its table position. Without a team it shows a match of the current matchday. Results are entered by volunteers and can lag a little; the minute is estimated from the kickoff. Values: `home`, `away`, `home_goals`, `away_goals`, `score` ("2:1", "-:-" before kickoff), `state` (upcoming, live, finished), `minute`, `kickoff`, `status` (minute, kickoff or date, ready to show), `color` (by state), `round` (e.g. "12. Spieltag"), `position` and `points`. Template: **Match**.
 
 ### Formula 1 (`f1`, built-in mod)
-Next race, last podium and driver standings from the [Jolpica API](https://github.com/jolpica/jolpica-f1) (Ergast successor); no API key. **Standings** sets the number of drivers in the list. Values: `race`, `race_short`, `round`, `circuit`, `locality`, `country`, `race_time`, `quali_time`, `race_ts` (Unix time for the countdown element), `last_race`, `p1`–`p3`, `leader`, `leader_points`, lists `_standings` and `_podium`. Between seasons the next-race values are empty (use the condition `f1.race` *is set*). Templates: **Next race** (needs the `clocks` mod), **Driver standings**.
+Next race, last podium and driver standings from the [Jolpica API](https://github.com/jolpica/jolpica-f1) (Ergast successor); no API key. **Standings** sets the number of drivers in the list. Values: `race`, `race_short`, `season`, `round`, `circuit`, `locality`, `country`, `race_time`, `quali_time`, `race_ts` and `quali_ts` (Unix time for the countdown element), `last_race`, `p1`–`p3`, `leader`, `leader_points`, lists `_standings` and `_podium`. Between seasons the next-race values are empty (use the condition `f1.race` *is set*). Templates: **Next race** (needs the `clocks` mod), **Driver standings**.
 
 ### Scores (`scores`, built-in mod)
 Live scores from ESPN's public scoreboard (unofficial, no API key). **Sport**/**League** are ESPN names, e.g. `basketball`/`nba`, `soccer`/`eng.1`. **Team** is an abbreviation or part of a name. Shows the team's running game, else its last result for a day, else its next game (current day only; NFL: the week). Values: `home`, `away`, `home_abbr`, `away_abbr`, `home_score`, `away_score`, `score`, `state`, `clock`, `kickoff`, `status`, `color`, `league`, list `_games`. Template: **Game**.

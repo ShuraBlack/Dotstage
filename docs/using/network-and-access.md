@@ -17,7 +17,7 @@ your phone's hotspot or a friend's Wi-Fi before you leave.
   the network name and address for a few seconds. Turn off **Show the IP address** under
   System → Wi-Fi.
 - **Setup hotspot:** if no known network is in reach for a minute, Dotstage opens its own Wi-Fi
-  `Dotstage-<hostname>` and shows a QR code on the matrix (name, password and `http://10.42.0.1` scroll
+  `Dotstage-<hostname>` (cut to 16 characters, e.g. `Dotstage-dotstag`) and shows a QR code on the matrix (name, password and `http://10.42.0.1` scroll
   next to it). Scan it with the phone, open `http://10.42.0.1`, log in and pick the network under
   System → Wi-Fi; the matrix then shows the new address. The password is made once per device and
   is also shown under System → Wi-Fi. With nobody on the hotspot, Dotstage closes it every 5 minutes
@@ -50,7 +50,7 @@ Browsers warn until you install the CA once per device: **Download certificate**
   Authorities*. **macOS:** open it in Keychain Access, set it to *Always trust*.
 
 With your own certificate (Tailscale `tailscale cert`, Let's Encrypt, …) enter the paths of the PEM
-certificate and key instead; the files must be readable by the `dotstage` user. If HTTPS cannot start
+certificate and key instead; the files must be readable by the `dotstage` user and not lie under `/home` or `/root`, which the service can't see. If HTTPS cannot start
 (port taken, missing files), Dotstage stays on HTTP and System shows why.
 
 ## On the phone as an app

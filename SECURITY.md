@@ -21,6 +21,7 @@ Only the latest release gets security fixes.
   then `sudo chown -R dotstage: /var/lib/dotstage && sudo systemctl restart dotstage`; a new token is
   created on start.
 - Mods are plain Python and run with Dotstage's rights. Only install mods you trust.
-- Service secrets (OAuth tokens, client secrets) are stored in `/var/lib/dotstage/secrets.json`,
-  readable only by the `dotstage` user, and are never sent back to the browser. iCal addresses are
+- OAuth tokens are stored in `/var/lib/dotstage/secrets.json`; API keys, passwords and client secrets of
+  services in `/var/lib/dotstage/services.json`. Both files are readable only by the `dotstage` user, and
+  these secrets are never sent back to the browser. iCal addresses are
   stored as normal settings, so treat a "secret iCal address" accordingly.

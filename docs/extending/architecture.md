@@ -101,7 +101,7 @@ root-owned files).
 ├── mods/<name>/, mods.json (disabled mods), mod-data/<mod>/ (files mods keep, e.g. ROMs)
 ├── backups/dotstage-<time>.zip  automatic backups (0600, settings.backup*, see backup.py)
 ├── session.key                  key for login sessions
-└── update-request, update-status.json
+└── update-request, update-status.json, update.log
 ```
 
 ## Extensibility
@@ -116,21 +116,23 @@ root-owned files).
 
 ## Web API
 
-All routes except status, login, setup, the CA certificate and the webhooks (`/api/notify`, `POST /api/vars`) need a session (HttpOnly cookie,
-SameSite=Strict, HMAC-signed, 30 days). Interactive docs: `http://<pi>/api/docs`.
+All routes except status, login, setup, the API docs, the CA certificate and the webhooks (`/api/notify`, `POST /api/vars`) need a session (HttpOnly cookie,
+SameSite=Strict, HMAC-signed, 30 days). Interactive docs: `http://<pi>/api/docs`
+(the browser loads Swagger UI from the internet).
 
 | Area | Routes |
 |---|---|
 | Auth | `GET /api/status`, `POST /api/setup`, `/login`, `/logout`, `/password` |
-| Scenes | `GET /api/scenes`, `GET/PUT/DELETE /api/scenes/{id}`, `POST /api/scenes/{id}/pin`, `POST /api/unpin`, `GET /api/templates`, `GET /api/screens`, `POST /api/screens/{screen}` |
+| Scenes | `GET /api/scenes`, `GET/PUT/DELETE /api/scenes/{id}`, `POST /api/scenes/{id}/pin`, `POST /api/unpin`, `GET /api/templates`, `GET /api/templates/thumb.png`, `GET /api/screens`, `POST /api/screens/{screen}` |
 | Playlists | `GET/PUT /api/playlist` (the active one), `GET /api/playlists`, `GET/PUT/DELETE /api/playlists/{id}`, `POST /api/next`, `POST /api/previous`, `POST …/activate`, `GET …/export`, `POST /api/playlists/import` |
 | Editor | `PUT /api/editor/scene` (live canvas, returns element boxes; `?live=true` puts it on the matrix), `DELETE /api/editor/live`, `POST /api/render` (PNG of any scene), `GET /api/scenes/{id}/thumb.png` |
 | Types & data | `GET /api/types`, `GET /api/data`, `GET/PUT /api/globals`, `GET /api/vars`, `POST /api/vars` (session or token), `GET /api/icons`, `GET /api/icons/{name}.png` |
 | Services | `GET /api/services`, `PUT/DELETE /api/services/{id}`, `POST …/refresh`, `POST …/rename`, `POST …/oauth/{start,finish,disconnect}` |
 | Notifications | `POST /api/notify` (session or token), `GET/DELETE /api/notifications` |
 | Assets | `GET/POST /api/assets/{fonts,images,videos}`, `GET/DELETE /api/assets/{kind}/{name}`, `GET /api/fonts/{name}.png` (sample text) |
-| Mods | `GET/POST /api/mods`, `POST /api/mods/{name}/{enable,disable}`, `DELETE /api/mods/{name}` |
-| System | `GET/PUT /api/settings`, `POST /api/brightness`, `POST /api/restart`, `GET /api/update`, `POST /api/update/{check,apply,rollback}`, `GET /api/system/{storage,memory}`, `GET /api/tls/ca.crt` |
+| Mods | `GET/POST /api/mods`, `POST /api/mods/{name}/{enable,disable}`, `DELETE /api/mods/{name}`, `GET /api/mods/{name}/preview` |
+| System | `GET/PUT /api/settings`, `POST /api/brightness`, `POST /api/schedule`, `POST /api/restart`, `POST /api/poweroff`, `GET /api/update`, `POST /api/update/{check,apply,rollback}`, `GET /api/system/{storage,memory,cpu,python,logs}`, `GET /api/tls/ca.crt` |
+| Backup | `GET /api/export`, `POST /api/import`, `GET/POST /api/backups`, `GET /api/backups/{name}` |
 | Wi-Fi | `GET/POST /api/wifi`, `GET /api/wifi/scan`, `POST /api/wifi/{name}/connect`, `DELETE /api/wifi/{name}` |
 | Preview | `WS /api/preview` (`?source=editor` for the editor canvas): binary frames `[u16 width][u16 height][RGB…]`, max. 15 fps |
 

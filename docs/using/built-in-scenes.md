@@ -28,8 +28,9 @@ Templates are written in English and carry their German texts in an `i18n` block
 
 ## Clocks (built-in mod `clocks`)
 
-Seven clock faces, each with templates for 64x32 and 64x64 (`clocks/word-clock`, `clocks/analog`,
-`clocks/binary`, `clocks/nixie`, `clocks/countdown`, `clocks/timer`, `clocks/pomodoro`, `clocks/pong`):
+Nine clock and timer elements with templates for 64x32 and 64x64 (`clocks/word-clock`, `clocks/analog`,
+`clocks/binary`, `clocks/nixie`, `clocks/countdown`, `clocks/timer`, `clocks/pomodoro`, `clocks/pong`,
+`clocks/sunrise-alarm`, `clocks/year-progress`):
 
 - `word_clock`: the time in words in 5-minute steps ("IT IS HALF PAST TWO", with `lang: "de"`
   "ES IST HALB DREI"); corner dots count the minutes in between. From 64x64 it shows the classic
@@ -90,9 +91,10 @@ put them first in the layer list; `w`/`h` 0 fills the parent.
 | `swarm` | Boids: a flock of birds that keep apart, align and stay together, with short trails; or fireflies that wander slowly and blink with a soft glow | `style` (`birds`, `fireflies`), `color` (empty = per style), `count` (up to 40), `speed`, `trail` |
 | `automaton` | Other cellular automata: Langton's ants painting colored trails; rule 30, 90 or 110 rows growing upward; Wireworld electrons running from clock loops through copper wires. Starts over when stuck, crowded or old | `rule` (`langton`, `rule30`, `rule90`, `rule110`, `wireworld`), `palette`, `cell`, `speed` |
 | `reaction` | Gray-Scott reaction-diffusion: maze and coral patterns grow from a few seeds until they settle, then it starts over with the other pattern | `palette`, `speed` (up to 3) |
+| `bounce` | An image (the Dotstage logo by default) glides diagonally and changes its color at every edge, like the old screensavers | `asset`, `height` (0 = its own size, at most half the area), `speed`, `color_change` |
 
 Palettes: `rainbow`, `sunset`, `ocean`, `neon`, `ember`, `aurora`, `vu`. `update_hz` sets the frame rate
-(20 by default, 10 for Life, 30 for sand). All effects are built from whole-image Pillow operations, so a Pi 3
+(20 by default, 10 for Life, 30 for sand and the hourglass). All effects are built from whole-image Pillow operations, so a Pi 3
 keeps up. For text on top, add a `gradient` with transparent colors (e.g.
 `["#00000000", "#000000c8", "#000000c8", "#00000000"]`) as a darkened band, as the templates
 `effects/plasma-clock`, `effects/matrix-clock` and `effects/fireplace` do.

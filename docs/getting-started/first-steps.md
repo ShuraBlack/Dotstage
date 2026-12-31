@@ -10,12 +10,15 @@ installer printed). On the first visit it asks for an admin password, then offer
 networks and ends on **System → Matrix hardware** for the size of your panels. If you put a password
 into `dotstage.conf` or gave one to the installer, log in with that.
 
+The **First steps** card on the Overview lists what is still missing: check the panel, set your place, create
+a scene, add a service. It disappears once the last three are done.
+
 The matrix shows *Welcome* until you add a scene; you can redesign that screen under System → **Screens** (*Idle*).
 
 ## 2. Set your place
 
 **System → Display & server → Location**: search for your town or address, or enter the coordinates.
-Weather, air quality, rain, aircraft, fuel prices, weather warnings and the ISS tracker use this place
+Weather, air quality, rain, aircraft, earthquakes, fuel prices, weather warnings and the ISS tracker use this place
 unless you give them their own.
 
 ## 3. Create scenes from templates

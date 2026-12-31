@@ -10,8 +10,9 @@ lives and how to change it from the command line.
 |---|---|---|
 | Settings (matrix, port, schedule, place …) | `<data>/settings.json` | **System** page, or `dotstage config key=value` |
 | Scenes, playlists | `<data>/scenes/`, `<data>/playlists/` | Scenes and Playlist pages |
-| Data sources, global values | `<data>/services.json`, `<data>/globals.json` | Services page |
-| Sign-ins and secret fields | `<data>/secrets.json` (readable only by the `dotstage` user) | Services page |
+| Data sources with their API keys and passwords | `<data>/services.json` (readable only by the `dotstage` user) | Services page |
+| Global values | `<data>/globals.json` | Services page |
+| Sign-ins (OAuth tokens), password of the setup hotspot | `<data>/secrets.json` (readable only by the `dotstage` user) | **Connect** on the Services page; the hotspot password is made by Dotstage |
 | Presets for the installer | `dotstage.conf` on the boot partition, or `DOTSTAGE_*` variables | A text editor |
 
 `<data>` is `/var/lib/dotstage` on a Pi, or the folder you pass with `--data`. The full folder layout
@@ -25,10 +26,11 @@ Every key of `settings.json` with its type, default and meaning is listed in the
 
 | Command | Purpose |
 |---|---|
-| `dotstage run [--backend auto\|rgbmatrix\|preview] [--mods DIR]` | start (default) |
+| `dotstage run [--backend auto\|rgbmatrix\|preview] [--mods DIR]` | start (default); `--mods` can be given several times |
 | `dotstage config [key=value …]` | show/change settings, e.g. `matrix.rows=16` |
 | `dotstage set-password` | set the admin password (reads stdin when piped) |
 | `dotstage update [run\|check\|apply\|rollback]` | updater (root, normally via systemd) |
+| `dotstage --version` | show the version |
 
 Always run as `python -m dotstage --data <folder> …`; without `--data`, `/var/lib/dotstage` is used if it
 exists, otherwise `./data`. On a Pi the Python is `/opt/dotstage/current/venv/bin/python`:
@@ -38,14 +40,14 @@ sudo /opt/dotstage/current/venv/bin/python -m dotstage --data /var/lib/dotstage 
 sudo chown -R dotstage: /var/lib/dotstage && sudo systemctl restart dotstage
 ```
 
-Values are validated: a wrong key or value is rejected with a message. Hardware settings apply after
-the restart.
+Values are validated: a wrong key or value is rejected. Everything changed this way applies after a
+restart of Dotstage. Restart right away: saving in the web UI before that overwrites the change.
 
 ## dotstage.conf
 
 Presets for the installer: on the [SD card image](../getting-started/flash-the-image.md) it answers the
 installer's questions on the first boot, and for a scripted installation the same names work as
-environment variables. Template: [`packaging/dotstage.conf.example`](../../packaging/dotstage.conf.example).
+environment variables. The matrix values only count on the first installation or with `--reconfigure`. Template: [`packaging/dotstage.conf.example`](../../packaging/dotstage.conf.example).
 
 | Variable | Default | Meaning |
 |---|---|---|

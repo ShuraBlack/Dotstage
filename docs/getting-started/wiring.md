@@ -18,7 +18,7 @@ board, the Pi and the power supply are connected and ready for the first boot.
 1. Plug the Seengreat adapter board onto the Pi's 40-pin header.
 2. Connect the ribbon cable from the adapter's HUB75 connector to the panel's input.
 3. Connect the panel's power cable to one of the adapter's VH-4P power outputs (mind the polarity).
-4. Plug the 5 V supply into the adapter's DC jack. Whether the Pi is powered from the adapter as well.
+4. Plug the 5 V supply into the adapter's DC jack. A jumper on the adapter sets whether it powers the Pi as well.
 
 ## Other adapters and direct wiring
 

@@ -31,7 +31,9 @@ automatically.
 2. Create a `spotify` service with the id `spotify`, enter the client ID, connect.
 3. Create a scene from the template `spotify/now-playing`.
 
-Values: `title`, `artist`, `album`, `is_playing`, `progress_ms`, `duration_ms`, `track_id`.
+Values: `title`, `artist`, `album`, `is_playing`, `progress_ms`, `duration_ms`, `track_id`,
+`position` and `length` in seconds (`{spotify.position:m:ss}` keeps running between fetches), `progress` (0-1), and
+from the cover `tint` (dark, for backgrounds) and `accent` (bright).
 The cover is available as the image `spotify_cover`; it only lives in RAM so the SD card is not
 written constantly.
 
@@ -47,4 +49,4 @@ written constantly.
 5. Create a scene from the template `google_calendar/agenda`.
 
 Values: `next_title`, `next_when` ("Today 14:30", "Tomorrow", "Fri 12/11"; German with `lang` de), `count`,
-`_events` (list for `data_list`). Other calendars: field `calendar_id`.
+`_events` (list for `data_list`). Other calendars: field `calendar_id`, several IDs separated by commas.

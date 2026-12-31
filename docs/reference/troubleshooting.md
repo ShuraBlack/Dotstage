@@ -47,7 +47,7 @@ Work through these in order and change one thing at a time. The settings are und
 |---|---|
 | UI not reachable | `journalctl -u dotstage`; without the `port80` option it runs on port 8080 |
 | `dotstage.local` doesn't open | Use the IP address instead: the matrix shows it for a few seconds after every boot and network change (**System → Wi-Fi → Show the IP address**). The name only works if you set the hostname to `dotstage` |
-| Forgot the password | `sudo /opt/dotstage/current/venv/bin/python -m dotstage --data /var/lib/dotstage set-password`, then `sudo chown -R dotstage: /var/lib/dotstage` |
+| Forgot the password | `sudo /opt/dotstage/current/venv/bin/python -m dotstage --data /var/lib/dotstage set-password`, then `sudo chown -R dotstage: /var/lib/dotstage && sudo systemctl restart dotstage`. Until the restart the old password still works |
 | The page says "Web UI not built" | You installed from a Git checkout (`--local`, `--branch`); the built interface isn't in the repository. Build it first (`cd web && npm ci && npm run build`) or install a release, see [Install on Raspberry Pi OS](../getting-started/install-on-raspberry-pi-os.md#options) |
 | System → Wi-Fi says *Not authorized* / *Insufficient privileges* | The installer option `wifi` is missing, or polkit is not installed: run `sudo /opt/dotstage/current/src/scripts/install.sh` and tick `wifi`. Check with `sudo -u dotstage nmcli general permissions` (the `settings.modify` lines must say `yes`) |
 | Phone joins the setup hotspot but gets no IP address | The firewall was set up before the hotspot existed: `sudo ufw allow in on wlan0 to any port 67 proto udp` and `sudo ufw allow in on wlan0 to any port 53` (or run the installer again with `firewall` ticked) |
@@ -64,7 +64,7 @@ Work through these in order and change one thing at a time. The settings are und
 
 | Problem | Fix |
 |---|---|
-| A service shows an error | The Services page shows the message on the service; the display keeps the last values and the next attempt follows after `interval`. **Fetch now** retries at once |
+| A service shows an error | The Services page shows the message on the service; the display keeps the last values and the next attempts follow after 30 seconds, then at growing gaps up to the `interval`. **Fetch now** retries at once |
 | A service can't reach `something.local` that works on your PC | See [Local names and certificates](#local-names-and-certificates) below |
 | A service reports `CERTIFICATE_VERIFY_FAILED` | See [Local names and certificates](#local-names-and-certificates) below |
 

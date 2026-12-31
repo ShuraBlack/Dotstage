@@ -74,3 +74,22 @@ def test_os_options_are_remembered(tmp_path):
         state_set os_options "onewire firewall "
         preset wifi on; preset firewall off; preset onewire on
     """).stdout.split() == ["off", "on", "on"]
+
+
+@pytest.mark.parametrize(("saved", "preset", "mode"), [
+    ("install", "", "install"), ("off", "", "off"), ("install", "off", "off"), (None, "", "check"),
+])
+def test_installing_again_keeps_the_update_mode(tmp_path, saved, preset, mode):
+    if saved:
+        (tmp_path / "settings.json").write_text(f'{{\n  "auto_update": "{saved}",\n  "fps": 60\n}}')
+    run = bash(tmp_path, ["install_service", "ask_input"], f"""
+        DATA={tmp_path} DOTSTAGE_REPO=r SVC_USER=u REBOOT=1 DOTSTAGE_AUTO_UPDATE={preset}
+        interactive() {{ return 1; }}
+        ask_yesno() {{ :; }}
+        state_set() {{ :; }}
+        install_units() {{ :; }}
+        chown() {{ :; }}
+        dotstage_cli() {{ echo "$@" >&2; }}
+        install_service
+    """)
+    assert run.stderr.strip() == f"config auto_update={mode}"

@@ -21,7 +21,7 @@ or from a Git checkout on the Pi: `sudo ./scripts/install.sh --local`.
 The installer can be run any number of times (update, reconfiguration). It:
 
 1. Checks: root, Pi model, 64-bit, OS version, boot path (`/boot/firmware` or `/boot`).
-2. Installs packages: `git curl python3-venv python3-dev python3-pil build-essential cmake whiptail`, optionally `ffmpeg` (video).
+2. Installs packages: `git curl ca-certificates openssl python3-venv python3-dev python3-pil build-essential cmake whiptail`, optionally `ffmpeg` (video).
    The matrix bindings are compiled against the `Imaging.h` of `python3-pil`, so Dotstage's venv uses
    that system Pillow (`--system-site-packages`) instead of installing its own.
 3. Creates the system user `dotstage` and the directories (see [Architecture](../extending/architecture.md#data-layout)).
@@ -46,12 +46,14 @@ the address and continue with [First steps](first-steps.md).
 | `--skip-os` | Leave the operating system alone |
 | `--reconfigure` | Ask the matrix questions again |
 | `--uninstall` | Remove everything and revert the OS changes |
+| `--migrate` | Only rename an install from before the rename (Pyxel), as the updater does |
 
-For unattended installs the installer reads `DOTSTAGE_*` variables from the environment or from
+For unattended installs the installer reads `DOTSTAGE_*` variables from the environment (`sudo` drops exported
+ones, so pass them along: `sudo DOTSTAGE_ROWS=64 bash …`) or from
 `/boot/firmware/dotstage.conf` (template: [`packaging/dotstage.conf.example`](../../packaging/dotstage.conf.example), see [Configuration](../reference/configuration.md#dotstageconf)).
 
 **Private fork:** to install from a private repo (`--repo`), the installer needs a token
-(fine-grained, read access to *Contents*): `export GITHUB_TOKEN=...`, or it asks for one.
+(fine-grained, read access to *Contents*): `sudo GITHUB_TOKEN=... bash …`, or it asks for one.
 It is stored readable by root only in `/etc/dotstage/github-token`; the updater uses it too.
 
 **Web UI with `--local`:** the built interface is not stored in the repo. Either install a
@@ -73,7 +75,7 @@ takes back what you untick (only the firewall stays on: `sudo ufw disable`); por
 | `bluetooth` | `dtoverlay=disable-bt`, services off | Saves CPU and interrupts |
 | `services` | disable `triggerhappy ModemManager cups …` | Less background load |
 | `port80` | `net.ipv4.ip_unprivileged_port_start=80` | The UI runs on port 80 after dropping privileges; otherwise on port 8080 |
-| `wifi` | polkit rule `/etc/polkit-1/rules.d/50-dotstage-network.rules`, packages `dnsmasq-base iw` | Dotstage may manage Wi-Fi through NetworkManager: networks in the web UI, the setup hotspot. See [Wi-Fi away from home](../using/network-and-access.md#wi-fi-away-from-home) |
+| `wifi` | polkit rule `/etc/polkit-1/rules.d/50-dotstage-network.rules`, packages `polkitd dnsmasq-base iw` | Dotstage may manage Wi-Fi through NetworkManager: networks in the web UI, the setup hotspot. See [Wi-Fi away from home](../using/network-and-access.md#wi-fi-away-from-home) |
 | `firewall` *(off)* | `ufw`: deny incoming, allow SSH (rate-limited), web port, HTTPS port, mDNS `5353/udp`, DHCP/DNS on `wlan0` for the setup hotspot | Only Dotstage and SSH reachable. Other services on the Pi (Pi-hole …) need their own `ufw allow`; after changing the web port under System: `sudo ufw allow <port>/tcp` |
 | `ntp` *(off)* | Disable time synchronization | Less flicker, but clocks drift. Only for pure graphics displays |
 

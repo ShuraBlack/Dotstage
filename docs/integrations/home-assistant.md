@@ -14,7 +14,7 @@ There are four connections, and you can use any of them on its own:
 | Direction | How | Needs |
 |---|---|---|
 | Entity states → display | `homeassistant` data source (REST API, polled) | A long-lived access token |
-| Display ↔ Home Assistant as a device | `mqtt` data source with discovery: a light, a scene select, a current-scene sensor | An MQTT broker (e.g. the Mosquitto add-on) |
+| Display ↔ Home Assistant as a device | `mqtt` data source with discovery: a light, a scene select, a playlist select, a current-scene sensor | An MQTT broker (e.g. the Mosquitto add-on) |
 | Automations → display | Notifications and variables through a `rest_command` | The notify token |
 | Cameras → display | `camera_snapshot` data source with the camera proxy URL | A long-lived access token |
 
@@ -94,7 +94,7 @@ ESP32 boards driving a HUB75 panel (with ESPHome, WLED or similar firmware) are 
 
 - you want to design screens visually in a browser, with a live preview on the panel, instead of
   writing configuration or display code;
-- you want more than Home Assistant on it: 48 data source types (weather, transit, calendars, music,
+- you want more than Home Assistant on it: 60 data source types (weather, transit, calendars, music,
   sports …) work without Home Assistant in between;
 - you want images, GIFs, video, animated effects and transitions, or larger setups (several panels
   chained or on parallel chains);

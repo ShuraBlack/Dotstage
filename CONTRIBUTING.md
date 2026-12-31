@@ -22,7 +22,7 @@ Before you open a pull request:
 ```sh
 pytest
 ruff check src tests examples scripts
-cd web && npm run build          # if you touched the UI
+cd web && npm run check && npm test && npm run build && cd ..   # if you touched the UI
 python scripts/gen_docs.py       # if you changed elements, services, settings or templates
 python scripts/make_media.py     # if you changed the web UI: screenshots and the README animation
 ```

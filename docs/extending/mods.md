@@ -5,7 +5,7 @@ you have a mod folder that loads in the PC preview and installs on a Pi as a ZIP
 
 A mod extends Dotstage with **elements** (for scenes), **services** (data sources, including ones
 with an OAuth login), **scene templates**, **assets**, **transitions** and its own **web page**. It is a
-folder with a `mod.json` and a bit of Python. The built-in features use the same API: all 51 built-in
+folder with a `mod.json` and a bit of Python. The built-in features use the same API: all 52 built-in
 mods live in [`src/dotstage/mods_builtin/`](../../src/dotstage/mods_builtin/), and Spotify and Google
 Calendar there are complete examples of a sign-in.
 
@@ -95,6 +95,9 @@ def setup(api):
 | `scheduled_brightness` | What the brightness schedule asks for right now |
 | `has_service(svc)` | Whether this service object is still active (stop background threads when not) |
 | `add_template(name, scene_dict)` | Template from code (in addition to `templates/`) |
+| `router` | FastAPI router for the mod's own routes ([below](#own-web-page-and-routes)) |
+| `storage_dir` | Folder for the mod's own files, kept across updates |
+| `display_size` | `(width, height)` of the matrix |
 | `log`, `mod_dir`, `name` | Logger, folder and name of the mod |
 | `self.place()` (in a service) | `(latitude, longitude)`: the service's own fields, or the place from the settings while they are `None` |
 
@@ -230,7 +233,8 @@ def setup(api):
   lists and internals (hidden in the UI, e.g. for `data_list`).
 - `fetch()` runs in the web server's asyncio loop: **never block**. Use the `api` helpers for HTTP;
   run computation or blocking libraries via `await asyncio.to_thread(...)`.
-- An exception is shown as an error on the service; the next attempt follows after `interval`.
+- An exception is shown as an error on the service; the next attempts follow after 30
+  seconds, then at growing gaps up to the `interval`.
 - If a field names other services (e.g. `weather.temp`), override `renamed_refs(self, old, new)` and
   return the changed fields as a dict: it is called when a service gets a new ID.
 - The IDs `var`, `global`, `notify` and `wifi` are taken by Dotstage's own values.
@@ -341,6 +345,10 @@ A mod can bring its own page and API, e.g. a game controller or a settings scree
   appear with their name.
 - `api.router` is a FastAPI `APIRouter`; its routes live under `/api/ext/<mod>/` and require the
   login, WebSockets included.
+- The files in `web/` are served **without** a login: anyone in your network can open them. Keep
+  private data behind `api.router`.
+- To stream pictures from the page to the matrix, use what `live`, `retro` and `doom` share:
+  `/ext/page.js` in the page and `dotstage.browser_screen` (`BrowserScreen`, `add_stream`) in Python.
 
 ```python
 from fastapi import WebSocket
@@ -368,5 +376,6 @@ built in, so look at the [Mods page](../using/web-interface.md#mods) first. Good
 GPIO buttons to switch scenes (as a service, e.g. with `gpiozero`, installed into the venv), a data
 source for a local service or sensor, your own effect or transition.
 
-Sharing a mod: put the folder in its own repository or share the ZIP. Mods that are useful to almost
+Sharing a mod: put the folder in its own repository or share the ZIP (up to 10 MB, unpacked 20 MB and
+2000 files). Mods that are useful to almost
 everyone and need no account can become built-in mods; see [CONTRIBUTING.md](../../CONTRIBUTING.md).

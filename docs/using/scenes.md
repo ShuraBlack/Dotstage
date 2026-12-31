@@ -15,8 +15,12 @@ and you switch between **Layers** and **Properties** below it. The canvas render
 even without saving and even while something else is running on the matrix. Click elements
 to select them and **drag them to move them**. Shortcuts: arrow keys (1 px, with Shift 5 px),
 Del, Ctrl+Z/Y (undo/redo), Ctrl+D (duplicate), Ctrl+C/V (copy, paste), Ctrl+S (save). JSON mode
-shows the scene as text.
+shows the scene as text (**⋯** menu). **Save & show** saves the scene and pins it on the matrix.
 
+- **View**: **LED** above the canvas shows the picture as single LEDs, **Outlines** the frame of every
+  element. The eye in the layer list hides an element, on the matrix too.
+- **Data from**, below the title, lists the services the scene reads and sets up missing ones
+  ([Data sources](../integrations/data-sources.md)).
 - **Snapping**: a dragged element snaps to the edges and the middle of the matrix and of other
   elements; green lines show what it is aligned with. Hold Alt to move it freely. The buttons below
   the canvas (on small screens in the **Layers** tab) align the selected element on the matrix.
@@ -64,9 +68,12 @@ back to the playlist. API: `PUT /api/editor/scene?live=true`, `DELETE /api/edito
 
 | Level | Examples | Behavior |
 |---|---|---|
-| **Primitives** | `text`, `pixel`, `line`, `rect`, `circle`, `polygon`, `gradient`, `icon`, `progress`, `image`, `gif`, `slideshow`, `video`, `sky`, `weather_icon` | draw directly onto their parent's surface |
+| **Primitives** | `text`, `pixel`, `line`, `rect`, `circle`, `polygon`, `gradient`, `icon`, `progress`, `image`, `gif`, `slideshow`, `video`, `sky`, `weather_icon`, `moon`, `graph` | draw directly onto their parent's surface |
 | **Widgets** | `label`, `scrolling_text`, `rotating_text`, `clock`, `date`, `data_list`, `notification_list`, `now_playing` | are built from primitives internally (`build()`); only their own fields are saved |
 | **Groups** | `group`, `scene` | hold any children (including groups) and have their own cached layer |
+
+`forecast` draws the next days in columns (weekday, icon, high and low, chance of rain) from the
+`weather` service.
 
 The order of the children is the drawing order: later ones are on top (▲/▼ in the editor).
 
@@ -107,6 +114,7 @@ Texts (and colors) can contain values from the data store:
 | `{weather.temp}` | `21.36` |
 | `{weather.temp:.0f}°C` | `21°C` (Python format spec after the colon) |
 | `{system.load:.1f}` | `0.4` |
+| `{spotify.position:m:ss}` | `1:05` (seconds as minutes:seconds) |
 | `{unknown}` | `--` |
 
 The **Services** page shows the available values (clicking a value copies its placeholder).
@@ -244,9 +252,8 @@ Mods can add more (see [Writing mods](../extending/mods.md#transitions)).
 ## Languages
 
 Dotstage ships English and German. Elements and services that produce text have a `lang` field
-(`en` by default): `clock` and `date` (day and month names), `notification_list` (empty text),
-the `weather` service (condition text) and the `google_calendar` service ("Today", "Tomorrow",
-date labels). Whatever the web UI creates (new elements, services, scenes from templates) starts
+(`en` by default), for example `clock` and `date` (day and month names), `notification_list` (empty text),
+the `weather` service (condition text) and the calendar services ("Today", "Tomorrow", date labels). Whatever the web UI creates (new elements, services, scenes from templates) starts
 in the language of the UI.
 
 The web UI follows the browser's language; the toggle at the bottom of the navigation switches it

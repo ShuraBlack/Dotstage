@@ -525,8 +525,9 @@ install_service() {
   state_set repo "$DOTSTAGE_REPO"  # read by the root updater; deliberately not in settings.json
   if ask_yesno "Start Dotstage automatically at boot (systemd service)?" yes; then
     install_units
-    local mode
-    mode="$(ask_input "Automatic updates from GitHub releases: off, check (notify in UI), install" "${DOTSTAGE_AUTO_UPDATE:-check}")"
+    local mode saved  # running the installer again keeps the saved mode
+    saved="$(sed -nE 's/.*"auto_update": "([a-z]+)".*/\1/p' "$DATA/settings.json" 2>/dev/null || true)"
+    mode="$(ask_input "Automatic updates from GitHub releases: off, check (notify in UI), install" "${DOTSTAGE_AUTO_UPDATE:-${saved:-check}}")"
     case "$mode" in off|check|install) ;; *) mode=check ;; esac
     dotstage_cli config auto_update="$mode" >/dev/null
     chown "$SVC_USER:$SVC_USER" "$DATA/settings.json"

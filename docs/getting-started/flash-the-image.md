@@ -68,7 +68,7 @@ a headless Pi can't be reached. Use the list file above instead.
 ## Building your own image
 
 Only needed for your own presets baked in, your own base image or the development state. On a Linux
-PC (or WSL2 on Windows) with `git`, Node 20 or newer, `losetup`, `mount`, `xz`, `curl` and root rights:
+PC (or WSL2 on Windows) with `git`, Node 20.19+ or 22.12+, `losetup`, `mount`, `xz`, `curl` and root rights:
 
 ```sh
 git clone https://github.com/ShuraBlack/Dotstage.git && cd Dotstage

@@ -22,10 +22,10 @@ install named Pyxel? See [Upgrading from Pyxel](upgrading-from-pyxel.md).
 sudo systemctl status dotstage          # is it running?
 sudo journalctl -u dotstage -f          # live log
 sudo systemctl restart dotstage
-/opt/dotstage/current/venv/bin/python -m dotstage --data /var/lib/dotstage config               # show settings
-sudo /opt/dotstage/current/venv/bin/python -m dotstage --data /var/lib/dotstage config matrix.rows=16
+sudo /opt/dotstage/current/venv/bin/python -m dotstage --data /var/lib/dotstage config          # show settings
+sudo /opt/dotstage/current/venv/bin/python -m dotstage --data /var/lib/dotstage config matrix.rows=16   # applies after a restart
 sudo /opt/dotstage/current/venv/bin/python -m dotstage --data /var/lib/dotstage set-password    # forgot the password
-sudo systemctl restart dotstage         # after set-password: the new password counts, all browsers are logged out
+sudo systemctl restart dotstage         # after config or set-password: only now it applies (a new password logs all browsers out)
 ```
 
 After `config`/`set-password` as root: `sudo chown -R dotstage: /var/lib/dotstage`.
@@ -39,7 +39,7 @@ number of times. The installed copy is `/opt/dotstage/current/src/scripts/instal
 Everything you made lives in `/var/lib/dotstage`: scenes, playlists, services, settings, uploaded
 assets, installed mods and their data (layout in [Architecture](../extending/architecture.md#data-layout)).
 Copy that folder to keep a backup, for example `sudo tar czf dotstage-backup.tar.gz -C /var/lib dotstage`.
-It includes `secrets.json` with your service sign-ins, so keep the copy private. To move single scenes
+It includes your sign-ins and API keys (`secrets.json`, `services.json`), so keep the copy private. To move single scenes
 or a playlist, use **Export** on the Playlist page instead.
 
 ## Sharing your setup

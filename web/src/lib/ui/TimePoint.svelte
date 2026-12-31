@@ -23,12 +23,12 @@
 </script>
 
 <span class="tp" role="group" aria-label={label}>
-  <span class="kind"><Select value={kind} options={KINDS} onchange={pick} /></span>
+  <span class="kind"><Select value={kind} options={KINDS} {label} onchange={pick} /></span>
   {#if kind === 'time'}
     <input class="input mono" type="time" required {value} aria-label={label} onchange={(e) => e.target.value && onchange?.(e.target.value)} />
   {:else}
     <span class="off" title={t('Minutes before (−) or after (+)')}>
-      <NumberInput value={offset} min={-600} max={600} step={5} onchange={(v) => onchange?.(point(kind, Math.round(v)))} />
+      <NumberInput value={offset} min={-600} max={600} step={5} label={t('Minutes before (−) or after (+)')} onchange={(v) => onchange?.(point(kind, Math.round(v)))} />
     </span>
     <span class="dim min">min</span>
     {#if today}<span class="mono muted" title={t('Today, at the location from System → Display & server')}>= {today}</span>{/if}

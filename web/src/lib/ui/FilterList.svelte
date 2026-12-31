@@ -42,15 +42,15 @@
   {#each list as f, i (i)}
     {const d = $derived(TYPES[f.type] ?? {})}
     <div class="frow">
-      <div class="ftype"><Select value={f.type} {options} onchange={(v) => replace(i, fresh(v))} /></div>
+      <div class="ftype"><Select value={f.type} {options} label={t('Filter')} onchange={(v) => replace(i, fresh(v))} /></div>
       {#if d.amount}
         <div class="famount">
-          <NumberInput value={f.amount ?? d.amount[0]} min={d.amount[1]} max={d.amount[2]} step={d.amount[3]}
+          <NumberInput value={f.amount ?? d.amount[0]} min={d.amount[1]} max={d.amount[2]} step={d.amount[3]} label={t('Strength')}
             onchange={(v) => replace(i, { ...f, amount: v })} />
         </div>
         {#if d.amount[4]}<span class="unit">{d.amount[4]}</span>{/if}
       {/if}
-      {#if d.color}<ColorInput value={f.color} onchange={(v) => replace(i, { ...f, color: v })} />{/if}
+      {#if d.color}<ColorInput value={f.color} label={t('Color')} onchange={(v) => replace(i, { ...f, color: v })} />{/if}
       <span class="spacer"></span>
       {#if i > 0}
         <button type="button" class="btn icon sm ghost" title={t('Move up')} onclick={() => up(i)}><ArrowUp size={13} /></button>

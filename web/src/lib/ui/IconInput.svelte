@@ -10,7 +10,7 @@
   import { focus } from '../util.js'
   import Popover from './Popover.svelte'
 
-  let { value, onchange } = $props()
+  let { value, label: field = '', onchange } = $props()
   let open = $state(false)
   let query = $state('')
   let list = $state(names)
@@ -35,7 +35,7 @@
 
 <Popover bind:open width="22rem">
   {#snippet trigger()}
-    <button type="button" class="pick input" onclick={() => (open = !open)}>
+    <button type="button" class="pick input" aria-expanded={open} aria-label="{field}: {label(value) || t('Choose icon…')}" onclick={() => (open = !open)}>
       {#if value}<img class="pixelated" src={src(value)} alt="" />{/if}
       <span>{label(value) || t('Choose icon…')}</span>
     </button>

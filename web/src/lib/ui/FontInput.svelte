@@ -6,7 +6,7 @@
   import { t } from '../i18n.js'
   import { stem } from '../util.js'
 
-  let { value = $bindable(''), onchange } = $props()
+  let { value = $bindable(''), label = '', onchange } = $props()
 
   const BUILTIN = { '4x6': t('tiny'), '5x7': t('small'), '6x10': t('Default'), '7x13': t('medium'), '9x18': t('large') }
   const scalable = (f) => /\.(ttf|otf)$/i.test(f)
@@ -36,9 +36,9 @@
 </script>
 
 <div class="font">
-  <Select value={name} {options} onchange={setName} />
+  <Select value={name} {options} {label} onchange={setName} />
   {#if isScalable}
-    <div class="size"><NumberInput value={size} min={4} max={64} onchange={setSize} /></div>
+    <div class="size"><NumberInput value={size} min={4} max={64} label={`${label}: ${t('Size')}`} onchange={setSize} /></div>
   {/if}
 </div>
 

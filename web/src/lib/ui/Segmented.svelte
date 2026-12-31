@@ -1,9 +1,9 @@
 <script>
   // options: [{ value, label?, icon?, title? }]
-  let { value = $bindable(), options = [], onchange, size = 'md' } = $props()
+  let { value = $bindable(), options = [], onchange, size = 'md', label = null } = $props()
 </script>
 
-<div class="seg {size}" role="radiogroup">
+<div class="seg {size}" role="radiogroup" aria-label={label}>
   {#each options as o (String(o.value))}
     <button
       type="button" role="radio" aria-checked={o.value === value} class={{ on: o.value === value }} title={o.title ?? ''}

@@ -117,6 +117,10 @@
 </script>
 
 
+<svelte:head>
+  <title>{session.loggedIn ? [sceneId, nav.findLast(([href]) => isActive(href))?.[1], 'Dotstage'].filter(Boolean).join(' · ') : 'Dotstage'}</title>
+</svelte:head>
+
 {#if !ready}
   <div class="boot"><span class="led-dot warn pulse"></span><span class="label">{t('Dotstage is starting…')}</span></div>
 {:else if !session.loggedIn && !shown}

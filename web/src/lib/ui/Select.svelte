@@ -5,7 +5,7 @@
   import Popover from './Popover.svelte'
 
   let {
-    value = $bindable(), options = [], placeholder = t('Select…'), onchange, mono = false, disabled = false,
+    value = $bindable(), options = [], placeholder = t('Select…'), onchange, mono = false, disabled = false, label = '',
   } = $props()
   let open = $state(false)
   let query = $state('')
@@ -40,7 +40,8 @@
 
 <Popover bind:open>
   {#snippet trigger()}
-    <button type="button" class={['sel input', { mono }]} {disabled} onclick={() => (open = !open)} onkeydown={key}>
+    <button type="button" class={['sel input', { mono }]} {disabled} onclick={() => (open = !open)} onkeydown={key}
+      aria-expanded={open} aria-label={label ? `${label}: ${current?.label ?? placeholder}` : null}>
       {#if current?.icon}<current.icon size={15} />{/if}
       <span class={['val', { ph: !current }]}>{current?.label ?? placeholder}</span>
       <ChevronDown size={15} class="chev" />
@@ -68,7 +69,7 @@
   .sel { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; text-align: left; }
   .sel:disabled { opacity: 0.5; cursor: default; }
   .val { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ph { color: #565b63; }
+  .ph { color: var(--placeholder); }
   .sel :global(.chev) { color: var(--muted); flex: none; }
   .search { width: 100%; height: 2rem; }
   .opt {

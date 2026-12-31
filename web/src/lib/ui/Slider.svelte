@@ -1,11 +1,11 @@
 <script>
-  let { value = $bindable(0), min = 0, max = 100, step = 1, oninput, onchange, unit = '' } = $props()
+  let { value = $bindable(0), min = 0, max = 100, step = 1, oninput, onchange, unit = '', label = null } = $props()
   const pct = $derived(((Number(value ?? min) - min) / (max - min || 1)) * 100)
 </script>
 
 <div class="slider">
   <input
-    type="range" {min} {max} {step} bind:value style:--p="{pct}%"
+    type="range" aria-label={label} {min} {max} {step} bind:value style:--p="{pct}%"
     oninput={() => oninput?.(value)} onchange={() => onchange?.(value)}
   />
   <span class="mono out">{value ?? '–'}{unit}</span>

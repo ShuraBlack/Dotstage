@@ -20,6 +20,7 @@
   --text: #ece7dc;
   --text-2: #b4b0a7;
   --muted: #848992;
+  --placeholder: #7c818a; /* 4.9:1 on --inset */
   --amber: #ffb224;
   --amber-2: #ffcf6e;
   --amber-dim: rgba(255, 178, 36, 0.14);
@@ -117,7 +118,7 @@ code, .mono { font-family: var(--font-mono); font-size: 0.78em; letter-spacing: 
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03), inset 0 2px 6px rgba(0, 0, 0, 0.35);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
-.input::placeholder { color: #565b63; }
+.input::placeholder { color: var(--placeholder); }
 .input:focus { outline: none; border-color: var(--amber); box-shadow: 0 0 0 3px var(--amber-dim); }
 .input.mono { font-family: var(--font-mono); font-size: 0.78rem; }
 textarea.input { height: auto; padding: 0.55rem 0.7rem; resize: vertical; line-height: 1.5; }

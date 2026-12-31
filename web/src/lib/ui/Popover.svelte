@@ -36,13 +36,14 @@
     const outside = (e) => {
       if (!root.contains(e.target) && !e.target.closest?.('.pop-menu')) open = false
     }
-    const unlayer = layer(() => (open = false))
+    const unlayer = layer(() => (open = false), () => menu)
     addEventListener('pointerdown', outside, true)
     addEventListener('resize', place)
     addEventListener('scroll', place, true)
     return () => {
       removeEventListener('pointerdown', outside, true)
       unlayer()
+      if (menu?.contains(document.activeElement)) root?.querySelector('button')?.focus()
       removeEventListener('resize', place)
       removeEventListener('scroll', place, true)
     }

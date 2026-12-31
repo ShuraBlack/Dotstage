@@ -5,7 +5,7 @@
   import { catalog } from '../state.svelte.js'
   import Popover from './Popover.svelte'
 
-  let { value = $bindable(), nullable = false, onchange } = $props()
+  let { value = $bindable(), nullable = false, label = null, onchange } = $props()
   let open = $state(false)
   let picker = $state()
 
@@ -34,7 +34,7 @@
       <button
         type="button" class={['swatch', { none: !value, ph: isPlaceholder && !shown }]}
         style:--c={shown || 'transparent'}
-        onclick={() => (open = !open)} aria-label={t('Choose color')}
+        onclick={() => (open = !open)} aria-label={[label, t('Choose color')].filter(Boolean).join(': ')}
       ></button>
     {/snippet}
     <div class="grid">
@@ -61,7 +61,7 @@
     <input bind:this={picker} type="color" class="hidden" value={hex6(value)} oninput={(e) => set(e.target.value)} />
   </Popover>
   <input
-    class="input mono" value={value ?? ''} placeholder={nullable ? t('none') : '#ffffff'}
+    class="input mono" aria-label={label} value={value ?? ''} placeholder={nullable ? t('none') : '#ffffff'}
     onchange={(e) => set(e.target.value.trim() === '' && nullable ? null : e.target.value.trim())}
   />
 </div>

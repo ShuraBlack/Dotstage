@@ -18,11 +18,11 @@
 
 {#if value}
   <div class="cond">
-    <input class="input mono key" list={id} placeholder="spotify.is_playing" value={value.key}
+    <input class="input mono key" aria-label={t('Condition')} list={id} placeholder="spotify.is_playing" value={value.key}
       oninput={(e) => set({ key: e.target.value })} />
-    <div class="op"><Select value={value.op} options={OPS} onchange={(op) => set({ op })} /></div>
+    <div class="op"><Select value={value.op} options={OPS} label={t('Condition')} onchange={(op) => set({ op })} /></div>
     {#if !['set', 'unset'].includes(value.op)}
-      <input class="input mono val" placeholder={t('Value')} value={value.value} oninput={(e) => set({ value: e.target.value })} />
+      <input class="input mono val" aria-label={t('Value')} placeholder={t('Value')} value={value.value} oninput={(e) => set({ value: e.target.value })} />
     {/if}
     <button type="button" class="btn icon ghost sm" title={t('Remove condition')} onclick={() => onchange?.(null)}><X size={14} /></button>
     <datalist {id}>{#each keys as k (k)}<option value={k}></option>{/each}</datalist>

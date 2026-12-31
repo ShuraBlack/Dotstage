@@ -7,7 +7,7 @@
   import { stem } from '../util.js'
   import Popover from './Popover.svelte'
 
-  let { value = $bindable(), kind = 'images', onchange } = $props()
+  let { value = $bindable(), kind = 'images', label = '', onchange } = $props()
   let open = $state(false)
   let file = $state()
 
@@ -35,7 +35,7 @@
 
 <Popover bind:open width="19rem">
   {#snippet trigger()}
-    <button type="button" class="pick input" onclick={() => (open = !open)}>
+    <button type="button" class="pick input" aria-expanded={open} aria-label="{label}: {value || t('Choose file…')}" onclick={() => (open = !open)}>
       {#if currentFile && kind === 'images'}
         <img class="pixelated" src={`/api/assets/images/${encodeURIComponent(currentFile)}`} alt="" />
       {:else if kind === 'videos'}<Film size={15} />{:else}<Image size={15} />{/if}
@@ -67,7 +67,7 @@
   .pick { display: flex; align-items: center; gap: 0.55rem; cursor: pointer; text-align: left; }
   .pick img { width: 1.5rem; height: 1.5rem; object-fit: cover; border-radius: 3px; background: #000; }
   .pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ph { color: #565b63; }
+  .ph { color: var(--placeholder); }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.35rem; }
   .grid.list { grid-template-columns: 1fr; }
   .tile {

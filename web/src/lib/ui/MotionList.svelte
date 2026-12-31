@@ -36,28 +36,28 @@
   {#each list as m, i (i)}
     {const d = $derived(TYPES[m.type] ?? {})}
     <div class="mrow">
-      <div class="mtype"><Select value={m.type} {options} onchange={(v) => replace(i, fresh(v))} /></div>
+      <div class="mtype"><Select value={m.type} {options} label={t('Animation')} onchange={(v) => replace(i, fresh(v))} /></div>
       {#if d.amount}
         <div class="mnum" title={t('Strength')}>
-          <NumberInput value={m.amount ?? d.amount[0]} min={d.amount[1]} max={d.amount[2]} step={d.amount[3]}
+          <NumberInput value={m.amount ?? d.amount[0]} min={d.amount[1]} max={d.amount[2]} step={d.amount[3]} label={t('Strength')}
             onchange={(v) => replace(i, { ...m, amount: v })} />
         </div>
         <span class="unit">{d.amount[4]}</span>
       {/if}
       {#if INTRO.has(m.type)}
         <div class="mnum" title={t('How long')}>
-          <NumberInput value={Math.round(100 / (m.speed || 1)) / 100} min={0.1} max={10} step={0.1}
+          <NumberInput value={Math.round(100 / (m.speed || 1)) / 100} min={0.1} max={10} step={0.1} label={t('How long')}
             onchange={(v) => replace(i, { ...m, speed: Math.round(100 / Math.max(0.1, v)) / 100 })} />
         </div>
         <span class="unit">s</span>
       {:else}
         <div class="mnum" title={t('Speed')}>
-          <NumberInput value={m.speed ?? 1} min={0.1} max={10} step={0.1} onchange={(v) => replace(i, { ...m, speed: v })} />
+          <NumberInput value={m.speed ?? 1} min={0.1} max={10} step={0.1} label={t('Speed')} onchange={(v) => replace(i, { ...m, speed: v })} />
         </div>
         <span class="unit">×/s</span>
       {/if}
       {#if m.type === 'slide_in'}
-        <div class="medge"><Select value={m.edge} options={edges} onchange={(v) => replace(i, { ...m, edge: v })} /></div>
+        <div class="medge"><Select value={m.edge} options={edges} label={t('Direction')} onchange={(v) => replace(i, { ...m, edge: v })} /></div>
       {/if}
       <span class="spacer"></span>
       <button type="button" class="btn icon sm ghost" title={t('Remove')} onclick={() => onchange(list.filter((_, j) => j !== i))}><X size={13} /></button>

@@ -101,6 +101,7 @@
     return [...byGroup.entries()].sort((a, b) => order(a[0]) - order(b[0]))
   })
 
+  const GROUPS = ['colors', 'assets', 'condition', 'filters', 'motion', 'objects', 'days', 'kv'] // several controls: the field's name is around them
   let open = $state({})
   const isOpen = (g) => open[g] ?? !collapsed.includes(g)
 
@@ -144,32 +145,32 @@
     <Toggle checked={value[f.key]} onchange={(v) => set(f.key, v)} label={f.label} />
   {:else if f.kind === 'bool'}
     <Segmented
-      size="sm" value={value[f.key]} onchange={(v) => set(f.key, v)}
+      size="sm" label={f.label} value={value[f.key]} onchange={(v) => set(f.key, v)}
       options={[{ value: null, label: t('Default') }, { value: true, label: t('On') }, { value: false, label: t('Off') }]}
     />
   {:else if f.kind === 'enum'}
     {#if f.s.enum.length <= 4}
-      <Segmented size="sm" value={value[f.key]} options={enumOptions(f)} onchange={(v) => set(f.key, v)} />
+      <Segmented size="sm" label={f.label} value={value[f.key]} options={enumOptions(f)} onchange={(v) => set(f.key, v)} />
     {:else}
-      <Select value={value[f.key]} options={enumOptions(f)} onchange={(v) => set(f.key, v)} />
+      <Select label={f.label} value={value[f.key]} options={enumOptions(f)} onchange={(v) => set(f.key, v)} />
     {/if}
   {:else if f.kind === 'number' && f.slider}
     <Slider
-      value={value[f.key]} min={f.min} max={f.max} step={f.s.type === 'integer' ? 1 : 0.1}
+      label={f.label} value={value[f.key]} min={f.min} max={f.max} step={f.s.type === 'integer' ? 1 : 0.1}
       oninput={(v) => set(f.key, v)}
     />
   {:else if f.kind === 'number'}
     <NumberInput
-      value={value[f.key]} min={f.min} above={f.s.exclusiveMinimum} max={f.max} step={f.s.type === 'integer' ? 1 : 0.5}
+      label={f.label} value={value[f.key]} min={f.min} above={f.s.exclusiveMinimum} max={f.max} step={f.s.type === 'integer' ? 1 : 0.5}
       nullable={f.optional} onchange={(v) => set(f.key, v)}
     />
   {:else if f.kind === 'color'}
-    <ColorInput value={value[f.key]} nullable={f.optional} onchange={(v) => set(f.key, v)} />
+    <ColorInput label={f.label} value={value[f.key]} nullable={f.optional} onchange={(v) => set(f.key, v)} />
   {:else if f.kind === 'colors'}
     <div class="chips">
       {#each value[f.key] ?? [] as c, i}
         <span class="color-stop">
-          <ColorInput value={c} onchange={(v) => set(f.key, value[f.key].map((x, j) => (j === i ? v : x)))} />
+          <ColorInput label="{f.label} {i + 1}" value={c} onchange={(v) => set(f.key, value[f.key].map((x, j) => (j === i ? v : x)))} />
           {#if value[f.key].length > 1}
             <button type="button" class="btn icon sm ghost" aria-label={t('Remove color')}
               onclick={() => set(f.key, value[f.key].filter((_, j) => j !== i))}><X size={13} /></button>
@@ -181,13 +182,13 @@
       {/if}
     </div>
   {:else if f.kind === 'font'}
-    <FontInput value={value[f.key]} onchange={(v) => set(f.key, v)} />
+    <FontInput label={f.label} value={value[f.key]} onchange={(v) => set(f.key, v)} />
   {:else if f.kind === 'asset'}
-    <AssetInput value={value[f.key]} kind={assetKind} onchange={(v) => set(f.key, v)} />
+    <AssetInput label={f.label} value={value[f.key]} kind={assetKind} onchange={(v) => set(f.key, v)} />
   {:else if f.kind === 'condition'}
     <ConditionInput value={value[f.key]} onchange={(v) => set(f.key, v)} />
   {:else if f.kind === 'icon'}
-    <IconInput value={value[f.key]} onchange={(v) => set(f.key, v)} />
+    <IconInput label={f.label} value={value[f.key]} onchange={(v) => set(f.key, v)} />
   {:else if f.kind === 'assets'}
     <div class="chips">
       {#each value[f.key] ?? [] as a, i}
@@ -199,20 +200,20 @@
         </span>
       {/each}
       <div class="add">
-        <Select options={imageOptions} placeholder={t('+ Image')} onchange={(v) => set(f.key, [...(value[f.key] ?? []), v])} />
+        <Select label={f.label} options={imageOptions} placeholder={t('+ Image')} onchange={(v) => set(f.key, [...(value[f.key] ?? []), v])} />
       </div>
     </div>
   {:else if f.kind === 'transition'}
-    <Select value={value[f.key] ?? ''} options={transitionOptions(f.optional)}
+    <Select label={f.label} value={value[f.key] ?? ''} options={transitionOptions(f.optional)}
       onchange={(v) => set(f.key, v === '' && f.optional ? null : v)} />
   {:else if f.kind === 'text'}
     <div class="with-tool">
-      <input class="input" value={value[f.key] ?? ''} oninput={(e) => set(f.key, e.target.value)} />
+      <input class="input" aria-label={f.label} value={value[f.key] ?? ''} oninput={(e) => set(f.key, e.target.value)} />
       <PlaceholderPicker oninsert={(s) => insertText(f.key, s)} />
     </div>
   {:else if f.kind === 'format'}
     <div class="stack">
-      <input class="input mono" value={value[f.key] ?? ''} oninput={(e) => set(f.key, e.target.value)} />
+      <input class="input mono" aria-label={f.label} value={value[f.key] ?? ''} oninput={(e) => set(f.key, e.target.value)} />
       {#if f.s.default?.includes('%')}<!-- strftime presets only for date/time formats -->
       <div class="presets">
         {#each FORMAT_PRESETS as p}
@@ -223,12 +224,12 @@
     </div>
   {:else if f.kind === 'secret'}
     <input
-      class="input mono" type="password" value={value[f.key] ?? ''} autocomplete="off"
+      class="input mono" type="password" aria-label={f.label} value={value[f.key] ?? ''} autocomplete="off"
       oninput={(e) => set(f.key, e.target.value)}
     />
   {:else if f.kind === 'string'}
     <input
-      class="input" value={value[f.key] ?? ''} placeholder={f.optional ? t('Default') : ''}
+      class="input" aria-label={f.label} value={value[f.key] ?? ''} placeholder={f.optional ? t('Default') : ''}
       oninput={(e) => set(f.key, e.target.value === '' && f.optional ? null : e.target.value)}
     />
   {:else if f.kind === 'filters'}
@@ -238,7 +239,7 @@
   {:else if f.kind === 'lines'}
     <!-- one entry per line; applied on blur so new lines can be typed -->
     <div class="with-tool">
-      <textarea class="input mono" rows={Math.max(2, (value[f.key]?.length ?? 0) + 1)} value={(value[f.key] ?? []).join('\n')}
+      <textarea class="input mono" aria-label={f.label} rows={Math.max(2, (value[f.key]?.length ?? 0) + 1)} value={(value[f.key] ?? []).join('\n')}
         onchange={(e) => set(f.key, e.target.value.split('\n').map((l) => l.trim()).filter(Boolean))}></textarea>
       {#if f.key === 'texts'}<PlaceholderPicker oninsert={(s) => set(f.key, [...(value[f.key] ?? []), s])} />{/if}
     </div>
@@ -261,7 +262,7 @@
   {:else if f.kind === 'kv'}
     <KeyValue value={value[f.key]} onchange={(v) => set(f.key, v)} />
   {:else}
-    <textarea class="input mono" rows="3" onchange={(e) => setJson(f.key, e.target.value)}
+    <textarea class="input mono" aria-label={f.label} rows="3" onchange={(e) => setJson(f.key, e.target.value)}
       >{JSON.stringify(value[f.key])}</textarea>
   {/if}
 {/snippet}
@@ -284,7 +285,8 @@
         {#if !group || isOpen(group)}
           <div class={['fields', { pos: group === t('Position') }]}>
             {#each list as f (f.key)}
-              <div class={['field', { wide: ['text', 'format', 'kv', 'json', 'assets', 'colors', 'condition', 'objects', 'lines'].includes(f.kind) }]}>
+              <div class={['field', { wide: ['text', 'format', 'kv', 'json', 'assets', 'colors', 'condition', 'objects', 'lines'].includes(f.kind) }]}
+                role={GROUPS.includes(f.kind) ? 'group' : null} aria-label={GROUPS.includes(f.kind) ? f.label : null}>
                 <span class="flabel">
                   {f.label}
                   {#if f.help}<FieldHelp label={f.label} text={f.help} />{/if}

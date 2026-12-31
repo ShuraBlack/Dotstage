@@ -45,7 +45,7 @@
 
 <div class="loc">
   <form class="bar" onsubmit={(e) => { e.preventDefault(); search() }}>
-    <input class="input" placeholder={t('Search address or place')} bind:value={query} />
+    <input class="input" placeholder={t('Search address or place')} aria-label={t('Search address or place')} bind:value={query} />
     <button type="submit" class="btn sm" disabled={busy || !query.trim()}><Search size={14} /> {t('Search')}</button>
   </form>
   {#if results.length}

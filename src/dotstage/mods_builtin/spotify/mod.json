@@ -1,7 +1,7 @@
 {
   "name": "spotify",
   "version": "1.0.0",
-  "description": "Spotify: current track with cover and progress (login required) + scene template",
+  "description": "The current track on Spotify with cover and progress. Needs a Spotify login.",
   "min_dotstage": "0.1.0",
   "author": "Dotstage",
   "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/spotify",

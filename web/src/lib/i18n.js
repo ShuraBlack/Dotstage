@@ -1,7 +1,7 @@
 // UI translations. Source strings in the code are English; other languages map them in
-// lib/i18n/<lang>/*.js (one object per file, merged). The language follows the browser unless
+// lib/i18n/<lang>/*.js (one object per file, merged); backend.json has the texts that come from Python. The language follows the browser unless
 // the user picked one with the toggle (stored in localStorage).
-const dictionaries = import.meta.glob('./i18n/*/*.js', { eager: true, import: 'default' })
+const dictionaries = import.meta.glob('./i18n/*/*.{js,json}', { eager: true, import: 'default' })
 
 export const LANGS = ['en', 'de']
 const KEY = 'dotstage.lang'

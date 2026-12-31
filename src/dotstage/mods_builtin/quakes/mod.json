@@ -1,7 +1,7 @@
 {
   "name": "quakes",
   "version": "1.0.0",
-  "description": "Earthquakes from the USGS (no API key), worldwide or around your place: strongest and newest quake, magnitude, distance + scene template",
+  "description": "Strongest and newest earthquake worldwide or around your place, from the USGS.",
   "min_dotstage": "0.1.0",
   "author": "Dotstage",
   "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/quakes",

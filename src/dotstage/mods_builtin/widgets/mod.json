@@ -1,7 +1,7 @@
 {
   "name": "widgets",
   "version": "1.0.0",
-  "description": "Generic elements: QR code, ring gauge, rolling odometer, spritesheet animation and camera snapshots + scene templates",
+  "description": "Generic elements: QR code, ring gauge, rolling odometer, spritesheet animation and camera snapshots.",
   "min_dotstage": "0.1.0",
   "author": "Dotstage",
   "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/widgets",

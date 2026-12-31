@@ -1,7 +1,7 @@
 {
   "name": "ntfy",
   "version": "1.0.0",
-  "description": "Phone notifications via ntfy (ntfy.sh or own server): card element, pop-ups + scene template",
+  "description": "Phone notifications via ntfy (ntfy.sh or your own server), as a card or a pop-up.",
   "min_dotstage": "0.1.0",
   "author": "Dotstage",
   "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/ntfy",

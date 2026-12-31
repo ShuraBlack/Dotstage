@@ -1,7 +1,7 @@
 {
   "name": "flights",
   "version": "1.0.0",
-  "description": "Aircraft overhead: nearest plane with callsign, type, altitude and speed (adsb.lol, no key, ODbL) + scene template",
+  "description": "The nearest aircraft overhead with callsign, type, altitude and speed, from adsb.lol (ODbL).",
   "min_dotstage": "0.1.0",
   "author": "Dotstage",
   "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/flights",

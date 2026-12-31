@@ -61,7 +61,7 @@
   const shown = $derived(mods.filter((m) => {
     if (show === 'on' ? !m.enabled : show === 'off' ? m.enabled : false) return false
     const q = query.trim().toLowerCase()
-    return !q || [m.name, modMeta(m.name).label, m.description, m.author, ...m.tags].some((s) => s?.toLowerCase().includes(q))
+    return !q || [m.name, modMeta(m.name).label, t(m.description), m.author, ...m.tags].some((s) => s?.toLowerCase().includes(q))
   }).map((m) => m.name))
   const cats = $derived(byCategory(shown, (n) => modMeta(n).cat))
   // folded categories, remembered in this browser; at first all are open, on phones all are folded
@@ -119,7 +119,7 @@
             </div>
             <Toggle checked={m.enabled} onchange={(on) => toggle(m, on)} label={t('Active')} />
           </div>
-          {#if m.description}<p class="desc" title={m.description}>{m.description}</p>{/if}
+          {#if m.description}<p class="desc" title={t(m.description)}>{t(m.description)}</p>{/if}
           {#if m.error}<p class="err mono">{m.error}</p>{/if}
           {#if m.tags.length || m.sizes.length}
             <div class="chips">

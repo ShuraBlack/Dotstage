@@ -1,7 +1,7 @@
 {
   "name": "gridmix",
   "version": "1.0.0",
-  "description": "How green the German power is right now, from Energy-Charts (Fraunhofer ISE, no API key): renewable share, traffic light, greenest hour, CO2 + scene template",
+  "description": "How green the German power is right now, from Energy-Charts (Fraunhofer ISE): renewable share, traffic light, greenest hour and CO2.",
   "min_dotstage": "0.1.0",
   "author": "Dotstage",
   "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/gridmix",

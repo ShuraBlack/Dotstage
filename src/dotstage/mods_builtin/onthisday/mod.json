@@ -1,7 +1,7 @@
 {
   "name": "onthisday",
   "version": "1.0.0",
-  "description": "On this day: historic events of today's date from Wikipedia (no key) + scene template",
+  "description": "Historic events of today's date from Wikipedia.",
   "min_dotstage": "0.1.0",
   "author": "Dotstage",
   "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/onthisday",

@@ -1,7 +1,7 @@
 {
   "name": "autobahn",
   "version": "1.0.0",
-  "description": "Jams, warnings and closures on German motorways from the official Autobahn API (no API key) + traffic scene template",
+  "description": "Jams, warnings and closures on German motorways from the official Autobahn API.",
   "min_dotstage": "0.1.0",
   "author": "Dotstage",
   "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/autobahn",

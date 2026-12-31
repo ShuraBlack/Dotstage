@@ -1,7 +1,7 @@
 {
   "name": "energy",
   "version": "1.0.0",
-  "description": "Day-ahead electricity prices for Germany and Austria (aWATTar, no API key) + price template",
+  "description": "Day-ahead electricity prices for Germany and Austria from aWATTar.",
   "min_dotstage": "0.1.0",
   "author": "Dotstage",
   "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/energy",

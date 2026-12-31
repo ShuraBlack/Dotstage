@@ -1,7 +1,7 @@
 {
   "name": "ical",
   "version": "1.0.0",
-  "description": "iCal/ICS calendars (Google, Nextcloud, Outlook, iCloud) without sign-in: upcoming events, countdown + scene templates",
+  "description": "Upcoming events and countdowns from iCal/ICS calendars (Google, Nextcloud, Outlook, iCloud), without a login.",
   "min_dotstage": "0.1.0",
   "author": "Dotstage",
   "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/ical",

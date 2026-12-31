@@ -1,7 +1,7 @@
 {
   "name": "holidays",
   "version": "1.0.0",
-  "description": "Public holidays of a country or state from Nager.Date (no key): next holiday, countdown + scene template",
+  "description": "Public holidays of a country or state from Nager.Date: the next one and the days until then.",
   "min_dotstage": "0.1.0",
   "author": "Dotstage",
   "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/holidays",

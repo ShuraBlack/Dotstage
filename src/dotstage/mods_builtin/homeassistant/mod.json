@@ -1,7 +1,7 @@
 {
   "name": "homeassistant",
   "version": "1.0.0",
-  "description": "Home Assistant: states of chosen entities via the REST API (long-lived access token) + scene template",
+  "description": "States of chosen Home Assistant entities. Needs a long-lived access token.",
   "min_dotstage": "0.1.0",
   "author": "Dotstage",
   "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/homeassistant",

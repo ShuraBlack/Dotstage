@@ -1,7 +1,7 @@
 {
   "name": "air",
   "version": "1.0.0",
-  "description": "Air quality and pollen from open-meteo.com (no API key): AQI gauge, pollen bars + scene templates",
+  "description": "Air quality and pollen from open-meteo.com, as an AQI gauge and pollen bars.",
   "min_dotstage": "0.1.0",
   "author": "Dotstage",
   "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/air",

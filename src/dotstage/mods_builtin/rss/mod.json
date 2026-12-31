@@ -1,7 +1,7 @@
 {
   "name": "rss",
   "version": "1.0.0",
-  "description": "News ticker: headlines from RSS and Atom feeds (no key) + scene templates",
+  "description": "Headlines from RSS and Atom feeds as a news ticker.",
   "min_dotstage": "0.1.0",
   "author": "Dotstage",
   "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/rss",

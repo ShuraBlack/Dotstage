@@ -1,7 +1,7 @@
 {
   "name": "transit",
   "version": "1.0.0",
-  "description": "Public transport: live departures of a stop in Germany (transport.rest, no key) + departure board",
+  "description": "Live departures of a public transport stop in Germany, from transport.rest.",
   "min_dotstage": "0.1.0",
   "author": "Dotstage",
   "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/transit",

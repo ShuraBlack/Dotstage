@@ -1,7 +1,7 @@
 {
   "name": "todo",
   "version": "1.0.0",
-  "description": "Open Todoist tasks for today and overdue (or any filter) + scene template",
+  "description": "Open Todoist tasks for today and overdue ones, or any filter you like.",
   "min_dotstage": "0.1.0",
   "author": "Dotstage",
   "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/todo",

@@ -1,7 +1,7 @@
 {
   "name": "media",
   "version": "1.0.0",
-  "description": "Now playing from Jellyfin, Plex, Last.fm, MPD and Sonos, for the now_playing element + scene template",
+  "description": "What is playing on Jellyfin, Plex, Last.fm, MPD or Sonos.",
   "min_dotstage": "0.1.0",
   "author": "Dotstage",
   "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/media",

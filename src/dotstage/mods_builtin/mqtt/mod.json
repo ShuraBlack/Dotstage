@@ -1,7 +1,7 @@
 {
   "name": "mqtt",
   "version": "1.0.0",
-  "description": "MQTT: topic values as data, notifications from a topic and the matrix in Home Assistant (MQTT discovery) + scene template",
+  "description": "Topic values as data, notifications from a topic, and the matrix as a device in Home Assistant (MQTT discovery).",
   "min_dotstage": "0.1.0",
   "author": "Dotstage",
   "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/mqtt",

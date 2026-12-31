@@ -1,7 +1,7 @@
 {
   "name": "adblock",
   "version": "1.0.0",
-  "description": "Ad blocker: queries and blocked share from Pi-hole or AdGuard Home + scene templates",
+  "description": "Queries and blocked share from Pi-hole or AdGuard Home.",
   "min_dotstage": "0.1.0",
   "author": "Dotstage",
   "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/adblock",

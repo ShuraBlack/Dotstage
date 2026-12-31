@@ -1,7 +1,7 @@
 {
   "name": "streams",
   "version": "1.0.0",
-  "description": "Twitch live status with viewers and game, YouTube subscriber count + scene templates",
+  "description": "Twitch live status with viewers and game, and the subscriber count of a YouTube channel.",
   "min_dotstage": "0.1.0",
   "author": "Dotstage",
   "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/streams",

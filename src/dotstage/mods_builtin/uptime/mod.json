@@ -1,7 +1,7 @@
 {
   "name": "uptime",
   "version": "1.0.0",
-  "description": "Server status: are your web addresses and host:port targets reachable? + status board template",
+  "description": "Shows whether your web addresses and host:port targets are reachable.",
   "min_dotstage": "0.1.0",
   "author": "Dotstage",
   "homepage": "https://github.com/ShuraBlack/Dotstage/tree/main/src/dotstage/mods_builtin/uptime",

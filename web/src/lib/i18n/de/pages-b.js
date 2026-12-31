@@ -61,6 +61,7 @@ export default {
   'Save & show': 'Speichern & zeigen',
   'Edit as JSON': 'Als JSON bearbeiten',
   'Layers': 'Ebenen',
+  'Properties': 'Eigenschaften',
   'Scene': 'Szene',
   'Still empty. Use': 'Noch leer. Mit',
   'to add text, clocks, images or shapes.': 'Text, Uhr, Bilder oder Formen hinzufügen.',

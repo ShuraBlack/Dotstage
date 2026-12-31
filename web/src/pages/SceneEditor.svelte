@@ -20,12 +20,18 @@
   import AddToPlaylist from '../lib/AddToPlaylist.svelte'
   import PlaylistChip from '../lib/PlaylistChip.svelte'
   import Menu from '../lib/ui/Menu.svelte'
+  import Segmented from '../lib/ui/Segmented.svelte'
   import Matrix from '../lib/ui/Matrix.svelte'
   import Modal from '../lib/ui/Modal.svelte'
 
   let { id } = $props()
   let scene = $state(null)
   let saved = $state('')
+  let tab = $state('layers') // or 'props': the panel below the canvas on small screens
+  let cols = $state()
+  function toPanelTop() { // the other panel starts at its top, not where this one was scrolled to
+    if (cols.getBoundingClientRect().top < 0) cols.scrollIntoView()
+  }
   let picks = $state([]) // index paths into children, the last picked one at the end
   const selected = $derived(picks.at(-1) ?? []) // [] = the scene itself
   let bounds = $state([])
@@ -158,6 +164,7 @@
     const t = target()
     t.list.splice(t.index, 0, node)
     pick([...t.path, t.index])
+    tab = 'props'
     palette = false
   }
   function siblings() {
@@ -534,7 +541,7 @@
   {#if scene && jsonMode}
     <textarea class="input json mono" bind:value={jsonText} spellcheck="false"></textarea>
   {:else if scene}
-    <div class="cols">
+    <div class={['cols', `on-${tab}`]} bind:this={cols}>
       <aside class="panel layers">
         <div class="panel-head">
           <span class="label">{t('Layers')}</span>
@@ -576,7 +583,7 @@
           <button class={['btn sm ghost', { on: led }]} onclick={() => (led = !led)} title={t('LED view')}><Grid3x3 size={14} /> LED</button>
           <button class={['btn sm ghost', { on: boxes }]} onclick={() => (boxes = !boxes)} title={t('Outlines of all elements')}><SquareDashed size={14} /> {t('Outlines')}</button>
         </div>
-        <Matrix source="editor" keep={liveEdit} {led} bind:size maxHeight="62vh">
+        <Matrix source="editor" keep={liveEdit} {led} bind:size maxHeight="var(--stage-h)">
           <div class="overlay" bind:this={stage} role="presentation"
             onpointermove={onMove} onpointerleave={() => (hover = null)}
             onpointerup={endDrag} onpointercancel={endDrag} onpointerdown={() => (picks = [])}>
@@ -603,6 +610,10 @@
           {/each}
         </div>
         {#if previewError}<p class="tips nopreview" role="status">{t('Preview not updated: {error}', { error: previewError })}</p>{/if}
+        <div class="tabs">
+          <Segmented bind:value={tab} onchange={toPanelTop}
+            options={[{ value: 'layers', label: t('Layers') }, { value: 'props', label: t('Properties') }]} />
+        </div>
       </section>
 
       <aside class="panel inspector">
@@ -714,7 +725,7 @@
   .tools { display: flex; gap: 0.2rem; padding: 0.4rem; border-top: 1px solid var(--line); }
 
   .layers, .stagewrap { user-select: none; } /* Shift+click picks elements, not text */
-  .stagewrap { min-width: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+  .stagewrap { --stage-h: 62vh; min-width: 0; display: flex; flex-direction: column; gap: 0.6rem; }
   .stagebar { display: flex; align-items: center; gap: 0.7rem; }
   .overlay { position: absolute; inset: 0; cursor: crosshair; touch-action: none; }
   .box { position: absolute; border: 1px dashed rgba(255, 255, 255, 0.28); cursor: move; }
@@ -733,6 +744,7 @@
   .handle.se { cursor: nwse-resize; }
   .handle.from, .handle.to { cursor: crosshair; border-radius: 50%; }
   .aligns { display: flex; justify-content: center; gap: 0.2rem; }
+  .tabs { display: none; }
   .tips { font-size: 0.78rem; margin: 0; text-align: center; }
 
   .ihead { align-items: flex-start; color: var(--amber); }
@@ -758,7 +770,16 @@
     .editor { height: auto; }
     .cols { grid-template-columns: 1fr; }
     .stagewrap { order: -1; }
-    .tree { max-height: 18rem; }
+    .tabs { display: grid; }
+    .tabs :global(button) { flex: 1; justify-content: center; }
+    .on-layers .inspector, .on-props .layers, .on-props .aligns { display: none; }
+    .tools { position: sticky; bottom: 0; background: var(--panel); }
+  }
+  @media (max-width: 860px) { .tools { bottom: 3.7rem; } } /* above the navigation */
+  /* the canvas stays while the panel below it scrolls; only its toolbar (2.4rem) leaves under the top bar */
+  @media (max-width: 1150px) and (min-height: 35rem) {
+    .cols { gap: 0.2rem; scroll-margin-top: calc(var(--bar-h, 0px) - 2.4rem); }
+    .stagewrap { --stage-h: 34vh; position: sticky; top: calc(var(--bar-h, 0px) - 2.4rem); z-index: 10; padding-bottom: 0.6rem; background: var(--bg); }
   }
   @media (max-width: 560px) { /* the header takes two rows, three below 390px */
     .ehead .chip, .ehead .spacer, .ehead .word, .stagebar > .label { display: none; }

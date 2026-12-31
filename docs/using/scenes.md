@@ -10,7 +10,8 @@ All element types and their fields are listed in the [reference](../reference/el
 ![The scene editor: layers, live canvas and properties](../img/ui/editor.png)
 
 The **editor** in the web UI has three areas: layers on the left, the canvas in the middle,
-and the properties of the selected element on the right. The canvas renders the scene live,
+and the properties of the selected element on the right. On small screens the canvas stays at the top
+and you switch between **Layers** and **Properties** below it. The canvas renders the scene live,
 even without saving and even while something else is running on the matrix. Click elements
 to select them and **drag them to move them**. Shortcuts: arrow keys (1 px, with Shift 5 px),
 Del, Ctrl+Z/Y (undo/redo), Ctrl+D (duplicate), Ctrl+C/V (copy, paste), Ctrl+S (save). JSON mode
@@ -18,7 +19,7 @@ shows the scene as text.
 
 - **Snapping**: a dragged element snaps to the edges and the middle of the matrix and of other
   elements; green lines show what it is aligned with. Hold Alt to move it freely. The buttons below
-  the canvas align the selected element on the matrix.
+  the canvas (on small screens in the **Layers** tab) align the selected element on the matrix.
 - **Resizing**: drag the handles of the selected element (right edge, bottom edge, corner; a line has
   one at each end). Elements without a size of their own, such as text, have none: use the font or
   *scale* there.

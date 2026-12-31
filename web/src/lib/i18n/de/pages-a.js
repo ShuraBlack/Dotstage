@@ -2,6 +2,17 @@
 export default {
   // App
   'Overview': 'Übersicht',
+  'First steps': 'Erste Schritte',
+  'Done': 'Erledigt',
+  'Check the panel': 'Panel prüfen',
+  'Set to {w}×{h}. Is the picture complete and are the colors right?': 'Eingestellt sind {w}×{h}. Ist das Bild vollständig und stimmen die Farben?',
+  'Looks right': 'Passt',
+  'Set your place': 'Standort festlegen',
+  'For weather, sun times and everything near you': 'Für Wetter, Sonnenzeiten und alles in deiner Nähe',
+  'Create your first scene': 'Erste Szene erstellen',
+  'Pick one of the ready-made templates': 'Such dir eine fertige Vorlage aus',
+  'Add a service': 'Service hinzufügen',
+  'Live data for your scenes, e.g. the weather': 'Live-Daten für deine Szenen, z. B. das Wetter',
   'Scenes': 'Szenen',
   'System screens': 'System-Bildschirme',
   'Set up under System → Screens': 'Einzurichten unter System → Bildschirme',

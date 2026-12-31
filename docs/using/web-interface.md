@@ -18,6 +18,8 @@ all of it. It comes with the installed version and works offline (only the pictu
 The live matrix (the same picture the panel shows) and next to it the state of the playlist, the services,
 the Pi (load, temperature, RAM) and an update that is ready, each linked to its page (Services with a problem: to just those). Below that the
 notifications that came in and the apps (on phones; otherwise they are in the sidebar).
+On a new install, **First steps** at the top lists what is still missing (place, scene, service) and
+disappears once it is there; the **×** hides it in this browser.
 **Live data** has a card per service with its first values; click it to see all of them.
 Send a notification yourself under **System → Network → Notifications**.
 

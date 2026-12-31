@@ -74,7 +74,7 @@ def seed(data: Path, port: int) -> None:
     settings = config.load(data)
     settings.web_host, settings.web_port = "127.0.0.1", port
     settings.matrix.rows, settings.matrix.cols = SIZE[1], SIZE[0]
-    settings.latitude, settings.longitude = 52.52, 13.41
+    settings.latitude, settings.longitude = 52.521, 13.41  # not the default: no "First steps" in the pictures
     config.save(data, settings)
     probe = App(Path(tempfile.mkdtemp()), backend="preview")  # only to read the templates
     templates = probe.templates_for(SIZE, "en")

@@ -395,7 +395,7 @@
     .more button {
       display: flex; flex-direction: column; gap: 0.15rem; width: 100%; padding: 0.4rem 0.1rem; cursor: pointer;
       background: none; border: 0; border-radius: var(--radius-sm); color: var(--text-2);
-      font-family: var(--font-display); font-weight: 500; letter-spacing: 0.04em; line-height: inherit;
+      font-family: var(--font-display); font-weight: 500; letter-spacing: 0.04em; line-height: normal; /* like the links */
     }
     .more button.active { background: linear-gradient(90deg, var(--amber-dim), transparent); color: var(--amber); }
   }

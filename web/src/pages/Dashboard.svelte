@@ -6,6 +6,7 @@
   import HelpButton from '../lib/ui/HelpButton.svelte'
   import { appsOf, modMeta, serviceMeta } from '../lib/meta.js'
   import { attempt, catalog, session } from '../lib/state.svelte.js'
+  import FirstSteps from '../lib/FirstSteps.svelte'
   import Matrix from '../lib/ui/Matrix.svelte'
 
   let scenes = $state({})
@@ -90,6 +91,8 @@
       <h1>{t('Overview')} <HelpButton doc="using/web-interface.md#overview" /></h1>
     </div>
   </div>
+
+  {#if playlists}<FirstSteps {scenes} {services} />{/if}<!-- once everything is loaded -->
 
   <div class="layout stagger" style:--ratio={(st?.display.width ?? 64) / (st?.display.height ?? 32)}>
     <section class="panel hero">

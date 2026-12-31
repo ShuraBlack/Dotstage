@@ -6,7 +6,7 @@ details of each area are linked from its section.
 The web interface runs on the Pi itself: open `http://dotstage.local` (or the Pi's address) in any
 browser on your network and log in with the admin password. It follows your browser's language
 (English or German); the toggle at the bottom of the navigation switches it. On a phone the navigation
-moves to the bottom (language and log out are then at the end of System → Maintenance), and you can [add it to the home screen](network-and-access.md#on-the-phone-as-an-app).
+moves to the bottom, with the later pages under **More…** (language and log out are then at the end of System → Maintenance), and you can [add it to the home screen](network-and-access.md#on-the-phone-as-an-app).
 
 The bar at the top shows what is on the matrix right now, what comes next and when, and the brightness.
 The two arrows skip to the next or the previous scene of the playlist.
@@ -67,7 +67,7 @@ they use. Fonts show a sample text; before a file is deleted you see which scene
 ## Mods
 
 All built-in and installed mods as cards with what they add, their tags and panel sizes. Click a tag
-to see similar mods. Each mod can be turned off; your own mods are
+to see similar mods, and a category to fold it (on phones they start folded). Each mod can be turned off; your own mods are
 installed here as a ZIP file: drop it on the area at the top or click there. Mods are Python code and run on the Pi, so only install
 them from sources you trust. See [Writing mods](../extending/mods.md).
 

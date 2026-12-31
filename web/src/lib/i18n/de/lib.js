@@ -108,6 +108,7 @@ export default {
   Motion: 'Bewegung',
   More: 'Weitere',
   'More actions': 'Weitere Aktionen',
+  'More…': 'Mehr',
   'Panel type': 'Panel-Typ',
   Display: 'Anzeige',
   Notifications: 'Benachrichtigungen',

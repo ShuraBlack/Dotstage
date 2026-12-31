@@ -775,7 +775,7 @@
     .on-layers .inspector, .on-props .layers, .on-props .aligns { display: none; }
     .tools { position: sticky; bottom: 0; background: var(--panel); }
   }
-  @media (max-width: 860px) { .tools { bottom: 3.7rem; } } /* above the navigation */
+  @media (max-width: 860px) { .tools { bottom: 3.85rem; } } /* above the navigation */
   /* the canvas stays while the panel below it scrolls; only its toolbar (2.4rem) leaves under the top bar */
   @media (max-width: 1150px) and (min-height: 35rem) {
     .cols { gap: 0.2rem; scroll-margin-top: calc(var(--bar-h, 0px) - 2.4rem); }

@@ -1,6 +1,6 @@
 <script>
   import SdCard from '../lib/SdCard.svelte'
-  import { ExternalLink, Globe, Trash } from '@lucide/svelte'
+  import { ChevronRight, ExternalLink, Globe, Trash } from '@lucide/svelte'
   import { api } from '../lib/api.js'
   import { t } from '../lib/i18n.js'
   import HelpButton from '../lib/ui/HelpButton.svelte'
@@ -63,6 +63,18 @@
     const q = query.trim().toLowerCase()
     return !q || [m.name, modMeta(m.name).label, m.description, m.author, ...m.tags].some((s) => s?.toLowerCase().includes(q))
   }).map((m) => m.name))
+  const cats = $derived(byCategory(shown, (n) => modMeta(n).cat))
+  // folded categories, remembered in this browser; at first all are open, on phones all are folded
+  const CLOSED = 'dotstage.mods.closed'
+  let closed = $state(JSON.parse(localStorage.getItem(CLOSED) ?? 'null'))
+  const narrow = matchMedia('(max-width: 860px)').matches
+  const filtering = $derived(show !== 'all' || !!query.trim()) // what was searched for is never hidden
+  const isOpen = (cat) => filtering || (closed ? !closed.includes(cat) : !narrow)
+  function fold(cat) {
+    const now = closed ?? (narrow ? cats.map(([c]) => c) : [])
+    closed = now.includes(cat) ? now.filter((c) => c !== cat) : [...now, cat]
+    localStorage.setItem(CLOSED, JSON.stringify(closed))
+  }
   const active = $derived(mods.filter((m) => m.enabled).length)
 </script>
 
@@ -85,9 +97,14 @@
       options={[{ value: 'all', label: `${t('All')} ${mods.length}` }, { value: 'on', label: `${t('Active')} ${active}` }, { value: 'off', label: `${t('Off')} ${mods.length - active}` }]} />
   </div>
 
-  {#each byCategory(shown, (n) => modMeta(n).cat) as [cat, names] (cat)}
-    <h4 class="cat">{t(cat)}</h4>
-    <div class="grid">
+  {#each cats as [cat, names] (cat)}
+    <h4 class="cat">
+      <button type="button" aria-expanded={isOpen(cat)} disabled={filtering} onclick={() => fold(cat)}>
+        <ChevronRight size={14} class={isOpen(cat) ? 'open' : ''} /> {t(cat)} <span class="count">{names.length}</span>
+        {#if names.some((n) => byName[n].error)}<span class="led-dot err" title={t('Error')}></span>{/if}
+      </button>
+    </h4>
+    {#if isOpen(cat)}<div class="grid">
       {#each names as name (name)}
         {const m = $derived(byName[name])}
         {const meta = $derived(modMeta(name))}
@@ -119,7 +136,7 @@
           </div>
         </article>
       {/each}
-    </div>
+    </div>{/if}
   {:else}
     {#if mods.length}<p class="quiet">{t('No mods match.')}</p>{/if}
   {/each}
@@ -129,6 +146,11 @@
   .install { margin-bottom: 0.6rem; }
   .tools { display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; margin-bottom: 0.4rem; }
   .search { width: 16rem; max-width: 100%; }
+  .cat button { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.35rem 0; background: none; border: 0; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+  .cat button:disabled { cursor: default; }
+  .cat button :global(svg) { transition: transform 0.15s; }
+  .cat button :global(.open) { transform: rotate(90deg); }
+  .count { color: var(--muted); font-weight: 400; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 0.8rem; }
   .card { display: flex; flex-direction: column; gap: 0.55rem; padding: 0.85rem 1rem 0.7rem; min-width: 0; overflow: hidden; }
   .shot { margin: -0.85rem -1rem 0.1rem; width: calc(100% + 2rem); aspect-ratio: 2 / 1; object-fit: cover; background: #000; border-bottom: 1px solid var(--line); }

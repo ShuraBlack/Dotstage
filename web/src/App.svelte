@@ -1,6 +1,6 @@
 <script>
   import {
-    BookOpen, Image, Layers, LayoutDashboard, ListOrdered, LogOut, Play, Puzzle, RotateCw, Settings, SkipBack, SkipForward, Sun, Zap,
+    BookOpen, Ellipsis, Image, Layers, LayoutDashboard, ListOrdered, LogOut, Play, Puzzle, RotateCw, Settings, SkipBack, SkipForward, Sun, Zap,
   } from '@lucide/svelte'
   import { fly } from 'svelte/transition'
   import { api } from './lib/api.js'
@@ -27,6 +27,8 @@
   import { lang, setLang, t } from './lib/i18n.js'
   import { appsOf, modMeta } from './lib/meta.js'
 
+  const isActive = (href) => route === href || (href !== '/' && route.startsWith(href))
+  let moreOpen = $state(false) // phones: the pages after the fourth
   let route = $state(location.hash.slice(1) || '/')
   let ready = $state(false)
   let brightOpen = $state(false)
@@ -130,10 +132,21 @@
         <span class="word">DOTSTAGE</span>
       </a>
       <nav>
-        {#each nav as [href, label, Icon]}
-          {const active = $derived(route === href || (href !== '/' && route.startsWith(href)))}
-          <a href={'#' + href} class={{ active }}><Icon size={18} /><span>{label}</span></a>
+        {#each nav as [href, label, Icon], i}
+          <a href={'#' + href} class={{ active: isActive(href), rest: i > 3 }}><Icon size={18} /><span>{label}</span></a>
         {/each}
+        <div class="more">
+          <Popover bind:open={moreOpen} align="right" width="11rem">
+            {#snippet trigger()}
+              <button type="button" class={{ active: nav.slice(4).some(([href]) => isActive(href)) }} aria-expanded={moreOpen} onclick={() => (moreOpen = !moreOpen)}>
+                <Ellipsis size={18} /><span>{t('More…')}</span>
+              </button>
+            {/snippet}
+            {#each nav.slice(4) as [href, label, Icon] (href)}
+              <a href={'#' + href} class={['moreitem', { active: isActive(href) }]} onclick={() => (moreOpen = false)}><Icon size={18} /> {label}</a>
+            {/each}
+          </Popover>
+        </div>
       </nav>
       {#if apps.length}
         <nav class="apps">
@@ -312,6 +325,9 @@
     content: ''; position: absolute; left: -0.9rem; top: 22%; bottom: 22%; width: 3px; border-radius: 0 3px 3px 0;
     background: var(--amber); box-shadow: 0 0 12px var(--amber);
   }
+  .more { display: none; }
+  .moreitem { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 4px; color: var(--text-2); font: 500 0.92rem var(--font-display); letter-spacing: 0.04em; }
+  .moreitem.active { background: var(--amber-dim); color: var(--amber); }
   .apps .label { padding: 0 0.75rem 0.3rem; }
   .side-foot { margin-top: auto; display: grid; gap: 0.3rem; padding: 0 0.4rem; font-size: 0.85rem; }
   .side-foot .btn { justify-self: start; margin-top: 0.4rem; }
@@ -361,7 +377,7 @@
     }
     .brand, .side-foot, .apps { display: none; }
     nav { display: flex; width: 100%; justify-content: space-around; }
-    nav a { flex-direction: column; gap: 0.15rem; padding: 0.4rem 0.1rem; min-width: 0; font-size: 0.62rem; } /* 8 entries on a 360 px phone */
+    nav a { flex-direction: column; gap: 0.15rem; padding: 0.4rem 0.1rem; min-width: 0; font-size: 0.62rem; }
     nav a.active::before { display: none; }
     .bar { padding: 0.5rem 1rem; gap: 0.4rem; } /* one line on a 360 px phone */
     .next .mono { display: none; }
@@ -370,5 +386,17 @@
     main, main.full { padding: 1.2rem 1rem 6rem; }
     .restart { margin: 0.8rem 1rem 0; }
     .toasts { bottom: 4.8rem; }
+  }
+  @media (max-width: 560px) { /* four pages and "more" instead of eight tiny entries */
+    nav a.rest { display: none; }
+    .more { display: block; }
+    nav a, .more { flex: 1 1 0; }
+    nav a, .more button { align-items: center; font-size: 0.68rem; }
+    .more button {
+      display: flex; flex-direction: column; gap: 0.15rem; width: 100%; padding: 0.4rem 0.1rem; cursor: pointer;
+      background: none; border: 0; border-radius: var(--radius-sm); color: var(--text-2);
+      font-family: var(--font-display); font-weight: 500; letter-spacing: 0.04em; line-height: inherit;
+    }
+    .more button.active { background: linear-gradient(90deg, var(--amber-dim), transparent); color: var(--amber); }
   }
 </style>

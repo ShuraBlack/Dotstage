@@ -14,6 +14,10 @@ a bouncing text and a dice service.
 
 <p align="center"><img src="../img/scenes/hello_bounce.png" width="300" alt="The hello example mod's bouncing text on a 64×32 panel"></p>
 
+From Dotstage 1.0 on, what this page describes keeps working in all 1.x versions
+([what stays compatible](../using/updates-and-maintenance.md#what-stays-compatible-in-1x)). Anything else you
+import from `dotstage` can change with every update.
+
 ## Layout
 
 ```

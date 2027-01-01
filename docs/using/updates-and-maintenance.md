@@ -16,6 +16,23 @@ install named Pyxel? See [Upgrading from Pyxel](upgrading-from-pyxel.md).
   The previous version is kept for rollback. Details: [Architecture](../extending/architecture.md#updater).
 - Manually: `sudo /opt/dotstage/current/venv/bin/python -m dotstage --data /var/lib/dotstage update check|apply|rollback`.
 
+## What stays compatible in 1.x
+
+From 1.0 on, an update within 1.x doesn't break what you made:
+
+- **Your setup:** scenes, playlists, services, settings and exported ZIP files keep loading. Where a
+  format has to change, the update converts it.
+- **Your mods:** everything described in [Writing mods](../extending/mods.md) keeps working. Other
+  internals of the Python package can change at any time.
+- **Your automations:** `/api/notify`, `/api/vars` and the MQTT topics stay. The rest of the web API
+  belongs to the web interface and can change.
+
+Not covered: the look of built-in templates and the web interface, and services whose provider changes
+or shuts down its API. Anything that has to be removed is announced in the release notes of a 1.x version
+and goes in 2.0 at the earliest.
+
+Version numbers: 1.0.**1** only fixes bugs, 1.**1** adds features, **2**.0 may break something.
+
 ## Operation
 
 ```sh

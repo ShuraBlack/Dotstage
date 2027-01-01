@@ -2,7 +2,7 @@
 registries and types stay shared): mods written for Pyxel and `python -m pyxel` in the systemd units
 of installs from before the rename keep working.
 
-shortcut: compatibility alias, remove once every install has migrated (planned for 1.0)."""
+shortcut: compatibility alias, kept in all of 1.x (old mods and updates from before 0.8 need it), remove in 2.0."""
 
 from __future__ import annotations
 

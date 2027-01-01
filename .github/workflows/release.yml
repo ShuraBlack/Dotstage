@@ -52,7 +52,7 @@ jobs:
           tar -czf "dotstage-$VERSION.tar.gz" -C stage "dotstage-$VERSION"
           sha256sum "dotstage-$VERSION.tar.gz" > "dotstage-$VERSION.tar.gz.sha256"
           # the same archive under the old name: updaters and installers from before the rename look for it
-          # shortcut: drop once every install runs 0.8 or newer
+          # shortcut: kept in all of 1.x like the alias package src/pyxel, drop in 2.0
           cp "dotstage-$VERSION.tar.gz" "pyxel-$VERSION.tar.gz"
           sha256sum "pyxel-$VERSION.tar.gz" > "pyxel-$VERSION.tar.gz.sha256"
       - name: Publish

@@ -56,8 +56,8 @@ conditions, template texts). See [Languages](../using/scenes.md#languages).
 
 **Will an update break my scenes?**
 Updates keep everything in `/var/lib/dotstage`, and the previous version stays installed for a rollback
-under **System → Updates**. Dotstage is at version 0.x, so settings and the mod API may still change
-between minor versions. See [Updates and maintenance](../using/updates-and-maintenance.md).
+under **System → Updates**. From 1.0 on, updates within 1.x keep your
+scenes, settings and mods working. See [What stays compatible](../using/updates-and-maintenance.md#what-stays-compatible-in-1x).
 
 **Can I use my own fonts, images and videos?**
 Yes: upload them under **Assets**. BDF bitmap fonts look best on LEDs; TrueType works too. Video needs

@@ -9,15 +9,15 @@
     "test": "node --test src/lib/snap.test.js src/lib/rebase.test.js src/lib/tree.test.js src/lib/needs.test.js"
   },
   "devDependencies": {
-    "@sveltejs/vite-plugin-svelte": "^7.3.3",
-    "svelte": "^5.61.1",
-    "svelte-check": "^4.8.1",
-    "vite": "^8.4.4"
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "svelte": "^5.63.1",
+    "svelte-check": "^4.8.2",
+    "vite": "^8.4.6"
   },
   "dependencies": {
     "@fontsource/chakra-petch": "^5.3.1",
     "@fontsource/instrument-sans": "^5.3.1",
     "@fontsource/martian-mono": "^5.3.1",
-    "@lucide/svelte": "^1.94.0"
+    "@lucide/svelte": "^1.96.0"
   }
 }
